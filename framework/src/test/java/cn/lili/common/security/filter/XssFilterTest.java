@@ -137,6 +137,26 @@ class XssFilterTest {
     /**
      * 测试用委托输入流，包装字节数组供 ServletInputStream 读取。
      */
+    /**
+     * 验证 IM WebSocket GET 握手请求保留原始 Sec-WebSocket-Key 等头部，不被 HTML 转义破坏握手。
+     */
+    @Test
+    @DisplayName("IM WebSocket 握手请求保留原始请求头")
+    void preservesWebSocketHandshakeHeaders() throws Exception {
+        org.springframework.mock.web.MockHttpServletRequest request =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/lili/webSocket/test-token");
+        String wsKey = "dGhlIHNhbXBsZSBub25jZQ==";
+        request.addHeader("Sec-WebSocket-Key", wsKey);
+        request.addHeader("Upgrade", "websocket");
+        request.addHeader("Connection", "Upgrade");
+
+        new XssFilter().doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(),
+                (filtered, response) -> {
+                    assertThat(filtered).isSameAs(request);
+                    assertThat(((HttpServletRequest) filtered).getHeader("Sec-WebSocket-Key")).isEqualTo(wsKey);
+                });
+    }
+
     private static class DelegatingServletInputStream extends ServletInputStream {
 
         private final ByteArrayInputStream sourceStream;

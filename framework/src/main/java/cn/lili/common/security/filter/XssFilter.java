@@ -29,6 +29,9 @@ public class XssFilter implements Filter {
             "/buyer/payment/cashier/transfer/notify/WECHAT"
     );
 
+    /** WebSocket 握手路径前缀，需保留原始 Sec-WebSocket-Key 等握手头，避免 Base64 中的 =/+ 被转义导致 400。 */
+    private static final String WEBSOCKET_PATH_PREFIX = "/lili/webSocket/";
+
     FilterConfig filterConfig = null;
 
     @Override
@@ -37,9 +40,9 @@ public class XssFilter implements Filter {
     }
 
     /**
-     * 普通请求执行 XSS 清洗；微信 POST 通知原样交给 SDK 验签、解密。
-     * 签名覆盖原始报文，不能对签名头做 HTML 转义或重新序列化请求体；
-     * 此处仅按精确路径保留报文，不依据可伪造的签名头放行其他业务接口。
+     * 普通请求执行 XSS 清洗；微信 POST 通知与 IM WebSocket 握手原样放行。
+     * 签名或 WebSocket 握手头（如 Sec-WebSocket-Key）包含 Base64 字符，不能做 HTML 转义或重新序列化请求体；
+     * 此处仅按精确路径保留报文，不依据可伪造的请求头放行其他业务接口。
      *
      * @param request 请求
      * @param response 响应
@@ -52,7 +55,8 @@ public class XssFilter implements Filter {
             throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         String path = httpRequest.getRequestURI().substring(httpRequest.getContextPath().length());
-        if ("POST".equals(httpRequest.getMethod()) && WECHAT_NOTIFICATION_PATHS.contains(path)) {
+        if (("POST".equals(httpRequest.getMethod()) && WECHAT_NOTIFICATION_PATHS.contains(path))
+                || ("GET".equals(httpRequest.getMethod()) && path.startsWith(WEBSOCKET_PATH_PREFIX))) {
             chain.doFilter(request, response);
             return;
         }
