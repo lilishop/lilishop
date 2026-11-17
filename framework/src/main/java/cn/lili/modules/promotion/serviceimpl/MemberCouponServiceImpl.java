@@ -53,13 +53,8 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
 
     @Autowired
     private CouponReceiveSupport couponReceive;
-
-    /**
-     * 缓存
-     */
     @Autowired
     private Cache cache;
-
     @Autowired
     private LiveCouponReadSupport liveCouponReads;
 
@@ -76,7 +71,10 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
         if (coupon.getPublishNum() != 0 && coupon.getReceivedNum() >= coupon.getPublishNum()) {
             throw new ServiceException(ResultCode.COUPON_NUM_INSUFFICIENT_ERROR);
         }
-        if (!coupon.getCouponLimitNum().equals(0) && haveCoupons >= coupon.getCouponLimitNum()) {
+        // 活动赠送/兑换券不按券模板每人限领数限制，由具体活动规则自行控制限领次数。
+        if (!CouponGetEnum.ACTIVITY.name().equals(coupon.getGetType())
+                && !coupon.getCouponLimitNum().equals(0)
+                && haveCoupons >= coupon.getCouponLimitNum()) {
             throw new ServiceException(ResultCode.COUPON_LIMIT_ERROR, "此优惠券最多领取" + coupon.getCouponLimitNum() + "张");
         }
     }

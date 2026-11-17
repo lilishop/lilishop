@@ -28,6 +28,8 @@ public class BuyerSecurityConfig {
 
     // 仅公开单个礼包的GET详情；领取路径多一层receive，仍须登录。
     static final String COUPON_PACKAGE_DETAIL_PATH = "/buyer/promotion/coupon/package/{id}";
+    // 仅公开积分兑券活动列表GET浏览；兑换与本人记录仍须登录。
+    static final String POINTS_COUPON_LIST_PATH = "/buyer/promotion/pointsCoupon";
 
     private final IgnoredUrlsProperties ignoredUrlsProperties;
     private final CustomAccessDeniedHandler accessDeniedHandler;
@@ -46,7 +48,7 @@ public class BuyerSecurityConfig {
         String[] ignored = ignoredUrlsProperties.getUrls().toArray(new String[0]);
         http.securityMatcher("/buyer/**")
             .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.GET, COUPON_PACKAGE_DETAIL_PATH).permitAll()
+                .requestMatchers(HttpMethod.GET, COUPON_PACKAGE_DETAIL_PATH, POINTS_COUPON_LIST_PATH).permitAll()
                 .requestMatchers(ignored).permitAll()
                 .anyRequest().authenticated())
             .headers(h -> h.frameOptions(f -> f.disable()))

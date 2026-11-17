@@ -12,6 +12,7 @@ import cn.lili.modules.promotion.entity.dos.Coupon;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.search.CouponSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
+import cn.lili.modules.promotion.entity.enums.CouponGetEnum;
 import cn.lili.modules.promotion.entity.enums.CouponRangeDayEnum;
 import cn.lili.modules.promotion.entity.enums.CouponTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
@@ -179,6 +180,10 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     public void checkPromotions(Coupon coupon) {
         if (coupon.getRangeDayType() == null) {
             super.checkPromotions(coupon);
+        }
+        if (CouponGetEnum.ACTIVITY.name().equals(coupon.getGetType())) {
+            // 活动获取券不设券模板每人限领上限，由关联活动自行约束。
+            coupon.setCouponLimitNum(0);
         }
         //优惠券限制领取数量
         if (coupon.getCouponLimitNum() < 0) {
