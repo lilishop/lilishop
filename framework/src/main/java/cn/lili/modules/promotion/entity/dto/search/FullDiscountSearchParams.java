@@ -13,7 +13,7 @@ import java.io.Serializable;
  *
  * @author paulG
  * @since 2020/8/21
- **/
+ */
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class FullDiscountSearchParams extends BasePromotionsSearchParams implements Serializable {
@@ -23,7 +23,7 @@ public class FullDiscountSearchParams extends BasePromotionsSearchParams impleme
     @Schema(description = "活动名称")
     private String promotionName;
 
-    @Schema(description = "活动子类型：FULL_MINUS-满减，FULL_RATE-满折，FULL_GIFT-满赠")
+    @Schema(description = "活动子类型：FULL_MINUS-满减，FULL_RATE-满折，FULL_GIFT-满赠，FULL_COUNT_MINUS-满件减钱，SINGLE_REDUCTION-单品立减")
     private String activityType;
 
     @Schema(description = "是否赠优惠券")

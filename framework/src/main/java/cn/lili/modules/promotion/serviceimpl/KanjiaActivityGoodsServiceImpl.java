@@ -20,6 +20,7 @@ import cn.lili.modules.promotion.entity.vos.kanjia.KanjiaActivityGoodsListVO;
 import cn.lili.modules.promotion.entity.vos.kanjia.KanjiaActivityGoodsVO;
 import cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper;
 import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
+import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.mybatis.util.PageUtil;
@@ -45,14 +46,12 @@ import java.util.List;
 @Service
 public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImpl<KanJiaActivityGoodsMapper, KanjiaActivityGoods> implements KanjiaActivityGoodsService {
 
-    /**
-     * 规格商品
-     */
     @Autowired
     private GoodsSkuService goodsSkuService;
-
     @Autowired
     private PromotionGoodsService promotionGoodsService;
+    @Autowired
+    private PromotionConflictService promotionConflictService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -72,6 +71,9 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
             if (this.checkSkuDuplicate(kanJiaActivityGoodsDTO) != null) {
                 throw new ServiceException("商品id为" + goodsSku.getId() + "的商品已参加砍价商品活动！");
             }
+            promotionConflictService.checkSkuExclusiveConflict(PromotionTypeEnum.KANJIA, goodsSku.getId(),
+                    kanJiaActivityGoodsDTO.getStartTime(), kanJiaActivityGoodsDTO.getEndTime(),
+                    kanJiaActivityGoodsDTO.getId(), goodsSku.getGoodsName());
             kanJiaActivityGoodsDTO.setGoodsSku(goodsSku);
             kanJiaActivityGoodsDTO.setGoodsId(goodsSku.getGoodsId());
             kanJiaActivityGoodsDTO.setSkuId(kanJiaActivityGoodsDTO.getSkuId());
@@ -273,6 +275,9 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         if (this.checkSkuDuplicate(kanJiaActivityGoodsDTO) != null) {
             throw new ServiceException("商品id为" + goodsSku.getId() + "的商品已参加砍价商品活动！");
         }
+        promotionConflictService.checkSkuExclusiveConflict(PromotionTypeEnum.KANJIA, goodsSku.getId(),
+                kanJiaActivityGoodsDTO.getStartTime(), kanJiaActivityGoodsDTO.getEndTime(),
+                kanJiaActivityGoodsDTO.getId(), goodsSku.getGoodsName());
         this.promotionGoodsService.deletePromotionGoods(Collections.singletonList(kanJiaActivityGoodsDTO.getId()));
         PromotionGoods promotionGoods = new PromotionGoods(kanJiaActivityGoodsDTO);
         this.promotionGoodsService.save(promotionGoods);

@@ -53,13 +53,8 @@ public class CheckDataRender implements CartRenderStep {
 
     @Autowired
     private GoodsSkuService goodsSkuService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
-
     @Autowired
     private OrderService orderService;
-
     @Autowired
     private MemberService memberService;
 
@@ -142,7 +137,12 @@ public class CheckDataRender implements CartRenderStep {
                 cartSkuVO.setChecked(false);
                 //设置失效消息
                 cartSkuVO.setErrorMessage("商品库存不足,现有库存数量[" + dataSku.getQuantity() + "]");
-            } else if (!cartSkuVO.getCartType().equals(CartTypeEnum.POINTS) && (CollUtil.isNotEmpty(cartSkuVO.getNotFilterPromotionMap()) || Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()))) {
+            }
+            // 普通购买每次刷新活动，覆盖加购后才开始/创建的单品立减，不能只检查旧购物车已有的活动。
+            else if (!cartSkuVO.getCartType().equals(CartTypeEnum.POINTS) &&
+                    (tradeDTO.getCartTypeEnum() == CartTypeEnum.CART || tradeDTO.getCartTypeEnum() == CartTypeEnum.BUY_NOW
+                            || tradeDTO.getCartTypeEnum() == CartTypeEnum.VIRTUAL
+                            || CollUtil.isNotEmpty(cartSkuVO.getNotFilterPromotionMap()) || Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()))) {
                 //如果存在商品促销活动，则判定商品促销状态
                 //获取当前最新的促销信息
                 cartSkuVO.setPromotionMap(this.promotionGoodsService.getCurrentGoodsPromotion(cartSkuVO.getGoodsSku(), tradeDTO.getCartTypeEnum().name()));

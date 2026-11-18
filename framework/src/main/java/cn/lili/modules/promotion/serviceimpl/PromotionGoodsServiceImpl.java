@@ -3,6 +3,7 @@ package cn.lili.modules.promotion.serviceimpl;
 import cn.hutool.core.convert.Convert;
 import cn.lili.cache.Cache;
 import cn.lili.common.enums.PromotionTypeEnum;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
@@ -302,6 +303,9 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
         if (goodsIndex.getPromotionMap() != null && !goodsIndex.getPromotionMap().isEmpty()) {
             promotionMap = new HashMap<>(goodsIndex.getPromotionMap());
             promotionMap.keySet().removeIf(key -> PromotionTypeEnum.isRetired(key.split("-", 2)[0]));
+            if (SingleReductionSupport.findActivity(dataSku, promotionMap) == null) {
+                promotionMap.keySet().removeIf(key -> key.startsWith(PromotionTypeEnum.SINGLE_REDUCTION.name() + "-"));
+            }
             applyBestSkuPromotionPrice(dataSku, promotionMap, cartType);
         } else {
             promotionMap = null;
@@ -312,10 +316,12 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
     }
 
     /**
-     * 从促销映射中选取最优 SKU 活动价（秒杀/拼团）
+     * 从促销映射中选取最优 SKU 活动价（秒杀/拼团/单品立减），单品立减按当前售价实时计算
      */
     private void applyBestSkuPromotionPrice(GoodsSku dataSku, Map<String, Object> promotionMap, String cartType) {
-        Double bestPrice = null;
+        boolean ordinary = CartTypeEnum.CART.name().equals(cartType) || CartTypeEnum.BUY_NOW.name().equals(cartType)
+                || CartTypeEnum.VIRTUAL.name().equals(cartType);
+        Double bestPrice = ordinary ? SingleReductionSupport.price(dataSku, promotionMap) : null;
         for (Map.Entry<String, Object> entry : promotionMap.entrySet()) {
             String key = entry.getKey();
             if (!isSkuPricePromotionKey(key, cartType)) {
@@ -342,6 +348,13 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
         }
     }
 
+    /**
+     * 识别秒杀及拼团购物车中的价格促销缓存项。
+     *
+     * @param key 促销缓存键
+     * @param cartType 购物车类型
+     * @return 是否应按SKU促销价处理
+     */
     private boolean isSkuPricePromotionKey(String key, String cartType) {
         if (key.contains(PromotionTypeEnum.SECKILL.name())) {
             return true;
@@ -349,6 +362,12 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
         return key.contains(PromotionTypeEnum.PINTUAN.name()) && CartTypeEnum.PINTUAN.name().equals(cartType);
     }
 
+    /**
+     * 将促销商品价格写入SKU展示字段，无有效促销价时清除展示标记。
+     *
+     * @param dataSku 待填充促销展示信息的SKU
+     * @param promotionInfo 促销缓存项
+     */
     private void setGoodsPromotionInfo(GoodsSku dataSku, Map.Entry<String, Object> promotionInfo) {
         JSONObject promotionsObj = JSON.parseObject(JSON.toJSONString(promotionInfo.getValue()));
         PromotionGoodsSearchParams searchParams = new PromotionGoodsSearchParams();

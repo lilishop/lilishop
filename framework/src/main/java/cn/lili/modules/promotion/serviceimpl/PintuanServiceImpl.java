@@ -24,6 +24,7 @@ import cn.lili.modules.promotion.entity.vos.PintuanShareVO;
 import cn.lili.modules.promotion.entity.vos.PintuanVO;
 import cn.lili.modules.promotion.mapper.PintuanMapper;
 import cn.lili.modules.promotion.service.PintuanService;
+import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.trigger.enums.DelayTypeEnums;
@@ -46,36 +47,18 @@ import java.util.List;
 @Service
 public class PintuanServiceImpl extends AbstractPromotionsServiceImpl<PintuanMapper, Pintuan> implements PintuanService {
 
-    /**
-     * 促销商品
-     */
     @Autowired
     private PromotionGoodsService promotionGoodsService;
-    /**
-     * 规格商品
-     */
+    @Autowired
+    private PromotionConflictService promotionConflictService;
     @Autowired
     private GoodsSkuService goodsSkuService;
-    /**
-     * 客户
-     */
     @Autowired
     private MemberService memberService;
-    /**
-     * 订单
-     */
     @Autowired
     private OrderService orderService;
-
-    /**
-     * 延时任务
-     */
     @Autowired
     private TimeTrigger timeTrigger;
-
-    /**
-     * RocketMQ
-     */
     @Autowired
     private RocketmqCustomProperties rocketmqCustomProperties;
 
@@ -266,13 +249,13 @@ public class PintuanServiceImpl extends AbstractPromotionsServiceImpl<PintuanMap
                     log.error("商品[" + promotionGood.getGoodsName() + "]不存在或处于不可售卖状态！");
                     throw new ServiceException("商品[" + promotionGood.getGoodsName() + "]不存在或处于不可售卖状态！");
                 }
+                promotionConflictService.checkSkuExclusiveConflict(PromotionTypeEnum.PINTUAN, promotionGood.getSkuId(),
+                        pintuan.getStartTime(), pintuan.getEndTime(), pintuan.getId(), promotionGood.getGoodsName());
                 //查询是否在同一时间段参与了拼团活动
-                Integer count = promotionGoodsService.findInnerOverlapPromotionGoods(PromotionTypeEnum.SECKILL.name(), promotionGood.getSkuId(), pintuan.getStartTime(), pintuan.getEndTime(), pintuan.getId());
-                //查询是否在同一时间段参与了限时抢购活动
-                count += promotionGoodsService.findInnerOverlapPromotionGoods(PromotionTypeEnum.PINTUAN.name(), promotionGood.getSkuId(), pintuan.getStartTime(), pintuan.getEndTime(), pintuan.getId());
+                Integer count = promotionGoodsService.findInnerOverlapPromotionGoods(PromotionTypeEnum.PINTUAN.name(), promotionGood.getSkuId(), pintuan.getStartTime(), pintuan.getEndTime(), pintuan.getId());
                 if (count > 0) {
-                    log.error("商品[" + promotionGood.getGoodsName() + "]已经在重叠的时间段参加了秒杀活动或拼团活动，不能参加拼团活动");
-                    throw new ServiceException("商品[" + promotionGood.getGoodsName() + "]已经在重叠的时间段参加了秒杀活动或拼团活动，不能参加拼团活动");
+                    log.error("商品[" + promotionGood.getGoodsName() + "]已经在重叠的时间段参加了拼团活动，不能参加拼团活动");
+                    throw new ServiceException("商品[" + promotionGood.getGoodsName() + "]已经在重叠的时间段参加了拼团活动，不能参加拼团活动");
                 }
             }
             PromotionGoodsSearchParams searchParams = new PromotionGoodsSearchParams();

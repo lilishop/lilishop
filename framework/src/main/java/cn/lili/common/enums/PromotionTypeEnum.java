@@ -21,8 +21,8 @@ public enum PromotionTypeEnum {
     COUPON("优惠券"),
     PLATFORM_COUPON("平台优惠券"),
     FULL_DISCOUNT("满减"),
+    SINGLE_REDUCTION("单品立减"),
     PAID_MEMBER("平台付费会员优惠"),
-    /** 已移除，仅保留历史订单价格详情反序列化兼容。 */
     @Deprecated
     MEMBER_BENEFIT("会员折扣"),
     POINTS_GOODS("积分商品"),
@@ -38,7 +38,7 @@ public enum PromotionTypeEnum {
      * 同 SKU 互斥的单品促销类型（不可时间重叠）
      */
     public static final PromotionTypeEnum[] exclusiveSkuPromotion = new PromotionTypeEnum[]{
-            SECKILL, PINTUAN, KANJIA
+            SECKILL, PINTUAN, KANJIA, SINGLE_REDUCTION
     };
 
     /**
@@ -64,6 +64,11 @@ public enum PromotionTypeEnum {
         return false;
     }
 
+    /**
+     * 获取促销类型的业务名称。
+     *
+     * @return 促销类型名称
+     */
     public String description() {
         return description;
     }
@@ -77,6 +82,7 @@ public enum PromotionTypeEnum {
 
     /**
      * 判断促销类型是否有效
+     *
      * @param typeEnumValue
      * @return
      */
@@ -90,6 +96,7 @@ public enum PromotionTypeEnum {
     /**
      * 判断订单类型是否可售后
      * POINTS\KANJIA 两种促销类型的订单不可进行售后
+     *
      * @return true 可售后 false 不可售后
      */
     public static boolean isCanAfterSale(String promotionType) {

@@ -2,6 +2,8 @@ package cn.lili.modules.order.cart.render.impl;
 
 import cn.lili.cache.Cache;
 import cn.lili.common.enums.PromotionTypeEnum;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
+import cn.lili.modules.promotion.entity.dos.FullDiscount;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.context.UserContext;
@@ -46,27 +48,16 @@ public class SkuPromotionRender implements CartRenderStep {
 
     @Autowired
     private KanjiaActivityService kanjiaActivityService;
-
     @Autowired
     private KanjiaActivityGoodsService kanjiaActivityGoodsService;
-
     @Autowired
     private PointsGoodsService pointsGoodsService;
-
-    /**
-     * 促销商品
-     */
     @Autowired
     private PromotionGoodsService promotionGoodsService;
-
     @Autowired
     private MemberService memberService;
-
     @Autowired
     private Cache cache;
-
-    @Autowired
-    private CardKeyService cardKeyService;
 
     @Override
     public RenderStepEnums step() {
@@ -80,6 +71,7 @@ public class SkuPromotionRender implements CartRenderStep {
         renderBasePrice(tradeDTO);
         //渲染单品促销
         renderSkuPromotion(tradeDTO);
+        renderSingleReduction(tradeDTO);
         //检查促销库存
         checkPromotionQuantity(tradeDTO);
 
@@ -248,6 +240,52 @@ public class SkuPromotionRender implements CartRenderStep {
     }
 
     /**
+     * 渲染普通购买中的单品立减，价格以服务端实时规则重算，每件减额乘购买数量仅计入一次。
+     * 保留原价作为商品总基数，立减作为优惠，避免活动价再减一次；会员补贴不与单品立减重复发放。
+     * 后续满件/满额与优惠券使用立减后的商品金额，成交规则及实际减额保留在订单价格明细中。
+     *
+     * @param tradeDTO 当前交易
+     */
+    private void renderSingleReduction(TradeDTO tradeDTO) {
+        if (tradeDTO.getCartTypeEnum() != cn.lili.modules.order.cart.entity.enums.CartTypeEnum.CART
+                && tradeDTO.getCartTypeEnum() != cn.lili.modules.order.cart.entity.enums.CartTypeEnum.BUY_NOW
+                && tradeDTO.getCartTypeEnum() != cn.lili.modules.order.cart.entity.enums.CartTypeEnum.VIRTUAL) {
+            return;
+        }
+        for (CartVO cart : tradeDTO.getCartList()) {
+            for (CartSkuVO sku : cart.getCheckedSkuList()) {
+                FullDiscount activity = SingleReductionSupport.findActivity(sku.getGoodsSku(), sku.getPromotionMap());
+                if (activity == null || sku.getNum() == null || sku.getNum() <= 0) {
+                    continue;
+                }
+                Double unitPrice = CurrencyUtil.sub(sku.getGoodsSku().getPrice(), activity.getFullMinus());
+                // 防御异常重叠旧数据：更低的其他单品活动价仍优先，不将其替换为较高立减价。
+                if (sku.getPurchasePrice() != null && sku.getPurchasePrice() < unitPrice) {
+                    continue;
+                }
+                PriceDetailDTO price = sku.getPriceDetailDTO();
+                double original = CurrencyUtil.mul(sku.getGoodsSku().getPrice(), sku.getNum());
+                double reduction = CurrencyUtil.mul(activity.getFullMinus(), sku.getNum());
+                sku.setPurchasePrice(unitPrice);
+                sku.setUtilPrice(unitPrice);
+                sku.setSubTotal(CurrencyUtil.mul(unitPrice, sku.getNum()));
+                price.setOriginalPrice(original);
+                price.setGoodsPrice(original);
+                price.setPaidMemberSubsidy(0D);
+                price.setDiscountPrice(reduction);
+                price.getDiscountPriceDetail().removeIf(item -> item.getPromotionTypeEnum() == PromotionTypeEnum.SINGLE_REDUCTION
+                        || item.getPromotionTypeEnum() == PromotionTypeEnum.PAID_MEMBER);
+                price.addDiscountPriceItem(DiscountPriceItem.builder()
+                        .promotionTypeEnum(PromotionTypeEnum.SINGLE_REDUCTION).promotionId(activity.getId())
+                        .activityType(activity.getActivityType()).promotionRule(activity.getTitle())
+                        .discountPrice(reduction).skuId(sku.getGoodsSku().getId()).goodsId(sku.getGoodsSku().getGoodsId()).build());
+                price.getJoinPromotion().removeIf(item -> PromotionTypeEnum.SINGLE_REDUCTION.name().equals(item.getPromotionType()));
+                price.getJoinPromotion().add(new PromotionSkuVO(PromotionTypeEnum.SINGLE_REDUCTION.name(), activity.getId()));
+            }
+        }
+    }
+
+    /**
      * 检查促销库存
      *
      * @param tradeDTO 购物车视图
@@ -263,7 +301,16 @@ public class SkuPromotionRender implements CartRenderStep {
         }
     }
 
+    /**
+     * 校验需要库存管理的促销商品余量，库存不足时拒绝参与该促销。
+     *
+     * @param cartSkuVO 购物车商品
+     * @param promotionSkuVO 商品关联促销
+     */
     private void checkPromotionGoodsQuantity(CartSkuVO cartSkuVO, PromotionSkuVO promotionSkuVO) {
+        if (!PromotionTypeEnum.haveStock(promotionSkuVO.getPromotionType())) {
+            return;
+        }
         String promotionGoodsStockCacheKey = PromotionGoodsService.getPromotionGoodsStockCacheKey(PromotionTypeEnum.valueOf(promotionSkuVO.getPromotionType()), promotionSkuVO.getActivityId(), cartSkuVO.getGoodsSku().getId());
         Object quantity = cache.get(promotionGoodsStockCacheKey);
 
@@ -294,6 +341,12 @@ public class SkuPromotionRender implements CartRenderStep {
         }
     }
 
+    /**
+     * 判断促销是否属于改变SKU成交价的类型。
+     *
+     * @param promotionType 促销类型
+     * @return 是否为SKU价格促销
+     */
     private boolean isSkuPricePromotion(String promotionType) {
         return PromotionTypeEnum.SECKILL.name().equals(promotionType);
     }
@@ -304,7 +357,8 @@ public class SkuPromotionRender implements CartRenderStep {
     private boolean ignorePromotion(String promotionKey) {
 
         // 忽略积分活动活动 忽略砍价活动 忽略优惠券活动 忽略拼团活动
-        return PromotionTypeEnum.isRetired(promotionKey.split("-", 2)[0])
+        return promotionKey.startsWith(PromotionTypeEnum.SINGLE_REDUCTION.name() + "-")
+                || PromotionTypeEnum.isRetired(promotionKey.split("-", 2)[0])
                 || promotionKey.contains(PromotionTypeEnum.POINTS_GOODS.name())
                 || promotionKey.contains(PromotionTypeEnum.KANJIA.name())
                 || promotionKey.contains(PromotionTypeEnum.COUPON.name())

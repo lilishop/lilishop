@@ -2,6 +2,7 @@ package cn.lili.modules.order.cart.support;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.CurrencyUtil;
@@ -38,10 +39,8 @@ public class CartCouponSupport {
 
     @Autowired
     private MemberCouponService memberCouponService;
-
     @Autowired
     private GoodsSearchService goodsSearchService;
-
     @Autowired
     private GoodsSkuService goodsSkuService;
 
@@ -152,7 +151,12 @@ public class CartCouponSupport {
             }
             // 使用优惠券时判断最新的sku价格，与后续渲染保持一致
             GoodsSku goodsSku = goodsSkuService.getGoodsSkuByIdFromCache(cartSkuVO.getGoodsSku().getId());
-            if (cartSkuVO.getPromotionMap() != null && !cartSkuVO.getPromotionMap().isEmpty()
+            if (SingleReductionSupport.hasDiscount(cartSkuVO.getPriceDetailDTO())) {
+                double amount = Math.max(0, CurrencyUtil.sub(cartSkuVO.getPriceDetailDTO().getGoodsPrice(),
+                        cartSkuVO.getPriceDetailDTO().getDiscountPrice()));
+                cartPrice = CurrencyUtil.add(cartPrice, amount);
+                skuPrice.put(cartSkuVO.getGoodsSku().getId(), amount);
+            } else if (cartSkuVO.getPromotionMap() != null && !cartSkuVO.getPromotionMap().isEmpty()
                     && cartSkuVO.getPromotionMap().keySet().stream().anyMatch(
                     i -> i.contains(PromotionTypeEnum.PINTUAN.name()) || i.contains(PromotionTypeEnum.SECKILL.name()))) {
                 double amount = CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum());

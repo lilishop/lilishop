@@ -388,7 +388,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
     }
 
     /**
-     * 回填当前有效的秒杀、拼团最低活动价，金额单位为元，不将其他活动类型纳入价格比较。
+     * 回填当前有效的秒杀、拼团及单品立减最低活动价，金额单位为元，不将其他活动类型纳入价格比较。
      * 没有有效活动价时保留原值；调用方仅对当前页结果或指定SKU列表执行查询。
      *
      * @param index 待补充活动价的搜索结果，可为null
@@ -398,7 +398,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
             return;
         }
         Double promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(index.getId(),
-                Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name()));
+                Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name(), PromotionTypeEnum.SINGLE_REDUCTION.name()));
         if (promotionPrice != null) {
             index.setPromotionPrice(promotionPrice);
         }

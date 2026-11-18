@@ -96,9 +96,23 @@ public class SkuPromotionQuerySupport {
     public Double getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
         QueryWrapper<PromotionGoods> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(SKU_ID_COLUMN, skuId);
-        queryWrapper.in("promotion_type", promotionTypes);
+        List<String> fixedTypes = promotionTypes.stream()
+                .filter(type -> !PromotionTypeEnum.SINGLE_REDUCTION.name().equals(type)).toList();
+        queryWrapper.in(!fixedTypes.isEmpty(), "promotion_type", fixedTypes);
         queryWrapper.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
-        return promotionGoodsMapper.selectPromotionsGoodsPrice(queryWrapper);
+        Double price = fixedTypes.isEmpty() ? null : promotionGoodsMapper.selectPromotionsGoodsPrice(queryWrapper);
+        if (promotionTypes.contains(PromotionTypeEnum.SINGLE_REDUCTION.name())) {
+            // 单品立减只保存减额，不能使用报名时绑定记录的价格；按当前SKU售价和有效元数据重算。
+            QueryWrapper<PromotionGoods> singleQuery = new QueryWrapper<>();
+            singleQuery.eq(SKU_ID_COLUMN, skuId).eq("promotion_type", PromotionTypeEnum.SINGLE_REDUCTION.name());
+            singleQuery.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
+            Double singlePrice = SingleReductionSupport.price(skuReads.getGoodsSkuByIdFromCache(skuId),
+                    wrapperPromotionMapList(promotionGoodsMapper.selectList(singleQuery)));
+            if (singlePrice != null && (price == null || singlePrice < price)) {
+                price = singlePrice;
+            }
+        }
+        return price;
     }
 
     /**
@@ -122,6 +136,9 @@ public class SkuPromotionQuerySupport {
      */
     public Map<String, Object> wrapperPromotionMapList(List<PromotionGoods> promotionGoodsList) {
         Map<String, Object> promotionMap = new HashMap<>();
+        if (promotionGoodsList == null) {
+            return promotionMap;
+        }
         for (PromotionGoods promotionGoods : promotionGoodsList) {
             if (PromotionTypeEnum.isRetired(promotionGoods.getPromotionType())) {
                 continue;
@@ -136,6 +153,7 @@ public class SkuPromotionQuerySupport {
                     Pintuan pintuan = pintuanMapper.selectById(promotionGoods.getPromotionId());
                     promotionMap.put(esPromotionKey, pintuan);
                     break;
+                case SINGLE_REDUCTION:
                 case FULL_DISCOUNT:
                     FullDiscount fullDiscount = fullDiscountMapper.selectById(promotionGoods.getPromotionId());
                     promotionMap.put(esPromotionKey, fullDiscount);

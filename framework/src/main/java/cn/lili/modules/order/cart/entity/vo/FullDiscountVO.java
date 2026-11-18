@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * 满额活动（满减 / 满折 / 满赠）展示与交互 VO
+ * 满额、满件及单品立减活动的展示与交互 VO
  *
  * @author Chopper
  * @since 2020-04-01 10:42 上午
@@ -70,7 +70,7 @@ public class FullDiscountVO extends FullDiscount {
                 this.ruleList = new ArrayList<>();
             }
         }
-        if (CollUtil.isEmpty(this.ruleList) && this.getFullMoney() != null) {
+        if (CollUtil.isEmpty(this.ruleList) && !isCountMinus() && this.getFullMoney() != null) {
             FullDiscountRuleDTO legacyRule = new FullDiscountRuleDTO();
             legacyRule.setFullMoney(this.getFullMoney());
             legacyRule.setFullMinus(this.getFullMinus());
@@ -93,14 +93,14 @@ public class FullDiscountVO extends FullDiscount {
         }
         if (CollUtil.isNotEmpty(this.ruleList)) {
             this.ruleList.sort(Comparator.comparing(
-                    r -> r.getFullMoney() == null ? 0D : r.getFullMoney()));
+                    this::resolveThreshold, Comparator.nullsFirst(Double::compareTo)));
         }
     }
 
     /**
      * 根据旧版标志位推断活动子类型编码
      *
-     * @return 活动子类型编码（FULL_MINUS / FULL_RATE / FULL_GIFT）
+     * @return 活动子类型编码（FULL_MINUS / FULL_RATE / FULL_GIFT / FULL_COUNT_MINUS）
      */
     public String resolveCompatibleActivityType() {
         if (FullDiscountTypeEnum.isValid(this.getActivityType())) {
@@ -116,7 +116,7 @@ public class FullDiscountVO extends FullDiscount {
     }
 
     /**
-     * 获取当前活动有效的阶梯规则列表（按门槛金额升序排列）
+     * 获取当前活动有效的阶梯规则列表（按金额或件数门槛升序排列）
      *
      * @return 阶梯规则列表
      */
@@ -128,18 +128,40 @@ public class FullDiscountVO extends FullDiscount {
     }
 
     /**
+     * 判断是否按购买总件数减钱；同活动混买累计，最高档仅减一次。
+     *
+     * @return 是否多件优惠
+     */
+    public boolean isCountMinus() {
+        return FullDiscountTypeEnum.FULL_COUNT_MINUS.name().equals(getActivityType());
+    }
+
+    /**
+     * 读取当前活动的阶梯门槛，件数与金额字段互不混用。
+     *
+     * @param rule 阶梯规则
+     * @return 件数或金额门槛
+     */
+    public Double resolveThreshold(FullDiscountRuleDTO rule) {
+        return isCountMinus() ? rule.getFullNum() : rule.getFullMoney();
+    }
+
+    /**
      * 格式化单级阶梯的优惠描述文本
      *
      * @param rule 单级阶梯规则
      * @return 阶梯优惠描述，如 "满100元减10元"、"满200元打8.5折"、"满100元赠[商品A x2]"
      */
     public String formatTierNotice(FullDiscountRuleDTO rule) {
-        if (rule == null || rule.getFullMoney() == null) {
+        if (FullDiscountTypeEnum.SINGLE_REDUCTION.name().equals(getActivityType())) {
+            return rule == null || rule.getFullMinus() == null ? "" : "每件立减" + stripTrailingZeros(rule.getFullMinus()) + "元";
+        }
+        if (rule == null || resolveThreshold(rule) == null) {
             return "";
         }
         String type = resolveCompatibleActivityType();
         StringBuilder sb = new StringBuilder();
-        sb.append("满").append(stripTrailingZeros(rule.getFullMoney())).append("元");
+        sb.append("满").append(stripTrailingZeros(resolveThreshold(rule))).append(isCountMinus() ? "件" : "元");
         if (FullDiscountTypeEnum.FULL_RATE.name().equals(type) && rule.getFullRate() != null) {
             sb.append("打").append(stripTrailingZeros(rule.getFullRate())).append("折");
         } else if (FullDiscountTypeEnum.FULL_GIFT.name().equals(type)) {

@@ -23,6 +23,7 @@ import cn.lili.modules.promotion.entity.vos.SeckillApplyVO;
 import cn.lili.modules.promotion.entity.vos.SeckillGoodsVO;
 import cn.lili.modules.promotion.entity.vos.SeckillTimelineVO;
 import cn.lili.modules.promotion.mapper.SeckillApplyMapper;
+import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.service.SeckillApplyService;
 import cn.lili.modules.promotion.tools.PromotionTools;
@@ -52,9 +53,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class SeckillApplyServiceImpl extends ServiceImpl<SeckillApplyMapper, SeckillApply> implements SeckillApplyService {
 
-    /**
-     * 缓存
-     */
     @Autowired
     private Cache<Object> cache;
     @Autowired
@@ -63,6 +61,8 @@ public class SeckillApplyServiceImpl extends ServiceImpl<SeckillApplyMapper, Sec
     private SeckillApplySalesSupport seckillApplySales;
     @Autowired
     private PromotionGoodsService promotionGoodsService;
+    @Autowired
+    private PromotionConflictService promotionConflictService;
     @Autowired
     private SeckillMetadataSupport seckillMetadata;
 
@@ -404,10 +404,8 @@ public class SeckillApplyServiceImpl extends ServiceImpl<SeckillApplyMapper, Sec
         if (goodsSku.getQuantity() < seckillApply.getQuantity()) {
             throw new ServiceException(seckillApply.getGoodsName() + ",此商品库存不足");
         }
-        //查询是否在同一时间段参与了拼团活动
-        if (promotionGoodsService.findInnerOverlapPromotionGoods(PromotionTypeEnum.PINTUAN.name(), goodsSku.getId(), startTime, seckill.getEndTime(), seckill.getId()) > 0) {
-            throw new ServiceException("商品[" + goodsSku.getGoodsName() + "]已经在重叠的时间段参加了拼团活动，不能参加秒杀活动");
-        }
+        promotionConflictService.checkSkuExclusiveConflict(PromotionTypeEnum.SECKILL, goodsSku.getId(),
+                startTime, seckill.getEndTime(), seckill.getId(), goodsSku.getGoodsName());
         //查询是否在同一时间段参与了秒杀活动
         if (promotionGoodsService.findInnerOverlapPromotionGoods(PromotionTypeEnum.SECKILL.name(), goodsSku.getId(), startTime, seckill.getEndTime(), seckill.getId()) > 0) {
             throw new ServiceException("商品[" + goodsSku.getGoodsName() + "]已经在重叠的时间段参加了秒杀活动，不能参加秒杀活动");

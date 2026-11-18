@@ -24,6 +24,8 @@ import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -39,9 +41,9 @@ import java.util.stream.Collectors;
  * <p>
  * 关键业务规则：
  * <ul>
- *     <li>同一店铺购物车内支持同时存在多个满额活动（针对不同指定 SKU 的满减、满折、满赠），按活动 ID 独立汇总各组已选 SKU 的商品金额并同时生效。</li>
- *     <li>每个活动支持 1~3 个金额门槛阶梯，按门槛从高到低匹配最高满足的一档阶梯执行立减、打折或赠送商品。</li>
- *     <li>生成递进式阶梯凑单提示文案（未达首档提示差额、已达某档提示再买差额享下一档、已达最高档提示已享最高优惠）。</li>
+ * <li>同一店铺购物车内支持同时存在多个满额活动（针对不同指定 SKU 的满减、满折、满赠），按活动 ID 独立汇总各组已选 SKU 的商品金额并同时生效。</li>
+ * <li>每个活动支持 1~3 个金额或件数门槛阶梯，匹配最高满足的一档阶梯执行立减、打折或赠送商品。</li>
+ * <li>生成递进式阶梯凑单提示文案（未达首档提示差额、已达某档提示再买差额享下一档、已达最高档提示已享最高优惠）。</li>
  * </ul>
  *
  * @author Chopper
@@ -95,16 +97,31 @@ public class FullDiscountRender implements CartRenderStep {
                 Double countPrice = countPrice(skuPriceDetail);
 
                 List<FullDiscountRuleDTO> ruleList = fullDiscountVO.resolveRuleList();
-                int matchedIndex = matchHighestTierIndex(countPrice, ruleList);
+                // 件数按当前活动范围内已勾选商品的购买数量累计，金额不参与门槛判断。
+                double thresholdValue = fullDiscountVO.isCountMinus()
+                        ? cart.getCheckedSkuList().stream()
+                        .filter(sku -> sku.getGoodsSku() != null && skuPriceDetail.containsKey(sku.getGoodsSku().getId()))
+                        .filter(sku -> sku.getNum() != null && sku.getNum() > 0)
+                        .mapToLong(CartSkuVO::getNum).sum() : countPrice;
+                int matchedIndex = matchHighestTierIndex(thresholdValue, ruleList, fullDiscountVO);
                 if (matchedIndex >= 0) {
                     anyFull = true;
                     FullDiscountRuleDTO matchedRule = ruleList.get(matchedIndex);
                     String activityType = fullDiscountVO.resolveCompatibleActivityType();
 
-                    if (FullDiscountTypeEnum.FULL_MINUS.name().equals(activityType)
+                    if (fullDiscountVO.isCountMinus()) {
+                        renderCountMinus(cart, skuPriceDetail, matchedRule, fullDiscountVO);
+                    } else if (FullDiscountTypeEnum.FULL_MINUS.name().equals(activityType)
                             && matchedRule.getFullMinus() != null && matchedRule.getFullMinus() > 0) {
-                        PromotionPriceUtil.recountPrice(tradeDTO, skuPriceDetail, matchedRule.getFullMinus(),
-                                PromotionTypeEnum.FULL_DISCOUNT, fullDiscountVO.getId());
+                        boolean hasSingleReduction = cart.getCheckedSkuList().stream().anyMatch(sku ->
+                                sku.getPriceDetailDTO().getDiscountPriceDetail().stream().anyMatch(item ->
+                                        item.getPromotionTypeEnum() == PromotionTypeEnum.SINGLE_REDUCTION));
+                        if (hasSingleReduction) {
+                            renderCountMinus(cart, skuPriceDetail, matchedRule, fullDiscountVO);
+                        } else {
+                            PromotionPriceUtil.recountPrice(tradeDTO, skuPriceDetail, matchedRule.getFullMinus(),
+                                    PromotionTypeEnum.FULL_DISCOUNT, fullDiscountVO.getId());
+                        }
                     } else if (FullDiscountTypeEnum.FULL_RATE.name().equals(activityType)
                             && matchedRule.getFullRate() != null && matchedRule.getFullRate() > 0) {
                         this.renderFullRate(cart, skuPriceDetail,
@@ -117,7 +134,7 @@ public class FullDiscountRender implements CartRenderStep {
                     renderLegacyExtraRights(cart, fullDiscountVO, matchedRule, mergedGifts, legacyGiftSkuIds);
                 }
 
-                String notice = buildTierPromotionNotice(countPrice, fullDiscountVO, ruleList, matchedIndex);
+                String notice = buildTierPromotionNotice(thresholdValue, fullDiscountVO, ruleList, matchedIndex);
                 if (CharSequenceUtil.isNotBlank(notice)) {
                     noticeParts.add(notice);
                 }
@@ -248,6 +265,9 @@ public class FullDiscountRender implements CartRenderStep {
             if (cartSkuVO == null || !Boolean.TRUE.equals(cartSkuVO.getChecked()) || cartSkuVO.getGoodsSku() == null) {
                 continue;
             }
+            if (fullDiscountVO.isCountMinus() && Boolean.TRUE.equals(cartSkuVO.getInvalid())) {
+                continue;
+            }
             String skuId = cartSkuVO.getGoodsSku().getId();
             if (scopeSkuSet != null && !scopeSkuSet.contains(skuId)) {
                 continue;
@@ -262,29 +282,32 @@ public class FullDiscountRender implements CartRenderStep {
                     continue;
                 }
             }
-            double basePrice = CurrencyUtil.sub(
-                    cartSkuVO.getPriceDetailDTO().getGoodsPrice(),
-                    cartSkuVO.getPriceDetailDTO().getPaidMemberSubsidy());
+            double singleReduction = cartSkuVO.getPriceDetailDTO().getDiscountPriceDetail().stream()
+                    .filter(item -> item.getPromotionTypeEnum() == PromotionTypeEnum.SINGLE_REDUCTION)
+                    .mapToDouble(DiscountPriceItem::getDiscountPrice).sum();
+            double basePrice = CurrencyUtil.sub(cartSkuVO.getPriceDetailDTO().getGoodsPrice(),
+                    CurrencyUtil.add(cartSkuVO.getPriceDetailDTO().getPaidMemberSubsidy(), singleReduction));
             skuPriceDetail.put(skuId, basePrice);
         }
         return skuPriceDetail;
     }
 
     /**
-     * 匹配满足当前商品合计金额的最高阶梯下标（未满足任何阶梯返回 -1）
+     * 匹配满足当前商品合计金额或件数的最高阶梯下标（未满足任何阶梯返回 -1）
      *
-     * @param countPrice 活动商品合计金额
+     * @param countPrice 活动商品合计金额或购买件数
+     * @param activity 活动，用于区分金额与件数门槛
      * @param ruleList   按门槛升序排列的阶梯列表
      * @return 命中的最高阶梯下标，未命中返回 -1
      */
-    private int matchHighestTierIndex(Double countPrice, List<FullDiscountRuleDTO> ruleList) {
+    private int matchHighestTierIndex(Double countPrice, List<FullDiscountRuleDTO> ruleList, FullDiscountVO activity) {
         if (countPrice == null || CollUtil.isEmpty(ruleList)) {
             return -1;
         }
         int matched = -1;
         for (int i = 0; i < ruleList.size(); i++) {
             FullDiscountRuleDTO rule = ruleList.get(i);
-            if (rule != null && rule.getFullMoney() != null && countPrice >= rule.getFullMoney()) {
+            if (rule != null && activity.resolveThreshold(rule) != null && countPrice >= activity.resolveThreshold(rule)) {
                 matched = i;
             }
         }
@@ -376,7 +399,7 @@ public class FullDiscountRender implements CartRenderStep {
     /**
      * 构建阶梯凑单提示文案
      *
-     * @param price          当前已选活动商品金额
+     * @param price          当前已选活动商品金额或件数
      * @param fullDiscountVO 满额活动 VO
      * @param ruleList       阶梯规则列表
      * @param matchedIndex   当前命中的最高阶梯下标（-1 表示未达首档）
@@ -389,20 +412,82 @@ public class FullDiscountRender implements CartRenderStep {
         if (CollUtil.isEmpty(ruleList)) {
             return "";
         }
+        String unit = fullDiscountVO.isCountMinus() ? "件" : "元";
         String activityName = CharSequenceUtil.blankToDefault(fullDiscountVO.getPromotionName(), "满优惠");
         if (matchedIndex < 0) {
             FullDiscountRuleDTO firstRule = ruleList.get(0);
-            Double diff = CurrencyUtil.sub(firstRule.getFullMoney(), price);
-            return "还差" + diff + "元即可参与活动（" + activityName + "）" + fullDiscountVO.formatTierNotice(firstRule);
+            Double diff = CurrencyUtil.sub(fullDiscountVO.resolveThreshold(firstRule), price);
+            return "还差" + formatDifference(diff, fullDiscountVO.isCountMinus()) + unit + "即可参与活动（" + activityName + "）" + fullDiscountVO.formatTierNotice(firstRule);
         }
         FullDiscountRuleDTO currentRule = ruleList.get(matchedIndex);
         if (matchedIndex + 1 < ruleList.size()) {
             FullDiscountRuleDTO nextRule = ruleList.get(matchedIndex + 1);
-            Double diff = CurrencyUtil.sub(nextRule.getFullMoney(), price);
+            Double diff = CurrencyUtil.sub(fullDiscountVO.resolveThreshold(nextRule), price);
             return "正在参与活动[" + activityName + "]已享" + fullDiscountVO.formatTierNotice(currentRule)
-                    + "，再买" + diff + "元可享" + fullDiscountVO.formatTierNotice(nextRule);
+                    + "，再买" + formatDifference(diff, fullDiscountVO.isCountMinus()) + unit + "可享" + fullDiscountVO.formatTierNotice(nextRule);
         }
         return "正在参与活动[" + activityName + "]已享" + fullDiscountVO.formatTierNotice(currentRule);
+    }
+
+        /**
+     * 格式化凑单差额，购买件数展示为整数。
+     *
+     * @param difference 差额
+     * @param count 是否件数
+     * @return 展示文本
+     */
+    private String formatDifference(Double difference, boolean count) {
+        return count ? String.valueOf(difference.longValue()) : String.valueOf(difference);
+    }
+
+    /**
+     * 将满件或叠加单品立减后的满额减免按各SKU剩余商品金额分摊到分，末项承接尾差，并保存成交规则快照。
+     * 只减最高档一次；不抵扣运费及会员补贴，不得超过商品剩余金额，零金额商品不参与分摊。
+     * 使用逐项剩余预算分配，避免舍入使某个SKU分摊超过其可优惠金额；后续退款复用订单实付及分摊。
+     *
+     * @param cart 当前店铺购物车
+     * @param eligible 活动内已勾选SKU及计价金额
+     * @param rule 命中阶梯
+     * @param activity 活动快照
+     */
+    private void renderCountMinus(CartVO cart, Map<String, Double> eligible,
+                                  FullDiscountRuleDTO rule, FullDiscountVO activity) {
+        Map<CartSkuVO, BigDecimal> budgets = new LinkedHashMap<>();
+        for (CartSkuVO sku : cart.getCheckedSkuList()) {
+            if (sku.getGoodsSku() == null || !eligible.containsKey(sku.getGoodsSku().getId())) {
+                continue;
+            }
+            PriceDetailDTO price = sku.getPriceDetailDTO();
+            // 会员补贴已计入discountPrice，不能再次从可优惠金额中扣除。
+            double remaining = CurrencyUtil.sub(price.getGoodsPrice(), price.getDiscountPrice());
+            if (remaining > 0) {
+                budgets.put(sku, BigDecimal.valueOf(remaining).setScale(2, RoundingMode.DOWN));
+            }
+        }
+        BigDecimal total = budgets.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal remainingDiscount = BigDecimal.valueOf(rule.getFullMinus()).min(total);
+        for (Map.Entry<CartSkuVO, BigDecimal> entry : budgets.entrySet()) {
+            BigDecimal budget = entry.getValue();
+            if (budget.signum() <= 0 || total.signum() <= 0) {
+                continue;
+            }
+            BigDecimal discount = remainingDiscount.multiply(budget)
+                    .divide(total, 2, RoundingMode.DOWN).min(budget);
+            remainingDiscount = remainingDiscount.subtract(discount);
+            total = total.subtract(budget);
+            if (discount.signum() == 0) {
+                continue;
+            }
+            CartSkuVO sku = entry.getKey();
+            sku.getPriceDetailDTO().setDiscountPrice(CurrencyUtil.add(
+                    sku.getPriceDetailDTO().getDiscountPrice(), discount.doubleValue()));
+            sku.getPriceDetailDTO().addDiscountPriceItem(DiscountPriceItem.builder()
+                    .promotionTypeEnum(PromotionTypeEnum.FULL_DISCOUNT)
+                    .promotionId(activity.getId()).activityType(activity.getActivityType())
+                    .promotionRule(activity.formatTierNotice(rule))
+                    .goodsId(sku.getGoodsSku().getGoodsId()).skuId(sku.getGoodsSku().getId())
+                    .discountPrice(discount.doubleValue()).build());
+        }
     }
 
     /**
@@ -422,7 +507,7 @@ public class FullDiscountRender implements CartRenderStep {
         cartSkuVOS.forEach(cartSkuVO -> {
             PriceDetailDTO priceDetailDTO = cartSkuVO.getPriceDetailDTO();
             Double discountPrice = CurrencyUtil.mul(
-                    CurrencyUtil.sub(priceDetailDTO.getGoodsPrice(), priceDetailDTO.getPaidMemberSubsidy()),
+                    skuPriceDetail.get(cartSkuVO.getGoodsSku().getId()),
                     CurrencyUtil.sub(1, rate)
             );
             priceDetailDTO.setDiscountPrice(

@@ -26,10 +26,8 @@ public class GoodsIndexServiceImpl implements GoodsIndexService {
 
     @Autowired
     private GoodsSkuReadSupport skuReads;
-
     @Autowired
     private CategoryService categoryService;
-
     @Autowired
     private SkuPromotionQuerySupport skuPromotionQueries;
 
@@ -89,7 +87,7 @@ public class GoodsIndexServiceImpl implements GoodsIndexService {
     }
 
     /**
-     * 查询SKU当前有效的秒杀、拼团最低活动价，并以元为单位回填索引视图。
+     * 查询SKU当前有效的秒杀、拼团及单品立减最低活动价，并以元为单位回填索引视图。
      * 不纳入优惠券、满额活动或尚未开始的活动；索引、查询依赖缺失或无有效活动价时保留原值。
      *
      * @param goodsIndex 待补充活动价格的商品索引视图，可为null
@@ -99,7 +97,7 @@ public class GoodsIndexServiceImpl implements GoodsIndexService {
             return;
         }
         Double promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(goodsIndex.getId(),
-                Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name()));
+                Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name(), PromotionTypeEnum.SINGLE_REDUCTION.name()));
         if (promotionPrice != null) {
             goodsIndex.setPromotionPrice(promotionPrice);
         }

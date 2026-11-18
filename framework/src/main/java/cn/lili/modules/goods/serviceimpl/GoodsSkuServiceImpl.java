@@ -44,6 +44,7 @@ import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
 import cn.lili.modules.promotion.entity.enums.CouponGetEnum;
 import cn.lili.common.enums.PromotionTypeEnum;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.modules.promotion.service.CouponService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
@@ -278,6 +279,14 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
                 goodsSkuDetail.setPromotionFlag(false);
                 goodsSkuDetail.setPromotionPrice(null);
             }
+        }
+        Double singlePrice = SingleReductionSupport.price(goodsSku, promotionMap);
+        if (singlePrice == null && promotionMap != null) {
+            promotionMap.keySet().removeIf(key -> key.startsWith(PromotionTypeEnum.SINGLE_REDUCTION.name() + "-"));
+        }
+        if (singlePrice != null && (goodsSkuDetail.getPromotionPrice() == null || singlePrice < goodsSkuDetail.getPromotionPrice())) {
+            goodsSkuDetail.setPromotionFlag(true);
+            goodsSkuDetail.setPromotionPrice(singlePrice);
         }
         if (goodsSkuDetail.getGoodsGalleryList() == null || goodsSkuDetail.getGoodsGalleryList().isEmpty()) {
             goodsSkuDetail.setGoodsGalleryList(goodsVO.getGoodsGalleryList());

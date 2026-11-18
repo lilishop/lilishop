@@ -2,6 +2,11 @@ package cn.lili.modules.order.cart.render.util;
 
 import cn.hutool.core.map.MapUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
+import cn.lili.modules.order.order.entity.dto.PriceDetailDTO;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.LinkedHashMap;
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.cart.entity.vo.CartSkuVO;
@@ -19,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * @author paulG
  * @since 2020/8/21
- **/
+ */
 @Slf4j
 public class PromotionPriceUtil {
 
@@ -39,6 +44,11 @@ public class PromotionPriceUtil {
             return;
         }
 
+        if ((promotionTypeEnum == PromotionTypeEnum.COUPON || promotionTypeEnum == PromotionTypeEnum.PLATFORM_COUPON)
+                && tradeDTO.getCheckedSkuList().stream().anyMatch(sku -> SingleReductionSupport.hasDiscount(sku.getPriceDetailDTO()))) {
+            recountSingleReductionCoupon(tradeDTO, skuPromotionDetail, discountPrice, promotionTypeEnum, activityId);
+            return;
+        }
         //计算总金额
         Double totalPrice = 0D;
         for (Double value : skuPromotionDetail.values()) {
@@ -109,6 +119,48 @@ public class PromotionPriceUtil {
 
     }
 
+
+    /**
+     * 单品立减组合的现金券按剩余商品金额分摊到分，减免封顶，不将原价当分摊权重。
+     * 逐项消耗预算，最后一项承接尾差；单品优惠和优惠券分别记账，退款读取成交实付与明细。
+     *
+     * @param trade 当前交易
+     * @param eligible 券适用SKU与本次净额
+     * @param amount 券减免金额（元）
+     * @param type 店铺券或平台券
+     * @param activityId 券ID
+     */
+    private static void recountSingleReductionCoupon(TradeDTO trade, Map<String, Double> eligible,
+                                                     double amount, PromotionTypeEnum type, String activityId) {
+        Map<CartSkuVO, BigDecimal> budgets = new LinkedHashMap<>();
+        for (CartSkuVO sku : trade.getCheckedSkuList()) {
+            if (!eligible.containsKey(sku.getGoodsSku().getId())) continue;
+            PriceDetailDTO price = sku.getPriceDetailDTO();
+            double remaining = Math.max(0, CurrencyUtil.sub(price.getGoodsPrice(),
+                    CurrencyUtil.add(price.getDiscountPrice(), price.getCouponPrice())));
+            BigDecimal budget = BigDecimal.valueOf(Math.min(remaining, eligible.get(sku.getGoodsSku().getId())))
+                    .setScale(2, RoundingMode.DOWN);
+            if (budget.signum() > 0) budgets.put(sku, budget);
+        }
+        BigDecimal total = budgets.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal remaining = BigDecimal.valueOf(amount).max(BigDecimal.ZERO).min(total);
+        for (Map.Entry<CartSkuVO, BigDecimal> entry : budgets.entrySet()) {
+            BigDecimal budget = entry.getValue();
+            BigDecimal discount = remaining.multiply(budget).divide(total, 2, RoundingMode.DOWN);
+            remaining = remaining.subtract(discount);
+            total = total.subtract(budget);
+            if (discount.signum() == 0) continue;
+            CartSkuVO sku = entry.getKey();
+            PriceDetailDTO price = sku.getPriceDetailDTO();
+            if (type == PromotionTypeEnum.PLATFORM_COUPON) {
+                price.setSiteCouponPrice(CurrencyUtil.add(price.getSiteCouponPrice(), discount.doubleValue()));
+            }
+            price.setCouponPrice(CurrencyUtil.add(price.getCouponPrice(), discount.doubleValue()));
+            price.addDiscountPriceItem(DiscountPriceItem.builder().promotionTypeEnum(type).promotionId(activityId)
+                    .skuId(sku.getGoodsSku().getId()).goodsId(sku.getGoodsSku().getGoodsId())
+                    .discountPrice(discount.doubleValue()).build());
+        }
+    }
 
     /**
      * 计算购物车商品优惠金额
@@ -234,6 +286,18 @@ public class PromotionPriceUtil {
     }
 
 
+    /**
+     * 按商品金额比例分摊剩余优惠并记录尾差，优惠超过商品可减金额时保留余额继续分摊。
+     *
+     * @param skuVOList 参与分摊的购物车商品列表
+     * @param skuPromotionDetail 待分摊SKU与商品金额映射（元）
+     * @param discountPrice 待分摊优惠金额（元）
+     * @param totalPrice 参与分摊商品金额合计（元）
+     * @param balance 尚未分摊的优惠余额（元）
+     * @param lastSkuId 承接尾差的SKU ID
+     * @param promotionTypeEnum 优惠来源类型
+     * @param activityId 活动ID
+     */
     private static void filterEnoughSku(List<CartSkuVO> skuVOList, Map<String, Double> skuPromotionDetail,
                                                    Double discountPrice, Double totalPrice,
                                                    AtomicReference<Double> balance, StringBuilder lastSkuId,
