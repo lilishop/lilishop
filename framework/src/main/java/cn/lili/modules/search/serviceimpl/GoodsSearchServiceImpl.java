@@ -147,6 +147,13 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         return options;
     }
 
+    /**
+     * 按当前检索条件查询商品分类筛选候选项。
+     *
+     * @param searchDTO 商品搜索条件
+     * @param selectedProps 已选商品参数及对应值
+     * @return 分类筛选候选项
+     */
     private List<SelectorOptions> queryCategorySelector(GoodsSearchDTO searchDTO, Map<String, List<String>> selectedProps) {
         QueryWrapper<GoodsSkuDTO> wrapper = buildSharedWhere(searchDTO, selectedProps);
         return resolveCategorySelector(goodsSkuMapper.selectSelectorCategoryPaths(wrapper));
@@ -197,6 +204,13 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         return options;
     }
 
+    /**
+     * 按当前检索条件查询商品参数筛选候选项。
+     *
+     * @param searchDTO 商品搜索条件
+     * @param selectedProps 已选商品参数及对应值
+     * @return 参数筛选候选项
+     */
     private List<ParamOptions> queryParamSelector(GoodsSearchDTO searchDTO, Map<String, List<String>> selectedProps) {
         QueryWrapper<GoodsSkuDTO> wrapper = buildSharedWhere(searchDTO, selectedProps);
         List<String> excludeNames = selectedProps == null || selectedProps.isEmpty()
@@ -290,6 +304,12 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         wrapper.last(orderBy.toString());
     }
 
+    /**
+     * 为SKU查询追加上架、审核通过、未删除及当前搜索范围条件。
+     *
+     * @param queryWrapper 待追加条件的SKU查询
+     * @param searchDTO 商品搜索条件
+     */
     private void applyBaseSkuConditions(QueryWrapper<GoodsSkuDTO> queryWrapper, GoodsSearchDTO searchDTO) {
         queryWrapper.eq("gs.market_enable", GoodsStatusEnum.UPPER.name());
         queryWrapper.eq("gs.auth_flag", GoodsAuthEnum.PASS.name());
@@ -331,6 +351,12 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         }
     }
 
+    /**
+     * 按已选参数追加商品参数匹配条件，空参数不参与筛选。
+     *
+     * @param queryWrapper 待追加条件的SKU查询
+     * @param selectedProps 已选商品参数及对应值
+     */
     private void applyParamExists(QueryWrapper<GoodsSkuDTO> queryWrapper, Map<String, List<String>> selectedProps) {
         if (selectedProps == null || selectedProps.isEmpty()) {
             return;
@@ -348,6 +374,12 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         });
     }
 
+    /**
+     * 将SKU检索结果转换为商品索引展示对象并补充关联展示信息。
+     *
+     * @param sku 商品SKU
+     * @return 商品索引展示对象
+     */
     private GoodsIndex toGoodsIndex(GoodsSkuDTO sku) {
         List<GoodsParamsItemDTO> params = parseIndexParams(sku.getParams());
         GoodsIndex index = new GoodsIndex(sku, params);
@@ -359,10 +391,22 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         return index;
     }
 
+    /**
+     * 由SKU构建索引展示对象并填充促销信息。
+     *
+     * @param sku 商品SKU
+     * @return 包含促销信息的索引展示对象
+     */
     private GoodsIndex buildGoodsIndex(GoodsSku sku) {
         return fillPromotionInfo(new GoodsIndex(sku));
     }
 
+    /**
+     * 填充索引展示对象的促销集合和促销价格。
+     *
+     * @param index 待补充信息的商品索引对象
+     * @return 填充后的索引对象，输入为空时返回null
+     */
     private GoodsIndex fillPromotionInfo(GoodsIndex index) {
         if (index == null) {
             return null;
@@ -404,10 +448,22 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         }
     }
 
+    /**
+     * 解析索引中保存的商品参数数据。
+     *
+     * @param params 索引中保存的商品参数JSON
+     * @return 商品参数列表
+     */
     private List<GoodsParamsItemDTO> parseIndexParams(String params) {
         return GoodsSearchParamParser.parseIndexed(params);
     }
 
+    /**
+     * 解析已选商品参数并同步筛选隐藏项，空输入返回空映射。
+     *
+     * @param searchDTO 商品搜索条件
+     * @return 参数名称到已选值列表的映射
+     */
     Map<String, List<String>> parseSelectedProps(GoodsSearchDTO searchDTO) {
         if (searchDTO == null || CharSequenceUtil.isEmpty(searchDTO.getProp())) {
             return Collections.emptyMap();
