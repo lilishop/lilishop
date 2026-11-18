@@ -11,7 +11,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.system.entity.dto.DistributionInviteCardSetting;
 import cn.lili.modules.system.entity.dto.DistributionPromotionPosterSetting;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -23,32 +23,16 @@ import java.math.BigDecimal;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionPromotionSupport {
 
-    @Autowired
-    private DistributionPromotionPosterSettingSupport distributionPromotionPosterSettingSupport;
+    private final DistributionPromotionPosterSettingSupport distributionPromotionPosterSettingSupport;
 
-    @Autowired
-    private DistributionInviteCardSettingSupport distributionInviteCardSettingSupport;
+    private final DistributionInviteCardSettingSupport distributionInviteCardSettingSupport;
 
-    @Autowired
-    private DistributionInviteMapper distributionInviteMapper;
+    private final DistributionInviteMapper distributionInviteMapper;
 
-    @Autowired
-    private MemberService memberService;
-
-    public DistributionPromotionSupport() {
-    }
-
-    public DistributionPromotionSupport(DistributionPromotionPosterSettingSupport distributionPromotionPosterSettingSupport,
-                                      DistributionInviteCardSettingSupport distributionInviteCardSettingSupport,
-                                      DistributionInviteMapper distributionInviteMapper,
-                                      MemberService memberService) {
-        this.distributionPromotionPosterSettingSupport = distributionPromotionPosterSettingSupport;
-        this.distributionInviteCardSettingSupport = distributionInviteCardSettingSupport;
-        this.distributionInviteMapper = distributionInviteMapper;
-        this.memberService = memberService;
-    }
+    private final MemberService memberService;
 
     /**
      * 获取分销员推广海报信息

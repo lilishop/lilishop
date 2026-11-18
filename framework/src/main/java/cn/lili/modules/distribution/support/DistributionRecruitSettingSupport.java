@@ -13,7 +13,7 @@ import cn.lili.modules.system.entity.dto.DistributionRecruitFieldSetting;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -28,14 +28,14 @@ import java.util.List;
  * @since 2026-07-28
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionRecruitSettingSupport {
 
     public static final String SETTING_KEY = SettingEnum.DISTRIBUTION_RECRUIT_SETTING.name();
 
     private static final int MAX_RECRUIT_FIELDS = 5;
 
-    @Autowired
-    private SettingService settingService;
+    private final SettingService settingService;
 
     /**
      * 读取招募设置，不存在时返回默认配置。

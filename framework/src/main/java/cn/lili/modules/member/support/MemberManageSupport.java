@@ -19,7 +19,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -34,17 +34,10 @@ import java.util.Map;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class MemberManageSupport {
 
-    @Autowired
-    private MemberGroupUserService memberGroupUserService;
-
-    public MemberManageSupport() {
-    }
-
-    public MemberManageSupport(MemberGroupUserService memberGroupUserService) {
-        this.memberGroupUserService = memberGroupUserService;
-    }
+    private final MemberGroupUserService memberGroupUserService;
 
     /**
      * 分页查询客户列表

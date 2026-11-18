@@ -17,7 +17,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.entity.dto.ConnectQueryDTO;
 import cn.lili.modules.member.service.MemberService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.function.Consumer;
@@ -31,30 +31,15 @@ import java.util.function.Consumer;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class MemberConnectSupport {
 
     private static final String WECHAT_DEFAULT_NICKNAME = "微信用户";
     private static final int NICKNAME_SUFFIX_LENGTH = 4;
 
-    @Autowired
-    private ConnectBindingSupport connectBindings;
+    private final ConnectBindingSupport connectBindings;
 
-    @Autowired
-    private Cache cache;
-
-    public MemberConnectSupport() {
-    }
-
-    /**
-     * 注入绑定基础读写和认证上下文缓存。
-     *
-     * @param connectBindings 联合登录绑定存储组件
-     * @param cache 联合登录认证上下文缓存
-     */
-    public MemberConnectSupport(ConnectBindingSupport connectBindings, Cache cache) {
-        this.connectBindings = connectBindings;
-        this.cache = cache;
-    }
+    private final Cache cache;
 
     /**
      * 联合登录自动注册新会员

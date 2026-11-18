@@ -14,7 +14,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -29,32 +29,14 @@ import java.util.Objects;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class MemberSecuritySupport {
 
-    @Autowired
-    private Cache cache;
+    private final Cache cache;
 
-    @Autowired
-    private LoginFailLimitSupport loginFailLimitSupport;
+    private final LoginFailLimitSupport loginFailLimitSupport;
 
-    @Autowired
-    private ConnectBindingSupport connectBindings;
-
-    public MemberSecuritySupport() {
-    }
-
-    /**
-     * 注入账号缓存、登录失败限制和联合登录绑定基础读写组件。
-     *
-     * @param cache 账号相关缓存
-     * @param loginFailLimitSupport 登录失败限制维护
-     * @param connectBindings 联合登录绑定存储组件
-     */
-    public MemberSecuritySupport(Cache cache, LoginFailLimitSupport loginFailLimitSupport, ConnectBindingSupport connectBindings) {
-        this.cache = cache;
-        this.loginFailLimitSupport = loginFailLimitSupport;
-        this.connectBindings = connectBindings;
-    }
+    private final ConnectBindingSupport connectBindings;
 
     /**
      * 修改密码

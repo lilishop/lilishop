@@ -30,7 +30,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.entity.dto.MemberAddDTO;
 import cn.lili.modules.member.service.MemberService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -49,42 +49,20 @@ import java.util.stream.Collectors;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionMemberAdminSupport {
 
-    @Autowired
-    private MemberService memberService;
+    private final MemberService memberService;
 
-    @Autowired
-    private DistributionGradeService gradeService;
+    private final DistributionGradeService gradeService;
 
-    @Autowired
-    private DistributionRecruitService recruitService;
+    private final DistributionRecruitService recruitService;
 
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
+    private final DistributionCustomerRelationService customerRelationService;
 
-    @Autowired
-    private DistributionCustomerRelationMapper customerRelationMapper;
+    private final DistributionCustomerRelationMapper customerRelationMapper;
 
-    @Autowired
-    private DistributionMemberSupport distributionMemberSupport;
-
-    public DistributionMemberAdminSupport() {
-    }
-
-    public DistributionMemberAdminSupport(MemberService memberService,
-                                         DistributionGradeService gradeService,
-                                         DistributionRecruitService recruitService,
-                                         DistributionCustomerRelationService customerRelationService,
-                                         DistributionCustomerRelationMapper customerRelationMapper,
-                                         DistributionMemberSupport distributionMemberSupport) {
-        this.memberService = memberService;
-        this.gradeService = gradeService;
-        this.recruitService = recruitService;
-        this.customerRelationService = customerRelationService;
-        this.customerRelationMapper = customerRelationMapper;
-        this.distributionMemberSupport = distributionMemberSupport;
-    }
+    private final DistributionMemberSupport distributionMemberSupport;
 
     /**
      * 根据搜索条件构建分销员查询包装器

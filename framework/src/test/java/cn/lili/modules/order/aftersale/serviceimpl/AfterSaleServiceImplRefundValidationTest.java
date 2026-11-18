@@ -9,6 +9,9 @@ import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.aftersale.entity.dto.AfterSaleDTO;
 import cn.lili.modules.order.aftersale.mapper.AfterSaleMapper;
+import cn.lili.modules.order.aftersale.support.AfterSaleQuerySupport;
+import cn.lili.modules.order.aftersale.support.AfterSaleValidationSupport;
+import cn.lili.modules.order.aftersale.support.AfterSaleOrderItemSyncSupport;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.enums.OrderItemAfterSaleStatusEnum;
@@ -81,8 +84,14 @@ class AfterSaleServiceImplRefundValidationTest {
         ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
         ReflectionTestUtils.setField(afterSaleService, "baseMapper", afterSaleMapper);
         ReflectionTestUtils.setField(afterSaleService, "refundSupport", refundSupport);
-        ReflectionTestUtils.setField(afterSaleService, "appointmentService", mock(AppointmentService.class));
-        ReflectionTestUtils.setField(afterSaleService, "pickupCardOrderService", mock(PickupCardOrderService.class));
+        AppointmentService appointments = mock(AppointmentService.class);
+        PickupCardOrderService pickupOrders = mock(PickupCardOrderService.class);
+        ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointments);
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
+                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders));
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleOrderItemSyncSupport",
+                new AfterSaleOrderItemSyncSupport(orderItemService, orderService, appointments));
         ReflectionTestUtils.setField(afterSaleService, "applicationEventPublisher", mock(ApplicationEventPublisher.class));
 
         doReturn(true).when(afterSaleService).save(any(AfterSale.class));

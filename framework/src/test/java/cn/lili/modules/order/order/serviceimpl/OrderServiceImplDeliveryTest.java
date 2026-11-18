@@ -2,7 +2,6 @@ package cn.lili.modules.order.order.serviceimpl;
 
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -12,7 +11,6 @@ import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.dos.OrderPackage;
 import cn.lili.modules.order.order.entity.dto.OrderFulfillItemDTO;
 import cn.lili.modules.order.order.entity.dto.OrderFulfillParamsDTO;
-import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.modules.order.order.entity.enums.DeliverStatusEnum;
 import cn.lili.modules.order.order.entity.enums.FulfillmentModeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
@@ -23,7 +21,8 @@ import cn.lili.modules.order.order.service.OrderPackageItemService;
 import cn.lili.modules.order.order.service.OrderPackageService;
 import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.system.entity.dos.Logistics;
-import cn.lili.modules.system.service.LogisticsService;
+import cn.lili.modules.system.support.LogisticsGatewaySupport;
+import cn.lili.modules.order.order.support.OrderDeliverySupport;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -33,7 +32,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -41,7 +39,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -57,7 +54,7 @@ class OrderServiceImplDeliveryTest {
     private OrderItemService orderItemService;
     private OrderPackageService orderPackageService;
     private OrderPackageItemService orderPackageItemService;
-    private LogisticsService logisticsService;
+    private LogisticsGatewaySupport logisticsGateway;
     private OrderLogService orderLogService;
     private AuthUser authUser;
     private MockedStatic<UserContext> userContextMock;
@@ -80,22 +77,18 @@ class OrderServiceImplDeliveryTest {
     void setUp() {
         cn.lili.common.utils.SnowFlake.initialize(1, 1);
         orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
         orderMapper = mock(OrderMapper.class);
         orderItemService = mock(OrderItemService.class);
         orderPackageService = mock(OrderPackageService.class);
         orderPackageItemService = mock(OrderPackageItemService.class);
-        logisticsService = mock(LogisticsService.class);
+        logisticsGateway = mock(LogisticsGatewaySupport.class);
         orderLogService = mock(OrderLogService.class);
 
         ReflectionTestUtils.setField(orderService, "baseMapper", orderMapper);
-        ReflectionTestUtils.setField(orderService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(orderService, "orderPackageService", orderPackageService);
-        ReflectionTestUtils.setField(orderService, "orderPackageItemService", orderPackageItemService);
-        ReflectionTestUtils.setField(orderService, "logisticsService", logisticsService);
-        ReflectionTestUtils.setField(orderService, "orderLogService", orderLogService);
-        ReflectionTestUtils.setField(orderService, "applicationEventPublisher", mock(ApplicationEventPublisher.class));
-        ReflectionTestUtils.setField(orderService, "rocketmqCustomProperties", mock(RocketmqCustomProperties.class));
+        ReflectionTestUtils.setField(orderService, "orderDeliverySupport", new OrderDeliverySupport(
+                orderItemService, orderPackageService, orderPackageItemService, logisticsGateway, orderLogService,
+                mock(cn.lili.modules.store.service.StoreDetailService.class),
+                mock(cn.lili.modules.promotion.service.PickupCardOrderService.class)));
 
         authUser = new AuthUser();
         authUser.setId("store-user");
@@ -125,7 +118,7 @@ class OrderServiceImplDeliveryTest {
 
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
-        when(logisticsService.getById("logistics-1")).thenReturn(logistics);
+        when(logisticsGateway.getById("logistics-1")).thenReturn(logistics);
         doReturn(true).when(orderService).updateById(any(Order.class));
         doAnswer(invocation -> null).when(orderService).sendUpdateStatusMessage(any());
         when(orderItemService.update(any())).thenReturn(true);
@@ -157,7 +150,7 @@ class OrderServiceImplDeliveryTest {
 
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
-        when(logisticsService.getById("logistics-1")).thenReturn(logistics);
+        when(logisticsGateway.getById("logistics-1")).thenReturn(logistics);
         doReturn(true).when(orderService).updateById(any(Order.class));
 
         OrderFulfillItemDTO line = new OrderFulfillItemDTO();

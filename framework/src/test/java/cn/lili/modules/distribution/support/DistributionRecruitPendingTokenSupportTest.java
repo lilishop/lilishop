@@ -4,7 +4,6 @@ import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.concurrent.TimeUnit;
 
@@ -29,9 +28,8 @@ class DistributionRecruitPendingTokenSupportTest {
      */
     @BeforeEach
     void setUp() {
-        support = new DistributionRecruitPendingTokenSupport();
         cache = mock(Cache.class);
-        ReflectionTestUtils.setField(support, "cache", cache);
+        support = new DistributionRecruitPendingTokenSupport(cache);
     }
 
     /**

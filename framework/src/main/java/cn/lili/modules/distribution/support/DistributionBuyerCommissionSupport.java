@@ -6,7 +6,7 @@ import cn.lili.modules.distribution.entity.vos.DistributionFeaturedGoodsItemVO;
 import cn.lili.modules.distribution.entity.vos.DistributionGoodsVO;
 import cn.lili.modules.distribution.service.DistributionGradeService;
 import cn.lili.modules.distribution.util.DistributionCommissionCalculator;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,10 +19,10 @@ import java.util.List;
  * @since 2026-07-28
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionBuyerCommissionSupport {
 
-    @Autowired
-    private DistributionGradeService distributionGradeService;
+    private final DistributionGradeService distributionGradeService;
 
     /**
      * 解析分销员等级对应的商品佣金比例。

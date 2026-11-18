@@ -22,7 +22,7 @@ import cn.lili.modules.system.service.SettingService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,16 +37,14 @@ import java.util.*;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class AppointmentConfigSupport {
 
-    @Autowired
-    private AppointmentStoreConfigMapper storeConfigMapper;
+    private final AppointmentStoreConfigMapper storeConfigMapper;
 
-    @Autowired
-    private AppointmentSystemFormMapper systemFormMapper;
+    private final AppointmentSystemFormMapper systemFormMapper;
 
-    @Autowired
-    private SettingService settingService;
+    private final SettingService settingService;
 
     /**
      * 查询店铺服务配置列表

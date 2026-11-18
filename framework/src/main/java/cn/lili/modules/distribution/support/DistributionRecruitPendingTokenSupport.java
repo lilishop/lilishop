@@ -3,7 +3,7 @@ package cn.lili.modules.distribution.support;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import cn.lili.modules.distribution.serviceimpl.DistributionRecruitServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
  * @date 2026-09-18
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionRecruitPendingTokenSupport {
 
     /**
@@ -22,8 +23,7 @@ public class DistributionRecruitPendingTokenSupport {
      */
     public static final long TTL_DAYS = 30L;
 
-    @Autowired
-    private Cache<String> cache;
+    private final Cache<String> cache;
 
     /**
      * 为当前会员写入招募邀请 token。

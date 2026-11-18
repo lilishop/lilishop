@@ -18,7 +18,7 @@ import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.entity.dos.StoreAddress;
 import cn.lili.modules.store.service.StoreAddressService;
 import cn.lili.modules.store.service.StoreService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -34,37 +34,18 @@ import java.util.Objects;
  * @since 2026-11-13
  */
 @Component
+@RequiredArgsConstructor
 public class CartTradeSettingSupport {
 
-    @Autowired
-    private MemberAddressService memberAddressService;
+    private final MemberAddressService memberAddressService;
 
-    @Autowired
-    private StoreAddressService storeAddressService;
+    private final StoreAddressService storeAddressService;
 
-    @Autowired
-    private StoreService storeService;
+    private final StoreService storeService;
 
-    @Autowired
-    private CardKeyService cardKeyService;
+    private final CardKeyService cardKeyService;
 
-    @Autowired
-    private AppointmentService appointmentService;
-
-    public CartTradeSettingSupport() {
-    }
-
-    public CartTradeSettingSupport(MemberAddressService memberAddressService,
-                                   StoreAddressService storeAddressService,
-                                   StoreService storeService,
-                                   CardKeyService cardKeyService,
-                                   AppointmentService appointmentService) {
-        this.memberAddressService = memberAddressService;
-        this.storeAddressService = storeAddressService;
-        this.storeService = storeService;
-        this.cardKeyService = cardKeyService;
-        this.appointmentService = appointmentService;
-    }
+    private final AppointmentService appointmentService;
 
     /**
      * 为交易上下文设置会员收货地址。

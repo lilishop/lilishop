@@ -27,7 +27,7 @@ import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.mapper.OrderMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
@@ -44,31 +44,24 @@ import java.util.stream.Collectors;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class AppointmentSlotStockSupport {
 
-    @Autowired
-    private AppointmentSlotTemplateMapper slotTemplateMapper;
+    private final AppointmentSlotTemplateMapper slotTemplateMapper;
 
-    @Autowired
-    private AppointmentSlotStockMapper slotStockMapper;
+    private final AppointmentSlotStockMapper slotStockMapper;
 
-    @Autowired
-    private AppointmentOrderExtMapper orderExtMapper;
+    private final AppointmentOrderExtMapper orderExtMapper;
 
-    @Autowired
-    private AppointmentWorkOrderMapper workOrderMapper;
+    private final AppointmentWorkOrderMapper workOrderMapper;
 
-    @Autowired
-    private AppointmentGoodsExtMapper goodsExtMapper;
+    private final AppointmentGoodsExtMapper goodsExtMapper;
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private OrderMapper orderMapper;
+    private final OrderMapper orderMapper;
 
-    @Autowired
-    private AppointmentStaffSupport appointmentStaffSupport;
+    private final AppointmentStaffSupport appointmentStaffSupport;
 
     /**
      * 查询指定 SKU 在某日期的可用预约时段列表

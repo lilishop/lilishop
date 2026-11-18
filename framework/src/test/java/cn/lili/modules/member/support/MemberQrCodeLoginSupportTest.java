@@ -16,7 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.UnsatisfiedDependencyException;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 二维码扫码登录支持类单元测试
+ * 二维码扫码登录支持类单元测试，覆盖登录流程及构造器注入装配；外围服务使用模拟对象。
  *
  * @author Bulbasaur
  * @since 2026-11-12
@@ -51,6 +54,33 @@ class MemberQrCodeLoginSupportTest {
     @AfterEach
     void tearDown() {
         userContextMockedStatic.close();
+    }
+
+    /** 验证容器通过构造器注入缓存和令牌生成服务，创建会话时使用已注册的缓存。 */
+    @Test
+    void initializesWithRequiredDependencies() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getDefaultListableBeanFactory().setAllowCircularReferences(false);
+            context.getBeanFactory().registerSingleton("cache", cache);
+            context.getBeanFactory().registerSingleton("memberTokenGenerate", memberTokenGenerate);
+            context.register(MemberQrCodeLoginSupport.class);
+            context.refresh();
+
+            QRCodeLoginSessionVo session = context.getBean(MemberQrCodeLoginSupport.class).createPcSession();
+            verify(cache).put(eq(session.getToken()), eq(session), anyLong(), any());
+        }
+    }
+
+    /** 验证缺少令牌生成服务时拒绝初始化，避免登录确认后才暴露依赖缺失。 */
+    @Test
+    void missingTokenGeneratorPreventsInitialization() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getBeanFactory().registerSingleton("cache", cache);
+            context.register(MemberQrCodeLoginSupport.class);
+            assertThatThrownBy(context::refresh)
+                    .isInstanceOf(UnsatisfiedDependencyException.class)
+                    .hasMessageContaining(MemberTokenGenerate.class.getName());
+        }
     }
 
     @Test

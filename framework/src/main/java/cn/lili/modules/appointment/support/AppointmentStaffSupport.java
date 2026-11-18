@@ -14,7 +14,7 @@ import cn.lili.modules.appointment.mapper.AppointmentServiceStaffMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,10 +30,10 @@ import java.util.stream.Collectors;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class AppointmentStaffSupport {
 
-    @Autowired
-    private AppointmentServiceStaffMapper serviceStaffMapper;
+    private final AppointmentServiceStaffMapper serviceStaffMapper;
 
     /**
      * 分页查询服务技师列表

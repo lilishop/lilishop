@@ -4,7 +4,7 @@ import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dos.DistributionGrade;
 import cn.lili.modules.distribution.mapper.DistributionGradeMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,14 +21,14 @@ import java.util.Objects;
  * @since 2026-07-28
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionGradeReferenceSupport {
 
     public static final int MIN_GRADE_VALUE = 1;
     public static final int MAX_GRADE_VALUE = 5;
     private static final String BASE_GRADE_NAME = "普通分销员";
 
-    @Autowired
-    private DistributionGradeMapper distributionGradeMapper;
+    private final DistributionGradeMapper distributionGradeMapper;
 
     /**
      * 确保存在基础等级（普通分销员）。

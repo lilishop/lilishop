@@ -37,7 +37,7 @@ import cn.lili.rocketmq.tags.OrderTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -56,73 +56,30 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderStatusSupport {
 
     private static final String ORDER_SN_COLUMN = "order_sn";
 
-    @Autowired
-    private OrderMapper orderMapper;
+    private final OrderMapper orderMapper;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderLogService orderLogService;
+    private final OrderLogService orderLogService;
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
+    private final PickupCardOrderService pickupCardOrderService;
 
-    @Autowired
-    private SettingService settingService;
+    private final SettingService settingService;
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    private final LiliMessageTemplate liliMessageTemplate;
 
-    @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private final RocketmqCustomProperties rocketmqCustomProperties;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
-    @Autowired
-    private ReceiptService receiptService;
+    private final ReceiptService receiptService;
 
-    @Autowired
-    private OrderPaymentSupport orderPaymentSupport;
-
-    public OrderStatusSupport() {
-    }
-
-    public OrderStatusSupport(OrderItemService orderItemService,
-                              OrderLogService orderLogService,
-                              PickupCardOrderService pickupCardOrderService,
-                              SettingService settingService,
-                              LiliMessageTemplate liliMessageTemplate,
-                              RocketmqCustomProperties rocketmqCustomProperties,
-                              ApplicationEventPublisher applicationEventPublisher,
-                              ReceiptService receiptService,
-                              OrderPaymentSupport orderPaymentSupport) {
-        this.orderItemService = orderItemService;
-        this.orderLogService = orderLogService;
-        this.pickupCardOrderService = pickupCardOrderService;
-        this.settingService = settingService;
-        this.liliMessageTemplate = liliMessageTemplate;
-        this.rocketmqCustomProperties = rocketmqCustomProperties;
-        this.applicationEventPublisher = applicationEventPublisher;
-        this.receiptService = receiptService;
-        this.orderPaymentSupport = orderPaymentSupport;
-    }
-
-    public void setOrderPaymentSupport(OrderPaymentSupport orderPaymentSupport) {
-        this.orderPaymentSupport = orderPaymentSupport;
-    }
-
-    private OrderPaymentSupport getOrderPaymentSupport() {
-        if (orderPaymentSupport == null) {
-            orderPaymentSupport = new OrderPaymentSupport();
-        }
-        return orderPaymentSupport;
-    }
+    private final OrderPaymentSupport orderPaymentSupport;
 
     /**
      * 买家或商户主动取消订单
@@ -167,7 +124,7 @@ public class OrderStatusSupport {
                     .set(OrderItem::getAfterSaleStatus, OrderItemAfterSaleStatusEnum.EXPIRED.name())
                     .set(OrderItem::getComplainStatus, OrderComplaintStatusEnum.EXPIRED.name()));
 
-            getOrderPaymentSupport().refundCanceledOrderBySplit(order, reason);
+            orderPaymentSupport.refundCanceledOrderBySplit(order, reason);
             if (isPaid || isPickupOrder) {
                 applicationEventPublisher.publishEvent(new OrderCancelledEvent(this, order, reason));
             }
@@ -244,7 +201,7 @@ public class OrderStatusSupport {
                 .set(OrderItem::getComplainStatus, OrderComplaintStatusEnum.EXPIRED.name()));
 
         if (Boolean.TRUE.equals(refundMoney) || !PayStatusEnum.PAID.name().equals(order.getPayStatus()) || pickupCardOrderService.isPickupOrder(order.getSn())) {
-            getOrderPaymentSupport().refundCanceledOrderBySplit(order, reason);
+            orderPaymentSupport.refundCanceledOrderBySplit(order, reason);
         }
         if (PayStatusEnum.PAID.name().equals(order.getPayStatus()) || pickupCardOrderService.isPickupOrder(order.getSn())) {
             applicationEventPublisher.publishEvent(new OrderCancelledEvent(this, order, reason));

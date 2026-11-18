@@ -8,7 +8,6 @@ import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,12 +30,10 @@ class AppointmentNoticeSupportTest {
      */
     @BeforeEach
     void setUp() {
-        support = new AppointmentNoticeSupport();
         liliMessageTemplate = mock(LiliMessageTemplate.class);
         RocketmqCustomProperties properties = mock(RocketmqCustomProperties.class);
         when(properties.getNoticeTopic()).thenReturn("notice-topic");
-        ReflectionTestUtils.setField(support, "liliMessageTemplate", liliMessageTemplate);
-        ReflectionTestUtils.setField(support, "rocketmqCustomProperties", properties);
+        support = new AppointmentNoticeSupport(liliMessageTemplate, properties);
     }
 
     /**

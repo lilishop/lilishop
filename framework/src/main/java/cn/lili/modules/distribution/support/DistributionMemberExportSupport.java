@@ -17,7 +17,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -37,32 +37,16 @@ import java.util.stream.Collectors;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionMemberExportSupport {
 
-    @Autowired
-    private MemberService memberService;
+    private final MemberService memberService;
 
-    @Autowired
-    private ConnectService connectService;
+    private final ConnectService connectService;
 
-    @Autowired
-    private DistributionGradeService gradeService;
+    private final DistributionGradeService gradeService;
 
-    @Autowired
-    private DistributionCustomerRelationMapper customerRelationMapper;
-
-    public DistributionMemberExportSupport() {
-    }
-
-    public DistributionMemberExportSupport(MemberService memberService,
-                                         ConnectService connectService,
-                                         DistributionGradeService gradeService,
-                                         DistributionCustomerRelationMapper customerRelationMapper) {
-        this.memberService = memberService;
-        this.connectService = connectService;
-        this.gradeService = gradeService;
-        this.customerRelationMapper = customerRelationMapper;
-    }
+    private final DistributionCustomerRelationMapper customerRelationMapper;
 
     /**
      * 导出分销员列表至 Excel

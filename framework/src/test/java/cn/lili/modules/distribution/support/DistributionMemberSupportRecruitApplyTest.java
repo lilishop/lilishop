@@ -2,9 +2,11 @@ package cn.lili.modules.distribution.support;
 
 import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.enums.DistributionStatusEnum;
+import cn.lili.modules.distribution.mapper.DistributionMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 /**
  * 招募申请拦截：仅拒绝与无记录可申请，清退不可再申请。
@@ -14,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DistributionMemberSupportRecruitApplyTest {
 
-    private final DistributionMemberSupport support = new DistributionMemberSupport();
+    private final DistributionMemberSupport support = new DistributionMemberSupport(
+            mock(DistributionMapper.class), mock(DistributionGradeReferenceSupport.class));
 
     /**
      * 验证无记录及审核拒绝状态允许提交招募申请。

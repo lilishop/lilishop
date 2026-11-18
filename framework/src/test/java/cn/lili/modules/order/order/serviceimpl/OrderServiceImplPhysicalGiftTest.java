@@ -5,6 +5,11 @@ import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.order.order.support.OrderCreateSupport;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.trade.service.OrderLogService;
+import cn.lili.modules.promotion.service.GiftCardCashService;
+import org.springframework.context.ApplicationEventPublisher;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.cart.entity.vo.CartVO;
 import cn.lili.modules.order.order.entity.dos.Order;
@@ -49,7 +54,9 @@ class OrderServiceImplPhysicalGiftTest {
     void setUp() {
         orderService = new OrderServiceImpl();
         goodsSkuService = mock(GoodsSkuService.class);
-        ReflectionTestUtils.setField(orderService, "goodsSkuService", goodsSkuService);
+        ReflectionTestUtils.setField(orderService, "orderCreateSupport", new OrderCreateSupport(goodsSkuService,
+                mock(GiftCardCashService.class), mock(OrderItemService.class), mock(OrderLogService.class),
+                mock(ApplicationEventPublisher.class)));
         ReflectionTestUtils.setField(SnowFlake.class, "snowflake", new Snowflake(1, 1));
     }
 

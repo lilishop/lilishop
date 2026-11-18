@@ -5,9 +5,19 @@ import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.promotion.support.GiftCardCashCredentialSupport;
 import cn.lili.modules.member.entity.dos.MemberAddress;
 import cn.lili.modules.member.service.MemberAddressService;
 import cn.lili.modules.order.aftersale.serviceimpl.AfterSaleServiceImpl;
+import cn.lili.modules.order.aftersale.support.AfterSaleValidationSupport;
+import cn.lili.modules.order.aftersale.entity.dto.AfterSaleDTO;
+import cn.lili.modules.order.order.entity.dos.OrderItem;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.order.order.support.OrderPaymentSupport;
+import cn.lili.modules.order.trade.service.OrderLogService;
+import cn.lili.modules.appointment.service.AppointmentService;
+import org.springframework.context.ApplicationEventPublisher;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.cart.entity.vo.CartVO;
 import cn.lili.modules.order.cart.render.impl.CartPriceRender;
@@ -16,7 +26,6 @@ import cn.lili.modules.order.cart.render.impl.SkuFreightRender;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.Trade;
 import cn.lili.modules.order.order.service.TradeService;
-import cn.lili.modules.order.order.serviceimpl.OrderServiceImpl;
 import cn.lili.modules.promotion.entity.dos.GiftCardCashActivity;
 import cn.lili.modules.promotion.entity.dos.GiftCardCashCredential;
 import cn.lili.modules.promotion.entity.dto.PickupCardRedeemDTO;
@@ -265,16 +274,15 @@ class PickupCardServiceImplTest {
      */
     @Test
     void cancelNeverRefundsPickupCard() {
-        OrderServiceImpl orders = new OrderServiceImpl();
         GiftCardCashService cash = mock(GiftCardCashService.class);
-        ReflectionTestUtils.setField(orders, "giftCardCashService", cash);
         Order order = new Order();
         order.setSn("order");
         cn.lili.modules.promotion.service.PickupCardOrderService pickupOrders = mock(cn.lili.modules.promotion.service.PickupCardOrderService.class);
         when(pickupOrders.isPickupOrder("order")).thenReturn(true);
-        ReflectionTestUtils.setField(orders, "pickupCardOrderService", pickupOrders);
         order.setPayStatus("PAID");
-        ReflectionTestUtils.invokeMethod(orders, "refundCanceledOrderBySplit", order, "buyer cancelled");
+        var payments = new OrderPaymentSupport(pickupOrders, cash, mock(OrderLogService.class),
+                mock(ApplicationEventPublisher.class));
+        payments.refundCanceledOrderBySplit(order, "buyer cancelled");
         verifyNoInteractions(cash);
     }
 
@@ -288,8 +296,17 @@ class PickupCardServiceImplTest {
         AfterSaleServiceImpl afterSale = new AfterSaleServiceImpl();
         cn.lili.modules.promotion.service.PickupCardOrderService pickupOrders = mock(cn.lili.modules.promotion.service.PickupCardOrderService.class);
         when(pickupOrders.isPickupOrder("order")).thenReturn(true);
-        ReflectionTestUtils.setField(afterSale, "pickupCardOrderService", pickupOrders);
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(afterSale, "rejectECouponAfterSale", order)).isInstanceOf(ServiceException.class);
+        OrderService orders = mock(OrderService.class);
+        OrderItemService items = mock(OrderItemService.class);
+        OrderItem item = new OrderItem();
+        item.setOrderSn("order");
+        when(items.getBySn("item")).thenReturn(item);
+        when(orders.getBySn("order")).thenReturn(order);
+        ReflectionTestUtils.setField(afterSale, "afterSaleValidationSupport",
+                new AfterSaleValidationSupport(orders, items, mock(AppointmentService.class), pickupOrders));
+        AfterSaleDTO request = new AfterSaleDTO();
+        request.setOrderItemSn("item");
+        assertThatThrownBy(() -> afterSale.saveAfterSale(request)).isInstanceOf(ServiceException.class);
     }
 
     /**
@@ -297,11 +314,10 @@ class PickupCardServiceImplTest {
      */
     @Test
     void pickupAvailabilityDoesNotDependOnCashBalance() {
-        GiftCardCashServiceImpl cash = new GiftCardCashServiceImpl();
         card.setBalance(java.math.BigDecimal.ZERO);
-        assertThat((String) ReflectionTestUtils.invokeMethod(cash, "resolveMemberCardStatus", card, new Date())).isEqualTo("AVAILABLE");
+        assertThat(GiftCardCashCredentialSupport.resolveMemberCardStatus(card, new Date())).isEqualTo("AVAILABLE");
         card.setPickupTradeSn("trade");
         card.setStatus("REDEEMED");
-        assertThat((String) ReflectionTestUtils.invokeMethod(cash, "resolveMemberCardStatus", card, new Date())).isEqualTo("UNAVAILABLE");
+        assertThat(GiftCardCashCredentialSupport.resolveMemberCardStatus(card, new Date())).isEqualTo("UNAVAILABLE");
     }
 }

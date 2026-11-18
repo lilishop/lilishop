@@ -37,7 +37,7 @@ import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.util.CellRangeAddressList;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -51,67 +51,32 @@ import java.util.stream.Collectors;
  * 订单发货与物流履约支撑组件
  * <p>
  * 负责整单发货、拆包发货、无需物流履约、批量发货模版导出与导入解析、顺丰寄件发货以及快递轨迹地图跟踪。
+ * 通过构造器注入订单存储服务、独立物流网关和订单来源查询能力。
  *
  * @author Bulbasaur
  * @since 2026-11-12
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderDeliverySupport {
 
     private static final String ORDER_SN_COLUMN = "order_sn";
     private static final int MAX_DELIVERY_REMARK_LENGTH = 500;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderPackageService orderPackageService;
+    private final OrderPackageService orderPackageService;
 
-    @Autowired
-    private OrderPackageItemService orderPackageItemService;
+    private final OrderPackageItemService orderPackageItemService;
 
-    @Autowired
-    private LogisticsGatewaySupport logisticsGateway;
+    private final LogisticsGatewaySupport logisticsGateway;
 
-    @Autowired
-    private OrderLogService orderLogService;
+    private final OrderLogService orderLogService;
 
-    @Autowired
-    private StoreDetailService storeDetailService;
+    private final StoreDetailService storeDetailService;
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-
-    public OrderDeliverySupport() {
-    }
-
-    /**
-     * 注入订单履约所需存储服务、独立物流网关和订单来源查询。
-     *
-     * @param orderItemService 订单明细维护
-     * @param orderPackageService 包裹维护
-     * @param orderPackageItemService 包裹明细维护
-     * @param logisticsGateway 物流基础查询和供应商调用
-     * @param orderLogService 订单日志维护
-     * @param storeDetailService 店铺寄件信息查询
-     * @param pickupCardOrderService 提货卡订单来源查询
-     */
-    public OrderDeliverySupport(OrderItemService orderItemService,
-                                OrderPackageService orderPackageService,
-                                OrderPackageItemService orderPackageItemService,
-                                LogisticsGatewaySupport logisticsGateway,
-                                OrderLogService orderLogService,
-                                StoreDetailService storeDetailService,
-                                PickupCardOrderService pickupCardOrderService) {
-        this.orderItemService = orderItemService;
-        this.orderPackageService = orderPackageService;
-        this.orderPackageItemService = orderPackageItemService;
-        this.logisticsGateway = logisticsGateway;
-        this.orderLogService = orderLogService;
-        this.storeDetailService = storeDetailService;
-        this.pickupCardOrderService = pickupCardOrderService;
-    }
+    private final PickupCardOrderService pickupCardOrderService;
 
     /**
      * 普通整单发货

@@ -29,7 +29,6 @@ import cn.lili.modules.order.trade.entity.enums.AfterSaleRefundWayEnum;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleTypeEnum;
 import cn.lili.modules.payment.kit.RefundSupport;
-import cn.lili.modules.promotion.service.PickupCardOrderService;
 import cn.lili.modules.store.entity.dto.StoreAfterSaleAddressDTO;
 import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.modules.system.aspect.annotation.SystemLogPoint;
@@ -63,8 +62,6 @@ import java.util.List;
 public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale> implements AfterSaleService {
 
     @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-    @Autowired
     private OrderService orderService;
     @Autowired
     private OrderItemService orderItemService;
@@ -80,11 +77,11 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     private ApplicationEventPublisher applicationEventPublisher;
     @Autowired
     private AppointmentService appointmentService;
-    @Autowired(required = false)
+    @Autowired
     private AfterSaleQuerySupport afterSaleQuerySupport;
-    @Autowired(required = false)
+    @Autowired
     private AfterSaleValidationSupport afterSaleValidationSupport;
-    @Autowired(required = false)
+    @Autowired
     private AfterSaleOrderItemSyncSupport afterSaleOrderItemSyncSupport;
 
     @Override
@@ -94,7 +91,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
 
     @Override
     public AfterSaleNumVO getAfterSaleNumVO(AfterSaleSearchParams saleSearchParams) {
-        return getAfterSaleQuerySupport().getAfterSaleNumVO(this.baseMapper, saleSearchParams);
+        return afterSaleQuerySupport.getAfterSaleNumVO(this.baseMapper, saleSearchParams);
     }
 
     @Override
@@ -111,8 +108,8 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     public AfterSaleApplyVO getAfterSaleVO(String sn) {
         OrderItem orderItem = orderItemService.getBySn(sn);
         Order order = OperationalJudgment.judgment(orderService.getBySn(orderItem.getOrderSn()));
-        return getAfterSaleQuerySupport().buildAfterSaleApplyVO(
-                orderItem, order, appointmentService, getAfterSaleValidationSupport());
+        return afterSaleQuerySupport.buildAfterSaleApplyVO(
+                orderItem, order, appointmentService, afterSaleValidationSupport);
     }
 
     @Override
@@ -123,13 +120,13 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         // 过滤售后原因敏感词
         afterSaleDTO.setReason(SensitiveWordsHelper.filter(SensitiveFilterScene.REASON, afterSaleDTO.getReason()));
         // 检查当前订单是否可申请售后
-        getAfterSaleValidationSupport().checkAfterSaleType(this.baseMapper, afterSaleDTO);
+        afterSaleValidationSupport.checkAfterSaleType(this.baseMapper, afterSaleDTO);
 
         // 构建并保存售后
-        AfterSale afterSale = getAfterSaleValidationSupport().buildNewAfterSale(this.baseMapper, afterSaleDTO);
+        AfterSale afterSale = afterSaleValidationSupport.buildNewAfterSale(this.baseMapper, afterSaleDTO);
         this.save(afterSale);
         this.sendAfterSaleMessage(afterSale);
-        getAfterSaleOrderItemSyncSupport().updateOrderItemAfterSaleStatus(afterSale);
+        afterSaleOrderItemSyncSupport.updateOrderItemAfterSaleStatus(afterSale);
         return afterSale;
     }
 
@@ -144,7 +141,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         }
         AfterSaleStatusEnum afterSaleStatusEnum;
         if (serviceStatus.equals(AfterSaleStatusEnum.PASS.name())) {
-            getAfterSaleValidationSupport().validateReviewRefundPrice(this.baseMapper, afterSale, actualRefundPrice);
+            afterSaleValidationSupport.validateReviewRefundPrice(this.baseMapper, afterSale, actualRefundPrice);
             afterSale.setActualRefundPrice(actualRefundPrice);
             if (afterSale.getServiceType().equals(AfterSaleTypeEnum.RETURN_MONEY.name())) {
                 if (afterSale.getRefundWay().equals(AfterSaleRefundWayEnum.ORIGINAL.name())) {
@@ -164,9 +161,9 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         afterSale.setAuditRemark(remark);
 
         this.updateAfterSale(afterSaleSn, afterSale);
-        getAfterSaleOrderItemSyncSupport().updateOrderItemAfterSaleStatus(afterSale);
+        afterSaleOrderItemSyncSupport.updateOrderItemAfterSaleStatus(afterSale);
         this.sendAfterSaleMessage(afterSale);
-        getAfterSaleOrderItemSyncSupport().notifyAppointmentRefundIfNeeded(afterSale);
+        afterSaleOrderItemSyncSupport.notifyAppointmentRefundIfNeeded(afterSale);
         return afterSale;
     }
 
@@ -225,9 +222,9 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         afterSale.setAuditRemark(remark);
 
         this.updateAfterSale(afterSaleSn, afterSale);
-        getAfterSaleOrderItemSyncSupport().updateOrderItemAfterSaleStatus(afterSale);
+        afterSaleOrderItemSyncSupport.updateOrderItemAfterSaleStatus(afterSale);
         this.sendAfterSaleMessage(afterSale);
-        getAfterSaleOrderItemSyncSupport().notifyAppointmentRefundIfNeeded(afterSale);
+        afterSaleOrderItemSyncSupport.notifyAppointmentRefundIfNeeded(afterSale);
         return afterSale;
     }
 
@@ -245,7 +242,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         afterSale.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
         this.updateAfterSale(afterSaleSn, afterSale);
         this.sendAfterSaleMessage(afterSale);
-        getAfterSaleOrderItemSyncSupport().notifyAppointmentRefundIfNeeded(afterSale);
+        afterSaleOrderItemSyncSupport.notifyAppointmentRefundIfNeeded(afterSale);
         return afterSale;
     }
 
@@ -269,7 +266,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
                 || afterSale.getServiceStatus().equals(AfterSaleStatusEnum.PASS.name())) {
             afterSale.setServiceStatus(AfterSaleStatusEnum.BUYER_CANCEL.name());
             this.updateAfterSale(afterSaleSn, afterSale);
-            getAfterSaleOrderItemSyncSupport().updateOrderItemAfterSaleStatus(afterSale);
+            afterSaleOrderItemSyncSupport.updateOrderItemAfterSaleStatus(afterSale);
             return afterSale;
         }
         throw new ServiceException(ResultCode.AFTER_SALES_CANCEL_ERROR);
@@ -301,28 +298,5 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     public void sendAfterSaleMessage(AfterSale afterSale) {
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("发送售后单状态变更MQ消息", rocketmqCustomProperties.getAfterSaleTopic(),
                 AfterSaleTagsEnum.AFTER_SALE_STATUS_CHANGE.name(), JSONUtil.toJsonStr(afterSale)));
-    }
-
-    private AfterSaleQuerySupport getAfterSaleQuerySupport() {
-        if (this.afterSaleQuerySupport == null) {
-            this.afterSaleQuerySupport = new AfterSaleQuerySupport();
-        }
-        return this.afterSaleQuerySupport;
-    }
-
-    private AfterSaleValidationSupport getAfterSaleValidationSupport() {
-        if (this.afterSaleValidationSupport == null) {
-            this.afterSaleValidationSupport = new AfterSaleValidationSupport(
-                    orderService, orderItemService, appointmentService, pickupCardOrderService);
-        }
-        return this.afterSaleValidationSupport;
-    }
-
-    private AfterSaleOrderItemSyncSupport getAfterSaleOrderItemSyncSupport() {
-        if (this.afterSaleOrderItemSyncSupport == null) {
-            this.afterSaleOrderItemSyncSupport = new AfterSaleOrderItemSyncSupport(
-                    orderItemService, orderService, appointmentService);
-        }
-        return this.afterSaleOrderItemSyncSupport;
     }
 }

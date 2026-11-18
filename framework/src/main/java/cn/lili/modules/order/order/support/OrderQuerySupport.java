@@ -50,7 +50,7 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.net.URLEncoder;
@@ -67,37 +67,18 @@ import java.util.*;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderQuerySupport {
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
+    private final PickupCardOrderService pickupCardOrderService;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderLogService orderLogService;
+    private final OrderLogService orderLogService;
 
-    @Autowired
-    private ReceiptService receiptService;
+    private final ReceiptService receiptService;
 
-    @Autowired
-    private TradeMapper tradeMapper;
-
-    public OrderQuerySupport() {
-    }
-
-    public OrderQuerySupport(PickupCardOrderService pickupCardOrderService,
-                             OrderItemService orderItemService,
-                             OrderLogService orderLogService,
-                             ReceiptService receiptService,
-                             TradeMapper tradeMapper) {
-        this.pickupCardOrderService = pickupCardOrderService;
-        this.orderItemService = orderItemService;
-        this.orderLogService = orderLogService;
-        this.receiptService = receiptService;
-        this.tradeMapper = tradeMapper;
-    }
+    private final TradeMapper tradeMapper;
 
     /**
      * 构建订单通用列表查询包装器

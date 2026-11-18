@@ -17,6 +17,15 @@ import cn.lili.modules.order.trade.entity.dos.OrderLog;
 import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.rocketmq.tags.OrderTagsEnum;
+import cn.lili.modules.order.order.mapper.OrderMapper;
+import cn.lili.modules.order.order.support.OrderLifecycleSupport;
+import cn.lili.modules.order.order.support.OrderPaymentSupport;
+import cn.lili.modules.order.order.support.OrderStatusSupport;
+import cn.lili.modules.promotion.service.PickupCardOrderService;
+import cn.lili.modules.system.service.SettingService;
+import cn.lili.modules.order.order.service.ReceiptService;
+import cn.lili.message.LiliMessageTemplate;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -33,7 +42,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -53,6 +62,10 @@ class OrderServiceImplPayOrderTest {
     private OrderServiceImpl orderService;
     private OrderLogService orderLogService;
     private ApplicationEventPublisher applicationEventPublisher;
+    private PickupCardOrderService pickupOrders;
+    private OrderItemService orderItemService;
+    private GiftCardCashService giftCardCashService;
+    private RocketmqCustomProperties rocketmqCustomProperties;
 
     /**
      * 初始化当前测试使用的MyBatis-Plus实体元数据。
@@ -70,19 +83,22 @@ class OrderServiceImplPayOrderTest {
     @BeforeEach
     void setUp() {
         orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
         orderLogService = mock(OrderLogService.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
-        RocketmqCustomProperties rocketmqCustomProperties = mock(RocketmqCustomProperties.class);
+        rocketmqCustomProperties = mock(RocketmqCustomProperties.class);
+        pickupOrders = mock(PickupCardOrderService.class);
 
-        ReflectionTestUtils.setField(orderService, "orderLogService", orderLogService);
-        ReflectionTestUtils.setField(orderService, "applicationEventPublisher", applicationEventPublisher);
-        ReflectionTestUtils.setField(orderService, "rocketmqCustomProperties", rocketmqCustomProperties);
 
-        OrderItemService orderItemService = mock(OrderItemService.class);
-        GiftCardCashService giftCardCashService = mock(GiftCardCashService.class);
-        ReflectionTestUtils.setField(orderService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(orderService, "giftCardCashService", giftCardCashService);
+        orderItemService = mock(OrderItemService.class);
+        giftCardCashService = mock(GiftCardCashService.class);
+        ReflectionTestUtils.setField(orderService, "orderPaymentSupport", new OrderPaymentSupport(
+                pickupOrders,
+                giftCardCashService, orderLogService, applicationEventPublisher));
+        ReflectionTestUtils.setField(orderService, "orderStatusSupport", new OrderStatusSupport(mock(OrderMapper.class),
+                orderItemService, orderLogService,
+                pickupOrders,
+                mock(SettingService.class), mock(LiliMessageTemplate.class), rocketmqCustomProperties,
+                applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport()));
         when(rocketmqCustomProperties.getOrderTopic()).thenReturn("order-topic");
         when(orderLogService.save(any(OrderLog.class))).thenReturn(true);
         doReturn(true).when(orderService).updateById(any(Order.class));
@@ -166,7 +182,7 @@ class OrderServiceImplPayOrderTest {
         Order order = unpaidOrder("O003");
         order.setOrderStatus(OrderStatusEnum.PAID.name());
         order.setPayStatus(PayStatusEnum.PAID.name());
-        doReturn(order).when(orderService).getBySn("O003");
+        OrderMapper orders = wireSystemCancelSupport(order);
 
         // 尝试超时关单
         orderService.systemCancel("O003", "超时未支付自动取消", false);
@@ -174,7 +190,7 @@ class OrderServiceImplPayOrderTest {
         // 验证订单状态未被变更为 CANCELLED
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatusEnum.PAID.name());
         // 验证未调用任何取消更新
-        verify(orderService, never()).update(any());
+        verify(orders, never()).update(isNull(), any(Wrapper.class));
     }
 
     /**
@@ -185,12 +201,12 @@ class OrderServiceImplPayOrderTest {
         Order order = unpaidOrder("O004");
         order.setPayStatus(PayStatusEnum.UNPAID.name());
         order.setOrderStatus(OrderStatusEnum.UNPAID.name());
-        doReturn(order).when(orderService).getBySn("O004");
+        OrderMapper orders = wireSystemCancelSupport(order);
+        when(orders.update(isNull(), any(Wrapper.class))).thenReturn(1);
 
         orderService.systemCancel("O004", "超时未支付自动取消", false);
 
         // 验证礼品卡回卡被调用（orderAmount为0表示未付款回卡）
-        GiftCardCashService giftCardCashService = (GiftCardCashService) ReflectionTestUtils.getField(orderService, "giftCardCashService");
         verify(giftCardCashService).resolveChannelRefundAfterGiftCard(eq("O004"), eq(BigDecimal.ZERO));
 
         // 验证状态变更为已取消
@@ -203,6 +219,25 @@ class OrderServiceImplPayOrderTest {
         assertThat(event).isInstanceOf(TransactionCommitSendMQEvent.class);
         TransactionCommitSendMQEvent mqEvent = (TransactionCommitSendMQEvent) event;
         assertThat(mqEvent.getTag()).isEqualTo(OrderTagsEnum.STATUS_CHANGE.name());
+    }
+
+    /**
+     * 为系统关单测试装配真实生命周期及状态组件，订单查询通过当前实现使用的Mapper提供。
+     *
+     * @param order 场景订单
+     * @return 订单Mapper模拟对象，用于控制和验证条件更新
+     */
+    private OrderMapper wireSystemCancelSupport(Order order) {
+        OrderMapper orders = mock(OrderMapper.class);
+        when(orders.selectOne(any(Wrapper.class))).thenReturn(order);
+        var statuses = new OrderStatusSupport(orders,
+                orderItemService, orderLogService, pickupOrders,
+                mock(SettingService.class), mock(LiliMessageTemplate.class),
+                rocketmqCustomProperties,
+                applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport());
+        ReflectionTestUtils.setField(orderService, "orderStatusSupport", statuses);
+        ReflectionTestUtils.setField(orderService, "orderLifecycleSupport", new OrderLifecycleSupport(orders, statuses));
+        return orders;
     }
 
     private static Order unpaidOrder(String sn) {

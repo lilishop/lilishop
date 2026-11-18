@@ -8,7 +8,7 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.DistributionPromotionPosterSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,13 +18,13 @@ import org.springframework.stereotype.Component;
  * @since 2026-07-28
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionPromotionPosterSettingSupport {
 
     private static final String DEFAULT_SLOGAN = "发现好物，邀请你一起逛逛";
     private static final String DEFAULT_TEXT_COLOR = "#1f2a44";
 
-    @Autowired
-    private SettingService settingService;
+    private final SettingService settingService;
 
     /**
      * 读取平台海报设置（兼容历史主推商品配置）。

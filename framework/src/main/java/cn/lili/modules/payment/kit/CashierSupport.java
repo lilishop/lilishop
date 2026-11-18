@@ -26,8 +26,8 @@ import cn.lili.modules.wallet.entity.dos.MemberWithdrawApply;
 import cn.lili.modules.wallet.entity.dto.TransferResultDTO;
 import cn.lili.modules.wallet.service.MemberWalletService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,6 +35,7 @@ import java.util.List;
 
 /**
  * 收银台工具
+ * 至少注册一个收银处理器，沿用容器提供的处理器顺序匹配支付入口。
  *
  * @author Chopper
  * @since 2020-12-19 09:25
@@ -43,23 +44,29 @@ import java.util.List;
 @Slf4j
 public class CashierSupport {
 
-    @Autowired
-    private PaymentTransferSupport paymentTransfers;
+    private final PaymentTransferSupport paymentTransfers;
+    private final List<CashierExecute> cashierExecuteList;
+    private final MemberWalletService memberWalletService;
+    private final SettingService settingService;
+
     /**
-     * 收银台
+     * 注入收银台依赖，并保留原必需集合注入的约束：没有处理器时拒绝创建组件。
+     * 保留容器给出的处理器顺序，不改变各支付入口的匹配优先级。
+     *
+     * @param paymentTransfers 提现打款分发组件
+     * @param cashierExecuteList 收银处理器，至少包含一个处理器
+     * @param memberWalletService 会员预存款服务
+     * @param settingService 支付方式与订单配置服务
+     * @throws IllegalArgumentException 收银处理器列表为null或为空
      */
-    @Autowired
-    private List<CashierExecute> cashierExecuteList;
-    /**
-     * 预存款
-     */
-    @Autowired
-    private MemberWalletService memberWalletService;
-    /**
-     * 配置
-     */
-    @Autowired
-    private SettingService settingService;
+    public CashierSupport(PaymentTransferSupport paymentTransfers, List<CashierExecute> cashierExecuteList,
+                          MemberWalletService memberWalletService, SettingService settingService) {
+        Assert.notEmpty(cashierExecuteList, "至少需要一个收银处理器CashierExecute");
+        this.paymentTransfers = paymentTransfers;
+        this.cashierExecuteList = cashierExecuteList;
+        this.memberWalletService = memberWalletService;
+        this.settingService = settingService;
+    }
 
     /**
      * 支付

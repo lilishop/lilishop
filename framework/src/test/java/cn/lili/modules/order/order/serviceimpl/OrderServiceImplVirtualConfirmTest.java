@@ -1,6 +1,6 @@
 package cn.lili.modules.order.order.serviceimpl;
 
-import cn.lili.modules.goods.service.CardKeyService;
+import cn.lili.modules.order.order.support.OrderStatusSupport;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verify;
 class OrderServiceImplVirtualConfirmTest {
 
     private OrderServiceImpl orderService;
-    private CardKeyService cardKeyService;
+    private ECouponFulfillmentService fulfillmentService;
 
     /**
      * 初始化订单实体的MyBatis-Plus元数据。
@@ -48,9 +48,19 @@ class OrderServiceImplVirtualConfirmTest {
     @BeforeEach
     void setUp() {
         orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
-        cardKeyService = mock(CardKeyService.class);
-        ReflectionTestUtils.setField(orderService, "cardKeyService", cardKeyService);
+        fulfillmentService = mock(ECouponFulfillmentService.class);
+        ReflectionTestUtils.setField(orderService, "eCouponFulfillmentService", fulfillmentService);
+        ReflectionTestUtils.setField(orderService, "orderStatusSupport", new OrderStatusSupport(
+                mock(cn.lili.modules.order.order.mapper.OrderMapper.class),
+                mock(cn.lili.modules.order.order.service.OrderItemService.class),
+                mock(cn.lili.modules.order.trade.service.OrderLogService.class),
+                mock(cn.lili.modules.promotion.service.PickupCardOrderService.class),
+                mock(cn.lili.modules.system.service.SettingService.class),
+                mock(cn.lili.message.LiliMessageTemplate.class),
+                mock(cn.lili.common.properties.RocketmqCustomProperties.class),
+                mock(org.springframework.context.ApplicationEventPublisher.class),
+                mock(cn.lili.modules.order.order.service.ReceiptService.class),
+                mock(cn.lili.modules.order.order.support.OrderPaymentSupport.class)));
     }
 
     /** E_COUPON 误入 virtualOrderConfirm 时不转发履约、不写 TAKE。 */
@@ -64,7 +74,7 @@ class OrderServiceImplVirtualConfirmTest {
 
         orderService.virtualOrderConfirm("O-ECOUPON");
 
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
         verify(orderService, never()).update(any(LambdaUpdateWrapper.class));
         verify(orderService, never()).sendUpdateStatusMessage(any(OrderMessage.class));
     }
@@ -83,7 +93,7 @@ class OrderServiceImplVirtualConfirmTest {
 
         orderService.virtualOrderConfirm("O-VIRTUAL");
 
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
         verify(orderService, never()).sendUpdateStatusMessage(any(OrderMessage.class));
     }
 
@@ -124,7 +134,7 @@ class OrderServiceImplVirtualConfirmTest {
 
         verify(orderService, never()).normalOrderConfirm(any());
         verify(orderService, never()).virtualOrderConfirm(any());
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
-        verify(cardKeyService, never()).reserveByOrder(any());
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService, never()).reserveByOrder(any());
     }
 }

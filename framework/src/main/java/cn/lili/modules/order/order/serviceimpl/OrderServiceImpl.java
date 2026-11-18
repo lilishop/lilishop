@@ -1,12 +1,9 @@
 package cn.lili.modules.order.order.serviceimpl;
 
-import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.SearchVO;
-import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.appointment.support.AppointmentCheckoutSupport;
 import cn.lili.modules.goods.support.CardKeyTradeSupport;
-import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.live.entity.vos.LiveRoomVO;
 import cn.lili.modules.member.entity.dto.MemberAddressDTO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -14,21 +11,12 @@ import cn.lili.modules.order.order.aop.OrderLogPoint;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.dto.*;
-import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.vo.*;
 import cn.lili.modules.order.order.mapper.OrderMapper;
 import cn.lili.modules.order.order.service.*;
 import cn.lili.modules.order.order.support.*;
-import cn.lili.modules.order.trade.service.OrderLogService;
-import cn.lili.modules.order.order.mapper.TradeMapper;
-import cn.lili.modules.promotion.service.GiftCardCashService;
-import cn.lili.modules.promotion.service.PickupCardOrderService;
-import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.modules.system.aspect.annotation.SystemLogPoint;
 import cn.lili.modules.system.entity.vo.Traces;
-import cn.lili.modules.system.service.SettingService;
-import cn.lili.trigger.interfaces.TimeTrigger;
-import cn.lili.common.properties.RocketmqCustomProperties;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -36,7 +24,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -84,36 +71,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private AppointmentCheckoutSupport appointmentCheckoutSupport;
 
     @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-    @Autowired
-    private TimeTrigger timeTrigger;
-    @Autowired
-    private ReceiptService receiptService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private OrderLogService orderLogService;
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
-    @Autowired
-    private TradeMapper tradeMapper;
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-    @Autowired
-    private StoreDetailService storeDetailService;
-    @Autowired
-    private OrderPackageService orderPackageService;
-    @Autowired
-    private OrderPackageItemService orderPackageItemService;
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private GiftCardCashService giftCardCashService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
     private OrderCreateSupport orderCreateSupport;
     @Autowired
     private OrderQuerySupport orderQuerySupport;
@@ -128,27 +85,30 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Autowired
     private OrderPaymentSupport orderPaymentSupport;
 
+    /**
+     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
+     *
+     * @return OrderPaymentSupport 业务组件
+     */
     public OrderPaymentSupport getOrderPaymentSupport() {
-        if (orderPaymentSupport == null) {
-            orderPaymentSupport = new OrderPaymentSupport(pickupCardOrderService,
-                    giftCardCashService, orderLogService, applicationEventPublisher);
-        }
         return orderPaymentSupport;
     }
 
+    /**
+     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
+     *
+     * @return OrderCreateSupport 业务组件
+     */
     public OrderCreateSupport getOrderCreateSupport() {
-        if (orderCreateSupport == null) {
-            orderCreateSupport = new OrderCreateSupport(goodsSkuService, giftCardCashService,
-                    orderItemService, orderLogService, applicationEventPublisher);
-        }
         return orderCreateSupport;
     }
 
+    /**
+     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
+     *
+     * @return OrderQuerySupport 业务组件
+     */
     public OrderQuerySupport getOrderQuerySupport() {
-        if (orderQuerySupport == null) {
-            orderQuerySupport = new OrderQuerySupport(pickupCardOrderService, orderItemService,
-                    orderLogService, receiptService, tradeMapper);
-        }
         return orderQuerySupport;
     }
 
@@ -174,12 +134,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return orderPintuanSupport;
     }
 
+    /**
+     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
+     *
+     * @return OrderStatusSupport 业务组件
+     */
     public OrderStatusSupport getOrderStatusSupport() {
-        if (orderStatusSupport == null) {
-            orderStatusSupport = new OrderStatusSupport(orderItemService, orderLogService,
-                    pickupCardOrderService, settingService, liliMessageTemplate, rocketmqCustomProperties,
-                    applicationEventPublisher, receiptService, getOrderPaymentSupport());
-        }
         return orderStatusSupport;
     }
 

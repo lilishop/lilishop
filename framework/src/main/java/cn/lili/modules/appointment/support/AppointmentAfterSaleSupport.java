@@ -36,7 +36,7 @@ import cn.lili.modules.payment.kit.Payment;
 import cn.lili.modules.system.entity.dto.AppointmentOrderSetting;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,37 +52,19 @@ import java.util.List;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class AppointmentAfterSaleSupport {
 
-    @Autowired
-    private AppointmentWorkOrderMapper workOrderMapper;
-
-    @Autowired
-    private AppointmentVerificationCodeMapper verificationCodeMapper;
-
-    @Autowired
-    private AppointmentOrderExtMapper orderExtMapper;
-
-    @Autowired
-    private OrderMapper orderMapper;
-
-    @Autowired
-    private OrderLifecycleSupport orderLifecycleSupport;
-
-    @Autowired
-    private OrderItemService orderItemService;
-
-    @Autowired
-    private AppointmentNoticeSupport appointmentNoticeSupport;
-
-    @Autowired
-    private AppointmentSlotStockSupport appointmentSlotStockSupport;
-
-    @Autowired
-    private AppointmentVerificationSupport appointmentVerificationSupport;
-
-    @Autowired
-    private AppointmentConfigSupport appointmentConfigSupport;
+    private final AppointmentWorkOrderMapper workOrderMapper;
+    private final AppointmentVerificationCodeMapper verificationCodeMapper;
+    private final AppointmentOrderExtMapper orderExtMapper;
+    private final OrderMapper orderMapper;
+    private final OrderLifecycleSupport orderLifecycleSupport;
+    private final OrderItemService orderItemService;
+    private final AppointmentNoticeSupport appointmentNoticeSupport;
+    private final AppointmentSlotStockSupport appointmentSlotStockSupport;
+    private final AppointmentVerificationSupport appointmentVerificationSupport;
+    private final AppointmentConfigSupport appointmentConfigSupport;
 
     /**
      * 判断是否预约类型订单

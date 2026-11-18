@@ -6,7 +6,7 @@ import cn.lili.modules.message.entity.dto.NoticeMessageDTO;
 import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
 import cn.lili.modules.message.entity.enums.NoticeMessageParameterEnum;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -20,12 +20,11 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AppointmentNoticeSupport {
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private final LiliMessageTemplate liliMessageTemplate;
+    private final RocketmqCustomProperties rocketmqCustomProperties;
 
     /**
      * 按节点发送预约消息

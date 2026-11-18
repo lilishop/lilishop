@@ -1,6 +1,7 @@
 package cn.lili.event.impl;
 
 import cn.lili.modules.member.entity.dos.MemberEvaluation;
+import cn.lili.cache.Cache;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.member.entity.enums.PointSourceEnum;
 import cn.lili.modules.member.entity.enums.PointTypeEnum;
@@ -47,13 +48,10 @@ class PickupCardEventsTest {
     @NullSource
     @ValueSource(strings = {"card"})
     void reviewGrantsConfiguredPointsRegardlessOfPickupCard(String pickupCardId) {
-        MemberPointExecute handler = new MemberPointExecute();
         OrderService orders = mock(OrderService.class);
         MemberService members = mock(MemberService.class);
         SettingService settings = mock(SettingService.class);
-        ReflectionTestUtils.setField(handler, "orderService", orders);
-        ReflectionTestUtils.setField(handler, "memberService", members);
-        ReflectionTestUtils.setField(handler, "settingService", settings);
+        MemberPointExecute handler = new MemberPointExecute(settings, members, orders, mock(Cache.class));
         Order order = new cn.lili.modules.order.order.entity.vo.OrderInfoVO(new Order(), pickupCardId);
         when(orders.getBySn("order")).thenReturn(order);
         Setting pointSetting = new Setting();

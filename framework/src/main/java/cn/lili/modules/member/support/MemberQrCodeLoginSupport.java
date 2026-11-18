@@ -14,7 +14,7 @@ import cn.lili.modules.member.entity.vo.QRCodeLoginSessionVo;
 import cn.lili.modules.member.entity.vo.QRLoginResultVo;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.member.token.MemberTokenGenerate;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
@@ -26,21 +26,12 @@ import java.util.concurrent.TimeUnit;
  * @since 2026-11-12
  */
 @Component
+@RequiredArgsConstructor
 public class MemberQrCodeLoginSupport {
 
-    @Autowired
-    private Cache cache;
+    private final Cache cache;
 
-    @Autowired
-    private MemberTokenGenerate memberTokenGenerate;
-
-    public MemberQrCodeLoginSupport() {
-    }
-
-    public MemberQrCodeLoginSupport(Cache cache, MemberTokenGenerate memberTokenGenerate) {
-        this.cache = cache;
-        this.memberTokenGenerate = memberTokenGenerate;
-    }
+    private final MemberTokenGenerate memberTokenGenerate;
 
     /**
      * 创建PC端扫码会话

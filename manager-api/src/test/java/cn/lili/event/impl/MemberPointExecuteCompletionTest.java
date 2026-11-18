@@ -6,7 +6,7 @@ import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.service.SettingService;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
+import cn.lili.cache.Cache;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,13 +23,10 @@ class MemberPointExecuteCompletionTest {
      */
     @Test
     void completionEventDoesNotAwardShoppingPoints() {
-        var execute = new MemberPointExecute();
         var members = mock(MemberService.class);
         var orders = mock(OrderService.class);
         var settings = mock(SettingService.class);
-        ReflectionTestUtils.setField(execute, "memberService", members);
-        ReflectionTestUtils.setField(execute, "orderService", orders);
-        ReflectionTestUtils.setField(execute, "settingService", settings);
+        var execute = new MemberPointExecute(settings, members, orders, mock(Cache.class));
         var message = new OrderMessage();
         message.setOrderSn("order");
         message.setNewStatus(OrderStatusEnum.COMPLETED);

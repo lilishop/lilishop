@@ -23,7 +23,7 @@ import cn.lili.modules.promotion.service.GiftCardCashService;
 import cn.lili.modules.promotion.service.PickupCardOrderService;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -47,32 +47,16 @@ import java.util.Date;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderPaymentSupport {
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
+    private final PickupCardOrderService pickupCardOrderService;
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    private final GiftCardCashService giftCardCashService;
 
-    @Autowired
-    private OrderLogService orderLogService;
+    private final OrderLogService orderLogService;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-
-    public OrderPaymentSupport() {
-    }
-
-    public OrderPaymentSupport(PickupCardOrderService pickupCardOrderService,
-                               GiftCardCashService giftCardCashService,
-                               OrderLogService orderLogService,
-                               ApplicationEventPublisher applicationEventPublisher) {
-        this.pickupCardOrderService = pickupCardOrderService;
-        this.giftCardCashService = giftCardCashService;
-        this.orderLogService = orderLogService;
-        this.applicationEventPublisher = applicationEventPublisher;
-    }
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * 将双精度浮点数转为标准金额（保留2位小数，四舍五入）

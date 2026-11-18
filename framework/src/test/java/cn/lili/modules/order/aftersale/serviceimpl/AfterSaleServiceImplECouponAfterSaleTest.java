@@ -1,6 +1,10 @@
 package cn.lili.modules.order.aftersale.serviceimpl;
 
 import cn.lili.common.enums.ResultCode;
+import cn.lili.modules.appointment.service.AppointmentService;
+import cn.lili.modules.promotion.service.PickupCardOrderService;
+import cn.lili.modules.order.aftersale.support.AfterSaleValidationSupport;
+import cn.lili.modules.order.aftersale.support.AfterSaleQuerySupport;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.OperationalJudgment;
 import cn.lili.modules.order.aftersale.entity.dto.AfterSaleDTO;
@@ -43,12 +47,16 @@ class AfterSaleServiceImplECouponAfterSaleTest {
     @BeforeEach
     void setUp() {
         afterSaleService = new AfterSaleServiceImpl();
-        ReflectionTestUtils.setField(afterSaleService, "appointmentService", mock(cn.lili.modules.appointment.service.AppointmentService.class));
-        ReflectionTestUtils.setField(afterSaleService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
+        AppointmentService appointments = mock(AppointmentService.class);
+        PickupCardOrderService pickupOrders = mock(PickupCardOrderService.class);
+        ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointments);
         orderItemService = mock(OrderItemService.class);
         orderService = mock(OrderService.class);
         ReflectionTestUtils.setField(afterSaleService, "orderItemService", orderItemService);
         ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
+                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders));
     }
 
     /**

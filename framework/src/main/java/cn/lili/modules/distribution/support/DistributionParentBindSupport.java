@@ -6,7 +6,7 @@ import cn.lili.modules.distribution.entity.enums.DistributionParentAttributionMo
 import cn.lili.modules.distribution.mapper.DistributionMapper;
 import cn.lili.modules.distribution.service.DistributionGradeService;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -19,16 +19,14 @@ import java.util.Set;
  * @since 2026-08-05
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionParentBindSupport {
 
-    @Autowired
-    private DistributionMapper distributionMapper;
+    private final DistributionMapper distributionMapper;
 
-    @Autowired
-    private DistributionSettingSupport distributionSettingSupport;
+    private final DistributionSettingSupport distributionSettingSupport;
 
-    @Autowired
-    private DistributionGradeService gradeService;
+    private final DistributionGradeService gradeService;
 
     /**
      * 审核通过时按全局配置绑定上级分销员。

@@ -6,7 +6,11 @@ import cn.lili.modules.order.order.entity.vo.OrderDetailVO;
 import cn.lili.modules.order.order.entity.vo.OrderInfoVO;
 import cn.lili.modules.order.order.entity.vo.OrderSimpleVO;
 import cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper;
-import cn.lili.modules.order.order.serviceimpl.OrderServiceImpl;
+import cn.lili.modules.order.order.support.OrderQuerySupport;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.ReceiptService;
+import cn.lili.modules.order.order.mapper.TradeMapper;
+import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.promotion.service.PickupCardOrderService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -61,8 +65,8 @@ class PickupCardOrderServiceImplTest {
     @Test
     void enrichesPageWithoutPerOrderQueries() {
         PickupCardOrderService relations = mock(PickupCardOrderService.class);
-        OrderServiceImpl service = new OrderServiceImpl();
-        ReflectionTestUtils.setField(service, "pickupCardOrderService", relations);
+        OrderQuerySupport queries = new OrderQuerySupport(relations, mock(OrderItemService.class),
+                mock(OrderLogService.class), mock(ReceiptService.class), mock(TradeMapper.class));
         OrderSimpleVO pickup = new OrderSimpleVO();
         pickup.setSn("pickup");
         OrderSimpleVO normal = new OrderSimpleVO();
@@ -71,7 +75,7 @@ class PickupCardOrderServiceImplTest {
         page.setRecords(List.of(pickup, normal));
         when(relations.getCredentialIds(List.of("pickup", "normal"))).thenReturn(Map.of("pickup", "card"));
 
-        Object result = ReflectionTestUtils.invokeMethod(service, "fillPickupOrderInfo", page);
+        Object result = queries.fillPickupOrderInfo(page);
 
         assertThat(result).isSameAs(page);
         assertThat(pickup.getPickupCardId()).isEqualTo("card");

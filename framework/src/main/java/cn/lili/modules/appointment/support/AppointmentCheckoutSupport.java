@@ -28,7 +28,7 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.support.OrderLifecycleSupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,51 +46,38 @@ import java.util.Set;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AppointmentCheckoutSupport {
 
     private static final String FULFILL_FAIL_CANCEL_REASON = "预约时段库存不足，支付失败已退款";
 
-    @Autowired
-    private AppointmentSlotStockMapper slotStockMapper;
+    private final AppointmentSlotStockMapper slotStockMapper;
 
-    @Autowired
-    private AppointmentOrderExtMapper orderExtMapper;
+    private final AppointmentOrderExtMapper orderExtMapper;
 
-    @Autowired
-    private AppointmentWorkOrderMapper workOrderMapper;
+    private final AppointmentWorkOrderMapper workOrderMapper;
 
-    @Autowired
-    private AppointmentVerificationCodeMapper verificationCodeMapper;
+    private final AppointmentVerificationCodeMapper verificationCodeMapper;
 
-    @Autowired
-    private AppointmentStoreConfigMapper storeConfigMapper;
+    private final AppointmentStoreConfigMapper storeConfigMapper;
 
-    @Autowired
-    private AppointmentGoodsExtMapper goodsExtMapper;
+    private final AppointmentGoodsExtMapper goodsExtMapper;
 
-    @Autowired
-    private AppointmentSystemFormMapper systemFormMapper;
+    private final AppointmentSystemFormMapper systemFormMapper;
 
-    @Autowired
-    private OrderMapper orderMapper;
+    private final OrderMapper orderMapper;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderLifecycleSupport orderLifecycleSupport;
+    private final OrderLifecycleSupport orderLifecycleSupport;
 
-    @Autowired
-    private AppointmentSlotStockSupport appointmentSlotStockSupport;
+    private final AppointmentSlotStockSupport appointmentSlotStockSupport;
 
-    @Autowired
-    private AppointmentVerificationSupport appointmentVerificationSupport;
+    private final AppointmentVerificationSupport appointmentVerificationSupport;
 
-    @Autowired
-    private AppointmentConfigSupport appointmentConfigSupport;
+    private final AppointmentConfigSupport appointmentConfigSupport;
 
-    @Autowired
-    private AppointmentAfterSaleSupport appointmentAfterSaleSupport;
+    private final AppointmentAfterSaleSupport appointmentAfterSaleSupport;
 
     /**
      * 校验并填充结算上下文（预约时段有效性、余量及服务区域电子围栏）

@@ -40,7 +40,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,19 +56,16 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatTransferSupport {
 
-    @Autowired
-    private SettingService settingService;
+    private final SettingService settingService;
 
-    @Autowired
-    private ConnectService connectService;
+    private final ConnectService connectService;
 
-    @Autowired
-    private MemberWithdrawApplyService memberWithdrawApplyService;
+    private final MemberWithdrawApplyService memberWithdrawApplyService;
 
-    @Autowired
-    private WechatConfigSupport wechatConfigSupport;
+    private final WechatConfigSupport wechatConfigSupport;
 
     /**
      * 发起微信商家转账到零钱（会员提现）

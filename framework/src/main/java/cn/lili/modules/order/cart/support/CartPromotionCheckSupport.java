@@ -22,7 +22,7 @@ import cn.lili.modules.promotion.service.KanjiaActivityService;
 import cn.lili.modules.promotion.service.PointsGoodsService;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -36,37 +36,18 @@ import java.util.Optional;
  * @since 2026-11-13
  */
 @Component
+@RequiredArgsConstructor
 public class CartPromotionCheckSupport {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private CardKeyService cardKeyService;
+    private final CardKeyService cardKeyService;
 
-    @Autowired
-    private KanjiaActivityService kanjiaActivityService;
+    private final KanjiaActivityService kanjiaActivityService;
 
-    @Autowired
-    private PointsGoodsService pointsGoodsService;
+    private final PointsGoodsService pointsGoodsService;
 
-    @Autowired
-    private MemberService memberService;
-
-    public CartPromotionCheckSupport() {
-    }
-
-    public CartPromotionCheckSupport(GoodsSkuService goodsSkuService,
-                                     CardKeyService cardKeyService,
-                                     KanjiaActivityService kanjiaActivityService,
-                                     PointsGoodsService pointsGoodsService,
-                                     MemberService memberService) {
-        this.goodsSkuService = goodsSkuService;
-        this.cardKeyService = cardKeyService;
-        this.kanjiaActivityService = kanjiaActivityService;
-        this.pointsGoodsService = pointsGoodsService;
-        this.memberService = memberService;
-    }
+    private final MemberService memberService;
 
     /**
      * 校验商品SKU是否存在、是否通过审核及处于上架状态。

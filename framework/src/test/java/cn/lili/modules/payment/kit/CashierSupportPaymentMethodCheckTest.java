@@ -7,6 +7,11 @@ import cn.lili.modules.payment.entity.enums.CashierEnum;
 import cn.lili.modules.payment.entity.enums.PaymentClientEnum;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.payment.kit.dto.PayParam;
+import cn.lili.modules.payment.kit.params.CashierExecute;
+import cn.lili.modules.payment.kit.plugin.wechat.WechatConfigSupport;
+import cn.lili.modules.payment.kit.plugin.wechat.WechatOrderQuerySupport;
+import cn.lili.modules.payment.kit.plugin.wechat.WechatRefundSupport;
+import cn.lili.modules.payment.kit.plugin.wechat.WechatTransferSupport;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.payment.PaymentSupportSetting;
 import cn.lili.modules.system.entity.dto.payment.dto.PaymentSupportItem;
@@ -18,13 +23,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
+import cn.lili.modules.wallet.service.MemberWalletService;
+import org.springframework.beans.factory.BeanCreationException;
+import org.springframework.beans.factory.UnsatisfiedDependencyException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Arrays;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 /**
  * 收银台支付方式后台开关安全校验测试
@@ -34,14 +49,89 @@ import static org.mockito.Mockito.when;
  */
 class CashierSupportPaymentMethodCheckTest {
 
+    private static final List<Class<?>> PAYMENT_SUPPORTS = List.of(CashierSupport.class, RefundSupport.class,
+            WechatConfigSupport.class, WechatOrderQuerySupport.class, WechatRefundSupport.class, WechatTransferSupport.class);
+
     private CashierSupport cashierSupport;
     private SettingService settingService;
 
     @BeforeEach
     void setUp() {
-        cashierSupport = new CashierSupport();
         settingService = mock(SettingService.class);
-        ReflectionTestUtils.setField(cashierSupport, "settingService", settingService);
+        cashierSupport = new CashierSupport(mock(PaymentTransferSupport.class), List.of(mock(CashierExecute.class)),
+                mock(MemberWalletService.class), settingService);
+    }
+
+    /** 验证支付支持组件可一同装配，收银台按订单类型选择处理器，避免遗漏列表中的其他入口。 */
+    @Test
+    void initializesPaymentSupportsAndDispatchesMatchingHandler() {
+        try (var context = contextWithPaymentMocks(false)) {
+            CashierExecute recharge = mock(CashierExecute.class);
+            CashierExecute order = mock(CashierExecute.class);
+            context.getBeanFactory().registerSingleton("rechargeCashier", recharge);
+            context.getBeanFactory().registerSingleton("orderCashier", order);
+            when(recharge.cashierEnum()).thenReturn(CashierEnum.RECHARGE);
+            when(order.cashierEnum()).thenReturn(CashierEnum.ORDER);
+            PayParam request = new PayParam();
+            request.setOrderType(CashierEnum.ORDER.name());
+            when(order.paymentResult(request)).thenReturn(true);
+            context.refresh();
+
+            assertThat(context.getBean(CashierSupport.class).paymentResult(request)).isTrue();
+            verify(order).paymentResult(request);
+            verify(recharge, never()).paymentResult(request);
+        }
+    }
+
+    /** 验证没有任何收银处理器时拒绝启动，保留原必需集合注入的装配约束。 */
+    @Test
+    void missingCashierHandlersPreventsInitialization() {
+        try (var context = contextWithPaymentMocks(false)) {
+            assertThatThrownBy(context::refresh).isInstanceOf(BeanCreationException.class)
+                    .hasMessageContaining("cashierSupport");
+        }
+    }
+
+    /** 验证支付系统设置服务缺失时拒绝装配，不在支付或退款请求中才暴露空依赖。 */
+    @Test
+    void missingSettingsPreventsInitialization() {
+        try (var context = contextWithPaymentMocks(true)) {
+            context.getBeanFactory().registerSingleton("orderCashier", mock(CashierExecute.class));
+            assertThatThrownBy(context::refresh).isInstanceOf(UnsatisfiedDependencyException.class)
+                    .hasMessageContaining(SettingService.class.getName());
+        }
+    }
+
+    /**
+     * 注册六个真实支付组件及外围模拟依赖，处理器由各场景提供，不初始化支付SDK或外部渠道。
+     *
+     * @param missingSettings 是否省略系统设置服务
+     * @return 禁止循环引用且尚未刷新的测试容器，调用方负责关闭
+     */
+    private AnnotationConfigApplicationContext contextWithPaymentMocks(boolean missingSettings) {
+        var context = new AnnotationConfigApplicationContext();
+        context.getDefaultListableBeanFactory().setAllowCircularReferences(false);
+        Set<Class<?>> leaves = new HashSet<>();
+        for (Class<?> target : PAYMENT_SUPPORTS) {
+            for (var field : target.getDeclaredFields()) {
+                if (field.isAnnotationPresent(Autowired.class) && field.getType() != List.class) {
+                    leaves.add(field.getType());
+                }
+            }
+            if (target.getDeclaredConstructors().length == 1) {
+                leaves.addAll(Arrays.asList(target.getDeclaredConstructors()[0].getParameterTypes()));
+            }
+        }
+        leaves.removeAll(PAYMENT_SUPPORTS);
+        leaves.remove(List.class);
+        if (missingSettings) {
+            leaves.remove(SettingService.class);
+        }
+        for (Class<?> leaf : leaves) {
+            context.getBeanFactory().registerSingleton("mock_" + leaf.getName(), mock(leaf));
+        }
+        context.register(PAYMENT_SUPPORTS.toArray(Class<?>[]::new));
+        return context;
     }
 
     /**

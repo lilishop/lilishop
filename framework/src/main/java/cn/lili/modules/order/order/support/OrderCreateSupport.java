@@ -27,7 +27,7 @@ import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.promotion.entity.dto.FullDiscountGiftItem;
 import cn.lili.modules.promotion.service.GiftCardCashService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import cn.lili.modules.order.order.event.TradeIntoDbEvent;
 import org.springframework.stereotype.Component;
@@ -45,37 +45,18 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderCreateSupport {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    private final GiftCardCashService giftCardCashService;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderLogService orderLogService;
+    private final OrderLogService orderLogService;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-
-    public OrderCreateSupport() {
-    }
-
-    public OrderCreateSupport(GoodsSkuService goodsSkuService,
-                              GiftCardCashService giftCardCashService,
-                              OrderItemService orderItemService,
-                              OrderLogService orderLogService,
-                              ApplicationEventPublisher applicationEventPublisher) {
-        this.goodsSkuService = goodsSkuService;
-        this.giftCardCashService = giftCardCashService;
-        this.orderItemService = orderItemService;
-        this.orderLogService = orderLogService;
-        this.applicationEventPublisher = applicationEventPublisher;
-    }
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * 校验交易单信息有效性

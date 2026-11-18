@@ -14,7 +14,7 @@ import cn.lili.modules.system.entity.dto.SecuritySetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class LoginFailLimitSupport {
 
     /**
@@ -40,8 +41,7 @@ public class LoginFailLimitSupport {
      */
     public static final long DEFAULT_LOCK_MINUTES = 30L;
 
-    @Autowired
-    private Cache cache;
+    private final Cache cache;
 
     /**
      * 构建失败计数缓存键

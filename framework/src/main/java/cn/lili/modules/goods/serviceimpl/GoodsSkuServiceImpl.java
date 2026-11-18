@@ -82,60 +82,32 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Autowired
     private Cache cache;
-
     @Autowired
     private MemberCouponService memberCouponService;
-
     @Autowired
     private GoodsGalleryService goodsGalleryService;
-
     @Autowired
     private LiliMessageTemplate liliMessageTemplate;
-
     @Autowired
     private RocketmqCustomProperties rocketmqCustomProperties;
-
     @Autowired
     private GoodsVOAssembler goodsVOAssembler;
-
     @Autowired
     private GoodsSkuReadSupport skuReads;
-
     @Autowired
     private GoodsSkuStatusSupport skuStatus;
-
     @Autowired
     private GoodsIndexService goodsIndexService;
-
     @Autowired
     private PromotionGoodsService promotionGoodsService;
-
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-
     @Autowired
     private CouponService couponService;
-
     @Autowired
     private GoodsSkuStockExcelSupport goodsSkuStockExcelSupport;
-
     @Autowired
     private GoodsSkuSpecAssembler goodsSkuSpecAssembler;
-
     @Autowired
     private GoodsSkuStockManager goodsSkuStockManager;
-
-    private GoodsSkuStockExcelSupport getGoodsSkuStockExcelSupport() {
-        return this.goodsSkuStockExcelSupport != null ? this.goodsSkuStockExcelSupport : new GoodsSkuStockExcelSupport();
-    }
-
-    private GoodsSkuSpecAssembler getGoodsSkuSpecAssembler() {
-        return this.goodsSkuSpecAssembler != null ? this.goodsSkuSpecAssembler : new GoodsSkuSpecAssembler();
-    }
-
-    private GoodsSkuStockManager getGoodsSkuStockManager() {
-        return this.goodsSkuStockManager;
-    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -180,14 +152,6 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         }
     }
 
-    private void closePromotion(List<GoodsSku> list, List<GoodsSku> skuList) {
-        List<String> skuIds = skuList.stream().map(GoodsSku::getId).filter(CharSequenceUtil::isNotEmpty).collect(Collectors.toList());
-        List<GoodsSku> deleteSkuList = list.stream().filter(i -> !skuIds.contains(i.getId())).collect(Collectors.toList());
-        for (GoodsSku deleteSku : deleteSkuList) {
-            promotionGoodsService.deletePromotionGoods(Collections.singletonList(deleteSku.getId()));
-        }
-    }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(GoodsSku goodsSku) {
@@ -200,10 +164,6 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
     public void clearCache(String skuId) {
         cache.remove(GoodsSkuService.getCacheKeys(skuId));
         cache.remove(GoodsSkuService.getStockCacheKey(skuId));
-    }
-
-    private void clearStockRelatedCache(String skuId, String goodsId) {
-        getGoodsSkuStockManager().clearStockRelatedCache(skuId, goodsId);
     }
 
     @Override
@@ -310,17 +270,6 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         return map;
     }
 
-    private String[] resolveCategoryNames(GoodsVO goodsVO, GoodsIndex goodsIndex) {
-        List<String> names = goodsVO != null ? goodsVO.getCategoryName() : null;
-        if (names != null && !names.isEmpty()) {
-            return names.toArray(new String[0]);
-        }
-        if (goodsIndex != null && CharSequenceUtil.isNotEmpty(goodsIndex.getCategoryNamePath())) {
-            return goodsIndex.getCategoryNamePath().split(",");
-        }
-        return null;
-    }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGoodsSkuStatus(Goods goods) {
@@ -331,13 +280,6 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         updateWrapper.set(GoodsSku::getDeleteFlag, goods.getDeleteFlag());
         this.update(updateWrapper);
         this.clearCacheByGoodsId(goods.getId());
-    }
-
-    private void clearCacheByGoodsId(String goodsId) {
-        List<GoodsSku> goodsSkuList = this.list(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getGoodsId, goodsId));
-        for (GoodsSku goodsSku : goodsSkuList) {
-            this.clearCache(goodsSku.getId());
-        }
     }
 
     @Override
@@ -395,12 +337,12 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public List<GoodsSkuVO> getGoodsSkuVOList(List<GoodsSku> list) {
-        return getGoodsSkuSpecAssembler().toVOList(list);
+        return goodsSkuSpecAssembler.toVOList(list);
     }
 
     @Override
     public GoodsSkuVO getGoodsSkuVO(GoodsSku goodsSku) {
-        return getGoodsSkuSpecAssembler().toVO(goodsSku);
+        return goodsSkuSpecAssembler.toVO(goodsSku);
     }
 
     @Override
@@ -410,17 +352,17 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public void queryExportStock(HttpServletResponse response, GoodsSearchParams searchParams) {
-        getGoodsSkuStockExcelSupport().queryExportStock(response, searchParams);
+        goodsSkuStockExcelSupport.queryExportStock(response, searchParams);
     }
 
     @Override
     public void downloadStockTemplate(HttpServletResponse response) {
-        getGoodsSkuStockExcelSupport().downloadStockTemplate(response);
+        goodsSkuStockExcelSupport.downloadStockTemplate(response);
     }
 
     @Override
     public void importStock(String storeId, MultipartFile file) {
-        getGoodsSkuStockExcelSupport().importStock(storeId, file);
+        goodsSkuStockExcelSupport.importStock(storeId, file);
     }
 
     @Override
@@ -576,26 +518,6 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
                 .set(GoodsSku::getFreightTemplateId, templateId));
     }
 
-    private void applyECouponQuantityOnSave(GoodsSku goodsSku) {
-        if (GoodsTypeEnum.E_COUPON.name().equals(goodsSku.getGoodsType())) {
-            GoodsSku existing = CharSequenceUtil.isNotEmpty(goodsSku.getId()) ? this.getById(goodsSku.getId()) : null;
-            goodsSku.setQuantity(existing != null && existing.getQuantity() != null ? existing.getQuantity() : 0);
-        }
-    }
-
-    private void extendOldSkuValue(GoodsSku goodsSku) {
-        if (CharSequenceUtil.isNotEmpty(goodsSku.getGoodsId()) && CharSequenceUtil.isNotEmpty(goodsSku.getId())) {
-            GoodsSku oldSku = this.getGoodsSkuByIdFromCache(goodsSku.getId());
-            if (oldSku != null) {
-                goodsSku.setCommentNum(oldSku.getCommentNum());
-                goodsSku.setViewCount(oldSku.getViewCount());
-                goodsSku.setBuyCount(oldSku.getBuyCount());
-                goodsSku.setVirtualSales(oldSku.getVirtualSales());
-                goodsSku.setGrade(oldSku.getGrade());
-            }
-        }
-    }
-
     /**
      * 优先使用SKU规格图片，单规格未生成规格JSON或未配置规格图片时回退到商品主图。
      *
@@ -622,10 +544,115 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         goodsSku.setSmall(goodsGallery.getSmall());
     }
 
-    private List<GoodsSkuSpecVO> groupBySkuAndSpec(List<GoodsSkuVO> goodsSkuVOList) {
-        return getGoodsSkuSpecAssembler().groupBySkuAndSpec(goodsSkuVOList);
+    /**
+     * 获取已注入的SKU库存管理组件。
+     *
+     * @return SKU库存管理组件
+     */
+    private GoodsSkuStockManager getGoodsSkuStockManager() {
+        return this.goodsSkuStockManager;
     }
 
+    /**
+     * 关闭已从商品规格列表中删除的SKU所关联的促销。
+     *
+     * @param list 保存前的SKU列表
+     * @param skuList 本次保留的SKU列表
+     */
+    private void closePromotion(List<GoodsSku> list, List<GoodsSku> skuList) {
+        List<String> skuIds = skuList.stream().map(GoodsSku::getId).filter(CharSequenceUtil::isNotEmpty).collect(Collectors.toList());
+        List<GoodsSku> deleteSkuList = list.stream().filter(i -> !skuIds.contains(i.getId())).collect(Collectors.toList());
+        for (GoodsSku deleteSku : deleteSkuList) {
+            promotionGoodsService.deletePromotionGoods(Collections.singletonList(deleteSku.getId()));
+        }
+    }
+
+    /**
+     * 委托库存组件清理SKU及商品关联的库存缓存。
+     *
+     * @param skuId SKU ID
+     * @param goodsId 商品ID
+     */
+    private void clearStockRelatedCache(String skuId, String goodsId) {
+        getGoodsSkuStockManager().clearStockRelatedCache(skuId, goodsId);
+    }
+
+    /**
+     * 优先读取商品分类名称，缺失时使用索引中的分类名称路径。
+     *
+     * @param goodsVO 商品详情
+     * @param goodsIndex 商品索引信息
+     * @return 分类名称数组，均未配置时为null
+     */
+    private String[] resolveCategoryNames(GoodsVO goodsVO, GoodsIndex goodsIndex) {
+        List<String> names = goodsVO != null ? goodsVO.getCategoryName() : null;
+        if (names != null && !names.isEmpty()) {
+            return names.toArray(new String[0]);
+        }
+        if (goodsIndex != null && CharSequenceUtil.isNotEmpty(goodsIndex.getCategoryNamePath())) {
+            return goodsIndex.getCategoryNamePath().split(",");
+        }
+        return null;
+    }
+
+    /**
+     * 查询商品下全部SKU并逐项清理缓存。
+     *
+     * @param goodsId 商品ID
+     */
+    private void clearCacheByGoodsId(String goodsId) {
+        List<GoodsSku> goodsSkuList = this.list(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getGoodsId, goodsId));
+        for (GoodsSku goodsSku : goodsSkuList) {
+            this.clearCache(goodsSku.getId());
+        }
+    }
+
+    /**
+     * 电子券SKU保存时保留已有库存，新SKU初始化为零，避免编辑覆盖券码库存。
+     *
+     * @param goodsSku 待处理SKU
+     */
+    private void applyECouponQuantityOnSave(GoodsSku goodsSku) {
+        if (GoodsTypeEnum.E_COUPON.name().equals(goodsSku.getGoodsType())) {
+            GoodsSku existing = CharSequenceUtil.isNotEmpty(goodsSku.getId()) ? this.getById(goodsSku.getId()) : null;
+            goodsSku.setQuantity(existing != null && existing.getQuantity() != null ? existing.getQuantity() : 0);
+        }
+    }
+
+    /**
+     * 更新SKU时保留已有评论、浏览、销量及评分统计。
+     *
+     * @param goodsSku 待处理SKU
+     */
+    private void extendOldSkuValue(GoodsSku goodsSku) {
+        if (CharSequenceUtil.isNotEmpty(goodsSku.getGoodsId()) && CharSequenceUtil.isNotEmpty(goodsSku.getId())) {
+            GoodsSku oldSku = this.getGoodsSkuByIdFromCache(goodsSku.getId());
+            if (oldSku != null) {
+                goodsSku.setCommentNum(oldSku.getCommentNum());
+                goodsSku.setViewCount(oldSku.getViewCount());
+                goodsSku.setBuyCount(oldSku.getBuyCount());
+                goodsSku.setVirtualSales(oldSku.getVirtualSales());
+                goodsSku.setGrade(oldSku.getGrade());
+            }
+        }
+    }
+
+    /**
+     * 委托规格组件按SKU和规格组装展示数据。
+     *
+     * @param goodsSkuVOList SKU展示数据列表
+     * @return SKU规格展示列表
+     */
+    private List<GoodsSkuSpecVO> groupBySkuAndSpec(List<GoodsSkuVO> goodsSkuVOList) {
+        return goodsSkuSpecAssembler.groupBySkuAndSpec(goodsSkuVOList);
+    }
+
+    /**
+     * 消息模板已配置时异步发送消息，沿用公共发送回调。
+     *
+     * @param destination 消息目标主题及标签
+     * @param payload 待发送消息内容
+     */
     private void asyncSendIfPresent(String destination, Object payload) {
         if (liliMessageTemplate != null) {
             liliMessageTemplate.asyncSend(destination, payload, cn.lili.message.MessageSendCallbackBuilder.commonCallback());

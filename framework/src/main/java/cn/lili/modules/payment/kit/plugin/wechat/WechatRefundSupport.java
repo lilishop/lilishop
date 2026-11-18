@@ -20,7 +20,7 @@ import com.wechat.pay.java.service.refund.model.CreateRequest;
 import com.wechat.pay.java.service.refund.model.Refund;
 import com.wechat.pay.java.service.refund.model.Status;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,16 +34,14 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatRefundSupport {
 
-    @Autowired
-    private RefundLogService refundLogService;
+    private final RefundLogService refundLogService;
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
 
-    @Autowired
-    private WechatConfigSupport wechatConfigSupport;
+    private final WechatConfigSupport wechatConfigSupport;
 
     /**
      * 发起微信退款申请

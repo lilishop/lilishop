@@ -5,7 +5,7 @@ import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.enums.DistributionStatusEnum;
 import cn.lili.modules.distribution.mapper.DistributionMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
@@ -17,13 +17,12 @@ import java.util.Date;
  * @since 2026-07-28
  */
 @Component
+@RequiredArgsConstructor
 public class DistributionMemberSupport {
 
-    @Autowired
-    private DistributionMapper distributionMapper;
+    private final DistributionMapper distributionMapper;
 
-    @Autowired
-    private DistributionGradeReferenceSupport distributionGradeReferenceSupport;
+    private final DistributionGradeReferenceSupport distributionGradeReferenceSupport;
 
     /**
      * 按主键查询分销员。

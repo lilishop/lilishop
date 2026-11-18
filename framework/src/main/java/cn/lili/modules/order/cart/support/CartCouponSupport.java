@@ -19,7 +19,7 @@ import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
 import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.service.GoodsSearchService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -35,25 +35,12 @@ import java.util.stream.Collectors;
  * @since 2026-11-13
  */
 @Component
+@RequiredArgsConstructor
 public class CartCouponSupport {
 
-    @Autowired
-    private MemberCouponService memberCouponService;
-    @Autowired
-    private GoodsSearchService goodsSearchService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-
-    public CartCouponSupport() {
-    }
-
-    public CartCouponSupport(MemberCouponService memberCouponService,
-                             GoodsSearchService goodsSearchService,
-                             GoodsSkuService goodsSkuService) {
-        this.memberCouponService = memberCouponService;
-        this.goodsSearchService = goodsSearchService;
-        this.goodsSkuService = goodsSkuService;
-    }
+    private final MemberCouponService memberCouponService;
+    private final GoodsSearchService goodsSearchService;
+    private final GoodsSkuService goodsSkuService;
 
     /**
      * 统计当前购物车内可使用的优惠券数量（包含指定商品券及全品类/店铺门槛券）。

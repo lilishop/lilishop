@@ -10,7 +10,7 @@ import cn.lili.modules.payment.entity.RefundLog;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.promotion.service.GiftCardCashService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,20 +23,18 @@ import java.math.BigDecimal;
  * @since 2020-12-19 09:25
  */
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class RefundSupport {
     /**
      * 店铺流水
      */
-    @Autowired
-    private StoreFlowService storeFlowService;
+    private final StoreFlowService storeFlowService;
     /**
      * 订单
      */
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    private final OrderService orderService;
+    private final GiftCardCashService giftCardCashService;
 
     /**
      * 售后退款

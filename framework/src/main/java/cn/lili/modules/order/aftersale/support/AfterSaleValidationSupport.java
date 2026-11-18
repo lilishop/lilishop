@@ -29,7 +29,7 @@ import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleTypeEnum;
 import cn.lili.modules.promotion.service.PickupCardOrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -45,32 +45,13 @@ import java.util.Objects;
  * @since 2026-11-13
  */
 @Component
+@RequiredArgsConstructor
 public class AfterSaleValidationSupport {
 
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private OrderItemService orderItemService;
-
-    @Autowired
-    private AppointmentService appointmentService;
-
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-
-    public AfterSaleValidationSupport() {
-    }
-
-    public AfterSaleValidationSupport(OrderService orderService,
-                                      OrderItemService orderItemService,
-                                      AppointmentService appointmentService,
-                                      PickupCardOrderService pickupCardOrderService) {
-        this.orderService = orderService;
-        this.orderItemService = orderItemService;
-        this.appointmentService = appointmentService;
-        this.pickupCardOrderService = pickupCardOrderService;
-    }
+    private final OrderService orderService;
+    private final OrderItemService orderItemService;
+    private final AppointmentService appointmentService;
+    private final PickupCardOrderService pickupCardOrderService;
 
     /**
      * 检查当前订单状态与商品项是否满足申请指定类型售后的全部前置条件。

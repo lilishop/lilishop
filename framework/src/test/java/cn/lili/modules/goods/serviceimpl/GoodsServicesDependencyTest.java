@@ -3,6 +3,7 @@ package cn.lili.modules.goods.serviceimpl;
 import cn.lili.modules.appointment.support.AppointmentGoodsMetadataSupport;
 import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.goods.mapper.GoodsSkuMapper;
 import cn.lili.modules.goods.support.*;
 import cn.lili.modules.promotion.serviceimpl.CouponServiceImpl;
 import cn.lili.modules.promotion.serviceimpl.MemberCouponServiceImpl;
@@ -14,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.UnsatisfiedDependencyException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -101,6 +104,53 @@ class GoodsServicesDependencyTest {
                 assertThat(Arrays.stream(target.getDeclaredFields()).filter(f -> f.isAnnotationPresent(Lazy.class)))
                         .as(target.getSimpleName()).isEmpty();
             }
+        }
+    }
+
+    /**
+     * 验证库存表格组件缺少存储或库存管理依赖时拒绝启动，不生成依赖不完整的实例。
+     *
+     * @param missingDependency 本场景省略的构造器依赖
+     */
+    @ParameterizedTest
+    @ValueSource(classes = {GoodsSkuMapper.class, GoodsSkuStockManager.class})
+    void missingStockExcelDependencyPreventsInitialization(Class<?> missingDependency) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            for (Class<?> dependency : List.of(GoodsSkuMapper.class, GoodsSkuStockManager.class)) {
+                if (dependency != missingDependency) {
+                    context.getBeanFactory().registerSingleton("mock_" + dependency.getName(), mock(dependency));
+                }
+            }
+            context.register(GoodsSkuStockExcelSupport.class);
+            assertThatThrownBy(context::refresh).isInstanceOf(UnsatisfiedDependencyException.class)
+                    .hasMessageContaining(missingDependency.getName());
+        }
+    }
+
+    /**
+     * 验证SKU服务必需的表格或规格组件缺失时在启动阶段失败，其他依赖使用模拟对象。
+     *
+     * @param missingComponent 本场景省略的必需组件
+     */
+    @ParameterizedTest
+    @ValueSource(classes = {GoodsSkuStockExcelSupport.class, GoodsSkuSpecAssembler.class})
+    void missingSkuComponentPreventsInitialization(Class<?> missingComponent) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            Set<Class<?>> dependencies = new HashSet<>();
+            dependencies.add(GoodsSkuMapper.class);
+            for (var field : GoodsSkuServiceImpl.class.getDeclaredFields()) {
+                if (field.isAnnotationPresent(Autowired.class)) {
+                    dependencies.add(field.getType());
+                }
+            }
+            dependencies.remove(missingComponent);
+            dependencies.remove(ApplicationEventPublisher.class);
+            for (Class<?> dependency : dependencies) {
+                context.getBeanFactory().registerSingleton("mock_" + dependency.getName(), mock(dependency));
+            }
+            context.register(GoodsSkuServiceImpl.class);
+            assertThatThrownBy(context::refresh).isInstanceOf(UnsatisfiedDependencyException.class)
+                    .hasMessageContaining(missingComponent.getName());
         }
     }
 

@@ -1,6 +1,5 @@
 package cn.lili.modules.order.order.serviceimpl;
 
-import cn.lili.modules.goods.service.CardKeyService;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
@@ -22,7 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * afterOrderConfirm 路由：E_COUPON 仅进入专用入口，NORMAL/VIRTUAL 不调用卡密服务。
@@ -33,7 +31,7 @@ import static org.mockito.Mockito.when;
 class OrderServiceImplAfterOrderConfirmRoutingTest {
 
     private OrderServiceImpl orderService;
-    private CardKeyService cardKeyService;
+    private ECouponFulfillmentService fulfillmentService;
 
     /**
      * 初始化订单实体的MyBatis-Plus元数据。
@@ -50,9 +48,8 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
     @BeforeEach
     void setUp() {
         orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
-        cardKeyService = mock(CardKeyService.class);
-        ReflectionTestUtils.setField(orderService, "cardKeyService", cardKeyService);
+        fulfillmentService = mock(ECouponFulfillmentService.class);
+        ReflectionTestUtils.setField(orderService, "eCouponFulfillmentService", fulfillmentService);
     }
 
     /** 购买型 E_COUPON 进入 fulfillAfterPayment。 */
@@ -60,12 +57,11 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
     void afterOrderConfirmRoutesPurchaseECouponToFulfillAfterPayment() {
         Order order = eCouponOrder("O-ECOUPON", OrderPromotionTypeEnum.NORMAL);
         doReturn(order).when(orderService).getBySn("O-ECOUPON");
-        when(cardKeyService.isECouponFulfillmentEligible(order)).thenReturn(true);
 
         orderService.afterOrderConfirm("O-ECOUPON");
 
-        verify(cardKeyService).fulfillAfterPayment("O-ECOUPON");
-        verify(cardKeyService, never()).reserveByOrder(any());
+        verify(fulfillmentService).fulfillAfterPayment("O-ECOUPON");
+        verify(fulfillmentService, never()).reserveByOrder(any());
         verify(orderService, never()).normalOrderConfirm(any());
         verify(orderService, never()).virtualOrderConfirm(any());
     }
@@ -76,13 +72,12 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
         Order order = eCouponOrder("PT-001", OrderPromotionTypeEnum.PINTUAN);
         order.setPromotionId("act-1");
         doReturn(order).when(orderService).getBySn("PT-001");
-        when(cardKeyService.isECouponFulfillmentEligible(order)).thenReturn(true);
         doNothing().when(orderService).checkPintuanOrder(eq("act-1"), eq("PT-001"));
 
         orderService.afterOrderConfirm("PT-001");
 
-        verify(cardKeyService).reserveByOrder("PT-001");
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService).reserveByOrder("PT-001");
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
         verify(orderService).checkPintuanOrder("act-1", "PT-001");
     }
 
@@ -92,17 +87,16 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
         Order order = eCouponOrder("O-BAD", OrderPromotionTypeEnum.NORMAL);
         order.setOrderStatus(OrderStatusEnum.CANCELLED.name());
         doReturn(order).when(orderService).getBySn("O-BAD");
-        when(cardKeyService.isECouponFulfillmentEligible(order)).thenReturn(false);
 
         orderService.afterOrderConfirm("O-BAD");
 
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
-        verify(cardKeyService, never()).reserveByOrder(any());
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService, never()).reserveByOrder(any());
     }
 
     /** NORMAL 订单走 normalOrderConfirm，不调用卡密服务。 */
     @Test
-    void afterOrderConfirmRoutesNormalWithoutCardKeyService() {
+    void afterOrderConfirmRoutesNormalWithoutECouponFulfillmentService() {
         Order order = new Order();
         order.setSn("O-NORMAL");
         order.setOrderType(OrderTypeEnum.NORMAL.name());
@@ -114,7 +108,7 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
         orderService.afterOrderConfirm("O-NORMAL");
 
         verify(orderService).normalOrderConfirm("O-NORMAL");
-        verify(cardKeyService, never()).fulfillAfterPayment(any());
+        verify(fulfillmentService, never()).fulfillAfterPayment(any());
     }
 
     /**

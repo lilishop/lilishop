@@ -111,16 +111,16 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     @Autowired
     private MemberGradeService memberGradeService;
 
-    @Autowired(required = false)
+    @Autowired
     private MemberQrCodeLoginSupport memberQrCodeLoginSupport;
 
-    @Autowired(required = false)
+    @Autowired
     private MemberConnectSupport memberConnectSupport;
 
-    @Autowired(required = false)
+    @Autowired
     private MemberManageSupport memberManageSupport;
 
-    @Autowired(required = false)
+    @Autowired
     private MemberSecuritySupport memberSecuritySupport;
 
     @Autowired
@@ -220,7 +220,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     @Override
     @Transactional
     public Member autoRegister(ConnectAuthUser authUser) {
-        return getMemberConnectSupport().autoRegister(authUser, this::registerHandler);
+        return memberConnectSupport.autoRegister(authUser, this::registerHandler);
     }
 
     @Override
@@ -252,6 +252,11 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         return memberTokenGenerate.createToken(member, false);
     }
 
+    /**
+     * 初始化会员ID和默认等级，保存会员并发布注册及邀请关联事件。
+     *
+     * @param member 当前会员
+     */
     @Transactional
     public void registerHandler(Member member) {
         member.setId(SnowFlake.getIdStr());
@@ -300,22 +305,22 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     @DemoSite
     @Override
     public Member modifyPass(String oldPassword, String newPassword) {
-        return getMemberSecuritySupport().modifyPass(this, oldPassword, newPassword);
+        return memberSecuritySupport.modifyPass(this, oldPassword, newPassword);
     }
 
     @Override
     public boolean canInitPass() {
-        return getMemberSecuritySupport().canInitPass(this);
+        return memberSecuritySupport.canInitPass(this);
     }
 
     @Override
     public void initPass(String password) {
-        getMemberSecuritySupport().initPass(this, password);
+        memberSecuritySupport.initPass(this, password);
     }
 
     @Override
     public void cancellation() {
-        getMemberSecuritySupport().cancellation(this);
+        memberSecuritySupport.cancellation(this);
     }
 
     @Override
@@ -340,17 +345,17 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
 
     @Override
     public boolean changeMobile(String mobile) {
-        return getMemberSecuritySupport().changeMobile(this, mobile);
+        return memberSecuritySupport.changeMobile(this, mobile);
     }
 
     @Override
     public boolean changeMobile(String memberId, String mobile) {
-        return getMemberSecuritySupport().changeMobile(this, memberId, mobile);
+        return memberSecuritySupport.changeMobile(this, memberId, mobile);
     }
 
     @Override
     public boolean resetByMobile(String uuid, String password) {
-        return getMemberSecuritySupport().resetByMobile(this, uuid, password);
+        return memberSecuritySupport.resetByMobile(this, uuid, password);
     }
 
     @Override
@@ -365,12 +370,12 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
 
     @Override
     public Member updateMember(ManagerMemberEditDTO managerMemberEditDTO) {
-        return getMemberManageSupport().updateMember(this, managerMemberEditDTO);
+        return memberManageSupport.updateMember(this, managerMemberEditDTO);
     }
 
     @Override
     public IPage<MemberVO> getMemberPage(MemberSearchVO memberSearchVO, PageVO page) {
-        return getMemberManageSupport().getMemberPage(this.baseMapper, memberSearchVO, page);
+        return memberManageSupport.getMemberPage(this.baseMapper, memberSearchVO, page);
     }
 
     @Override
@@ -379,11 +384,22 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         return updateMemberPoint(point, type, memberId, content, cn.lili.modules.member.entity.enums.PointSourceEnum.UNKNOWN.name());
     }
 
+    /**
+     * 变更会员积分并通知现有积分事件消费者，使用会员行锁防止并发变动覆盖余额。
+     * 扣减沿用原有不足扣零规则；积分兑券在持有同一行锁时先校验足额，并显式确认流水保存。
+     *
+     * @param point 本次变动积分数
+     * @param type INCREASE增加、REDUCE减少
+     * @param memberId 会员ID
+     * @param content 积分流水说明
+     * @param pointSource 积分来源枚举值
+     * @return 会员余额保存是否成功
+     */
     @Override
     @PointLogPoint
     @Transactional(rollbackFor = Exception.class)
     public Boolean updateMemberPoint(Long point, String type, String memberId, String content, String pointSource) {
-        // 积分变动复用抽奖事务持有的会员行锁，避免并发增减覆盖余额。
+        // 与积分兑券使用同一会员行锁，余额读取和写入串行执行，避免增减积分覆盖兑换扣款。
         Member member = this.baseMapper.lockPointMember(memberId);
         if (member != null) {
             long currentPoint;
@@ -424,12 +440,12 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
 
     @Override
     public long getMemberNum(MemberSearchVO memberSearchVO) {
-        return getMemberManageSupport().getMemberNum(this.baseMapper, memberSearchVO);
+        return memberManageSupport.getMemberNum(this.baseMapper, memberSearchVO);
     }
 
     @Override
     public List<Map<String, Object>> listFieldsByMemberIds(String columns, List<String> memberIds) {
-        return getMemberManageSupport().listFieldsByMemberIds(this.baseMapper, columns, memberIds);
+        return memberManageSupport.listFieldsByMemberIds(this.baseMapper, columns, memberIds);
     }
 
     @Override
@@ -453,6 +469,11 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         memberAccounts.revokeMemberTokens(memberIds);
     }
 
+    /**
+     * 撤销指定会员的登录令牌，使禁用账号退出登录。
+     *
+     * @param memberIds 会员ID列表
+     */
     public void disableMemberLogout(List<String> memberIds) {
         revokeMemberTokens(memberIds);
     }
@@ -472,24 +493,66 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
 
     @Override
     public QRCodeLoginSessionVo createPcSession() {
-        return getMemberQrCodeLoginSupport().createPcSession();
+        return memberQrCodeLoginSupport.createPcSession();
     }
 
     @Override
     public Object appScanner(String token) {
-        return getMemberQrCodeLoginSupport().appScanner(token);
+        return memberQrCodeLoginSupport.appScanner(token);
     }
 
     @Override
     public boolean appSConfirm(String token, Integer code) {
-        return getMemberQrCodeLoginSupport().appSConfirm(token, code);
+        return memberQrCodeLoginSupport.appSConfirm(token, code);
     }
 
     @Override
     public QRLoginResultVo loginWithSession(String sessionToken) {
-        return getMemberQrCodeLoginSupport().loginWithSession(this, sessionToken);
+        return memberQrCodeLoginSupport.loginWithSession(this, sessionToken);
     }
 
+    /**
+     * 设置会员二维码登录组件，供依赖注入及隔离测试使用。
+     *
+     * @param memberQrCodeLoginSupport 会员二维码登录组件
+     */
+    public void setMemberQrCodeLoginSupport(MemberQrCodeLoginSupport memberQrCodeLoginSupport) {
+        this.memberQrCodeLoginSupport = memberQrCodeLoginSupport;
+    }
+
+    /**
+     * 设置会员第三方账号关联组件，供依赖注入及隔离测试使用。
+     *
+     * @param memberConnectSupport 第三方账号关联组件
+     */
+    public void setMemberConnectSupport(MemberConnectSupport memberConnectSupport) {
+        this.memberConnectSupport = memberConnectSupport;
+    }
+
+    /**
+     * 设置会员管理组件，供依赖注入及隔离测试使用。
+     *
+     * @param memberManageSupport 会员管理组件
+     */
+    public void setMemberManageSupport(MemberManageSupport memberManageSupport) {
+        this.memberManageSupport = memberManageSupport;
+    }
+
+    /**
+     * 设置会员安全校验组件，供依赖注入及隔离测试使用。
+     *
+     * @param memberSecuritySupport 会员安全校验组件
+     */
+    public void setMemberSecuritySupport(MemberSecuritySupport memberSecuritySupport) {
+        this.memberSecuritySupport = memberSecuritySupport;
+    }
+
+    /**
+     * 校验会员关联店铺状态并生成店铺身份令牌，店铺不可用时拒绝登录。
+     *
+     * @param member 当前会员
+     * @return 店铺身份令牌
+     */
     private Token checkMemberStore(Member member) {
         if (Boolean.TRUE.equals(member.getHaveStore())) {
             Store store = storeService.getById(member.getStoreId());
@@ -502,12 +565,25 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         return storeTokenGenerate.createToken(member, false);
     }
 
+    /**
+     * 按用户名或手机号查询会员。
+     *
+     * @param userName 用户名
+     * @return 匹配会员，无匹配时为null
+     */
     private Member findMember(String userName) {
         QueryWrapper<Member> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("username", userName).or().eq("mobile", userName);
         return this.getOne(queryWrapper, false);
     }
 
+    /**
+     * 统计手机号或用户名已被会员使用的记录数。
+     *
+     * @param mobilePhone 手机号
+     * @param userName 用户名
+     * @return 匹配会员数量
+     */
     private Long findMember(String mobilePhone, String userName) {
         QueryWrapper<Member> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("mobile", mobilePhone)
@@ -515,57 +591,24 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         return this.baseMapper.selectCount(queryWrapper);
     }
 
+    /**
+     * 委托第三方账号组件完成当前会员的登录绑定。
+     *
+     * @param member 当前会员
+     */
     private void loginBindUser(Member member) {
-        getMemberConnectSupport().loginBindUser(member);
+        memberConnectSupport.loginBindUser(member);
     }
 
+    /**
+     * 校验用户名和手机号是否已注册，存在冲突时拒绝创建会员。
+     *
+     * @param userName 用户名
+     * @param mobilePhone 手机号
+     */
     private void checkMember(String userName, String mobilePhone) {
         if (findMember(mobilePhone, userName) > 0) {
             throw new ServiceException(ResultCode.USER_EXIST);
         }
-    }
-
-    private MemberQrCodeLoginSupport getMemberQrCodeLoginSupport() {
-        if (this.memberQrCodeLoginSupport == null) {
-            this.memberQrCodeLoginSupport = new MemberQrCodeLoginSupport(cache, memberTokenGenerate);
-        }
-        return this.memberQrCodeLoginSupport;
-    }
-
-    private MemberConnectSupport getMemberConnectSupport() {
-        if (this.memberConnectSupport == null) {
-            this.memberConnectSupport = new MemberConnectSupport();
-        }
-        return this.memberConnectSupport;
-    }
-
-    private MemberManageSupport getMemberManageSupport() {
-        if (this.memberManageSupport == null) {
-            this.memberManageSupport = new MemberManageSupport();
-        }
-        return this.memberManageSupport;
-    }
-
-    private MemberSecuritySupport getMemberSecuritySupport() {
-        if (this.memberSecuritySupport == null) {
-            this.memberSecuritySupport = new MemberSecuritySupport();
-        }
-        return this.memberSecuritySupport;
-    }
-
-    public void setMemberQrCodeLoginSupport(MemberQrCodeLoginSupport memberQrCodeLoginSupport) {
-        this.memberQrCodeLoginSupport = memberQrCodeLoginSupport;
-    }
-
-    public void setMemberConnectSupport(MemberConnectSupport memberConnectSupport) {
-        this.memberConnectSupport = memberConnectSupport;
-    }
-
-    public void setMemberManageSupport(MemberManageSupport memberManageSupport) {
-        this.memberManageSupport = memberManageSupport;
-    }
-
-    public void setMemberSecuritySupport(MemberSecuritySupport memberSecuritySupport) {
-        this.memberSecuritySupport = memberSecuritySupport;
     }
 }

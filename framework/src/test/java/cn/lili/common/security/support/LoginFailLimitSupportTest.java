@@ -11,6 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.UnsatisfiedDependencyException;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.util.concurrent.TimeUnit;
 
@@ -39,6 +41,15 @@ public class LoginFailLimitSupportTest {
 
     private final String username = "test_user";
     private final String lockKey = CachePrefix.LOGIN_TIME_LIMIT.getPrefix(UserEnums.MEMBER) + username;
+
+    /** 验证缓存依赖缺失时直接拒绝装配，避免执行登录限流时才发现依赖为空。 */
+    @Test
+    void missingCachePreventsInitialization() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.register(LoginFailLimitSupport.class);
+            assertThrows(UnsatisfiedDependencyException.class, context::refresh);
+        }
+    }
 
     @Test
     @DisplayName("测试未达到重试上限时不触发锁定")

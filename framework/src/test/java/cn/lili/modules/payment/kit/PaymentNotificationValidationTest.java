@@ -8,6 +8,11 @@ import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.order.serviceimpl.OrderServiceImpl;
+import cn.lili.modules.order.order.support.OrderPaymentSupport;
+import cn.lili.modules.order.trade.service.OrderLogService;
+import cn.lili.modules.promotion.service.PickupCardOrderService;
+import cn.lili.modules.promotion.service.GiftCardCashService;
+import org.springframework.context.ApplicationEventPublisher;
 import cn.lili.modules.order.order.serviceimpl.TradeServiceImpl;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.wallet.entity.dos.Recharge;
@@ -42,6 +47,9 @@ class PaymentNotificationValidationTest {
     @DisplayName("普通订单入账金额不一致拦截测试")
     void payOrderRejectsMismatchedAmount() {
         OrderServiceImpl orderService = spy(new OrderServiceImpl());
+        ReflectionTestUtils.setField(orderService, "orderPaymentSupport", new OrderPaymentSupport(
+                mock(PickupCardOrderService.class), mock(GiftCardCashService.class), mock(OrderLogService.class),
+                mock(ApplicationEventPublisher.class)));
         Order order = new Order();
         order.setSn("O1001");
         order.setFlowPrice(100.0);

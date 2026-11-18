@@ -52,11 +52,11 @@ public class CartServiceImpl implements CartService {
     private CardKeyService cardKeyService;
     @Autowired
     private AppointmentService appointmentService;
-    @Autowired(required = false)
+    @Autowired
     private CartCouponSupport cartCouponSupport;
-    @Autowired(required = false)
+    @Autowired
     private CartPromotionCheckSupport cartPromotionCheckSupport;
-    @Autowired(required = false)
+    @Autowired
     private CartTradeSettingSupport cartTradeSettingSupport;
 
     @Override
@@ -66,7 +66,7 @@ public class CartServiceImpl implements CartService {
             throw new ServiceException(ResultCode.CART_NUM_ERROR);
         }
         CartTypeEnum cartTypeEnum = getCartType(cartType);
-        GoodsSku dataSku = getCartPromotionCheckSupport().checkGoods(skuId);
+        GoodsSku dataSku = cartPromotionCheckSupport.checkGoods(skuId);
         // E_COUPON：禁止 CART 加购，实时校验卡池库存上限
         cardKeyService.validateAddToCart(skuId, num, cartTypeEnum.name());
         // APPOINTMENT_GOODS：禁止 CART，仅 BUY_NOW
@@ -89,11 +89,11 @@ public class CartServiceImpl implements CartService {
                 if (cartSkuVO != null && dataSku.getCreateTime().equals(cartSkuVO.getGoodsSku().getCreateTime())) {
                     if (Boolean.TRUE.equals(cover)) {
                         cartSkuVO.setNum(num);
-                        getCartPromotionCheckSupport().checkSetGoodsQuantity(cartSkuVO, skuId, num);
+                        cartPromotionCheckSupport.checkSetGoodsQuantity(cartSkuVO, skuId, num);
                     } else {
                         int oldNum = cartSkuVO.getNum();
                         int newNum = oldNum + num;
-                        getCartPromotionCheckSupport().checkSetGoodsQuantity(cartSkuVO, skuId, newNum);
+                        cartPromotionCheckSupport.checkSetGoodsQuantity(cartSkuVO, skuId, newNum);
                     }
                     cartSkuVO.setPromotionMap(promotionMap);
                     cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
@@ -102,7 +102,7 @@ public class CartServiceImpl implements CartService {
                     cartSkuVOS.remove(cartSkuVO);
                     cartSkuVO = new CartSkuVO(dataSku, promotionMap);
                     cartSkuVO.setCartType(cartTypeEnum);
-                    getCartPromotionCheckSupport().checkSetGoodsQuantity(cartSkuVO, skuId, num);
+                    cartPromotionCheckSupport.checkSetGoodsQuantity(cartSkuVO, skuId, num);
                     cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
                     cartSkuVOS.add(cartSkuVO);
                 }
@@ -117,7 +117,7 @@ public class CartServiceImpl implements CartService {
 
                 CartSkuVO cartSkuVO = new CartSkuVO(dataSku, promotionMap);
                 cartSkuVO.setCartType(cartTypeEnum);
-                getCartPromotionCheckSupport().checkCart(cartTypeEnum, cartSkuVO, skuId, num);
+                cartPromotionCheckSupport.checkCart(cartTypeEnum, cartSkuVO, skuId, num);
                 cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
                 cartSkuVOS.add(cartSkuVO);
             }
@@ -243,7 +243,7 @@ public class CartServiceImpl implements CartService {
     @Override
     public Long getCanUseCoupon(CartTypeEnum checkedWay) {
         TradeDTO tradeDTO = this.readDTO(checkedWay);
-        return getCartCouponSupport().getCanUseCoupon(tradeDTO);
+        return cartCouponSupport.getCanUseCoupon(tradeDTO);
     }
 
     @Override
@@ -255,7 +255,7 @@ public class CartServiceImpl implements CartService {
     public void shippingAddress(String shippingAddressId, String way) {
         CartTypeEnum cartTypeEnum = resolveCartType(way);
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartTradeSettingSupport().applyShippingAddress(tradeDTO, shippingAddressId);
+        cartTradeSettingSupport.applyShippingAddress(tradeDTO, shippingAddressId);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -263,7 +263,7 @@ public class CartServiceImpl implements CartService {
     public void shippingSelfAddress(String shopAddressId, String way) {
         CartTypeEnum cartTypeEnum = resolveCartType(way);
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartTradeSettingSupport().applySelfAddress(tradeDTO, shopAddressId);
+        cartTradeSettingSupport.applySelfAddress(tradeDTO, shopAddressId);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -277,7 +277,7 @@ public class CartServiceImpl implements CartService {
     public void shippingReceipt(ReceiptVO receiptVO, String way) {
         CartTypeEnum cartTypeEnum = resolveCartType(way);
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartTradeSettingSupport().applyReceipt(tradeDTO, receiptVO);
+        cartTradeSettingSupport.applyReceipt(tradeDTO, receiptVO);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -291,7 +291,7 @@ public class CartServiceImpl implements CartService {
     public void shippingMethod(String deliveryMethod, String way) {
         CartTypeEnum cartTypeEnum = resolveCartType(way);
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartTradeSettingSupport().applyShippingMethod(tradeDTO, deliveryMethod);
+        cartTradeSettingSupport.applyShippingMethod(tradeDTO, deliveryMethod);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -327,7 +327,7 @@ public class CartServiceImpl implements CartService {
             throw new ServiceException(ResultCode.SPECIAL_CANT_USE);
         }
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartCouponSupport().selectCoupon(tradeDTO, currentUser.getId(), couponId, use, cartTypeEnum);
+        cartCouponSupport.selectCoupon(tradeDTO, currentUser.getId(), couponId, use, cartTypeEnum);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -336,7 +336,7 @@ public class CartServiceImpl implements CartService {
     public void selectGiftCard(String credentialId, String way, boolean use) {
         CartTypeEnum cartTypeEnum = getCartType(way);
         TradeDTO tradeDTO = this.readDTO(cartTypeEnum);
-        getCartTradeSettingSupport().applyGiftCardSelection(tradeDTO, credentialId, use);
+        cartTradeSettingSupport.applyGiftCardSelection(tradeDTO, credentialId, use);
         this.resetTradeDTO(tradeDTO);
     }
 
@@ -347,7 +347,7 @@ public class CartServiceImpl implements CartService {
         tradeDTO.setClientType(tradeParams.getClient());
         tradeDTO.setStoreRemark(tradeParams.getRemark());
         tradeDTO.setParentOrderSn(tradeParams.getParentOrderSn());
-        getCartTradeSettingSupport().validateAddressBeforeTrade(tradeDTO);
+        cartTradeSettingSupport.validateAddressBeforeTrade(tradeDTO);
         Trade trade = tradeBuilder.createTrade(tradeDTO);
         this.cleanChecked(this.readDTO(cartTypeEnum));
         return trade;
@@ -356,7 +356,7 @@ public class CartServiceImpl implements CartService {
     @Override
     public List<String> shippingMethodList(String way) {
         TradeDTO tradeDTO = this.getCheckedTradeDTO(CartTypeEnum.valueOf(way));
-        return getCartTradeSettingSupport().buildShippingMethodList(tradeDTO);
+        return cartTradeSettingSupport.buildShippingMethodList(tradeDTO);
     }
 
     private CartTypeEnum resolveCartType(String way) {
@@ -383,26 +383,5 @@ public class CartServiceImpl implements CartService {
             }
         }
         return cartTypeEnum;
-    }
-
-    private CartCouponSupport getCartCouponSupport() {
-        if (this.cartCouponSupport == null) {
-            this.cartCouponSupport = new CartCouponSupport();
-        }
-        return this.cartCouponSupport;
-    }
-
-    private CartPromotionCheckSupport getCartPromotionCheckSupport() {
-        if (this.cartPromotionCheckSupport == null) {
-            this.cartPromotionCheckSupport = new CartPromotionCheckSupport();
-        }
-        return this.cartPromotionCheckSupport;
-    }
-
-    private CartTradeSettingSupport getCartTradeSettingSupport() {
-        if (this.cartTradeSettingSupport == null) {
-            this.cartTradeSettingSupport = new CartTradeSettingSupport();
-        }
-        return this.cartTradeSettingSupport;
     }
 }

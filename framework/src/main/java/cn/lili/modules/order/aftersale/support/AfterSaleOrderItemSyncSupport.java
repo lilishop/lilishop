@@ -12,7 +12,7 @@ import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,27 +23,14 @@ import org.springframework.stereotype.Component;
  * @since 2026-11-13
  */
 @Component
+@RequiredArgsConstructor
 public class AfterSaleOrderItemSyncSupport {
 
-    @Autowired
-    private OrderItemService orderItemService;
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
 
-    @Autowired
-    private AppointmentService appointmentService;
-
-    public AfterSaleOrderItemSyncSupport() {
-    }
-
-    public AfterSaleOrderItemSyncSupport(OrderItemService orderItemService,
-                                         OrderService orderService,
-                                         AppointmentService appointmentService) {
-        this.orderItemService = orderItemService;
-        this.orderService = orderService;
-        this.appointmentService = appointmentService;
-    }
+    private final AppointmentService appointmentService;
 
     /**
      * 根据售后单当前状态同步修改对应订单商品项的退货数量、已退金额及售后状态。

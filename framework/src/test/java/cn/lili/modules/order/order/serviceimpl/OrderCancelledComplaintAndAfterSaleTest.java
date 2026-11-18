@@ -1,6 +1,8 @@
 package cn.lili.modules.order.order.serviceimpl;
 
 import cn.lili.common.enums.ResultCode;
+import cn.lili.modules.order.aftersale.support.AfterSaleValidationSupport;
+import cn.lili.modules.order.aftersale.support.AfterSaleQuerySupport;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
@@ -67,8 +69,10 @@ class OrderCancelledComplaintAndAfterSaleTest {
 
         ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
         ReflectionTestUtils.setField(afterSaleService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(afterSaleService, "pickupCardOrderService", pickupCardOrderService);
         ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointmentService);
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
+        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
+                new AfterSaleValidationSupport(orderService, orderItemService, appointmentService, pickupCardOrderService));
 
         userContextMockedStatic = mockStatic(UserContext.class);
         AuthUser authUser = new AuthUser("test_user", "member_1", "test_user", "1", UserEnums.MEMBER);

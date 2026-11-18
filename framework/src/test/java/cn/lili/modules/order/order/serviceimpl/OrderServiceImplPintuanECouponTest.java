@@ -44,7 +44,6 @@ class OrderServiceImplPintuanECouponTest {
     @BeforeEach
     void setUp() {
         orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
         eCouponFulfillmentService = mock(ECouponFulfillmentService.class);
         eCouponOrderLifecycleSupport = mock(ECouponOrderLifecycleSupport.class);
         pintuanMapper = mock(PintuanMapper.class);
