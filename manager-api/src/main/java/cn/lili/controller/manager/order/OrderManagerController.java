@@ -1,10 +1,7 @@
 package cn.lili.controller.manager.order;
 
-import cn.hutool.core.convert.Convert;
-import cn.hutool.core.util.NumberUtil;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.context.ThreadContextHolder;
-import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.member.entity.dto.MemberAddressDTO;
@@ -45,9 +42,6 @@ public class  OrderManagerController {
      */
     @Autowired
     private OrderService orderService;
-    /**
-     * 订单价格
-     */
     @Autowired
     private OrderPriceService orderPriceService;
 
@@ -97,22 +91,6 @@ public class  OrderManagerController {
     public ResultMessage<Order> consignee(@NotNull(message = "参数非法") @PathVariable String orderSn,
                                           @Valid MemberAddressDTO memberAddressDTO) {
         return ResultUtil.data(orderService.updateConsignee(orderSn, memberAddressDTO));
-    }
-
-    @PreventDuplicateSubmissions
-    @Operation(summary = "修改订单价格")
-    @Parameters({
-            @Parameter(name = "orderSn", description = "订单sn", required = true),
-            @Parameter(name = "price", description = "订单价格", required = true)
-    })
-    @PutMapping("/update/{orderSn}/price")
-    public ResultMessage<Order> updateOrderPrice(@PathVariable String orderSn,
-                                                 @NotNull(message = "订单价格不能为空") @RequestParam Double price) {
-        if (NumberUtil.isGreater(Convert.toBigDecimal(price), Convert.toBigDecimal(0))) {
-            return ResultUtil.data(orderPriceService.updatePrice(orderSn, price));
-        } else {
-            return ResultUtil.error(ResultCode.ORDER_PRICE_ERROR);
-        }
     }
 
 

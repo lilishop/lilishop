@@ -178,11 +178,6 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
     }
 
     @Override
-    public void updateTradePrice(String tradeSn) {
-        this.baseMapper.updateTradePrice(tradeSn);
-    }
-
-    @Override
     public void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, Double price) {
         Trade trade = this.getBySn(tradeSn);
         if (trade == null) {

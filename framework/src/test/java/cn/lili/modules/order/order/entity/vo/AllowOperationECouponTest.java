@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * E_COUPON 订单操作权限：无物流/核销/改价。
+ * E_COUPON 订单操作权限：无物流及核销。
  *
  * @author Mike
  * @date 2026-08-02
@@ -30,7 +30,6 @@ class AllowOperationECouponTest {
         assertThat(ops.getShowLogistics()).isFalse();
         assertThat(ops.getTake()).isFalse();
         assertThat(ops.getEditConsignee()).isFalse();
-        assertThat(ops.getEditPrice()).isFalse();
     }
 
     /**

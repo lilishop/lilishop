@@ -1,7 +1,5 @@
 package cn.lili.controller.seller.order;
 
-import cn.hutool.core.convert.Convert;
-import cn.hutool.core.util.NumberUtil;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.context.ThreadContextHolder;
 import cn.lili.common.enums.ResultCode;
@@ -22,7 +20,6 @@ import cn.lili.modules.order.order.entity.vo.OrderSimpleVO;
 import cn.lili.modules.order.order.entity.vo.OrderVerificationPreviewVO;
 import cn.lili.modules.order.order.entity.vo.OrderVerificationRecordVO;
 import cn.lili.modules.order.order.service.OrderPackageService;
-import cn.lili.modules.order.order.service.OrderPriceService;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.service.LogisticsService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -59,11 +56,6 @@ public class OrderStoreController {
      */
     @Autowired
     private OrderService orderService;
-    /**
-     * 订单价格
-     */
-    @Autowired
-    private OrderPriceService orderPriceService;
     /**
      * 物流公司
      */
@@ -112,20 +104,6 @@ public class OrderStoreController {
     public ResultMessage<Object> consignee(@NotNull(message = "参数非法") @PathVariable String orderSn,
                                            @Valid MemberAddressDTO memberAddressDTO) {
         return ResultUtil.data(orderService.updateConsignee(orderSn, memberAddressDTO));
-    }
-
-    @PreventDuplicateSubmissions
-    @Operation(description = "修改订单价格")
-    @Parameter(name = "orderSn", description = "订单sn", required = true)
-    @Parameter(name = "orderPrice", description = "订单价格", required = true)
-    @PutMapping("/update/{orderSn}/price")
-    public ResultMessage<Object> updateOrderPrice(@PathVariable String orderSn,
-                                                  @NotNull(message = "订单价格不能为空") @RequestParam Double orderPrice) {
-        if (NumberUtil.isGreater(Convert.toBigDecimal(orderPrice), Convert.toBigDecimal(0))) {
-            return ResultUtil.data(orderPriceService.updatePrice(orderSn, orderPrice));
-        } else {
-            return ResultUtil.error(ResultCode.ORDER_PRICE_ERROR);
-        }
     }
 
     @PreventDuplicateSubmissions

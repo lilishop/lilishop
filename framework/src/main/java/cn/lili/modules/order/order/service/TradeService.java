@@ -54,8 +54,6 @@ public interface TradeService extends IService<Trade> {
      */
     void payTrade(String tradeSn, String paymentName, String receivableNo, Double price);
 
-    void updateTradePrice(String tradeSn);
-
     /**
      * 重复支付交易原路退款
      *

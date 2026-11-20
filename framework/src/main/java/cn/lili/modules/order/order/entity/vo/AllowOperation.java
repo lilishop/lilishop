@@ -41,9 +41,6 @@ public class AllowOperation implements Serializable {
     @Schema(description = "是否允许更改收货人信息")
     private Boolean editConsignee = false;
 
-    @Schema(description = "是否允许更改价格")
-    private Boolean editPrice = false;
-
     @Schema(description = "是否可以进行核销")
     private Boolean take = false;
 
@@ -75,12 +72,11 @@ public class AllowOperation implements Serializable {
             this.rog = false;
             this.showLogistics = false;
             this.editConsignee = false;
-            this.editPrice = false;
             this.take = false;
             return;
         }
 
-        // E_COUPON：仅 UNPAID 可取消/支付；无物流/核销/改价；无售后操作项
+        // E_COUPON：仅 UNPAID 可取消/支付；无物流/核销；无售后操作项
         if (OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())) {
             String status = order.getOrderStatus();
             String payStatus = order.getPayStatus();
@@ -90,7 +86,6 @@ public class AllowOperation implements Serializable {
             this.rog = false;
             this.showLogistics = false;
             this.editConsignee = false;
-            this.editPrice = false;
             this.take = false;
             return;
         }
@@ -98,11 +93,6 @@ public class AllowOperation implements Serializable {
         //获取订单类型
         String status = order.getOrderStatus();
         String payStatus = order.getPayStatus();
-        //编辑订单价格 未付款并且是新订单
-        if (payStatus.equals(PayStatusEnum.UNPAID.name()) && status.equals(OrderStatusEnum.UNPAID.name())) {
-            this.editPrice = true;
-        }
-
         //新订单
         if (CharSequenceUtil.equalsAny(status, OrderStatusEnum.UNPAID.name(), OrderStatusEnum.PAID.name(), OrderStatusEnum.UNDELIVERED.name(),
                 OrderStatusEnum.STAY_PICKED_UP.name(), OrderStatusEnum.TAKE.name())) {
@@ -154,7 +144,6 @@ public class AllowOperation implements Serializable {
             this.rog = false;
             this.showLogistics = false;
             this.editConsignee = false;
-            this.editPrice = false;
             this.take = false;
             return;
         }
@@ -169,7 +158,6 @@ public class AllowOperation implements Serializable {
             this.rog = false;
             this.showLogistics = false;
             this.editConsignee = false;
-            this.editPrice = false;
             this.take = false;
             return;
         }
@@ -177,11 +165,6 @@ public class AllowOperation implements Serializable {
         //获取订单类型
         String status = order.getOrderStatus();
         String payStatus = order.getPayStatus();
-        //编辑订单价格 未付款并且是新订单
-        if (payStatus.equals(PayStatusEnum.UNPAID.name()) && status.equals(OrderStatusEnum.UNPAID.name())) {
-            this.editPrice = true;
-        }
-
         //取消判定
         if (CharSequenceUtil.equalsAny(status, OrderStatusEnum.UNPAID.name(), OrderStatusEnum.PAID.name(), OrderStatusEnum.UNDELIVERED.name(),
                 OrderStatusEnum.PARTS_DELIVERED.name())) {
