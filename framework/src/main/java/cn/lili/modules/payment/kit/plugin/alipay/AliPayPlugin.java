@@ -105,6 +105,10 @@ public class AliPayPlugin implements Payment {
             String returnUrl = callbackUrl(alipayPaymentSetting.getCallbackUrl(), PaymentMethodEnum.ALIPAY);
             if ("PAID_MEMBER".equals(String.valueOf(payParam.getOrderType()))) {
                 returnUrl += "?paidMemberSn=" + java.net.URLEncoder.encode(payParam.getSn(), java.nio.charset.StandardCharsets.UTF_8);
+            } else {
+                // 同步返回只定位支付上下文；成功页仍以当前账号的服务端订单状态为准。
+                returnUrl += "?paymentSn=" + java.net.URLEncoder.encode(payParam.getSn(), java.nio.charset.StandardCharsets.UTF_8)
+                        + "&contextType=" + java.net.URLEncoder.encode(payParam.getOrderType(), java.nio.charset.StandardCharsets.UTF_8);
             }
             AliPayRequest.wapPay(response, payModel, returnUrl,
                     notifyUrl(alipayPaymentSetting.getCallbackUrl(), PaymentMethodEnum.ALIPAY));
@@ -310,6 +314,11 @@ public class AliPayPlugin implements Payment {
             AlipayPaymentSetting alipayPaymentSetting = alipayPaymentSetting();
             //获取支付宝反馈信息
             Map<String, String> map = AliPayApi.toMap(request);
+            // 应用在return_url附加的定位参数不属于支付宝签名字段，仅用于跳转；
+            // 成功页仍校验登录人归属和异步通知落库状态，不能凭这些参数认定支付成功。
+            map.remove("paymentSn");
+            map.remove("contextType");
+            map.remove("paidMemberSn");
             log.info("同步回调：{}", JSONUtil.toJsonStr(map));
             boolean verifyResult = AlipaySignature.rsaCertCheckV1(map, alipayPaymentSetting.getAlipayPublicCertPath(), "UTF-8",
                     "RSA2");
@@ -324,6 +333,12 @@ public class AliPayPlugin implements Payment {
             String paidMemberSn = request.getParameter("paidMemberSn");
             String target = paidMemberSn != null && paidMemberSn.matches("PM[0-9]+")
                     ? "/pages/mine/paidMember?payment_sn=" + paidMemberSn : "/pages/order/myOrder?status=0";
+            String paymentSn = request.getParameter("paymentSn");
+            String contextType = request.getParameter("contextType");
+            if (verifyResult && paymentSn != null && paymentSn.matches("[A-Za-z0-9_-]{1,64}")
+                    && java.util.Set.of("ORDER", "TRADE", "RECHARGE").contains(java.util.Objects.toString(contextType, ""))) {
+                target = "/pages/cart/payment/success?paymentMethod=ALIPAY&sn=" + paymentSn + "&orderType=" + contextType;
+            }
             ThreadContextHolder.getHttpResponse().sendRedirect(connectSetting.getWap() + target);
         } catch (Exception e) {
             log.error("支付回调同步通知异常", e);

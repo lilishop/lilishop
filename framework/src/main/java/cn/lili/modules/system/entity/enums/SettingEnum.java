@@ -33,6 +33,8 @@ public enum SettingEnum {
     LOGISTICS_SETTING,
     //订单配置
     ORDER_SETTING,
+    //支付成功页设置
+    PAYMENT_SUCCESS_SETTING,
     //预约订单配置
     APPOINTMENT_ORDER_SETTING,
     //阿里OSS配置

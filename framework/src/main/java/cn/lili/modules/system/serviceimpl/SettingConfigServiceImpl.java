@@ -41,6 +41,8 @@ public class SettingConfigServiceImpl implements SettingConfigService {
     private DistributionSettingSupport distributionSettingSupport;
     @Autowired
     private cn.lili.modules.im.service.ImImageStorageSettings imImageStorageSettings;
+    @Autowired
+    private cn.lili.modules.payment.support.PaymentSuccessSettings paymentSuccessSettings;
 
     /**
      * 保存前统一执行配置转换及校验；付费会员委托专用业务服务，其他配置复用现有存储与缓存失效。
@@ -74,6 +76,9 @@ public class SettingConfigServiceImpl implements SettingConfigService {
      * @return 已完成业务规则处理的配置 JSON
      */
     private String filter(SettingEnum settingEnum, String configValue) {
+        if (settingEnum == SettingEnum.PAYMENT_SUCCESS_SETTING) {
+            return paymentSuccessSettings.normalize(configValue);
+        }
         if (settingEnum == SettingEnum.IM_SETTING) {
             ImSetting imSetting = JSONUtil.toBean(configValue, ImSetting.class);
             imImageStorageSettings.validate(imSetting);
@@ -177,6 +182,8 @@ public class SettingConfigServiceImpl implements SettingConfigService {
                 return setting == null ?
                         new OrderSetting() :
                         JSONUtil.toBean(setting.getSettingValue(), OrderSetting.class);
+            case PAYMENT_SUCCESS_SETTING:
+                return paymentSuccessSettings.read();
             case OSS_SETTING:
                 return setting == null ?
                         new OssSetting() :
