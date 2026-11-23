@@ -8,6 +8,9 @@ package cn.lili.modules.message.entity.enums;
  */
 public enum NoticeMessageNodeEnum {
 
+    /** 会员按SKU主动登记，只有商家或后台主动补货由无货变有货时提醒，一轮一次。 */
+    GOODS_ARRIVAL("商品到货提醒"),
+
     /**
      * 订单 (会员)
      */
@@ -129,6 +132,8 @@ public enum NoticeMessageNodeEnum {
     STORE_AUDIT_RESULT("店铺入驻结果"),
     STORE_ORDER_PAY_SUCCESS("订单付款成功通知"),
     STORE_AFTER_SALE_APPLY("用户售后申请通知"),
+    /** 客户新建有效缺货登记时通知所属店铺，重复登记不重复发送。 */
+    STORE_GOODS_ARRIVAL_REGISTERED("缺货登记通知"),
 
     /**
      * 平台消息模板 (平台)

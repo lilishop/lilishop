@@ -5,6 +5,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.utils.StringUtils;
 import cn.lili.common.vo.PageVO;
+import cn.lili.modules.goods.support.GoodsStockVisibilitySupport;
 import cn.lili.mybatis.util.PageUtil;
 import cn.lili.modules.goods.entity.dos.Category;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -69,6 +70,8 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
     private CategoryService categoryService;
     @Autowired
     private SkuPromotionQuerySupport skuPromotionQueries;
+    @Autowired
+    private GoodsStockVisibilitySupport stockVisibility;
 
     public GoodsSearchServiceImpl(GoodsSkuService goodsSkuService) {
         this.goodsSkuService = goodsSkuService;
@@ -267,6 +270,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
                                                        Map<String, List<String>> selectedProps) {
         QueryWrapper<GoodsSkuDTO> queryWrapper = new QueryWrapper<>();
         applyBaseSkuConditions(queryWrapper, searchDTO);
+        if (stockVisibility != null) { stockVisibility.applySku(queryWrapper, "gs"); }
         applyParamExists(queryWrapper, selectedProps);
         if (searchDTO != null && CharSequenceUtil.isNotEmpty(searchDTO.getBrandId())) {
             queryWrapper.in("gs.brand_id", List.of(searchDTO.getBrandId().split("@")));

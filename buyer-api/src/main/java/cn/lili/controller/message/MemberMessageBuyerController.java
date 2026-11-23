@@ -37,7 +37,7 @@ public class MemberMessageBuyerController {
     @Operation(summary = "分页获取客户站内消息")
     @GetMapping
     public ResultMessage<IPage<MemberMessage>> page(MemberMessageQueryVO memberMessageQueryVO, PageVO page) {
-        memberMessageQueryVO.setMemberId(UserContext.getCurrentUser().getId());
+        memberMessageQueryVO.setMemberId(UserContext.requireCurrentUserId());
         return ResultUtil.data(memberMessageService.getPage(memberMessageQueryVO, page));
     }
 

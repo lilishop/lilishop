@@ -42,7 +42,7 @@ public class MemberWithdrawApplyBuyerController {
     @Parameter(name = "memberWithdrawApplyQueryVO", description = "查询参数")
     @GetMapping
     public ResultMessage<IPage<MemberWithdrawApply>> getByPage(PageVO page, MemberWithdrawApplyQueryVO memberWithdrawApplyQueryVO) {
-        memberWithdrawApplyQueryVO.setMemberId(UserContext.getCurrentUser().getId());
+        memberWithdrawApplyQueryVO.setMemberId(UserContext.requireCurrentUserId());
         //构建查询 返回数据
         IPage<MemberWithdrawApply> memberWithdrawApplyPage = memberWithdrawApplyService.getMemberWithdrawPage(page, memberWithdrawApplyQueryVO);
         return ResultUtil.data(memberWithdrawApplyPage);

@@ -4,6 +4,8 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.message.entity.dos.NoticeMessage;
 import cn.lili.modules.message.entity.dto.MessageTemplateAggregateDTO;
 import cn.lili.modules.message.entity.dto.NoticeMessageDTO;
+import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
+import java.util.Map;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -30,6 +32,18 @@ public interface NoticeMessageService extends IService<NoticeMessage> {
      * @param noticeMessageDTO 站内信消息
      */
     void noticeMessage(NoticeMessageDTO noticeMessageDTO);
+
+    /**
+     * 在调用方业务事务中保存商家模板站内信及收件关系，失败抛出异常使业务一起回滚。
+     * 调用方须按业务凭据防重；本方法不发送短信或微信，不走异步广播避免收件范围扩大。
+     * @param businessKey 当前业务唯一凭据
+     * @param storeId 服务端确认的收件店铺ID
+     * @param storeName 店铺名称快照
+     * @param node 商户消息场景
+     * @param parameters 模板变量，内容按纯文本转义
+     */
+    void storeNotice(String businessKey, String storeId, String storeName,
+                     NoticeMessageNodeEnum node, Map<String, String> parameters);
 
     /**
      * 分页聚合站内信、短信与微信服务号/小程序模板（按 scene_code 关联）。

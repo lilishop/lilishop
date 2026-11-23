@@ -87,7 +87,7 @@ class SecurityAccessControlTest {
         currentUser.setNickName("BuyerNick");
         currentUser.setRole(UserEnums.MEMBER);
 
-        userContextMock = mockStatic(UserContext.class);
+        userContextMock = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS);
         userContextMock.when(UserContext::getCurrentUser).thenReturn(currentUser);
     }
 

@@ -66,7 +66,7 @@ public class StoreMenuRoleServiceImpl extends ServiceImpl<StoreMenuRoleMapper, S
     @Override
     public void updateRoleMenu(String roleId, List<StoreMenuRole> roleMenus) {
         try {
-            roleMenus.forEach(role -> role.setStoreId(UserContext.getCurrentUser().getStoreId()));
+            roleMenus.forEach(role -> role.setStoreId(UserContext.requireCurrentStoreId()));
             //删除角色已经绑定的菜单
             this.delete(roleId);
             //重新保存角色菜单关系

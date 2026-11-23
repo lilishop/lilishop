@@ -44,21 +44,33 @@ import java.util.List;
 @Tag(name = "管理端,商品管理接口")
 @RequestMapping("/manager/goods/goods")
 public class GoodsManagerController {
-    /**
-     * 商品
-     */
+
     @Autowired
     private GoodsService goodsService;
-    /**
-     * 规格商品
-     */
     @Autowired
     private GoodsSkuService goodsSkuService;
-    /**
-     * 商品参数倒排
-     */
     @Autowired
     private GoodsSearchParamService goodsSearchParamService;
+
+    @Autowired
+    private cn.lili.modules.goods.service.GoodsArrivalNoticeService arrivalNoticeService;
+
+    /**
+     * 后台主动增加普通SKU库存，与商家入口共用库存服务及到货事件规则。
+     * @param skuId 规格ID
+     * @param quantity 增加的正整数数量
+     * @param requestId 同次补货网络重试复用的请求ID
+     * @return 操作结果
+     */
+    @DemoSite
+    @Operation(summary = "主动补货并触发到货提醒")
+    @PutMapping("/restock/{skuId}")
+    public ResultMessage<Object> restock(@PathVariable String skuId, @RequestParam @Min(1) Integer quantity,
+                                       @RequestParam @NotEmpty @jakarta.validation.constraints.Size(max = 64) String requestId) {
+        var user = cn.lili.common.security.context.UserContext.requireCurrentUser();
+        arrivalNoticeService.restock(skuId, quantity, user.getUsername(), requestId);
+        return ResultUtil.success();
+    }
 
     @Operation(summary = "分页获取")
     @Parameter(name = "goodsSearchParams", description = "商品查询参数")

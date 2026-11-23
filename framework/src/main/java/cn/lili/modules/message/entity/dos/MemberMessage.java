@@ -36,6 +36,10 @@ public class MemberMessage extends BaseEntity {
 
     @Schema(description = "关联消息id")
     private String messageId;
+    @Schema(description = "业务跳转类型：GOODS_ARRIVAL到货商品；为空沿用普通站内信行为")
+    private String businessType;
+    @Schema(description = "业务记录ID，GOODS_ARRIVAL对应li_goods_sku.id且messageId为li_goods.id；打开页面仍校验归属及商品状态")
+    private String businessId;
 
     /**
      * @see MessageStatusEnum

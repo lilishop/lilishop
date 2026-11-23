@@ -240,10 +240,11 @@ public class GoodsSkuStockManager {
         if (CharSequenceUtil.isEmpty(skuId) || quantity == null || quantity < 0) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
-        GoodsSku goodsSku = loadGoodsSkuForStockUpdate(skuId);
+        GoodsSku goodsSku = loadManualStockSku(skuId, flowContext);
         assertManualStockUpdateAllowed(goodsSku);
         Integer beforeStock = goodsSku.getQuantity() != null ? goodsSku.getQuantity() : 0;
         applyStockQuantityUpdate(goodsSku, skuId, quantity);
+        publishArrival(skuId, beforeStock, quantity, flowContext);
 
         if (flowContext != null && flowContext.getFlowType() != null && applicationEventPublisher != null) {
             int diff = quantity - beforeStock;
@@ -312,7 +313,7 @@ public class GoodsSkuStockManager {
         if (!GoodsStockTypeEnum.ADD.name().equals(type) && !GoodsStockTypeEnum.SUB.name().equals(type)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
-        GoodsSku goodsSku = loadGoodsSkuForStockUpdate(skuId);
+        GoodsSku goodsSku = loadManualStockSku(skuId, flowContext);
         assertManualStockUpdateAllowed(goodsSku);
 
         int rows = GoodsStockTypeEnum.ADD.name().equals(type)
@@ -324,6 +325,7 @@ public class GoodsSkuStockManager {
 
         GoodsSku latestSku = this.goodsSkuMapper.selectById(skuId);
         Integer newQuantity = latestSku != null ? latestSku.getQuantity() : 0;
+        publishArrival(skuId, goodsSku.getQuantity(), newQuantity, flowContext);
         clearStockRelatedCache(skuId, goodsSku.getGoodsId());
         if (this.promotionGoodsService != null) {
             this.promotionGoodsService.updatePromotionGoodsStock(goodsSku.getId(), newQuantity);
@@ -456,6 +458,36 @@ public class GoodsSkuStockManager {
     private void assertManualStockUpdateAllowed(GoodsSku goodsSku) {
         if (goodsSku != null && GoodsTypeEnum.E_COUPON.name().equals(goodsSku.getGoodsType())) {
             throw new ServiceException(ResultCode.CARD_KEY_STOCK_MANUAL_FORBIDDEN);
+        }
+    }
+
+    /**
+     * 主动库存入口锁定数据库最新行，与登记串行；其他调用保持既有缓存读取规则。
+     * @param skuId SKU ID
+     * @param context 来源上下文
+     * @return 当前 SKU
+     */
+    private GoodsSku loadManualStockSku(String skuId, StockFlowContext context) {
+        if (context == null || !context.isArrivalReminder()) {
+            return loadGoodsSkuForStockUpdate(skuId);
+        }
+        GoodsSku sku = goodsSkuMapper.selectOne(new LambdaQueryWrapper<GoodsSku>()
+                .eq(GoodsSku::getId, skuId).last("FOR UPDATE"));
+        if (sku == null) { throw new ServiceException(ResultCode.GOODS_NOT_EXIST); }
+        return sku;
+    }
+
+    /**
+     * 仅主动补货的0到正数变化发布同步信号，监听器与库存同事务落库，登记服务限制适用商品类型。
+     * @param skuId SKU ID
+     * @param before 原库存
+     * @param after 新库存
+     * @param context 可信业务入口上下文
+     */
+    private void publishArrival(String skuId, Integer before, Integer after, StockFlowContext context) {
+        if (context != null && context.isArrivalReminder() && (before == null || before <= 0)
+                && after != null && after > 0 && applicationEventPublisher != null) {
+            applicationEventPublisher.publishEvent(new GoodsArrivalSignal(this, skuId));
         }
     }
 

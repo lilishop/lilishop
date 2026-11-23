@@ -61,11 +61,37 @@ public class SettingConfigServiceImpl implements SettingConfigService {
             setting = new Setting();
             setting.setId(settingEnum.name());
         }
+        // 商品设置合并旧字段，旧版客户端不提交新开关时不能意外重置运营配置。
+        if (settingEnum == SettingEnum.GOODS_SETTING) {
+            configValue = normalizeGoodsSetting(configValue, setting.getSettingValue());
+        }
         //特殊配置过滤
         configValue = filter(settingEnum, configValue);
 
         setting.setSettingValue(configValue);
         settingService.saveUpdate(setting);
+    }
+
+    /**
+     * 合并商品设置并严格校验有货展示开关，兼容旧客户端的true/false字符串且保留未提交字段。
+     * @param submitted 本次提交JSON
+     * @param previous 已保存JSON或空
+     * @return 保留原设置、开关为布尔类型的JSON
+     * @throws ServiceException 开关类型不合法或JSON无效
+     */
+    private String normalizeGoodsSetting(String submitted, String previous) {
+        try {
+            JSONObject merged = previous == null || previous.isBlank() ? new JSONObject() : JSONUtil.parseObj(previous);
+            merged.putAll(JSONUtil.parseObj(submitted));
+            Object value = merged.get("onlyInStock");
+            if (value == null) { merged.set("onlyInStock", false); }
+            else if (value instanceof Boolean) { merged.set("onlyInStock", value); }
+            else if (value instanceof String text && ("true".equalsIgnoreCase(text.trim()) || "false".equalsIgnoreCase(text.trim()))) {
+                merged.set("onlyInStock", Boolean.parseBoolean(text.trim()));
+            } else { throw new ServiceException("仅展示有货商品必须为开启或关闭"); }
+            return merged.toString();
+        } catch (ServiceException e) { throw e; }
+        catch (RuntimeException e) { throw new ServiceException("商品设置格式不正确"); }
     }
 
     /**

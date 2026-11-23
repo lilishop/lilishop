@@ -21,4 +21,7 @@ public class GoodsSetting implements Serializable {
     @Schema(description = "自营店商品是否需要审核；未配置时沿用商品审核设置")
     private Boolean selfOperatedGoodsCheck;
 
+    @Schema(description = "前台商城列表是否仅展示有货SKU，true开启false关闭，未配置默认false；普通SKU库存须大于0，预约商品不按普通库存过滤")
+    private Boolean onlyInStock = false;
+
 }

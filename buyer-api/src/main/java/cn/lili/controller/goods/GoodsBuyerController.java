@@ -10,6 +10,7 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
 import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.BuyerGoodsListingService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.entity.dos.GoodsRelatedInfo;
@@ -47,24 +48,16 @@ import java.util.Map;
 @RequestMapping("/buyer/goods/goods")
 public class GoodsBuyerController {
 
-    /**
-     * 商品
-     */
     @Autowired
     private GoodsService goodsService;
-    /**
-     * 商品SKU
-     */
     @Autowired
     private GoodsSkuService goodsSkuService;
-    /**
-     * 商品搜索
-     */
     @Autowired
     private GoodsSearchService goodsSearchService;
-
     @Autowired
     private HotWordsService hotWordsService;
+    @Autowired
+    private BuyerGoodsListingService buyerGoodsListingService;
 
     @Operation(summary = "通过id获取商品信息")
     @Parameter(name = "goodsId", description = "商品ID", required = true)
@@ -106,13 +99,13 @@ public class GoodsBuyerController {
     @Operation(summary = "获取商品分页列表")
     @GetMapping
     public ResultMessage<IPage<Goods>> getByPage(GoodsSearchParams goodsSearchParams) {
-        return ResultUtil.data(goodsService.queryByParams(goodsSearchParams));
+        return ResultUtil.data(buyerGoodsListingService.goodsPage(goodsSearchParams));
     }
 
     @Operation(summary = "获取商品sku列表")
     @GetMapping("/sku")
     public ResultMessage<List<GoodsSku>> getSkuByPage(GoodsSearchParams goodsSearchParams) {
-        return ResultUtil.data(goodsSkuService.getGoodsSkuByList(goodsSearchParams));
+        return ResultUtil.data(buyerGoodsListingService.skuList(goodsSearchParams));
     }
 
     @Operation(summary = "商品搜索分页",

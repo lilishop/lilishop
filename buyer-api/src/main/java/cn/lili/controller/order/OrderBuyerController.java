@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import java.util.Objects;
 
 /**
  * 买家端,订单接口
@@ -56,7 +55,7 @@ public class OrderBuyerController {
     @Operation(summary = "查询客户订单列表")
     @GetMapping
     public ResultMessage<IPage<OrderSimpleVO>> queryMineOrder(OrderSearchParams orderSearchParams) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         orderSearchParams.setMemberId(currentUser.getId());
         return ResultUtil.data(orderService.queryBuyerByParams(orderSearchParams));
     }

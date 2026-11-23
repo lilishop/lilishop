@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
-import java.util.Objects;
 
 /**
  * 买家端,发票接口
@@ -51,7 +50,7 @@ public class ReceiptBuyerController {
     @Operation(summary = "获取发票分页信息")
     @GetMapping
     public ResultMessage<IPage<OrderReceiptDTO>> getPage(ReceiptSearchParams searchParams, PageVO pageVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全防护：强制绑定当前登录用户的 memberId，防止前端传空或伪造 memberId 导出全平台其他用户发票
         searchParams.setMemberId(currentUser.getId());
         return ResultUtil.data(this.receiptService.getReceiptData(searchParams, pageVO));
@@ -61,7 +60,7 @@ public class ReceiptBuyerController {
     @Operation(summary = "保存发票信息")
     @PostMapping
     public ResultMessage<Receipt> save(@Valid Receipt receipt) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 如果是修改已有发票，先核验数据库中原发票是否属于当前登录用户，防止越权篡改他人发票
         if (receipt.getId() != null) {
             Receipt dbReceipt = receiptService.getById(receipt.getId());

@@ -57,7 +57,7 @@ public class MemberNoticeManagerController {
     @Operation(summary = "阅读全部")
     @PostMapping("/read/all")
     public ResultMessage<Object> readAll() {
-        memberNoticeService.readAll(UserContext.getCurrentUser().getId());
+        memberNoticeService.readAll(UserContext.requireCurrentUserId());
         return ResultUtil.success();
     }
 
@@ -72,7 +72,7 @@ public class MemberNoticeManagerController {
     @Operation(summary = "删除所有")
     @DeleteMapping
     public ResultMessage<Object> deleteAll() {
-        memberNoticeService.removeAll(UserContext.getCurrentUser().getId());
+        memberNoticeService.removeAll(UserContext.requireCurrentUserId());
         return ResultUtil.success();
     }
 

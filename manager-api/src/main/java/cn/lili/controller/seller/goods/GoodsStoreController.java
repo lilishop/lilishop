@@ -73,7 +73,7 @@ public class GoodsStoreController {
     @GetMapping("/list")
     public ResultMessage<IPage<Goods>> getByPage(GoodsSearchParams goodsSearchParams) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSearchParams.setStoreId(storeId);
         return ResultUtil.data(goodsService.queryByParams(goodsSearchParams));
     }
@@ -82,7 +82,7 @@ public class GoodsStoreController {
     @GetMapping("/goodsNumber")
     public ResultMessage<GoodsNumVO> getGoodsNumVO(GoodsSearchParams goodsSearchParams) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSearchParams.setStoreId(storeId);
         return ResultUtil.data(goodsService.getGoodsNumVO(goodsSearchParams));
     }
@@ -91,7 +91,7 @@ public class GoodsStoreController {
     @GetMapping("/sku/list")
     public ResultMessage<IPage<GoodsSku>> getSkuByPage(GoodsSearchParams goodsSearchParams) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSearchParams.setStoreId(storeId);
         return ResultUtil.data(goodsSkuService.getGoodsSkuByPage(goodsSearchParams));
     }
@@ -100,7 +100,7 @@ public class GoodsStoreController {
     @GetMapping("/list/stock")
     public ResultMessage<IPage<GoodsSku>> getWarningStockByPage(GoodsSearchParams goodsSearchParams) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSearchParams.setStoreId(storeId);
         goodsSearchParams.setAlertQuantity(true);
         goodsSearchParams.setMarketEnable(GoodsStatusEnum.UPPER.name());
@@ -111,7 +111,7 @@ public class GoodsStoreController {
     @Operation(summary = "批量修改商品预警库存")
     @PutMapping(value = "/batch/update/alert/stocks", consumes = "application/json")
     public ResultMessage<Object> batchUpdateAlertQuantity(@RequestBody List<GoodsSkuStockDTO> updateStockList) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         // 获取商品skuId集合
         List<String> goodsSkuIds = updateStockList.stream().map(GoodsSkuStockDTO::getSkuId).collect(Collectors.toList());
         // 根据skuId集合查询商品信息
@@ -198,20 +198,14 @@ public class GoodsStoreController {
     @Operation(summary = "根据goodsId分页获取商品规格列表")
     @GetMapping("/sku/{goodsId}/list")
     public ResultMessage<List<GoodsSkuVO>> getSkuByList(@PathVariable String goodsId) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(goodsSkuService.getGoodsSkuVOList(goodsSkuService.listByGoodsIdAndStoreId(goodsId, storeId)));
     }
 
+
     /**
-     * 修改商品库存。
-     * <p>
-     * 支持两种模式：
-     * 1. 当请求项包含 {@code type}（取值 {@code ADD}/{@code 增} 或 {@code SUB}/{@code 减}）时，
-     *    按增减方向原子调整库存，{@code quantity} 为正整数变更量；
-     * 2. 当请求项未传 {@code type} 时，保持原有按目标库存值覆盖行为。
-     * 仅允许操作当前登录商家归属的 SKU。
-     *
-     * @param updateStockList 库存修改请求列表
+     * 修改本店SKU库存，只有此主动入口允许缺货恢复提醒，返库和业务库存调用不打开提醒标志。
+     * @param updateStockList 库存调整列表
      * @return 操作结果
      */
     @Operation(summary = "修改商品库存")
@@ -220,7 +214,7 @@ public class GoodsStoreController {
         if (updateStockList == null || updateStockList.isEmpty()) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         // 获取商品skuId集合
         List<String> goodsSkuIds = updateStockList.stream()
                 .map(GoodsSkuStockDTO::getSkuId)
@@ -264,13 +258,14 @@ public class GoodsStoreController {
             }
         }
         String batchSn = SnowFlake.createStr("SA");
-        String operator = Objects.requireNonNull(UserContext.getCurrentUser()).getUsername();
+        String operator = UserContext.requireCurrentUser().getUsername();
         StockFlowContext flowContext = StockFlowContext.of(
                 StockFlowTypeEnum.MANUAL_ADJUST,
                 batchSn,
                 operator,
                 "商家修改商品库存"
         );
+        flowContext.setArrivalReminder(true);
         if (!typedList.isEmpty()) {
             goodsSkuService.updateStocksByType(typedList, flowContext);
         }
@@ -321,7 +316,7 @@ public class GoodsStoreController {
     @GetMapping("/queryExportStock")
     public void queryExportStock(GoodsSearchParams goodsSearchParams) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSearchParams.setStoreId(storeId);
 
         HttpServletResponse response = ThreadContextHolder.getHttpResponse();
@@ -339,7 +334,7 @@ public class GoodsStoreController {
     @PostMapping(value = "/importStockExcel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResultMessage<Object> importStockExcel(@RequestPart("files") MultipartFile files) {
         //获取当前登录商家账号
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         goodsSkuService.importStock(storeId, files);
         return ResultUtil.success(ResultCode.SUCCESS);
     }

@@ -37,6 +37,9 @@ public class StockFlowContext implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "是否允许到货提醒，仅商家和后台主动库存入口设为true，返库及其他业务默认false")
+    private boolean arrivalReminder;
+
     /**
      * 静态构造便捷方法
      *

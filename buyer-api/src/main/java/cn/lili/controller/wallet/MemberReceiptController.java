@@ -15,7 +15,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Objects;
 
 /**
  * 买家端,客户发票接口
@@ -34,7 +33,7 @@ public class MemberReceiptController {
     @Operation(summary = "查询客户发票列表")
     @GetMapping
     public ResultMessage<Object> page(MemberReceiptVO memberReceiptVO, PageVO page) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全防护：强制限制为当前登录用户 memberId，杜绝未传参数或伪造参数拉取其他用户发票抬头列表
         memberReceiptVO.setMemberId(currentUser.getId());
         return ResultUtil.data(memberReceiptService.getPage(memberReceiptVO, page));
@@ -44,7 +43,7 @@ public class MemberReceiptController {
     @Operation(summary = "新增客户发票")
     @PostMapping
     public ResultMessage<Object> add(MemberReceiptAddVO memberReceiptAddVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全防护：强制传入当前登录用户的 memberId
         return ResultUtil.data(memberReceiptService.addMemberReceipt(memberReceiptAddVO, currentUser.getId()));
     }
@@ -53,7 +52,7 @@ public class MemberReceiptController {
     @Parameter(name = "id", description = "客户发票id", required = true)
     @PutMapping("/{id}")
     public ResultMessage<Object> update(@PathVariable String id, MemberReceiptAddVO memberReceiptAddVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全防护：设置待修改记录主键，并传入当前用户 memberId 进行修改鉴权
         memberReceiptAddVO.setId(id);
         return ResultUtil.data(memberReceiptService.editMemberReceipt(memberReceiptAddVO, currentUser.getId()));

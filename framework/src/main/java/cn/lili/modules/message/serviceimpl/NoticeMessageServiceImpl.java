@@ -11,6 +11,12 @@ import cn.lili.modules.message.entity.enums.MessageStatusEnum;
 import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
 import cn.lili.modules.message.entity.enums.NoticeMessageParameterEnum;
 import cn.lili.modules.message.mapper.NoticeMessageTemplateMapper;
+import cn.lili.modules.message.mapper.MessageMapper;
+import cn.lili.modules.message.mapper.StoreMessageMapper;
+import cn.lili.modules.message.entity.dos.Message;
+import cn.lili.modules.message.entity.dos.StoreMessage;
+import cn.lili.common.exception.ServiceException;
+import cn.hutool.http.HtmlUtil;
 import cn.lili.modules.message.service.MemberMessageService;
 import cn.lili.modules.message.service.NoticeMessageService;
 import cn.lili.modules.message.util.NoticeMessageNodeResolver;
@@ -28,6 +34,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +55,10 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
     private WechatMessageService wechatMessageService;
     @Autowired
     private WechatMPMessageService wechatMPMessageService;
+    @Autowired
+    private MessageMapper messages;
+    @Autowired
+    private StoreMessageMapper storeMessages;
 
     @Override
     public IPage<NoticeMessage> getMessageTemplate(PageVO pageVO, String type) {
@@ -172,6 +183,45 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
         }
     }
 
+    /** {@inheritDoc} 收件关系与消息正文直接入库，不提前投递异步任务。 */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void storeNotice(String businessKey, String storeId, String storeName,
+                            NoticeMessageNodeEnum node, Map<String, String> parameters) {
+        if (CharSequenceUtil.isBlank(businessKey) || CharSequenceUtil.isBlank(storeId)
+                || node == null || !node.name().startsWith("STORE_")) {
+            throw new ServiceException("商户消息归属或业务凭据不正确");
+        }
+        NoticeMessage template = getOne(new QueryWrapper<NoticeMessage>().eq("type", "STORE")
+                        .eq("scene_code", node.name()).last("LIMIT 1"), false);
+        // 模板只通过升级SQL初始化；未配置时不影响登记，不自动创建或补发历史商户消息。
+        if (template == null) {
+            log.warn("商户消息模板未配置，跳过发送：scene=" + node.name());
+            return;
+        }
+        if (!SwitchEnum.OPEN.name().equalsIgnoreCase(template.getNoticeStatus())) { return; }
+        Map<String, String> escaped = new java.util.HashMap<>();
+        if (parameters != null) {
+            parameters.forEach((key, value) -> escaped.put(key, HtmlUtil.escape(value == null ? "" : value)));
+        }
+        Message message = new Message();
+        // 既有消息表可能采用BIGINT主键，业务前缀凭据不能作为主键；防重由调用方业务锁保证。
+        String messageId = com.baomidou.mybatisplus.core.toolkit.IdWorker.getIdStr();
+        message.setId(messageId);
+        message.setTitle(replaceNoticeContent(template.getNoticeTitle(), parameters == null ? Map.of() : parameters));
+        message.setContent(replaceNoticeContent(template.getNoticeContent(), escaped));
+        message.setMessageClient("store");
+        message.setMessageRange("APPOINT");
+        StoreMessage receipt = new StoreMessage();
+        receipt.setId(messageId);
+        receipt.setMessageId(messageId);
+        receipt.setStoreId(storeId);
+        receipt.setStoreName(storeName);
+        if (messages.insert(message) != 1 || storeMessages.insert(receipt) != 1) {
+            throw new ServiceException("商户站内信保存失败，请重试");
+        }
+    }
+
     private synchronized void ensurePlatformMessagesExist() {
         long count = this.count(new LambdaQueryWrapper<NoticeMessage>().eq(NoticeMessage::getType, "PLATFORM"));
         if (count == 0) {
@@ -270,7 +320,7 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
             MessageTemplateAggregateDTO dto = new MessageTemplateAggregateDTO();
             dto.setNotice(notice);
             String scene = resolveSceneCode(notice);
-            if (CharSequenceUtil.isNotBlank(scene)) {
+            if (!isNoticeOnlyScene(notice) && CharSequenceUtil.isNotBlank(scene)) {
                 dto.setWechatOa(wechatMessageService.getOne(
                         new LambdaQueryWrapper<WechatMessage>().eq(WechatMessage::getSceneCode, scene).last("LIMIT 1"),
                         false));
@@ -292,6 +342,7 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
         if (notice == null) {
             return false;
         }
+        if (isNoticeOnlyScene(notice) && !"NOTICE".equalsIgnoreCase(channel)) { return false; }
         String normStatus = SwitchEnum.OPEN.name().equalsIgnoreCase(status) ? SwitchEnum.OPEN.name() : SwitchEnum.CLOSE.name();
         boolean isOpen = SwitchEnum.OPEN.name().equalsIgnoreCase(normStatus);
 
@@ -351,7 +402,7 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
     @Override
     public boolean updateSmsTemplate(String id, String smsTemplateCode, String status) {
         NoticeMessage notice = this.getById(id);
-        if (notice == null) return false;
+        if (notice == null || isNoticeOnlyScene(notice)) return false;
         notice.setSmsTemplateCode(smsTemplateCode);
         if (CharSequenceUtil.isNotBlank(status)) {
             notice.setSmsStatus(SwitchEnum.OPEN.name().equalsIgnoreCase(status) ? SwitchEnum.OPEN.name() : SwitchEnum.CLOSE.name());
@@ -362,7 +413,7 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
     @Override
     public boolean updateWechatOaTemplate(String id, String code, Boolean enable) {
         NoticeMessage notice = this.getById(id);
-        if (notice == null) return false;
+        if (notice == null || isNoticeOnlyScene(notice)) return false;
         String scene = resolveSceneCode(notice);
         if (CharSequenceUtil.isBlank(scene)) return false;
 
@@ -385,7 +436,7 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
     @Override
     public boolean updateWechatMpTemplate(String id, String code, Boolean enable) {
         NoticeMessage notice = this.getById(id);
-        if (notice == null) return false;
+        if (notice == null || isNoticeOnlyScene(notice)) return false;
         String scene = resolveSceneCode(notice);
         if (CharSequenceUtil.isBlank(scene)) return false;
 
@@ -403,6 +454,16 @@ public class NoticeMessageServiceImpl extends ServiceImpl<NoticeMessageTemplateM
             mp.setEnable(enable != null ? enable : true);
             return wechatMPMessageService.save(mp);
         }
+    }
+
+    /**
+     * 缺货登记商户通知及会员到货提醒仅实现站内信，后端也拒绝开启尚未接入的外部渠道。
+     * @param notice 当前模板
+     * @return 是否为仅支持站内信的场景
+     */
+    private boolean isNoticeOnlyScene(NoticeMessage notice) {
+        return NoticeMessageNodeEnum.STORE_GOODS_ARRIVAL_REGISTERED.name().equals(notice.getSceneCode())
+                || "GOODS_ARRIVAL".equals(notice.getSceneCode());
     }
 
     private String resolveSceneCode(NoticeMessage notice) {
