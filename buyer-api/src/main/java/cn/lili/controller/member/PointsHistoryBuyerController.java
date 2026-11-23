@@ -31,13 +31,13 @@ public class PointsHistoryBuyerController {
     @Operation(summary = "分页获取")
     @GetMapping("/getByPage")
     public ResultMessage<IPage<MemberPointsHistory>> getByPage(PageVO page) {
-        return ResultUtil.data(memberPointsHistoryService.pageByMemberId(UserContext.getCurrentUser().getId(), page));
+        return ResultUtil.data(memberPointsHistoryService.pageByMemberId(UserContext.requireCurrentUserId(), page));
     }
 
     @Operation(summary = "获取客户积分VO")
     @GetMapping("/getMemberPointsHistoryVO")
     public ResultMessage<MemberPointsHistoryVO> getMemberPointsHistoryVO() {
-        return ResultUtil.data(memberPointsHistoryService.getMemberPointsHistoryVO(UserContext.getCurrentUser().getId()));
+        return ResultUtil.data(memberPointsHistoryService.getMemberPointsHistoryVO(UserContext.requireCurrentUserId()));
     }
 
 

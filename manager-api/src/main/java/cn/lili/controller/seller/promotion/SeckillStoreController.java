@@ -52,7 +52,7 @@ public class SeckillStoreController {
     @GetMapping("/apply")
     @Operation(description = "获取秒杀活动申请列表")
     public ResultMessage<IPage<SeckillApply>> getSeckillApplyPage(SeckillSearchParams queryParam, PageVO pageVo) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         queryParam.setStoreId(storeId);
         IPage<SeckillApply> seckillPage = seckillApplyService.getSeckillApplyPage(queryParam, pageVo);
         List<String> skuIds = seckillPage.getRecords().stream().map(SeckillApply::getSkuId).filter(Objects::nonNull).collect(Collectors.toList());
@@ -87,7 +87,7 @@ public class SeckillStoreController {
     @PostMapping(path = "/apply/{seckillId}", consumes = "application/json", produces = "application/json")
     @Operation(description = "添加秒杀活动申请")
     public ResultMessage<String> addSeckillApply(@PathVariable String seckillId, @RequestBody List<SeckillApplyVO> applyVos) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         seckillApplyService.addSeckillApply(seckillId, storeId, applyVos);
         return ResultUtil.success();
     }

@@ -64,7 +64,7 @@ public class StoreRoleServiceImpl extends ServiceImpl<StoreRoleMapper, StoreRole
         queryWrapper.in("id", roleIds);
         List<StoreRole> roles = this.baseMapper.selectList(queryWrapper);
         roles.forEach(role -> {
-            if (!role.getStoreId().equals(UserContext.getCurrentUser().getStoreId())) {
+            if (!role.getStoreId().equals(UserContext.requireCurrentStoreId())) {
                 throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
             }
         });
@@ -94,7 +94,7 @@ public class StoreRoleServiceImpl extends ServiceImpl<StoreRoleMapper, StoreRole
             throw new ServiceException(ResultCode.PERMISSION_ROLE_NOT_FOUND_ERROR);
         }
         //校验店铺角色是否属于当前店铺
-        if (!storeRoleTemp.getStoreId().equals(UserContext.getCurrentUser().getStoreId())) {
+        if (!storeRoleTemp.getStoreId().equals(UserContext.requireCurrentStoreId())) {
             throw new ServiceException(ResultCode.PERMISSION_ROLE_NOT_FOUND_ERROR);
         }
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
@@ -105,14 +105,14 @@ public class StoreRoleServiceImpl extends ServiceImpl<StoreRoleMapper, StoreRole
 
     @Override
     public Boolean saveStoreRole(StoreRole storeRole) {
-        storeRole.setStoreId(UserContext.getCurrentUser().getStoreId());
+        storeRole.setStoreId(UserContext.requireCurrentStoreId());
         return save(storeRole);
     }
 
     @Override
     public List<StoreRole> list(List<String> ids) {
         QueryWrapper<StoreRole> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("store_id", UserContext.getCurrentUser().getStoreId());
+        queryWrapper.eq("store_id", UserContext.requireCurrentStoreId());
         queryWrapper.in("id", ids);
         return this.baseMapper.selectList(queryWrapper);
     }

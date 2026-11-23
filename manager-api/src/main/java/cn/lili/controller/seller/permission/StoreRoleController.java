@@ -41,7 +41,7 @@ public class StoreRoleController {
     @Operation(description = "查询店铺角色")
     @GetMapping
     public ResultMessage<Page> page(PageVO pageVo, StoreRole storeRole) {
-        storeRole.setStoreId(UserContext.getCurrentUser().getStoreId());
+        storeRole.setStoreId(UserContext.requireCurrentStoreId());
         Page page = storeRoleService.getRolePage(pageVo, storeRole);
         return ResultUtil.data(page);
     }

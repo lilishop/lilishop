@@ -27,7 +27,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -115,7 +114,7 @@ public class OrderVerificationSupport {
             throw new ServiceException(ResultCode.ORDER_TAKE_ERROR);
         }
         String verificationCode = code.trim();
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         String userId = UserContext.getCurrentUser().getId();
         if (appointmentVerificationSupport.hasVerificationCode(storeId, verificationCode)) {
             AppointmentVerificationResultVO result = appointmentVerificationSupport.verifyCodeByOperator(storeId, userId, verificationCode);
@@ -153,7 +152,7 @@ public class OrderVerificationSupport {
             throw new ServiceException(ResultCode.ORDER_TAKE_ERROR);
         }
         String verificationCode = code.trim();
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         AppointmentVerificationCode appointmentCode = appointmentVerificationSupport.findVerificationCode(storeId, verificationCode);
         if (appointmentCode != null) {
             if (!AppointmentVerificationCodeStatusEnum.UNUSED.name().equals(appointmentCode.getStatus())) {
@@ -217,7 +216,7 @@ public class OrderVerificationSupport {
      * @return 核销记录分页
      */
     public IPage<OrderVerificationRecordVO> verificationRecordPage(OrderVerificationRecordSearchParams params, OrderMapper orderMapper) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         if (params == null) {
             params = new OrderVerificationRecordSearchParams();
         }
@@ -234,7 +233,7 @@ public class OrderVerificationSupport {
      * @return 订单实体
      */
     public Order getOrderByVerificationCode(String verificationCode, OrderService orderService) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         Order order = orderService.getOne(new LambdaQueryWrapper<Order>()
                 .in(Order::getOrderStatus, OrderStatusEnum.TAKE.name(), OrderStatusEnum.STAY_PICKED_UP.name())
                 .eq(Order::getStoreId, storeId)

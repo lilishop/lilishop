@@ -36,7 +36,7 @@ public class RechargeBuyerController {
     public ResultMessage<IPage<Recharge>> getByPage(PageVO page) {
         //构建查询参数
         RechargeQueryVO rechargeQueryVO = new RechargeQueryVO();
-        rechargeQueryVO.setMemberId(UserContext.getCurrentUser().getId());
+        rechargeQueryVO.setMemberId(UserContext.requireCurrentUserId());
         //构建查询 返回数据
         IPage<Recharge> rechargePage = rechargeService.rechargePage(page, rechargeQueryVO);
         return ResultUtil.data(rechargePage);

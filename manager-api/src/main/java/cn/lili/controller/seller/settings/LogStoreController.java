@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 
 /**
@@ -43,7 +42,7 @@ public class LogStoreController {
                                               String operatorName,
                                               SearchVO searchVo,
                                               PageVO pageVo) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(systemLogService.queryLog(storeId, operatorName, key, searchVo, pageVo));
     }
 }

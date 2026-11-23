@@ -232,7 +232,7 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         QueryWrapper queryWrapper = Wrappers.query();
         queryWrapper.ne("complain_status", ComplaintStatusEnum.COMPLETE.name());
         queryWrapper.eq(CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.getCurrentUser().getStoreId());
+                "store_id", UserContext.requireCurrentStoreId());
         return this.count(queryWrapper);
     }
 

@@ -19,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Objects;
 
 /**
  * 店铺端,交易投诉接口
@@ -56,7 +55,7 @@ public class OrderComplaintStoreController {
     @Parameter(name = "pageVO", description = "分页参数")
     @GetMapping
     public ResultMessage<IPage<OrderComplaint>> get(OrderComplaintSearchParams searchParams, PageVO pageVO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         searchParams.setStoreId(storeId);
         return ResultUtil.data(orderComplaintService.getOrderComplainByPage(searchParams, pageVO));
     }
@@ -67,7 +66,7 @@ public class OrderComplaintStoreController {
     @Parameter(name = "content", description = "内容", required = true)
     @PostMapping("/communication")
     public ResultMessage<OrderComplaintCommunicationVO> addCommunication(@RequestParam String complainId, @RequestParam String content) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全校验：校验投诉单是否存在且属于当前商户店铺，严防跨店铺越权回复他人投诉
         OperationalJudgment.judgment(orderComplaintService.getOrderComplainById(complainId));
         OrderComplaintCommunicationVO communicationVO = new OrderComplaintCommunicationVO(complainId, content, CommunicationOwnerEnum.STORE.name(), currentUser.getUsername(), currentUser.getStoreId());
@@ -79,7 +78,7 @@ public class OrderComplaintStoreController {
     @Parameter(name = "orderComplainVO", description = "投诉信息")
     @PutMapping
     public ResultMessage<OrderComplaintVO> update(OrderComplaintVO orderComplainVO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         orderComplainVO.setStoreId(storeId);
         orderComplaintService.updateOrderComplain(orderComplainVO);
         return ResultUtil.data(orderComplainVO);

@@ -50,7 +50,7 @@ public class CommodityServiceImpl extends ServiceImpl<CommodityMapper, Commodity
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addCommodity(List<Commodity> commodityList) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         for (Commodity commodity : commodityList) {
             //检测直播商品
             checkCommodity(commodity);
@@ -120,7 +120,7 @@ public class CommodityServiceImpl extends ServiceImpl<CommodityMapper, Commodity
         return this.baseMapper.commodityVOList(PageUtil.initPage(pageVO),
                 new QueryWrapper<CommodityVO>().like(name != null, "c.name", name)
                         .eq(auditStatus != null, "c.audit_status", auditStatus)
-                        .eq(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().equals(UserEnums.STORE), "c.store_id", UserContext.getCurrentUser().getStoreId())
+                        .eq(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().equals(UserEnums.STORE), "c.store_id", UserContext.requireCurrentStoreId())
                         .orderByDesc("create_time"));
     }
 

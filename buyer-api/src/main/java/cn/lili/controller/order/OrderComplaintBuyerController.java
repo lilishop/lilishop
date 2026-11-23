@@ -24,7 +24,6 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Objects;
 
 /**
  * 买家端,交易投诉接口
@@ -64,7 +63,7 @@ public class OrderComplaintBuyerController {
     @Operation(summary = "分页获取")
     @GetMapping
     public ResultMessage<IPage<OrderComplaint>> get(OrderComplaintSearchParams searchParams, PageVO pageVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         searchParams.setMemberId(currentUser.getId());
         return ResultUtil.data(orderComplaintService.getOrderComplainByPage(searchParams, pageVO));
 
@@ -83,7 +82,7 @@ public class OrderComplaintBuyerController {
     @Parameter(name = "content", description = "内容", required = true)
     @PostMapping("/communication")
     public ResultMessage<OrderComplaintCommunicationVO> addCommunication(@RequestParam String complainId, @RequestParam String content) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 安全校验：校验投诉单是否存在且属于当前买家，严防跨用户越权注入伪造投诉沟通信息
         OperationalJudgment.judgment(orderComplaintService.getOrderComplainById(complainId));
         OrderComplaintCommunicationVO communicationVO = new OrderComplaintCommunicationVO(complainId, content, CommunicationOwnerEnum.BUYER.name(), currentUser.getNickName(), currentUser.getId());

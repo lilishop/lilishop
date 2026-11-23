@@ -72,7 +72,7 @@ class GoodsStoreControllerUpdateStocksTest {
         when(authUser.getStoreId()).thenReturn(storeId);
         when(goodsSkuService.listByIdsAndStoreId(List.of("sku-1"), storeId)).thenReturn(List.of(sku));
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(authUser);
 
             controller.updateStocks(List.of(dto));
@@ -107,7 +107,7 @@ class GoodsStoreControllerUpdateStocksTest {
         when(goodsSkuService.listByIdsAndStoreId(List.of("other-store-sku"), storeId))
                 .thenReturn(Collections.emptyList());
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(authUser);
 
             ServiceException ex = assertThrows(ServiceException.class,
@@ -144,7 +144,7 @@ class GoodsStoreControllerUpdateStocksTest {
         invalidTypeDto.setType("INVALID");
         invalidTypeDto.setQuantity(3);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(authUser);
 
             ServiceException zeroEx = assertThrows(ServiceException.class,
@@ -179,7 +179,7 @@ class GoodsStoreControllerUpdateStocksTest {
         when(authUser.getStoreId()).thenReturn(storeId);
         when(goodsSkuService.listByIdsAndStoreId(List.of("sku-1"), storeId)).thenReturn(List.of(sku));
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(authUser);
 
             controller.updateStocks(List.of(dto));

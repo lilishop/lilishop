@@ -66,7 +66,7 @@ class OrderStoreControllerSecurityTest {
 
         when(orderService.getBySn(ORDER_SN)).thenReturn(otherOrder);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,
@@ -87,7 +87,7 @@ class OrderStoreControllerSecurityTest {
         when(orderService.getBySn(ORDER_SN)).thenReturn(ownOrder);
         when(orderPackageService.getOrderPackageVOList(ORDER_SN)).thenReturn(Collections.emptyList());
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             controller.getPackage(ORDER_SN);
@@ -105,7 +105,7 @@ class OrderStoreControllerSecurityTest {
 
         when(orderService.getBySn(ORDER_SN)).thenReturn(otherOrder);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,
@@ -126,7 +126,7 @@ class OrderStoreControllerSecurityTest {
         when(orderService.getBySn(ORDER_SN)).thenReturn(ownOrder);
         when(orderPackageService.getOrderPackageVOList(ORDER_SN)).thenReturn(Collections.emptyList());
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             controller.getTracesList(ORDER_SN);

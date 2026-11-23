@@ -57,7 +57,7 @@ public class MemberEvaluationBuyerController {
     @GetMapping
     public ResultMessage<IPage<MemberEvaluation>> queryMineEvaluation(EvaluationQueryParams evaluationQueryParams) {
         //设置当前登录客户
-        evaluationQueryParams.setMemberId(UserContext.getCurrentUser().getId());
+        evaluationQueryParams.setMemberId(UserContext.requireCurrentUserId());
         return ResultUtil.data(memberEvaluationService.managerQuery(evaluationQueryParams));
     }
 

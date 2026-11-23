@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
-import java.util.Objects;
 
 /**
  * 店铺端,满额活动接口
@@ -38,7 +37,7 @@ public class FullDiscountStoreController {
     @Operation(description = "新增满优惠活动")
     @PostMapping(consumes = "application/json", produces = "application/json")
     public ResultMessage<FullDiscount> addFullDiscount(@RequestBody FullDiscountVO fullDiscountVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         fullDiscountVO.setStoreId(currentUser.getStoreId());
         fullDiscountVO.setStoreName(currentUser.getStoreName());
         if (!fullDiscountService.savePromotions(fullDiscountVO)) {
@@ -60,7 +59,7 @@ public class FullDiscountStoreController {
     @Parameter(name = "page", description = "分页参数")
     @GetMapping
     public ResultMessage<IPage<FullDiscount>> getFullDiscountByPage(FullDiscountSearchParams searchParams, PageVO page) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         searchParams.setStoreId(storeId);
         IPage<FullDiscount> fullDiscountByPage = fullDiscountService.pageFindAll(searchParams, page);
         return ResultUtil.data(fullDiscountByPage);
@@ -71,7 +70,7 @@ public class FullDiscountStoreController {
     @PutMapping(consumes = "application/json", produces = "application/json")
     public ResultMessage<String> editFullDiscount(@RequestBody FullDiscountVO fullDiscountVO) {
         OperationalJudgment.judgment(fullDiscountService.getFullDiscount(fullDiscountVO.getId()));
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         fullDiscountVO.setStoreId(currentUser.getStoreId());
         fullDiscountVO.setStoreName(currentUser.getStoreName());
         if (!fullDiscountService.updatePromotions(fullDiscountVO)) {

@@ -81,7 +81,7 @@ public class KanjiaGoodsActivityBuyerController {
     public ResultMessage<KanjiaActivityVO> getKanJiaActivity(KanjiaActivitySearchParams kanjiaActivitySearchParams) {
         //如果是非被邀请关系则填写客户ID
         if (CharSequenceUtil.isEmpty(kanjiaActivitySearchParams.getKanjiaActivityId())) {
-            kanjiaActivitySearchParams.setMemberId(UserContext.getCurrentUser().getId());
+            kanjiaActivitySearchParams.setMemberId(UserContext.requireCurrentUserId());
         }
         return ResultUtil.data(kanJiaActivityService.getKanjiaActivityVO(kanjiaActivitySearchParams));
     }
@@ -108,7 +108,7 @@ public class KanjiaGoodsActivityBuyerController {
     @Operation(summary = "分页获取已参与的砍价活动")
     public ResultMessage<IPage<KanjiaActivity>> getPointsGoodsPage(KanjiaActivityQuery kanjiaActivityQuery, PageVO page) {
         // 客户端查询到的肯定是已经开始的活动商品
-        kanjiaActivityQuery.setMemberId(UserContext.getCurrentUser().getId());
+        kanjiaActivityQuery.setMemberId(UserContext.requireCurrentUserId());
         IPage<KanjiaActivity> kanjiaActivity = kanJiaActivityService.getForPage(kanjiaActivityQuery, page);
         return ResultUtil.data(kanjiaActivity);
     }

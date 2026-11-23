@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 管理端,优惠券接口
@@ -38,6 +37,7 @@ import java.util.Objects;
 @Tag(name = "管理端,优惠券接口")
 @RequestMapping("/manager/promotion/coupon")
 public class CouponManagerController {
+
     @Autowired
     private CouponService couponService;
     @Autowired
@@ -106,7 +106,7 @@ public class CouponManagerController {
     @Parameter(name = "id", description = "客户优惠券ID", required = true)
     @PutMapping("/member/cancellation/{id}")
     public ResultMessage<Object> cancellation(@PathVariable String id) {
-        AuthUser currentUser =  Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser =  UserContext.requireCurrentUser();
         memberCouponService.cancellation(currentUser.getId(), id);
         return ResultUtil.success(ResultCode.COUPON_CANCELLATION_SUCCESS);
     }

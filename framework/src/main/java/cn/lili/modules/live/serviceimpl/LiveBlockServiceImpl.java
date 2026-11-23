@@ -2,7 +2,6 @@ package cn.lili.modules.live.serviceimpl;
 
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.live.entity.dos.LiveBlock;
@@ -38,21 +37,15 @@ public class LiveBlockServiceImpl extends ServiceImpl<LiveBlockMapper, LiveBlock
 
     @Override
     public List<LiveBlock> liveBlockList() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
-        List<LiveBlock> liveBlocks = this.list(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, currentUser.getStoreId()));
+        String storeId = UserContext.requireCurrentStoreId();
+        List<LiveBlock> liveBlocks = this.list(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
         return liveBlocks;
     }
 
     @Override
     public IPage<LiveBlock> liveBlockPage(PageVO page) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
-        IPage<LiveBlock> liveBlockPage = this.page(PageUtil.initPage(page), new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, currentUser.getStoreId()));
+        String storeId = UserContext.requireCurrentStoreId();
+        IPage<LiveBlock> liveBlockPage = this.page(PageUtil.initPage(page), new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
         return liveBlockPage;
     }
 

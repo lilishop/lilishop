@@ -82,7 +82,7 @@ public class PageDataServiceImpl extends ServiceImpl<PageDataMapper, PageData> i
         if (pageData.getPageShow().equals(SwitchEnum.OPEN.name())) {
             LambdaUpdateWrapper<PageData> lambdaUpdateWrapper = Wrappers.lambdaUpdate();
             lambdaUpdateWrapper.eq(CharSequenceUtil.equals(currentUser.getRole().name(), UserEnums.STORE.name()), PageData::getNum
-                    , UserContext.getCurrentUser().getStoreId());
+                    , UserContext.requireCurrentStoreId());
             lambdaUpdateWrapper.eq(PageData::getPageType, pageData.getPageType());
             lambdaUpdateWrapper.eq(PageData::getPageClientType, pageData.getPageClientType());
             lambdaUpdateWrapper.set(PageData::getPageShow, SwitchEnum.CLOSE.name());
@@ -127,7 +127,7 @@ public class PageDataServiceImpl extends ServiceImpl<PageDataMapper, PageData> i
         lambdaUpdateWrapper.eq(CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
                 PageData::getPageType, PageEnum.STORE.name());
         lambdaUpdateWrapper.eq(CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()), PageData::getNum,
-                UserContext.getCurrentUser().getStoreId());
+                UserContext.requireCurrentStoreId());
         this.updateById(pageData);
         return pageData;
     }
@@ -255,7 +255,7 @@ public class PageDataServiceImpl extends ServiceImpl<PageDataMapper, PageData> i
         AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
         return this.getOne(new LambdaQueryWrapper<PageData>()
                 .eq(CharSequenceUtil.equals(currentUser.getRole().name(), UserEnums.STORE.name()), PageData::getPageType, PageEnum.STORE.name())
-                .eq(CharSequenceUtil.equals(currentUser.getRole().name(), UserEnums.STORE.name()), PageData::getNum, UserContext.getCurrentUser().getStoreId())
+                .eq(CharSequenceUtil.equals(currentUser.getRole().name(), UserEnums.STORE.name()), PageData::getNum, UserContext.requireCurrentStoreId())
                 .eq(PageData::getId, id), false);
 
     }

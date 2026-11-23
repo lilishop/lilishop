@@ -57,7 +57,7 @@ public class GoodsImportServiceImpl implements GoodsImportService {
     @Override
     public void download(HttpServletResponse response) {
 //        String storeId = "1376369067769724928";
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //创建Excel工作薄对象
         Workbook workbook = new HSSFWorkbook();
         //生成一个表格 设置：页签

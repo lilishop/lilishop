@@ -42,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 小程序直播间业务层实现
@@ -69,7 +68,7 @@ public class StudioServiceImpl extends ServiceImpl<StudioMapper, Studio> impleme
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean create(Studio studio) {
-        studio.setStoreId(Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId());
+        studio.setStoreId(UserContext.requireCurrentStoreId());
         //创建小程序直播
         Map<String, String> roomMap = wechatLivePlayerUtil.create(studio);
         studio.setRoomId(Convert.toInt(roomMap.get("roomId")));
@@ -218,7 +217,7 @@ public class StudioServiceImpl extends ServiceImpl<StudioMapper, Studio> impleme
                 .eq(CharSequenceUtil.isNotEmpty(status), "status", status)
                 .orderByDesc("create_time");
         if (UserContext.getCurrentUser() != null && UserContext.getCurrentUser().getRole().equals(UserEnums.STORE)) {
-            queryWrapper.eq("store_id", UserContext.getCurrentUser().getStoreId());
+            queryWrapper.eq("store_id", UserContext.requireCurrentStoreId());
         }
         Page page = this.page(PageUtil.initPage(pageVO), queryWrapper);
         List<Studio> records = page.getRecords();

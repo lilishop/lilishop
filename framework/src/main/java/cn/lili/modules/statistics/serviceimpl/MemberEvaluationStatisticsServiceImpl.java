@@ -35,7 +35,7 @@ public class MemberEvaluationStatisticsServiceImpl extends ServiceImpl<MemberEva
     public long getWaitReplyNum() {
         QueryWrapper<MemberEvaluation> queryWrapper = Wrappers.query();
         queryWrapper.eq(CharSequenceUtil.equals(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.getCurrentUser().getStoreId());
+                "store_id", UserContext.requireCurrentStoreId());
         queryWrapper.eq("reply_status", false);
         return this.count(queryWrapper);
     }

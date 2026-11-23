@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 店铺端报损单接口
@@ -102,7 +101,7 @@ public class DamageReportStoreController {
                                                    @RequestParam(required = false) String status,
                                                    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) Date startDate,
                                                    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) Date endDate) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(damageReportService.pageByCondition(page, storeId, status, startDate, endDate));
     }
 
@@ -111,7 +110,7 @@ public class DamageReportStoreController {
     public ResultMessage<Map<String, Long>> statusCount(
             @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) Date startDate,
             @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) Date endDate) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(damageReportService.statusCount(storeId, startDate, endDate));
     }
 }

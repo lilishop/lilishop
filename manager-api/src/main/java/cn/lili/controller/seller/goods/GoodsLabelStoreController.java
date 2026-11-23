@@ -15,7 +15,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Objects;
 
 
 /**
@@ -29,16 +28,13 @@ import java.util.Objects;
 @RequestMapping("/store/goods/label")
 public class GoodsLabelStoreController {
 
-    /**
-     * 店铺分类
-     */
     @Autowired
     private StoreGoodsLabelService storeGoodsLabelService;
 
     @Operation(summary = "获取当前店铺商品分类列表")
     @GetMapping
     public ResultMessage<List<StoreGoodsLabelVO>> list() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeGoodsLabelService.listByStoreId(storeId));
     }
 
@@ -52,7 +48,7 @@ public class GoodsLabelStoreController {
     @Operation(summary = "添加店铺商品分类")
     @PostMapping
     public ResultMessage<StoreGoodsLabel> add(@Validated StoreGoodsLabel storeGoodsLabel) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         storeGoodsLabel.setStoreId(storeId);
         return ResultUtil.data(storeGoodsLabelService.addStoreGoodsLabel(storeGoodsLabel));
     }

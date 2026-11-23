@@ -322,7 +322,7 @@ public class OrderDeliverySupport {
                 .collect(Collectors.toMap(Logistics::getName, Logistics::getId));
         for (OrderBatchDeliverDTO orderBatchDeliverDTO : list) {
             Order order = orderService.getOne(new LambdaQueryWrapper<Order>()
-                    .eq(Order::getStoreId, UserContext.getCurrentUser().getStoreId())
+                    .eq(Order::getStoreId, UserContext.requireCurrentStoreId())
                     .eq(Order::getSn, orderBatchDeliverDTO.getOrderSn()));
             if (order == null) {
                 throw new ServiceException("订单号：'" + orderBatchDeliverDTO.getOrderSn() + " '不存在");

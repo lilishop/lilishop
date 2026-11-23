@@ -62,88 +62,88 @@ public class AppointmentStoreController {
     @Operation(summary = "服务人员分页")
     @GetMapping({"/staff", "/service-staff"})
     public ResultMessage<IPage<AppointmentServiceStaff>> pageStaff(AppointmentWorkOrderSearchParams params) {
-        String storeId = UserContext.getCurrentUser().getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(appointmentService.pageStaff(storeId, params));
     }
 
     @Operation(summary = "启用服务人员列表")
     @GetMapping("/service-staff/enabled")
     public ResultMessage<List<AppointmentServiceStaff>> listEnabledStaff() {
-        return ResultUtil.data(appointmentService.listEnabledStaff(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.listEnabledStaff(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "保存服务人员")
     @PostMapping({"/staff", "/service-staff"})
     public ResultMessage<AppointmentServiceStaff> saveStaff(@Valid @RequestBody AppointmentServiceStaffDTO dto) {
-        String storeId = UserContext.getCurrentUser().getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(appointmentService.saveStaff(storeId, dto));
     }
 
     @Operation(summary = "删除服务人员")
     @DeleteMapping({"/staff/{id}", "/service-staff/{id}"})
     public ResultMessage<Object> deleteStaff(@PathVariable String id) {
-        appointmentService.deleteStaff(UserContext.getCurrentUser().getStoreId(), id);
+        appointmentService.deleteStaff(UserContext.requireCurrentStoreId(), id);
         return ResultUtil.success();
     }
 
     @Operation(summary = "店铺预约配置列表")
     @GetMapping("/config")
     public ResultMessage<List<AppointmentStoreConfig>> listConfig() {
-        return ResultUtil.data(appointmentService.listStoreConfig(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.listStoreConfig(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "保存店铺预约配置")
     @PostMapping("/config")
     public ResultMessage<Object> saveConfig(@Valid @RequestBody AppointmentStoreConfigDTO dto) {
-        appointmentService.saveStoreConfig(UserContext.getCurrentUser().getStoreId(), dto);
+        appointmentService.saveStoreConfig(UserContext.requireCurrentStoreId(), dto);
         return ResultUtil.success();
     }
 
     @Operation(summary = "到店服务设置")
     @GetMapping("/settings/in-store")
     public ResultMessage<Map<String, Object>> getInStoreSettings() {
-        return ResultUtil.data(appointmentService.getInStoreSettings(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.getInStoreSettings(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "保存到店服务设置")
     @PutMapping("/settings/in-store")
     public ResultMessage<Object> saveInStoreSettings(@RequestBody Map<String, Object> form) {
-        appointmentService.saveInStoreSettings(UserContext.getCurrentUser().getStoreId(), form);
+        appointmentService.saveInStoreSettings(UserContext.requireCurrentStoreId(), form);
         return ResultUtil.success();
     }
 
     @Operation(summary = "上门服务设置")
     @GetMapping("/settings/on-site")
     public ResultMessage<Map<String, Object>> getOnSiteSettings() {
-        return ResultUtil.data(appointmentService.getOnSiteSettings(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.getOnSiteSettings(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "保存上门服务设置")
     @PutMapping("/settings/on-site")
     public ResultMessage<Object> saveOnSiteSettings(@RequestBody Map<String, Object> form) {
-        appointmentService.saveOnSiteSettings(UserContext.getCurrentUser().getStoreId(), form);
+        appointmentService.saveOnSiteSettings(UserContext.requireCurrentStoreId(), form);
         return ResultUtil.success();
     }
 
     @Operation(summary = "工单分页")
     @GetMapping("/work-orders")
     public ResultMessage<IPage<AppointmentWorkOrderVO>> pageWorkOrders(AppointmentWorkOrderSearchParams params) {
-        params.setStoreId(UserContext.getCurrentUser().getStoreId());
+        params.setStoreId(UserContext.requireCurrentStoreId());
         return ResultUtil.data(appointmentService.pageWorkOrders(params, false));
     }
 
     @Operation(summary = "工单状态统计")
     @GetMapping("/work-orders/status-counts")
     public ResultMessage<Map<String, Long>> workOrderStatusCounts() {
-        return ResultUtil.data(appointmentService.countWorkOrderStatus(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.countWorkOrderStatus(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "领取工单")
     @PostMapping("/work-orders/{id}/claim")
     public ResultMessage<Object> claimWorkOrder(@PathVariable String id) {
         appointmentService.claimWorkOrder(
-                UserContext.getCurrentUser().getStoreId(),
-                UserContext.getCurrentUser().getId(),
+                UserContext.requireCurrentStoreId(),
+                UserContext.requireCurrentUserId(),
                 id);
         return ResultUtil.success();
     }
@@ -152,14 +152,14 @@ public class AppointmentStoreController {
     @PostMapping("/work-orders/{id}/reassign")
     public ResultMessage<Object> reassignWorkOrder(@PathVariable String id,
                                                    @Valid @RequestBody AppointmentReassignDTO dto) {
-        appointmentService.reassignWorkOrder(UserContext.getCurrentUser().getStoreId(), dto, id);
+        appointmentService.reassignWorkOrder(UserContext.requireCurrentStoreId(), dto, id);
         return ResultUtil.success();
     }
 
     @Operation(summary = "结束服务")
     @PostMapping("/work-orders/{id}/end-service")
     public ResultMessage<Object> endService(@PathVariable String id) {
-        appointmentService.endService(UserContext.getCurrentUser().getStoreId(), id);
+        appointmentService.endService(UserContext.requireCurrentStoreId(), id);
         return ResultUtil.success();
     }
 
@@ -167,22 +167,22 @@ public class AppointmentStoreController {
     @GetMapping("/verification/order-by-sn/{orderSn}")
     public ResultMessage<AppointmentVerificationOrderVO> getVerificationByOrderSn(@PathVariable String orderSn) {
         return ResultUtil.data(appointmentService.getVerificationByOrderSn(
-                UserContext.getCurrentUser().getStoreId(), orderSn));
+                UserContext.requireCurrentStoreId(), orderSn));
     }
 
     @Operation(summary = "按核销码查询预约订单")
     @GetMapping("/verification/order/{code}")
     public ResultMessage<AppointmentVerificationOrderVO> getOrderByVerificationCode(@PathVariable String code) {
         return ResultUtil.data(appointmentService.getOrderByVerificationCode(
-                UserContext.getCurrentUser().getStoreId(), code));
+                UserContext.requireCurrentStoreId(), code));
     }
 
     @Operation(summary = "核销预约码")
     @PostMapping("/verification/verify")
     public ResultMessage<AppointmentVerificationResultVO> verifyCode(@Valid @RequestBody AppointmentVerifyCodeDTO dto) {
         return ResultUtil.data(appointmentService.verifyCode(
-                UserContext.getCurrentUser().getStoreId(),
-                UserContext.getCurrentUser().getId(),
+                UserContext.requireCurrentStoreId(),
+                UserContext.requireCurrentUserId(),
                 dto));
     }
 
@@ -190,7 +190,7 @@ public class AppointmentStoreController {
     @GetMapping("/calendar")
     public ResultMessage<Map<String, Object>> calendarMonth(@RequestParam String month) {
         List<AppointmentCalendarDaySummaryVO> days = appointmentService.calendarMonthSummary(
-                UserContext.getCurrentUser().getStoreId(), month);
+                UserContext.requireCurrentStoreId(), month);
         return ResultUtil.data(Map.of("days", days));
     }
 
@@ -199,7 +199,7 @@ public class AppointmentStoreController {
     public ResultMessage<Map<String, Object>> calendarDay(@RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") Date date,
                                                           @RequestParam(required = false, defaultValue = "ALL") String status) {
         List<AppointmentCalendarEntryVO> records = appointmentService.calendarDayEntries(
-                UserContext.getCurrentUser().getStoreId(), date, status);
+                UserContext.requireCurrentStoreId(), date, status);
         return ResultUtil.data(Map.of("records", records));
     }
 
@@ -211,31 +211,31 @@ public class AppointmentStoreController {
             @RequestParam(required = false) String formName,
             @RequestParam(required = false) String status) {
         return ResultUtil.data(appointmentService.pageSystemForms(
-                UserContext.getCurrentUser().getStoreId(), pageNumber, pageSize, formName, status));
+                UserContext.requireCurrentStoreId(), pageNumber, pageSize, formName, status));
     }
 
     @Operation(summary = "启用系统表单列表")
     @GetMapping("/system-forms/enabled")
     public ResultMessage<List<AppointmentSystemForm>> listEnabledSystemForms() {
-        return ResultUtil.data(appointmentService.listEnabledSystemForms(UserContext.getCurrentUser().getStoreId()));
+        return ResultUtil.data(appointmentService.listEnabledSystemForms(UserContext.requireCurrentStoreId()));
     }
 
     @Operation(summary = "系统表单详情")
     @GetMapping("/system-forms/{id}")
     public ResultMessage<AppointmentSystemForm> getSystemForm(@PathVariable String id) {
-        return ResultUtil.data(appointmentService.getSystemForm(UserContext.getCurrentUser().getStoreId(), id));
+        return ResultUtil.data(appointmentService.getSystemForm(UserContext.requireCurrentStoreId(), id));
     }
 
     @Operation(summary = "保存系统表单")
     @PostMapping("/system-forms")
     public ResultMessage<AppointmentSystemForm> saveSystemForm(@Valid @RequestBody AppointmentSystemFormDTO dto) {
-        return ResultUtil.data(appointmentService.saveSystemForm(UserContext.getCurrentUser().getStoreId(), dto));
+        return ResultUtil.data(appointmentService.saveSystemForm(UserContext.requireCurrentStoreId(), dto));
     }
 
     @Operation(summary = "删除系统表单")
     @DeleteMapping("/system-forms/{id}")
     public ResultMessage<Object> deleteSystemForm(@PathVariable String id) {
-        appointmentService.deleteSystemForm(UserContext.getCurrentUser().getStoreId(), id);
+        appointmentService.deleteSystemForm(UserContext.requireCurrentStoreId(), id);
         return ResultUtil.success();
     }
 }

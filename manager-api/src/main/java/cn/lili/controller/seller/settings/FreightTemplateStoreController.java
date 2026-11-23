@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,运费模板接口
@@ -26,13 +25,14 @@ import java.util.Objects;
 @Tag(name = "店铺端,运费模板接口")
 @RequestMapping("/store/setting/freightTemplate")
 public class FreightTemplateStoreController {
+
     @Autowired
     private FreightTemplateService freightTemplateService;
 
     @Operation(description = "商家运费模板列表")
     @GetMapping
     public ResultMessage<List<FreightTemplateVO>> list() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(freightTemplateService.getFreightTemplateList(storeId));
     }
 
@@ -48,7 +48,7 @@ public class FreightTemplateStoreController {
     @Parameter(name = "freightTemplateVO", description = "运费模板VO", required = true)
     @PostMapping
     public ResultMessage<FreightTemplateVO> add(@Valid @RequestBody FreightTemplateVO freightTemplateVO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         freightTemplateVO.setStoreId(storeId);
         return ResultUtil.data(freightTemplateService.addFreightTemplate(freightTemplateVO));
     }

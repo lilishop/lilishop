@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 买家端,客户权益接口
@@ -31,7 +30,7 @@ public class MemberBenefitBuyerController {
     @Operation(summary = "获取当前客户权益及等级升级经验进度")
     @GetMapping("/current")
     public ResultMessage<MemberCurrentBenefitVO> current() {
-        String memberId = Objects.requireNonNull(UserContext.getCurrentUser()).getId();
+        String memberId = UserContext.requireCurrentUserId();
         return ResultUtil.data(memberBenefitService.getCurrentMemberBenefits(memberId));
     }
 }

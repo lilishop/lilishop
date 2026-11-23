@@ -120,6 +120,6 @@ public class StoreBuyerController {
     @Operation(summary = "获取当前登录客户的店铺信息-入驻店铺")
     @GetMapping("/apply")
     public ResultMessage<StoreDetailVO> apply() {
-        return ResultUtil.data(storeDetailService.getStoreDetailVOByMemberId(UserContext.getCurrentUser().getId()));
+        return ResultUtil.data(storeDetailService.getStoreDetailVOByMemberId(UserContext.requireCurrentUserId()));
     }
 }

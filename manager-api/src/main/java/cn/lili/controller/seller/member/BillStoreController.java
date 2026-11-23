@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Objects;
 
 /**
  * 店铺端,结算单接口
@@ -42,7 +41,7 @@ public class BillStoreController {
     @Operation(summary = "获取结算单分页")
     @GetMapping("/getByPage")
     public ResultMessage<IPage<BillListVO>> getByPage(BillSearchParams billSearchParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         billSearchParams.setStoreId(storeId);
         return ResultUtil.data(billService.billPage(billSearchParams));
     }

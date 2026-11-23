@@ -42,7 +42,7 @@ public class StoreDepartmentController {
     @Operation(description = "获取树状结构")
     public ResultMessage<List<StoreDepartmentVO>> getByPage(StoreDepartment entity,
                                                             SearchVO searchVo) {
-        entity.setStoreId(UserContext.getCurrentUser().getStoreId());
+        entity.setStoreId(UserContext.requireCurrentStoreId());
         return ResultUtil.data(storeDepartmentService.tree(entity, searchVo));
 
     }
@@ -51,7 +51,7 @@ public class StoreDepartmentController {
     @Operation(description = "新增部门")
     @Parameter(name = "storeDepartment", description = "部门信息", required = true)
     public ResultMessage<StoreDepartment> save(@Validated StoreDepartment storeDepartment) {
-        storeDepartment.setStoreId(UserContext.getCurrentUser().getStoreId());
+        storeDepartment.setStoreId(UserContext.requireCurrentStoreId());
         storeDepartmentService.save(storeDepartment);
         return ResultUtil.data(storeDepartment);
     }

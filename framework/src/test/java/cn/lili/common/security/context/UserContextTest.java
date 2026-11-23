@@ -2,6 +2,8 @@ package cn.lili.common.security.context;
 
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
+import cn.lili.common.enums.ResultCode;
+import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.SecurityEnum;
 import cn.lili.common.security.enums.UserEnums;
@@ -43,6 +45,50 @@ public class UserContextTest {
     public void tearDown() {
         SecurityContextHolder.clearContext();
         RequestContextHolder.resetRequestAttributes();
+    }
+
+    /** 必须登录的方法统一返回业务错误，允许匿名的方法继续返回null。 */
+    @Test
+    void requiredUserRejectsAnonymousButOptionalUserRemainsNullable() {
+        Assertions.assertNull(UserContext.getCurrentUser());
+        Assertions.assertEquals(ResultCode.USER_NOT_LOGIN,
+                Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentUser).getResultCode());
+        Assertions.assertEquals(ResultCode.USER_NOT_LOGIN,
+                Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentUserId).getResultCode());
+        Assertions.assertEquals(ResultCode.USER_NOT_LOGIN,
+                Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentStoreId).getResultCode());
+    }
+
+    /** 店铺ID来自已登录会话，未关联店铺时保持返回null，不额外改变角色校验规则。 */
+    @Test
+    void requiredStoreIdUsesSessionSnapshotAndAllowsMissingStore() {
+        AuthUser user = new AuthUser();
+        user.setRole(UserEnums.STORE);
+        user.setStoreId("session-store");
+        var authentication = new UsernamePasswordAuthenticationToken("user", null, Collections.emptyList());
+        authentication.setDetails(user);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        Assertions.assertEquals("session-store", UserContext.requireCurrentStoreId());
+        user.setRole(UserEnums.MANAGER);
+        Assertions.assertEquals("session-store", UserContext.requireCurrentStoreId());
+        user.setStoreId(null);
+        Assertions.assertNull(UserContext.requireCurrentStoreId());
+    }
+
+    /** 用户和ID均来自会话快照，用户ID方法不会擅自增加会员角色限制。 */
+    @Test
+    void requiredUserReturnsSessionIdentityForEveryRole() {
+        for (UserEnums role : UserEnums.values()) {
+            AuthUser user = new AuthUser();
+            user.setId("session-" + role.name());
+            user.setRole(role);
+            var authentication = new UsernamePasswordAuthenticationToken("user", null, Collections.emptyList());
+            authentication.setDetails(user);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            Assertions.assertSame(user, UserContext.requireCurrentUser());
+            Assertions.assertEquals(user.getId(), UserContext.requireCurrentUserId());
+        }
     }
 
     /**
@@ -107,6 +153,10 @@ public class UserContextTest {
             AuthUser currentUser = UserContext.getCurrentUser();
             // 因为 Redis 中没有会话记录，必须被判定为未登录，返回 null
             Assertions.assertNull(currentUser);
+            Assertions.assertEquals(ResultCode.USER_NOT_LOGIN,
+                    Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentUserId).getResultCode());
+            Assertions.assertEquals(ResultCode.USER_NOT_LOGIN,
+                    Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentStoreId).getResultCode());
         }
     }
 

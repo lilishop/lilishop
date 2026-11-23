@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,物流公司接口
@@ -47,7 +46,7 @@ public class LogisticsStoreController {
     @Operation(description = "获取商家物流公司列表，如果已选择则checked有值")
     @GetMapping
     public ResultMessage<List<StoreLogisticsVO>> get() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //获取已开启的物流公司
         List<StoreLogisticsVO> storeLogistics = storeLogisticsService.getOpenStoreLogistics(storeId);
         //获取未开启的物流公司
@@ -59,7 +58,7 @@ public class LogisticsStoreController {
     @Operation(description = "获取商家已选择物流公司列表")
     @GetMapping("/getChecked")
     public ResultMessage<List<StoreLogisticsVO>> getChecked() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeLogisticsService.getStoreSelectedLogistics(storeId));
     }
 
@@ -67,7 +66,7 @@ public class LogisticsStoreController {
     @Parameter(name = "logisticsId", description = "物流公司ID", required = true)
     @PostMapping("/{logisticsId}")
     public ResultMessage<StoreLogistics> checked(@PathVariable String logisticsId,@RequestBody StoreLogisticsCustomerDTO storeLogisticsCustomerDTO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeLogisticsService.add(logisticsId, storeId,storeLogisticsCustomerDTO));
     }
 
@@ -76,7 +75,7 @@ public class LogisticsStoreController {
     @Parameter(name = "id", description = "物流公司ID", required = true)
     @DeleteMapping("/{id}")
     public ResultMessage<Object> cancel(@PathVariable String id) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         boolean remove = storeLogisticsService.removeStoreLogistics(id, storeId);
         return ResultUtil.data(remove);
     }
@@ -85,14 +84,14 @@ public class LogisticsStoreController {
     @Parameter(name = "logisticsId", description = "物流公司ID", required = true)
     @PutMapping("/{logisticsId}/updateStoreLogistics")
     public ResultMessage<StoreLogistics> updateStoreLogistics(@PathVariable String logisticsId,StoreLogisticsCustomerDTO storeLogisticsCustomerDTO){
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeLogisticsService.update(logisticsId, storeId,storeLogisticsCustomerDTO));
     }
 
     @Operation(description = "获取商家已选择物流公司并且使用电子面单列表")
     @GetMapping("/getCheckedFaceSheet")
     public ResultMessage<List<StoreLogisticsVO>> getCheckedFaceSheet() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeLogisticsService.getStoreSelectedLogisticsUseFaceSheet(storeId));
     }
 

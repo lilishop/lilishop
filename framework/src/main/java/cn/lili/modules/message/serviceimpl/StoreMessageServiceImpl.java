@@ -68,7 +68,7 @@ public class StoreMessageServiceImpl extends ServiceImpl<StoreMessageMapper, Sto
         StoreMessage storeMessage = this.getById(id);
         if (storeMessage != null) {
             //校验权限
-            if (!storeMessage.getStoreId().equals(UserContext.getCurrentUser().getStoreId())) {
+            if (!storeMessage.getStoreId().equals(UserContext.requireCurrentStoreId())) {
                 throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR.message());
             }
             storeMessage.setStatus(status);

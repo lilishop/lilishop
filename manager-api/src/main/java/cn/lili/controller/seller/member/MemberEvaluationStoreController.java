@@ -15,7 +15,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Objects;
 
 /**
  * 店铺端,商品评价管理接口
@@ -34,7 +33,7 @@ public class MemberEvaluationStoreController {
     @Operation(summary = "分页获取客户评论列表")
     @GetMapping
     public ResultMessage<IPage<MemberEvaluationListVO>> getByPage(EvaluationQueryParams evaluationQueryParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         evaluationQueryParams.setStoreId(storeId);
         return ResultUtil.data(memberEvaluationService.queryPage(evaluationQueryParams));
     }

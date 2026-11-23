@@ -52,6 +52,41 @@ public class UserContext {
     }
 
     /**
+     * 获取必须登录的当前用户，复用服务端会话校验；需要匿名访问的接口仍使用getCurrentUser。
+     *
+     * @return 已登录用户
+     * @throws ServiceException 未登录或会话已失效时返回USER_NOT_LOGIN业务错误
+     */
+    public static AuthUser requireCurrentUser() {
+        AuthUser user = getCurrentUser();
+        if (user == null) {
+            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
+        }
+        return user;
+    }
+
+    /**
+     * 从已校验的服务端会话获取当前用户ID，不能使用客户端传入的ID替代数据归属。
+     * 该方法适用于会员、商家和管理员，角色及店铺权限仍由业务入口校验。
+     *
+     * @return 当前登录用户ID
+     * @throws ServiceException 未登录或会话已失效时返回USER_NOT_LOGIN业务错误
+     */
+    public static String requireCurrentUserId() {
+        return requireCurrentUser().getId();
+    }
+
+    /**
+     * 从已校验的服务端会话获取当前用户所属店铺ID，角色及店铺权限仍由业务入口校验。
+     *
+     * @return 当前用户所属店铺ID，未关联店铺时可能为null
+     * @throws ServiceException 未登录或会话已失效时抛出USER_NOT_LOGIN业务异常
+     */
+    public static String requireCurrentStoreId() {
+        return requireCurrentUser().getStoreId();
+    }
+
+    /**
      * 根据request获取用户信息
      *
      * @return 授权用户

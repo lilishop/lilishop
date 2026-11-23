@@ -111,7 +111,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(CharSequenceUtil.isNotEmpty(orderStatus), Order::getOrderStatus, orderStatus);
         queryWrapper.eq(CharSequenceUtil.equals(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().name(), UserEnums.STORE.name()),
-                Order::getStoreId, UserContext.getCurrentUser().getStoreId());
+                Order::getStoreId, UserContext.requireCurrentStoreId());
         return this.count(queryWrapper);
     }
 

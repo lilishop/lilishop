@@ -196,10 +196,7 @@ public class MemberBuyerController {
     public ResultMessage<Object> bindMobile(@NotNull(message = "手机号为空") @RequestParam String mobile,
                                             @NotNull(message = "验证码为空") @RequestParam String code,
                                             @RequestHeader String uuid) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         if (smsUtil.verifyCode(mobile, VerificationEnums.BIND_MOBILE, uuid, code)) {
             Member member = memberService.getById(currentUser.getId());
             if (member == null) {
@@ -347,10 +344,7 @@ public class MemberBuyerController {
     @Operation(summary = "分享商城页面赠送经验值")
     @PostMapping("/share/mall")
     public ResultMessage<Object> shareMall() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         memberShareLogService.saveShareAndGrantExperience(currentUser.getId(), "MALL", "MALL_HOME", null);
         return ResultUtil.success();
     }
@@ -358,10 +352,7 @@ public class MemberBuyerController {
     @Operation(summary = "获取分享注册码")
     @GetMapping("/share/register/code")
     public ResultMessage<String> getRegisterShareCode() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         return ResultUtil.data(memberShareRegisterService.getOrCreateRegisterShareCode(currentUser.getId()));
     }
 

@@ -53,10 +53,7 @@ public class ImTalkController {
     @Parameter(name = "id", description = "聊天ID", required = true)
     @GetMapping("/{id}")
     public ResultMessage<ImTalk> get(@PathVariable String id) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         ImTalk imTalk = imTalkService.getById(id);
         if (imTalk == null) {
             return ResultUtil.data(null);
@@ -75,10 +72,7 @@ public class ImTalkController {
     @Parameter(name = "uid", description = "用户ID", required = true)
     @GetMapping("/user/{uid}")
     public ResultMessage<ImTalk> getUser(@PathVariable String uid) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         return ResultUtil.data(imTalkService.getTalkByUser(uid));
     }
 
@@ -86,10 +80,7 @@ public class ImTalkController {
     @Parameter(name = "userId", description = "用户ID", required = true)
     @GetMapping("/by/user/{userId}")
     public ResultMessage<ImTalkVO> getByUser(@PathVariable String userId) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         return ResultUtil.data(imTalkService.getTalkByUserId(userId));
     }
 
@@ -98,10 +89,7 @@ public class ImTalkController {
     @Parameter(name = "top", description = "是否置顶", required = true)
     @GetMapping("/top")
     public ResultMessage<Object> top(String id, Boolean top) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         ImTalk imTalk = imTalkService.getById(id);
         if (imTalk == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
@@ -134,10 +122,7 @@ public class ImTalkController {
     @Parameter(name = "id", description = "聊天ID", required = true)
     @DeleteMapping("/{id}")
     public ResultMessage<Object> disable(@PathVariable String id) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         ImTalk imTalk = imTalkService.getById(id);
         if (imTalk == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);

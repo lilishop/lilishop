@@ -33,7 +33,7 @@ public class PickupCardBuyerController {
     @Operation(summary = "提货卡兑换详情")
     @GetMapping("/{id}")
     public ResultMessage<PickupCardDetailVO> detail(@PathVariable String id) {
-        return ResultUtil.data(pickupCardService.detail(memberId(), id));
+        return ResultUtil.data(pickupCardService.detail(UserContext.requireCurrentUserId(), id));
     }
 
     /**
@@ -42,7 +42,7 @@ public class PickupCardBuyerController {
     @Operation(summary = "提货卡兑换试算")
     @PostMapping("/preview")
     public ResultMessage<PickupCardPreviewVO> preview(@Valid @RequestBody PickupCardRedeemDTO dto) {
-        TradeDTO trade = pickupCardService.preview(memberId(), dto);
+        TradeDTO trade = pickupCardService.preview(UserContext.requireCurrentUserId(), dto);
         PickupCardPreviewVO result = new PickupCardPreviewVO();
         result.setSkuCount(trade.getSkuList().size());
         result.setCashPayAmount(java.math.BigDecimal.ZERO.setScale(2));
@@ -56,14 +56,8 @@ public class PickupCardBuyerController {
     @Operation(summary = "提货卡一次兑换")
     @PostMapping("/redeem")
     public ResultMessage<String> redeem(@Valid @RequestBody PickupCardRedeemDTO dto) {
-        return ResultUtil.data(pickupCardService.redeem(memberId(), dto).getSn());
+        return ResultUtil.data(pickupCardService.redeem(UserContext.requireCurrentUserId(), dto).getSn());
     }
 
-    /**
-     * 从认证上下文读取会员 ID，拒绝未登录访问。
-     */
-    private String memberId() {
-        if (UserContext.getCurrentUser() == null) throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        return UserContext.getCurrentUser().getId();
-    }
+
 }

@@ -46,9 +46,9 @@ import java.util.List;
 @Transactional(rollbackFor = Exception.class)
 @Validated
 public class ClerkStoreController {
+
     @Autowired
     private ClerkService clerkService;
-
     @Autowired
     private MemberService memberService;
 
@@ -112,12 +112,12 @@ public class ClerkStoreController {
             //添加店员
             clerkAddDTO.setMemberId(member.getId());
             clerkAddDTO.setShopkeeper(false);
-            clerkAddDTO.setStoreId(UserContext.getCurrentUser().getStoreId());
+            clerkAddDTO.setStoreId(UserContext.requireCurrentStoreId());
             clerkService.saveClerk(clerkAddDTO);
             //修改此客户拥有店铺
             List<String> ids = new ArrayList<>();
             ids.add(member.getId());
-            memberService.updateHaveShop(true, UserContext.getCurrentUser().getStoreId(), ids);
+            memberService.updateHaveShop(true, UserContext.requireCurrentStoreId(), ids);
         } catch (ServiceException se) {
             log.info(se.getMsg(), se);
             throw se;

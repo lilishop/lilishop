@@ -3,7 +3,6 @@ package cn.lili.controller.promotion;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
-import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.PageVO;
@@ -42,10 +41,7 @@ public class GiftCardCashBuyerController {
     @GetMapping("/memberCard")
     public ResultMessage<IPage<GiftCardCashMemberCardVO>> pageMemberCards(
             GiftCardCashMemberCardSearchParams params, PageVO page) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         return ResultUtil.data(giftCardCashService.pageMemberCards(currentUser.getId(), params, page));
     }
 
@@ -53,10 +49,7 @@ public class GiftCardCashBuyerController {
     @Operation(summary = "绑定礼品卡（输入卡号和兑换码）")
     @PostMapping("/memberCard/bind")
     public ResultMessage<Object> bindMemberCard(@Valid @RequestBody GiftCardCashBindDTO dto) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         giftCardCashService.bindMemberCard(currentUser.getId(), dto.getCardNo(), dto.getCardSecret());
         return ResultUtil.success();
     }
@@ -65,10 +58,7 @@ public class GiftCardCashBuyerController {
     @Operation(summary = "激活礼品卡（激活后方可使用）")
     @PostMapping("/memberCard/{memberCardId}/activate")
     public ResultMessage<Object> activateMemberCard(@PathVariable String memberCardId) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         giftCardCashService.activateMemberCard(currentUser.getId(), memberCardId);
         return ResultUtil.success();
     }

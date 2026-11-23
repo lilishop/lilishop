@@ -55,22 +55,16 @@ public class DistributionBuyerController {
 
     @Autowired
     private DistributionService distributionService;
-
     @Autowired
     private DistributionRecruitService recruitService;
-
     @Autowired
     private DistributionBuyerPerformanceService buyerPerformanceService;
-
     @Autowired
     private DistributionCustomerRelationService customerRelationService;
-
     @Autowired
     private DistributionGradeService gradeService;
-
     @Autowired
     private DistributionGoodsService distributionGoodsService;
-
     @Autowired
     private DistributionSettingSupport distributionSettingSupport;
 
@@ -199,7 +193,7 @@ public class DistributionBuyerController {
     @Operation(summary = "上报招募邀请 token（登录后供自动申请使用）")
     @PutMapping("/recruit/pending-token")
     public ResultMessage<Object> savePendingRecruitToken(@RequestParam String recruitToken) {
-        String memberId = UserContext.getCurrentUser().getId();
+        String memberId = UserContext.requireCurrentUserId();
         recruitService.savePendingRecruitToken(memberId, recruitToken);
         return ResultUtil.success();
     }
@@ -220,7 +214,7 @@ public class DistributionBuyerController {
             return;
         }
         try {
-            recruitService.tryAutoApply(UserContext.getCurrentUser().getId());
+            recruitService.tryAutoApply(UserContext.requireCurrentUserId());
         } catch (Exception e) {
             log.error("招募页自动申请失败", e);
         }

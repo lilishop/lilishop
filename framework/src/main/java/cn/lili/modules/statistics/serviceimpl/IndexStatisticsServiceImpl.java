@@ -34,7 +34,6 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 首页统计数据业务层实现
@@ -45,82 +44,36 @@ import java.util.Objects;
 @Service
 public class IndexStatisticsServiceImpl implements IndexStatisticsService {
 
-    /**
-     * 订单统计
-     */
     @Autowired
     private OrderStatisticsService orderStatisticsService;
-    /**
-     * 客户统计
-     */
     @Autowired
     private MemberStatisticsService memberStatisticsService;
-    /**
-     * 客户统计 Mapper
-     */
     @Autowired
     private MemberStatisticsMapper memberStatisticsMapper;
-    /**
-     * 商品统计
-     */
     @Autowired
     private GoodsStatisticsService goodsStatisticsService;
-    /**
-     * 商品统计
-     */
     @Autowired
     private StoreFlowStatisticsService storeFlowStatisticsService;
-    /**
-     * 店铺
-     */
     @Autowired
     private StoreStatisticsService storeStatisticsService;
-    /**
-     * 店铺
-     */
     @Autowired
     private MemberEvaluationStatisticsService memberEvaluationStatisticsService;
-    /**
-     * 售后
-     */
     @Autowired
     private AfterSaleStatisticsService afterSaleStatisticsService;
-    /**
-     * 投诉
-     */
     @Autowired
     private OrderComplaintStatisticsService orderComplaintStatisticsService;
-    /**
-     * 分销员提现
-     */
     @Autowired
     private DistributionCashStatisticsService distributionCashStatisticsService;
-    /**
-     * 平台PV统计
-     */
     @Autowired
     private PlatformViewService platformViewService;
-    /**
-     * 结算单
-     */
     @Autowired
     private BillStatisticsService billStatisticsService;
-    /**
-     * 秒杀活动
-     */
     @Autowired
     private SeckillStatisticsService seckillStatisticsService;
-    /**
-     * 预约工单
-     */
     @Autowired
     private AppointmentWorkOrderMapper appointmentWorkOrderMapper;
-    /**
-     * 会员提现申请
-     */
     @Autowired
     private MemberWithdrawApplyMapper memberWithdrawApplyMapper;
-
 
     @Override
     public IndexNoticeVO indexNotice() {
@@ -208,7 +161,7 @@ public class IndexStatisticsServiceImpl implements IndexStatisticsService {
     @Override
     public StoreIndexStatisticsVO storeIndexStatistics() {
 
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         StoreIndexStatisticsVO storeIndexStatisticsVO = new StoreIndexStatisticsVO();
 
         //商品总数量
@@ -342,7 +295,7 @@ public class IndexStatisticsServiceImpl implements IndexStatisticsService {
 
         //如果登录是商家的账号，获取商家相关统计内容
         if (UserContext.getCurrentUser().getRole().equals(UserEnums.STORE)) {
-            goodsStatisticsQueryParam.setStoreId(UserContext.getCurrentUser().getStoreId());
+            goodsStatisticsQueryParam.setStoreId(UserContext.requireCurrentStoreId());
         }
         DateTime dateTime = new DateTime();
         goodsStatisticsQueryParam.setYear(dateTime.year());

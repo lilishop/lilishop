@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 买家端,客户等级接口
@@ -52,7 +51,7 @@ public class MemberGradeBuyerController {
     @Parameter(name = "page", description = "分页参数", required = false)
     @GetMapping("/current")
     public ResultMessage<Map<String, Object>> current(String ruleKey, PageVO page) {
-        String memberId = Objects.requireNonNull(UserContext.getCurrentUser()).getId();
+        String memberId = UserContext.requireCurrentUserId();
         Member member = memberService.getById(memberId);
         if (member == null) {
             throw new ServiceException(ResultCode.USER_NOT_EXIST);
@@ -77,7 +76,7 @@ public class MemberGradeBuyerController {
     @Operation(summary = "获取经验值获取方式列表")
     @GetMapping("/rules")
     public ResultMessage<ExperienceRuleProgressListVO> rules() {
-        String memberId = Objects.requireNonNull(UserContext.getCurrentUser()).getId();
+        String memberId = UserContext.requireCurrentUserId();
         return ResultUtil.data(memberExperienceService.getEnabledRuleProgress(memberId));
     }
 

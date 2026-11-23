@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.util.Objects;
 
 /**
  * 店铺端,页面设置管理接口
@@ -39,7 +38,7 @@ public class PageDataStoreController {
     @Parameter(name = "pageVO", description = "分页VO")
     @GetMapping("/{pageClientType}/pageDataList")
     public ResultMessage<IPage<PageDataListVO>> pageDataList(@PathVariable String pageClientType, @Valid PageVO pageVO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         PageDataDTO pageDataDTO = new PageDataDTO();
         pageDataDTO.setPageType(PageEnum.STORE.name());
         pageDataDTO.setPageClientType(pageClientType);
@@ -52,7 +51,7 @@ public class PageDataStoreController {
     @GetMapping("/{id}")
     public ResultMessage<PageData> getPageData(@PathVariable String id) {
         //查询当前店铺下的页面数据
-        PageData pageData = pageDataService.getStorePageData(UserContext.getCurrentUser().getStoreId(), id);
+        PageData pageData = pageDataService.getStorePageData(UserContext.requireCurrentStoreId(), id);
         return ResultUtil.data(pageData);
     }
 
@@ -61,7 +60,7 @@ public class PageDataStoreController {
     public ResultMessage<PageData> addPageData(@Valid PageData pageData) {
         //添加店铺类型，填写店铺ID
         pageData.setPageType(PageEnum.STORE.name());
-        pageData.setNum(UserContext.getCurrentUser().getStoreId());
+        pageData.setNum(UserContext.requireCurrentStoreId());
         return ResultUtil.data(pageDataService.addPageData(pageData));
     }
 
@@ -74,7 +73,7 @@ public class PageDataStoreController {
         pageData.setId(id);
         //添加店铺类型，填写店铺ID
         pageData.setPageType(PageEnum.STORE.name());
-        pageData.setNum(UserContext.getCurrentUser().getStoreId());
+        pageData.setNum(UserContext.requireCurrentStoreId());
         return ResultUtil.data(pageDataService.updatePageData(pageData));
     }
 
@@ -102,7 +101,7 @@ public class PageDataStoreController {
      * @param id
      */
     private void checkAuthority(String id) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         pageDataService.checkStoreAuthority(storeId, id);
     }
 }

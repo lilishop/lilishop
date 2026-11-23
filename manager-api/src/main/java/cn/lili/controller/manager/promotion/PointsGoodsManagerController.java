@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 管理端,积分商品接口
@@ -48,7 +47,7 @@ public class PointsGoodsManagerController {
     @Parameter(name = "pointsGoods", description = "积分商品VO", required = true)
     @PutMapping(consumes = "application/json", produces = "application/json")
     public ResultMessage<Object> updatePointsGoods(@RequestBody PointsGoodsVO pointsGoods) {
-        Objects.requireNonNull(UserContext.getCurrentUser());
+        UserContext.requireCurrentUser();
         pointsGoodsService.updatePromotions(pointsGoods);
         return ResultUtil.success();
     }

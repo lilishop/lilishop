@@ -16,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
-import java.util.Objects;
 
 /**
  * 店铺端,商家地址（自提点）接口
@@ -38,7 +37,7 @@ public class StoreAddressController {
     @Operation(description = "获取商家自提点分页")
     @GetMapping
     public ResultMessage<IPage<StoreAddress>> get(PageVO pageVo) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(storeAddressService.getStoreAddress(storeId, pageVo));
     }
 
@@ -53,7 +52,7 @@ public class StoreAddressController {
     @Operation(description = "添加")
     @PostMapping
     public ResultMessage<StoreAddress> add(@Valid StoreAddress storeAddress) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         storeAddress.setStoreId(storeId);
         storeAddressService.save(storeAddress);
         return ResultUtil.data(storeAddress);
@@ -64,7 +63,7 @@ public class StoreAddressController {
     @PutMapping("/{id}")
     public ResultMessage<StoreAddress> edit(@PathVariable String id, @Valid StoreAddress storeAddress) {
         OperationalJudgment.judgment(storeAddressService.getById(id));
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         storeAddress.setId(id);
         storeAddress.setStoreId(storeId);
         storeAddressService.updateById(storeAddress);

@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 店铺端,分销订单接口
@@ -27,16 +26,13 @@ import java.util.Objects;
 @RequestMapping("/store/distribution/order")
 public class DistributionOrderStoreController {
 
-    /**
-     * 分销订单
-     */
     @Autowired
     private DistributionOrderService distributionOrderService;
 
     @Operation(description = "获取分销订单列表")
     @GetMapping
     public ResultMessage<IPage<DistributionOrder>> distributionOrder(DistributionOrderSearchParams distributionOrderSearchParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //获取当前登录商家账号-查询当前店铺的分销订单
         distributionOrderSearchParams.setStoreId(storeId);
         //查询分销订单列表

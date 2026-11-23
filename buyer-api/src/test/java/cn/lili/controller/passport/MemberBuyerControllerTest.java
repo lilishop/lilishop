@@ -48,7 +48,7 @@ class MemberBuyerControllerTest {
 
     @BeforeEach
     void setUp() {
-        userContextMock = mockStatic(UserContext.class);
+        userContextMock = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS);
     }
 
     @AfterEach

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,商品分类接口
@@ -52,7 +51,7 @@ public class CategoryStoreController {
     @Operation(summary = "获取店铺经营的分类")
     @GetMapping("/all")
     public ResultMessage<List<CategoryVO>> getListAll() {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //获取店铺经营范围
         String goodsManagementCategory = storeDetailService.getStoreDetail(storeId).getGoodsManagementCategory();
         return ResultUtil.data(this.categoryService.getStoreCategory(goodsManagementCategory.split(",")));

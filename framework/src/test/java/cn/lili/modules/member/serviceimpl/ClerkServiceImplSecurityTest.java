@@ -68,7 +68,7 @@ class ClerkServiceImplSecurityTest {
 
         doReturn(otherClerk).when(clerkService).getById(CLERK_ID);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,
@@ -90,7 +90,7 @@ class ClerkServiceImplSecurityTest {
         doReturn(ownClerk).when(clerkService).getById(CLERK_ID);
         doReturn(true).when(clerkService).updateById(any(Clerk.class));
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             clerkService.disable(CLERK_ID, false);
@@ -109,7 +109,7 @@ class ClerkServiceImplSecurityTest {
 
         doReturn(otherClerk).when(clerkService).getById(CLERK_ID);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 店铺端销售报表
@@ -92,7 +91,7 @@ public class SalesReportStoreController {
     }
 
     private void applyStoreScope(SalesReportQueryParam param) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         param.setStoreId(storeId);
     }
 }

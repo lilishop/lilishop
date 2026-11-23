@@ -26,7 +26,7 @@ public class OrderComplaintStatisticsServiceImpl extends ServiceImpl<OrderCompla
         QueryWrapper queryWrapper = Wrappers.query();
         queryWrapper.ne("complain_status", ComplaintStatusEnum.COMPLETE.name());
         queryWrapper.eq(StringUtils.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.getCurrentUser().getStoreId());
+                "store_id", UserContext.requireCurrentStoreId());
         return this.count(queryWrapper);
     }
 

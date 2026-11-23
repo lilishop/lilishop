@@ -93,7 +93,7 @@ public class AfterSaleSearchParams extends PageVO {
             }
             //按卖家查询
             if (CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name())) {
-                queryWrapper.eq("store_id", UserContext.getCurrentUser().getStoreId());
+                queryWrapper.eq("store_id", UserContext.requireCurrentStoreId());
             }
 
             if (CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.MANAGER.name())

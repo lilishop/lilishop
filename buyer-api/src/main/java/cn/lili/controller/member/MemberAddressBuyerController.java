@@ -38,7 +38,7 @@ public class MemberAddressBuyerController {
     @Operation(summary = "获取客户收件地址分页列表")
     @GetMapping
     public ResultMessage<IPage<MemberAddress>> page(PageVO page) {
-        return ResultUtil.data(memberAddressService.getAddressByMember(page, UserContext.getCurrentUser().getId()));
+        return ResultUtil.data(memberAddressService.getAddressByMember(page, UserContext.requireCurrentUserId()));
     }
 
     @Operation(summary = "根据ID获取客户收件地址")
@@ -58,7 +58,7 @@ public class MemberAddressBuyerController {
     @PostMapping
     public ResultMessage<MemberAddress> addShippingAddress(@Valid MemberAddress shippingAddress) {
         //添加客户地址
-        shippingAddress.setMemberId(Objects.requireNonNull(UserContext.getCurrentUser()).getId());
+        shippingAddress.setMemberId(UserContext.requireCurrentUserId());
         if(Objects.isNull(shippingAddress.getIsDefault())){
             shippingAddress.setIsDefault(false);
         }
@@ -69,7 +69,7 @@ public class MemberAddressBuyerController {
     @PutMapping
     public ResultMessage<MemberAddress> editShippingAddress(@Valid MemberAddress shippingAddress) {
         OperationalJudgment.judgment(memberAddressService.getById(shippingAddress.getId()));
-        shippingAddress.setMemberId(Objects.requireNonNull(UserContext.getCurrentUser()).getId());
+        shippingAddress.setMemberId(UserContext.requireCurrentUserId());
         return ResultUtil.data(memberAddressService.updateMemberAddress(shippingAddress));
     }
 

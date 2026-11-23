@@ -118,10 +118,7 @@ public class StorePassportController {
     @PostMapping("/modifyPass")
     public ResultMessage<Member> modifyPass(@NotNull(message = "旧密码不能为空") @RequestParam String password,
                                             @NotNull(message = "新密码不能为空") @RequestParam String newPassword) {
-        AuthUser tokenUser = UserContext.getCurrentUser();
-        if (tokenUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser tokenUser = UserContext.requireCurrentUser();
         return ResultUtil.data(memberService.modifyPass(password, newPassword));
     }
 

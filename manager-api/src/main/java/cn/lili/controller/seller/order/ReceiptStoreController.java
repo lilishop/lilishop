@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
-import java.util.Objects;
 
 /**
  * 店铺端,发票接口
@@ -43,7 +42,7 @@ public class ReceiptStoreController {
     @Parameter(name = "receiptSearchParams", description = "发票查询参数")
     @GetMapping
     public ResultMessage<IPage<OrderReceiptDTO>> getByPage(PageVO page, ReceiptSearchParams receiptSearchParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         receiptSearchParams.setStoreId(storeId);
         return ResultUtil.data(receiptService.getReceiptData(receiptSearchParams, page));
     }

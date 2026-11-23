@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 店铺端,消息接口
@@ -43,7 +42,7 @@ public class StoreMessageController {
     @Parameter(name = "pageVo", description = "分页参数")
     @GetMapping
     public ResultMessage<IPage<StoreMessage>> getPage(String status, PageVO pageVo) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         StoreMessageQueryVO storeMessageQueryVO = new StoreMessageQueryVO();
         storeMessageQueryVO.setStatus(status);
         storeMessageQueryVO.setStoreId(storeId);
@@ -56,7 +55,7 @@ public class StoreMessageController {
     @Parameter(name = "pageVo", description = "分页参数")
     @GetMapping("/all")
     public ResultMessage<Map<String, Object>> getPage(PageVO pageVo) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //返回值定义
         Map<String, Object> map = new HashMap<>(4);
         StoreMessageQueryVO storeMessageQueryVO = new StoreMessageQueryVO();

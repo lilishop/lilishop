@@ -29,7 +29,7 @@ public class BillStatisticsServiceImpl extends ServiceImpl<BillStatisticsMapper,
         LambdaUpdateWrapper<Bill> lambdaUpdateWrapper = Wrappers.lambdaUpdate();
         lambdaUpdateWrapper.eq(Bill::getBillStatus, billStatusEnum.name());
         lambdaUpdateWrapper.eq(CharSequenceUtil.equals(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().name(), UserEnums.STORE.name()),
-                Bill::getStoreId, UserContext.getCurrentUser().getStoreId());
+                Bill::getStoreId, UserContext.requireCurrentStoreId());
         return this.count(lambdaUpdateWrapper);
     }
 

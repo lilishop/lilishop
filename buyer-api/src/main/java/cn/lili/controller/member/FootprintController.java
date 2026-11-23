@@ -28,16 +28,13 @@ import java.util.List;
 @RequestMapping("/buyer/member/footprint")
 public class FootprintController {
 
-    /**
-     * 客户足迹
-     */
     @Autowired
     private FootprintService footprintService;
 
     @Operation(summary = "分页获取")
     @GetMapping
     public ResultMessage<IPage<GoodsIndex>> getByPage(FootPrintQueryParams params) {
-        params.setMemberId(UserContext.getCurrentUser().getId());
+        params.setMemberId(UserContext.requireCurrentUserId());
         return ResultUtil.data(footprintService.footPrintPage(params));
     }
 
@@ -68,7 +65,7 @@ public class FootprintController {
     @Operation(summary = "获取客户的历史足迹")
     public ResultMessage<IPage<GoodsIndex>> getMemberHistory(FootPrintQueryParams params) {
         // 强制使用当前登录用户ID，防止查看他人足迹；不传 memberId 时也不会泄露全平台数据
-        params.setMemberId(UserContext.getCurrentUser().getId());
+        params.setMemberId(UserContext.requireCurrentUserId());
         return ResultUtil.data(footprintService.footPrintPage(params));
     }
 }

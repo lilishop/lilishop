@@ -52,7 +52,7 @@ public class StoreDepartmentServiceImpl extends ServiceImpl<StoreDepartmentMappe
         //校验是否有操作店铺部门权限
         List<StoreDepartment> storeDepartments = this.list(new QueryWrapper<StoreDepartment>()
                 .in("id", ids)
-                .eq("store_id", UserContext.getCurrentUser().getStoreId()));
+                .eq("store_id", UserContext.requireCurrentStoreId()));
         if (storeDepartments.size() != ids.size()) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
@@ -119,7 +119,7 @@ public class StoreDepartmentServiceImpl extends ServiceImpl<StoreDepartmentMappe
             throw new ServiceException(ResultCode.PERMISSION_NOT_FOUND_ERROR);
         }
         //校验店铺权限
-        if (!temp.getStoreId().equals(UserContext.getCurrentUser().getStoreId())) {
+        if (!temp.getStoreId().equals(UserContext.requireCurrentStoreId())) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
         return this.updateById(storeDepartment);

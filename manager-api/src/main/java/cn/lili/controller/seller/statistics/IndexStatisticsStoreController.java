@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,首页统计接口
@@ -30,14 +29,9 @@ import java.util.Objects;
 @RequestMapping("/store/statistics/index")
 public class IndexStatisticsStoreController {
 
-    /**
-     * 热卖商品统计
-     */
+
     @Autowired
     private StoreFlowStatisticsService storeFlowStatisticsService;
-    /**
-     * 首页统计
-     */
     @Autowired
     private IndexStatisticsService indexStatisticsService;
 
@@ -45,7 +39,7 @@ public class IndexStatisticsStoreController {
     @Parameter(name = "statisticsQueryParam", description = "商品统计查询参数", required = true)
     @GetMapping("/top100")
     public ResultMessage<List<GoodsStatisticsDataVO>> getByPage(GoodsStatisticsQueryParam statisticsQueryParam) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         statisticsQueryParam.setStoreId(storeId);
         return ResultUtil.data(storeFlowStatisticsService.getGoodsStatisticsData(statisticsQueryParam, 100));
     }

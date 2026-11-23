@@ -56,10 +56,7 @@ public class ImMessageController {
     @Parameter(name = "id", description = "Im消息ID", required = true)
     @GetMapping("/{id}")
     public ResultMessage<ImMessage> get(@PathVariable String id) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         ImMessage imMessage = imMessageService.getById(id);
         if (imMessage == null) {
             return ResultUtil.data(null);
@@ -78,10 +75,7 @@ public class ImMessageController {
     @Parameter(name = "messageQueryParams", description = "查询参数", required = true)
     @GetMapping
     public ResultMessage<List<ImMessage>> historyMessage(MessageQueryParams messageQueryParams) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         // 校验聊天会话参与权：只有会话双方或管理员允许获取历史记录
         if (!UserEnums.MANAGER.equals(currentUser.getRole())) {
             if (StrUtil.isEmpty(messageQueryParams.getTalkId())) {
@@ -104,10 +98,7 @@ public class ImMessageController {
     @Parameter(name = "imMessage", description = "Im消息对象", required = true)
     @PostMapping
     public ResultMessage<ImMessage> save(ImMessage imMessage) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         String imUserId = getImUserId(currentUser);
         // 强制发送方为当前登录主体，禁止伪造发件人
         imMessage.setFromUser(imUserId);
@@ -128,10 +119,7 @@ public class ImMessageController {
     @Parameter(name = "imMessage", description = "Im消息对象", required = true)
     @PutMapping("/{id}")
     public ResultMessage<ImMessage> update(@PathVariable String id, ImMessage imMessage) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         ImMessage existing = imMessageService.getById(id);
         if (existing == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
@@ -154,10 +142,7 @@ public class ImMessageController {
     @Parameter(name = "ids", description = "Im消息ID列表", required = true)
     @DeleteMapping("/{ids}")
     public ResultMessage<Object> delAllByIds(@PathVariable List<String> ids) {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null) {
-            throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-        }
+        AuthUser currentUser = UserContext.requireCurrentUser();
         if (ids != null && !ids.isEmpty() && !UserEnums.MANAGER.equals(currentUser.getRole())) {
             String imUserId = getImUserId(currentUser);
             List<ImMessage> list = imMessageService.listByIds(ids);
@@ -176,10 +161,7 @@ public class ImMessageController {
     @GetMapping("/newMessage")
     public ResultMessage<Boolean> hasNewMessage(String accessToken) {
         if (StrUtil.isBlank(accessToken)) {
-            AuthUser currentUser = UserContext.getCurrentUser();
-            if (currentUser == null) {
-                throw new ServiceException(ResultCode.USER_NOT_LOGIN);
-            }
+            AuthUser currentUser = UserContext.requireCurrentUser();
             accessToken = UserContext.getCurrentUserToken();
         }
         return ResultUtil.data(imMessageService.hasNewMessage(accessToken));

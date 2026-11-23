@@ -4,7 +4,6 @@ import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.utils.BeanUtil;
 import cn.lili.common.vo.PageVO;
@@ -35,14 +34,9 @@ import java.util.List;
  */
 @Service
 public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMapper, FreightTemplate> implements FreightTemplateService {
-    /**
-     * 配送子模板
-     */
+
     @Autowired
     private FreightTemplateChildService freightTemplateChildService;
-    /**
-     * 缓存
-     */
     @Autowired
     private Cache cache;
 
@@ -79,7 +73,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
     @Override
     public IPage<FreightTemplate> getFreightTemplate(PageVO pageVo) {
         LambdaQueryWrapper<FreightTemplate> lambdaQueryWrapper = Wrappers.lambdaQuery();
-        lambdaQueryWrapper.eq(FreightTemplate::getStoreId, UserContext.getCurrentUser().getStoreId());
+        lambdaQueryWrapper.eq(FreightTemplate::getStoreId, UserContext.requireCurrentStoreId());
         return this.baseMapper.selectPage(PageUtil.initPage(pageVo), lambdaQueryWrapper);
     }
 
@@ -100,11 +94,11 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
 
     @Override
     public FreightTemplateVO addFreightTemplate(FreightTemplateVO freightTemplateVO) {
-        //获取当前登录商家账号
-        AuthUser tokenUser = UserContext.getCurrentUser();
+        //获取当前登录商家所属店铺ID
+        String storeId = UserContext.requireCurrentStoreId();
         FreightTemplate freightTemplate = new FreightTemplate();
         //设置店铺ID
-        freightTemplateVO.setStoreId(tokenUser.getStoreId());
+        freightTemplateVO.setStoreId(storeId);
         //复制属性
         BeanUtils.copyProperties(freightTemplateVO, freightTemplate);
         //添加运费模板
@@ -122,16 +116,16 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         }
 
         //更新缓存
-        cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + tokenUser.getStoreId());
+        cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId);
         return freightTemplateVO;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FreightTemplateVO editFreightTemplate(FreightTemplateVO freightTemplateVO) {
-        //获取当前登录商家账号
-        AuthUser tokenUser = UserContext.getCurrentUser();
-        if (freightTemplateVO.getId().equals(tokenUser.getStoreId())) {
+        //获取当前登录商家所属店铺ID
+        String storeId = UserContext.requireCurrentStoreId();
+        if (freightTemplateVO.getId().equals(storeId)) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
         FreightTemplate freightTemplate = new FreightTemplate();
@@ -150,7 +144,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         //添加模板子内容
         freightTemplateChildService.addFreightTemplateChild(list);
         //更新缓存
-        cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + tokenUser.getStoreId());
+        cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId);
         return null;
     }
 
@@ -158,14 +152,14 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean removeFreightTemplate(String id) {
-        //获取当前登录商家账号
-        AuthUser tokenUser = UserContext.getCurrentUser();
+        //获取当前登录商家所属店铺ID
+        String storeId = UserContext.requireCurrentStoreId();
         LambdaQueryWrapper<FreightTemplate> lambdaQueryWrapper = Wrappers.lambdaQuery();
-        lambdaQueryWrapper.eq(FreightTemplate::getStoreId, tokenUser.getStoreId());
+        lambdaQueryWrapper.eq(FreightTemplate::getStoreId, storeId);
         lambdaQueryWrapper.eq(FreightTemplate::getId, id);
         //如果删除成功则删除运费模板子项
         if (this.remove(lambdaQueryWrapper)) {
-            cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + tokenUser.getStoreId());
+            cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId);
             return freightTemplateChildService.removeFreightTemplate(id);
         }
         return false;

@@ -57,8 +57,7 @@ public class PintuanStoreController {
     @Parameter(name = "queryParam", description = "拼团活动查询参数")
     @Parameter(name = "pageVo", description = "分页参数")
     public ResultMessage<IPage<Pintuan>> getPintuanByPage(PintuanSearchParams queryParam, PageVO pageVo) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
-        queryParam.setStoreId(currentUser.getStoreId());
+        queryParam.setStoreId(UserContext.requireCurrentStoreId());
         return ResultUtil.data(pintuanService.pageFindAll(queryParam, pageVo));
     }
 
@@ -75,9 +74,9 @@ public class PintuanStoreController {
     @Parameter(name = "pintuanId", description = "拼团活动ID", required = true)
     @Parameter(name = "pageVo", description = "分页参数")
     public ResultMessage<IPage<PromotionGoods>> getPintuanGoodsByPage(@PathVariable String pintuanId, PageVO pageVo) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        String storeId = UserContext.requireCurrentStoreId();
         PromotionGoodsSearchParams searchParams = new PromotionGoodsSearchParams();
-        searchParams.setStoreId(currentUser.getStoreId());
+        searchParams.setStoreId(storeId);
         searchParams.setPromotionId(pintuanId);
         searchParams.setPromotionType(PromotionTypeEnum.PINTUAN.name());
         IPage<PromotionGoods> page = promotionGoodsService.pageFindAll(searchParams, pageVo);
@@ -100,7 +99,7 @@ public class PintuanStoreController {
     @Operation(description = "添加拼团活动")
     @Parameter(name = "pintuan", description = "拼团活动VO", required = true)
     public ResultMessage<String> addPintuan(@RequestBody @Validated PintuanVO pintuan) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         pintuan.setStoreId(currentUser.getStoreId());
         pintuan.setStoreName(currentUser.getStoreName());
         if (pintuanService.savePromotions(pintuan)) {
@@ -114,7 +113,7 @@ public class PintuanStoreController {
     @Parameter(name = "pintuan", description = "拼团活动VO", required = true)
     public ResultMessage<String> editPintuan(@RequestBody @Validated PintuanVO pintuan) {
         OperationalJudgment.judgment(pintuanService.getById(pintuan.getId()));
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         pintuan.setStoreId(currentUser.getStoreId());
         pintuan.setStoreName(currentUser.getStoreName());
         if (pintuan.getPromotionGoodsList() != null && !pintuan.getPromotionGoodsList().isEmpty()) {

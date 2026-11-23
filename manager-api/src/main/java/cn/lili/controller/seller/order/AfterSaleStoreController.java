@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,售后管理接口
@@ -50,7 +49,7 @@ public class AfterSaleStoreController {
     @Parameter(name = "afterSaleSearchParams", description = "售后查询参数")
     @GetMapping("/page")
     public ResultMessage<IPage<AfterSaleVO>> getByPage(AfterSaleSearchParams searchParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         searchParams.setStoreId(storeId);
         return ResultUtil.data(afterSaleService.getAfterSalePages(searchParams));
     }
@@ -66,7 +65,7 @@ public class AfterSaleStoreController {
     @Parameter(name = "afterSaleSearchParams", description = "售后查询参数")
     @GetMapping("/exportAfterSaleOrder")
     public ResultMessage<List<AfterSale>> exportAfterSaleOrder(AfterSaleSearchParams searchParams) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         searchParams.setStoreId(storeId);
         return ResultUtil.data(afterSaleService.exportAfterSaleOrder(searchParams));
     }

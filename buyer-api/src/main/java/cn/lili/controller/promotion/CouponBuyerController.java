@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 买家端,买家优惠券接口
@@ -46,21 +45,10 @@ import java.util.Objects;
 @RequestMapping("/buyer/promotion/coupon")
 public class CouponBuyerController {
 
-    /**
-     * 优惠券
-     */
     @Autowired
     private CouponService couponService;
-
-    /**
-     * 优惠券活动
-     */
     @Autowired
     private CouponActivityService couponActivityService;
-
-    /**
-     * 客户优惠券
-     */
     @Autowired
     private MemberCouponService memberCouponService;
 
@@ -74,13 +62,13 @@ public class CouponBuyerController {
                 CouponActivityTrigger.builder()
                         .couponActivityTypeEnum(CouponActivityTypeEnum.AUTO_COUPON)
                         .nickName(UserContext.getCurrentUser().getNickName())
-                        .userId(UserContext.getCurrentUser().getId())
+                        .userId(UserContext.requireCurrentUserId())
                         .build());
         memberCouponList.addAll(couponActivityService.trigger(
                 CouponActivityTrigger.builder()
                         .couponActivityTypeEnum(CouponActivityTypeEnum.SPECIFY)
                         .nickName(UserContext.getCurrentUser().getNickName())
-                        .userId(UserContext.getCurrentUser().getId())
+                        .userId(UserContext.requireCurrentUserId())
                         .build()));
         return ResultUtil.data(memberCouponList);
     }
@@ -97,7 +85,7 @@ public class CouponBuyerController {
     @Operation(summary = "获取当前客户的优惠券列表")
     @GetMapping("/getCoupons")
     public ResultMessage<IPage<MemberCoupon>> getCoupons(MemberCouponSearchParams param, PageVO pageVo) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         param.setMemberId(currentUser.getId());
         return ResultUtil.data(memberCouponService.getMemberCoupons(param, pageVo));
     }
@@ -105,7 +93,7 @@ public class CouponBuyerController {
     @Operation(summary = "获取当前客户的对于当前商品可使用的优惠券列表")
     @GetMapping("/canUse")
     public ResultMessage<IPage<MemberCoupon>> getCouponsByCanUse(MemberCouponSearchParams param, Double totalPrice, PageVO pageVo) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         param.setMemberId(currentUser.getId());
         return ResultUtil.data(memberCouponService.getMemberCouponsByCanUse(param, totalPrice, pageVo));
     }
@@ -124,7 +112,7 @@ public class CouponBuyerController {
     })
     @GetMapping("/receive/{couponId}")
     public ResultMessage<Object> receiveCoupon(@NotNull(message = "优惠券ID不能为空") @PathVariable("couponId") String couponId) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         memberCouponService.receiveBuyerCoupon(couponId, currentUser.getId(), currentUser.getNickName());
         return ResultUtil.success();
     }
@@ -140,7 +128,7 @@ public class CouponBuyerController {
     public ResultMessage<MemberCoupon> receiveLiveCoupon(
             @NotNull(message = "直播间ID不能为空") @PathVariable("liveRoomId") String liveRoomId,
             @NotNull(message = "优惠券ID不能为空") @PathVariable("couponId") String couponId) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         MemberCoupon memberCoupon = memberCouponService.receiveLiveBuyerCoupon(
                 couponId, liveRoomId, currentUser.getId(), currentUser.getNickName());
         return ResultUtil.data(memberCoupon);

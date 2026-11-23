@@ -67,7 +67,7 @@ public class AppointmentBuyerController {
     @GetMapping("/order/{orderSn}")
     public ResultMessage<AppointmentBuyerOrderDetailVO> getBuyerOrderDetail(@PathVariable String orderSn) {
         return ResultUtil.data(appointmentService.getBuyerOrderDetail(
-                UserContext.getCurrentUser().getId(), orderSn));
+                UserContext.requireCurrentUserId(), orderSn));
     }
 
 }

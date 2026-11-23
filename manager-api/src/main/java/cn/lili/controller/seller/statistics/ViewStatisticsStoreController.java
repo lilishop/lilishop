@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,流量统计接口
@@ -34,7 +33,7 @@ public class ViewStatisticsStoreController {
     @Parameter(name = "queryParam", description = "流量统计查询参数", required = true)
     @GetMapping("/list")
     public ResultMessage<List<PlatformViewVO>> getByPage(StatisticsQueryParam queryParam) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         queryParam.setStoreId(storeId);
         return ResultUtil.data(platformViewService.list(queryParam));
     }

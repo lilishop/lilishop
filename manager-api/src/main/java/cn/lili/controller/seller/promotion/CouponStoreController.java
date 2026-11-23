@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,优惠券接口
@@ -40,8 +39,6 @@ public class CouponStoreController {
 
     @Autowired
     private CouponService couponService;
-
-
     @Autowired
     private MemberCouponService memberCouponService;
 
@@ -50,7 +47,7 @@ public class CouponStoreController {
     @Parameter(name = "page", description = "分页参数")
     @GetMapping
     public ResultMessage<IPage<CouponVO>> getCouponList(CouponSearchParams queryParam, PageVO page) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         queryParam.setStoreId(storeId);
         IPage<CouponVO> coupons = couponService.pageVOFindAll(queryParam, page);
         return ResultUtil.data(coupons);
@@ -68,7 +65,7 @@ public class CouponStoreController {
     @Parameter(name = "couponVO", description = "优惠券VO", required = true)
     @PostMapping(consumes = "application/json", produces = "application/json")
     public ResultMessage<CouponVO> addCoupon(@RequestBody CouponVO couponVO) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         couponVO.setStoreId(currentUser.getStoreId());
         couponVO.setStoreName(currentUser.getStoreName());
         if (couponService.savePromotions(couponVO)) {
@@ -82,7 +79,7 @@ public class CouponStoreController {
     @Parameter(name = "couponVO", description = "优惠券VO", required = true)
     public ResultMessage<Coupon> updateCoupon(@RequestBody CouponVO couponVO) {
         OperationalJudgment.judgment(couponService.getById(couponVO.getId()));
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        AuthUser currentUser = UserContext.requireCurrentUser();
         couponVO.setStoreId(currentUser.getStoreId());
         couponVO.setStoreName(currentUser.getStoreName());
         if (couponService.updatePromotions(couponVO)) {
@@ -95,7 +92,7 @@ public class CouponStoreController {
     @DeleteMapping("/{ids}")
     @Parameter(name = "ids", description = "优惠券ID列表", required = true)
     public ResultMessage<Object> delAllByIds(@PathVariable List<String> ids) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         List<String> filterIds = couponService.filterCouponIdsByStoreId(ids, storeId);
         return couponService.removePromotions(filterIds) ? ResultUtil.success() : ResultUtil.error(ResultCode.COUPON_DELETE_ERROR);
     }
@@ -106,7 +103,7 @@ public class CouponStoreController {
     @GetMapping("/received")
     public ResultMessage<IPage<MemberCouponVO>> getReceiveByPage(MemberCouponSearchParams searchParams,
                                                                  PageVO page) {
-        searchParams.setStoreId(Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId());
+        searchParams.setStoreId(UserContext.requireCurrentStoreId());
         IPage<MemberCouponVO> result = memberCouponService.getMemberCouponsPage(PageUtil.initPage(page), searchParams);
         return ResultUtil.data(result);
     }
@@ -117,9 +114,9 @@ public class CouponStoreController {
     @Parameter(name = "endTime", description = "优惠券结束时间")
     @PutMapping("/status")
     public ResultMessage<Object> updateCouponStatus(String couponIds, Long startTime, Long endTime) {
-        AuthUser currentUser = Objects.requireNonNull(UserContext.getCurrentUser());
+        String storeId = UserContext.requireCurrentStoreId();
         String[] split = couponIds.split(",");
-        List<String> couponIdList = couponService.filterCouponIdsByStoreId(Arrays.asList(split), currentUser.getStoreId());
+        List<String> couponIdList = couponService.filterCouponIdsByStoreId(Arrays.asList(split), storeId);
         if (couponService.updateStatus(couponIdList, startTime, endTime)) {
             return ResultUtil.success(ResultCode.COUPON_EDIT_STATUS_SUCCESS);
         }

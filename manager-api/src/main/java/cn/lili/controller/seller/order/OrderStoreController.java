@@ -37,7 +37,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,订单接口
@@ -181,7 +180,7 @@ public class OrderStoreController {
     @GetMapping(value = "/downLoadDeliverExcel", produces = "application/octet-stream")
     public void downLoadDeliverExcel() {
         HttpServletResponse response = ThreadContextHolder.getHttpResponse();
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         //获取店铺已经选择物流公司列表
         List<String> logisticsName = storeLogisticsService.getStoreSelectedLogisticsName(storeId);
         //下载订单批量发货Excel

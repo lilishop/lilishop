@@ -1,7 +1,6 @@
 package cn.lili.controller.seller.stock;
 
 import cn.lili.common.enums.ResultUtil;
-import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.stock.entity.dos.StockFlow;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 商家端库存流水控制器
@@ -35,8 +33,7 @@ public class StockFlowStoreController {
     @Operation(summary = "库存流水分页列表")
     @GetMapping
     public ResultMessage<IPage<StockFlow>> page(StockFlowSearchParams params) {
-        AuthUser user = Objects.requireNonNull(UserContext.getCurrentUser());
-        params.setStoreId(user.getStoreId());
+        params.setStoreId(UserContext.requireCurrentStoreId());
         return ResultUtil.data(stockFlowService.page(params));
     }
 }

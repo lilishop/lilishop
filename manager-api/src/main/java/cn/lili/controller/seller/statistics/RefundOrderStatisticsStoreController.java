@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 店铺端,退款统计接口
@@ -37,7 +36,7 @@ public class RefundOrderStatisticsStoreController {
     @Parameter(name = "statisticsQueryParam", description = "退款统计查询参数", required = true)
     @GetMapping("/getByPage")
     public ResultMessage<IPage<RefundOrderStatisticsDataVO>> getByPage(PageVO pageVO, StatisticsQueryParam statisticsQueryParam) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         statisticsQueryParam.setStoreId(storeId);
         return ResultUtil.data(refundOrderStatisticsService.getRefundOrderStatisticsData(pageVO, statisticsQueryParam));
     }
@@ -46,7 +45,7 @@ public class RefundOrderStatisticsStoreController {
     @Parameter(name = "statisticsQueryParam", description = "退款统计查询参数", required = true)
     @GetMapping("/getPrice")
     public ResultMessage<Object> getPrice(StatisticsQueryParam statisticsQueryParam) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         statisticsQueryParam.setStoreId(storeId);
         Double price = refundOrderStatisticsService.getRefundOrderStatisticsPrice(statisticsQueryParam);
         return ResultUtil.data(price);

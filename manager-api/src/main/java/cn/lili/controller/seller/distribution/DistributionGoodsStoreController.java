@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 店铺端,分销商品接口
@@ -32,9 +31,6 @@ import java.util.Objects;
 @RequestMapping("/store/distribution/goods")
 public class DistributionGoodsStoreController {
 
-    /**
-     * 分销商品
-     */
     @Autowired
     private DistributionGoodsService distributionGoodsService;
 
@@ -51,7 +47,7 @@ public class DistributionGoodsStoreController {
     public ResultMessage<DistributionGoods> distributionCheckGoods(@NotNull(message = "规格ID不能为空") @PathVariable String skuId,
                                                                    @NotNull(message = "佣金金额不能为空") @RequestParam Double commission) {
 
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(distributionGoodsService.checked(skuId, commission, storeId));
     }
 
@@ -59,7 +55,7 @@ public class DistributionGoodsStoreController {
     @PostMapping("/checked/batch")
     public ResultMessage<List<DistributionGoods>> distributionBatchCheckGoods(
             @Valid @RequestBody DistributionGoodsBatchCheckDTO batchDTO) {
-        String storeId = Objects.requireNonNull(UserContext.getCurrentUser()).getStoreId();
+        String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(distributionGoodsService.batchChecked(batchDTO, storeId));
     }
 

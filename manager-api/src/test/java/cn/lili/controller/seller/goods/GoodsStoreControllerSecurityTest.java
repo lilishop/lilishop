@@ -62,7 +62,7 @@ class GoodsStoreControllerSecurityTest {
 
         when(goodsService.getById(GOODS_ID)).thenReturn(otherGoods);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             GoodsOperationDTO dto = new GoodsOperationDTO();
@@ -83,7 +83,7 @@ class GoodsStoreControllerSecurityTest {
 
         when(goodsService.getById(GOODS_ID)).thenReturn(ownGoods);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             GoodsOperationDTO dto = new GoodsOperationDTO();

@@ -1,7 +1,6 @@
 package cn.lili.controller.seller.stock;
 
 import cn.lili.common.enums.ResultUtil;
-import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.stock.entity.dos.StockOutbound;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * 商家端出库单控制器
@@ -44,8 +42,7 @@ public class StockOutboundStoreController {
     @Operation(summary = "出库单分页列表")
     @GetMapping
     public ResultMessage<IPage<StockOutbound>> page(StockOutboundSearchParams params) {
-        AuthUser user = Objects.requireNonNull(UserContext.getCurrentUser());
-        params.setStoreId(user.getStoreId());
+        params.setStoreId(UserContext.requireCurrentStoreId());
         return ResultUtil.data(stockOutboundService.page(params));
     }
 
