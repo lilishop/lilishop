@@ -105,6 +105,9 @@ public class Bill extends BaseIdEntity {
     @Schema(description = "积分商品结算价格")
     private Double pointSettlementPrice;
 
+    @Schema(description = "抽奖商品结算金额，单位元，由平台按中奖售价全额承担，用户实付为0")
+    private Double lotterySettlementPrice = 0D;
+
     @Schema(description = "退货积分补贴返还")
     private Double pointRefundSettlementPrice;
 
@@ -128,6 +131,7 @@ public class Bill extends BaseIdEntity {
      * - commissionPrice(平台收取佣金) + refundCommissionPrice(退单产生退还佣金金额)
      * - distributionCommission(分销返现支出) + distributionRefundCommission(分销订单退还，返现佣金返还)
      * + siteCouponCommission(平台优惠券补贴) - siteCouponRefundCommission(退货平台优惠券补贴返还)
+     * + lotterySettlementPrice(抽奖商品平台结算金额)
      * + giftCardSubsidy(礼品卡平台补贴) - giftCardRefundSubsidy(退货礼品卡补贴返还)
      * + kanjiaSettlementPrice(砍价商品结算价格) + pointSettlementPrice(pointSettlementPrice)
      */

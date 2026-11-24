@@ -36,12 +36,13 @@ public interface FinanceReportMapper {
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.site_coupon_commission ELSE 0 END), 0) AS refundCouponSubsidy,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.gift_card_subsidy_price ELSE 0 END), 0) AS giftCardSubsidy,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.gift_card_subsidy_price ELSE 0 END), 0) AS refundGiftCardSubsidy,
-                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.point_settlement_price ELSE 0 END), 0) AS pointSubsidy,
-                   IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.point_settlement_price ELSE 0 END), 0) AS refundPointSubsidy,
-                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.kanjia_settlement_price ELSE 0 END), 0) AS kanjiaSubsidy,
-                   IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.kanjia_settlement_price ELSE 0 END), 0) AS refundKanjiaSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' AND sf.activity_settlement_type = 'POINTS' THEN sf.activity_settlement_price ELSE 0 END), 0) AS pointSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' AND sf.activity_settlement_type = 'POINTS' THEN sf.activity_settlement_price ELSE 0 END), 0) AS refundPointSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' AND sf.activity_settlement_type = 'KANJIA' THEN sf.activity_settlement_price ELSE 0 END), 0) AS kanjiaSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' AND sf.activity_settlement_type = 'KANJIA' THEN sf.activity_settlement_price ELSE 0 END), 0) AS refundKanjiaSubsidy,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.distribution_rebate ELSE 0 END), 0) AS distributionExpense,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.distribution_rebate ELSE 0 END), 0) AS refundDistribution,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' AND sf.activity_settlement_type = 'LOTTERY' THEN sf.activity_settlement_price ELSE 0 END), 0) AS lotterySettlementPrice,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.bill_price ELSE 0 END), 0)
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.bill_price ELSE 0 END), 0) AS storeSettlementTotal
             FROM li_store_flow sf
@@ -73,6 +74,7 @@ public interface FinanceReportMapper {
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.site_coupon_commission ELSE 0 END), 0) AS siteCouponCommission,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.gift_card_subsidy_price ELSE 0 END), 0)
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.gift_card_subsidy_price ELSE 0 END), 0) AS giftCardSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' AND sf.activity_settlement_type = 'LOTTERY' THEN sf.activity_settlement_price ELSE 0 END), 0) AS lotterySettlementPrice,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.bill_price ELSE 0 END), 0)
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.bill_price ELSE 0 END), 0) AS billPrice,
                    IFNULL((SELECT SUM(b.bill_price) FROM li_bill b
@@ -107,6 +109,7 @@ public interface FinanceReportMapper {
             WHERE sf.create_time >= #{startTime}
               AND sf.create_time < #{endTime}
               AND (#{storeId} IS NULL OR #{storeId} = '' OR sf.store_id = #{storeId})
+              AND COALESCE(sf.order_promotion_type, '') <> 'LOTTERY'
             GROUP BY period, sf.payment_name
             ORDER BY period, paymentName
             """)
@@ -152,6 +155,7 @@ public interface FinanceReportMapper {
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.site_coupon_commission ELSE 0 END), 0) AS siteCouponCommission,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.gift_card_subsidy_price ELSE 0 END), 0)
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.gift_card_subsidy_price ELSE 0 END), 0) AS giftCardSubsidy,
+                   IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' AND sf.activity_settlement_type = 'LOTTERY' THEN sf.activity_settlement_price ELSE 0 END), 0) AS lotterySettlementPrice,
                    IFNULL(SUM(CASE WHEN sf.flow_type = 'PAY' THEN sf.bill_price ELSE 0 END), 0)
                        - IFNULL(SUM(CASE WHEN sf.flow_type = 'REFUND' THEN sf.bill_price ELSE 0 END), 0) AS billPrice
             FROM li_store_flow sf

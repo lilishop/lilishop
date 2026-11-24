@@ -10,7 +10,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 平台每日免费抽奖活动。首次发布后冻结配置，仅允许上下架，已完成记录不受影响。
+ * 平台抽奖活动，支持免费和积分两种参与方式。首次发布后冻结配置，仅允许上下架，已完成记录不受影响。
  *
  * @author Bulbasaur
  * @since 2026-11-14
@@ -23,8 +23,12 @@ public class LotteryActivity extends BaseEntity {
     private String name;
     @Schema(description = "活动规则说明，最多2000字")
     private String description;
-    @Schema(description = "每会员每活动北京时间自然日免费次数，1至100次")
+    @Schema(description = "每会员每活动北京时间自然日总次数，1至100次，包含免费及积分抽奖")
     private Integer dailyLimit;
+    @Schema(description = "参与方式：FREE免费、POINTS积分，首次发布后冻结")
+    private String participationMode = "FREE";
+    @Schema(description = "每次积分抽奖消耗的整数积分，POINTS为1至1000000，FREE为0")
+    private Long costPoints = 0L;
     @Schema(description = "是否上架；true上架、false下架，仍受时间区间约束")
     private Boolean enabled;
     @Schema(description = "是否曾发布；发布后奖池与时间规则冻结，只允许上下架")

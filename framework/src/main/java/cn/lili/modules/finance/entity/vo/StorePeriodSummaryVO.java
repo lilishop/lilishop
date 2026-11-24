@@ -31,6 +31,9 @@ public class StorePeriodSummaryVO {
     @Schema(description = "礼品卡补贴")
     private Double giftCardSubsidy;
 
+    @Schema(description = "平台承担的抽奖商品结算金额")
+    private Double lotterySettlementPrice = 0D;
+
     @Schema(description = "应结金额")
     private Double billPrice;
 }

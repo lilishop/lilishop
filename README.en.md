@@ -143,3 +143,15 @@ lilishop
 ## 6. License
 
 Lilishop is licensed under the [Apache-2.0](./LICENSE) License. Copyright © 2020-2026 **Beijing Hongye Huicheng Technology Co., Ltd.**
+
+---
+
+## 7. Recent Updates
+
+Dates indicate feature updates, not production releases.
+
+| Date | Feature | Description |
+| :--- | :--- | :--- |
+| 2026-11-24 | Prize Draws | Free or points-based draws with points, coupons, and product prizes; merchants handle product shipping and settlement. |
+| 2026-11-23 | Restock Requests | Customers register out-of-stock products, merchants view restocking demand, and customers receive restock alerts. |
+| 2026-11-20 | Payment Success Page | Show recommended products and promotional images after payment to encourage further shopping. |

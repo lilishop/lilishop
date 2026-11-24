@@ -1,14 +1,12 @@
 package cn.lili.modules.order.order.entity.dos;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import com.alibaba.fastjson2.JSON;
 import cn.lili.common.utils.BeanUtil;
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.order.order.entity.dto.PriceDetailDTO;
 import cn.lili.modules.order.order.entity.enums.FlowTypeEnum;
-import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.ProfitSharingStatusEnum;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.mybatis.BaseIdEntity;
@@ -17,6 +15,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import cn.lili.modules.order.order.entity.enums.ActivitySettlementTypeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -96,11 +95,11 @@ public class StoreFlow extends BaseIdEntity {
     @Schema(description = "订单促销类型")
     private String orderPromotionType;
 
-    @Schema(description = "积分活动商品结算价格")
-    private Double pointSettlementPrice;
+    @Schema(description = "活动结算类型：NONE无活动结算、POINTS积分商品、KANJIA砍价商品、LOTTERY抽奖商品；来源在付款或奖品收货时冻结，退款沿用原付款类型")
+    private String activitySettlementType = "NONE";
 
-    @Schema(description = "砍价活动商品结算价格")
-    private Double kanjiaSettlementPrice;
+    @Schema(description = "活动商品结算金额，单位元，最多两位小数；积分和砍价取约定结算价，抽奖取中奖售价，退款为本次冲回金额；已包含于商家应结，不重复相加")
+    private Double activitySettlementPrice = 0D;
 
     @Schema(description = "平台优惠券 使用金额")
     private Double siteCouponPrice;
@@ -126,7 +125,7 @@ public class StoreFlow extends BaseIdEntity {
     @Schema(description = "流水金额（用户实际支付现金，已扣礼品卡）")
     private Double finalPrice;
 
-    @Schema(description = "商家结算计费基数（有礼品卡时=finalPrice+giftCardSubsidyPrice）")
+    @Schema(description = "商家结算计费基数，含平台补贴；抽奖为中奖售卖价快照，用户实付为0")
     private Double settlementBasePrice;
 
     @Schema(description = "最终结算金额（商家入账）")
@@ -138,7 +137,7 @@ public class StoreFlow extends BaseIdEntity {
     /**
      * @see PaymentMethodEnum
      */
-    @Schema(description = "支付方式名称")
+    @Schema(description = "支付方式名称；LOTTERY表示平台承担的商品抽奖，不是用户现金支付")
     private String paymentName;
 
     @Schema(description = "销售量")
@@ -209,16 +208,11 @@ public class StoreFlow extends BaseIdEntity {
         this.setCommissionPrice(item.getPriceDetailDTO().getPlatFormCommission());
         this.setDistributionRebate(item.getPriceDetailDTO().getDistributionCommission());
         this.setBillPrice(item.getPriceDetailDTO().getBillPrice());
-        //兼容为空，以及普通订单操作
-        if (CharSequenceUtil.isNotEmpty(promotionType)) {
-            //如果为砍价活动，填写砍价结算价
-            if (promotionType.equals(OrderPromotionTypeEnum.KANJIA.name())) {
-                this.setKanjiaSettlementPrice(item.getPriceDetailDTO().getSettlementPrice());
-            }
-            //如果为积分活动，填写积分结算价
-            else if (promotionType.equals(OrderPromotionTypeEnum.POINTS.name())) {
-                this.setPointSettlementPrice(item.getPriceDetailDTO().getSettlementPrice());
-            }
+        // 使用订单主类型确定唯一结算来源，商品项促销标签可能叠加，不用于判定结算类型。
+        ActivitySettlementTypeEnum settlementType = ActivitySettlementTypeEnum.fromOrderPromotion(promotionType);
+        this.setActivitySettlementType(settlementType.name());
+        if (settlementType != ActivitySettlementTypeEnum.NONE) {
+            this.setActivitySettlementPrice(priceDetailDTO.getSettlementPrice());
         }
         //添加支付方式
         this.setPaymentName(order.getPaymentMethod());

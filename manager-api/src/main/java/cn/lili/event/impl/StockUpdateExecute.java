@@ -145,6 +145,7 @@ public class StockUpdateExecute implements OrderStatusChangeEvent {
             case CANCELLED: {
                 //获取订单详情
                 OrderDetailVO order = orderService.queryDetail(orderMessage.getOrderSn());
+                if (order.getOrder() != null && "LOTTERY".equals(order.getOrder().getOrderPromotionType())) break;
                 if (order.getOrder() != null
                         && OrderTypeEnum.E_COUPON.name().equals(order.getOrder().getOrderType())) {
                     handleECouponCancelled(order);
@@ -192,6 +193,8 @@ public class StockUpdateExecute implements OrderStatusChangeEvent {
     private void handlePaidOrder(OrderMessage orderMessage) {
         OrderDetailVO order = orderService.queryDetail(orderMessage.getOrderSn());
         Order orderHeader = order.getOrder();
+        // 商品奖已在中奖事务预留一件，重放付款消息也不能再扣库存或触发普通确认流程。
+        if (orderHeader != null && "LOTTERY".equals(orderHeader.getOrderPromotionType())) return;
         if (orderHeader != null && pickupCardOrderService.isPickupOrder(orderHeader.getSn())) {
             if (OrderStatusEnum.PAID.name().equals(orderHeader.getOrderStatus())) {
                 orderService.afterOrderConfirm(orderHeader.getSn());

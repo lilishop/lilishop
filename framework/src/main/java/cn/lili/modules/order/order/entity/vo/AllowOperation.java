@@ -60,6 +60,11 @@ public class AllowOperation implements Serializable {
      */
     public AllowOperation(Order order) {
 
+        if ("LOTTERY".equals(order.getOrderPromotionType())) {
+            applyLotteryOperations(order.getOrderStatus(), order.getDeliverStatus());
+            return;
+        }
+
         // APPOINTMENT：未支付可取消/支付；已支付不可取消（走售后）；无物流/核销
         if (OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType())) {
             String status = order.getOrderStatus();
@@ -131,6 +136,10 @@ public class AllowOperation implements Serializable {
      * @param order 列表订单
      */
     public AllowOperation(OrderSimpleVO order) {
+        if ("LOTTERY".equals(order.getOrderPromotionType())) {
+            applyLotteryOperations(order.getOrderStatus(), order.getDeliverStatus());
+            return;
+        }
 
         // APPOINTMENT 列表页操作权限，规则同 {@link #AllowOperation(Order)}
         if (OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType())) {
@@ -190,6 +199,20 @@ public class AllowOperation implements Serializable {
                 && (status.equals(OrderStatusEnum.DELIVERED.name()) || status.equals(OrderStatusEnum.PARTS_DELIVERED.name()));
 
         this.take = order.getOrderType().equals(OrderTypeEnum.VIRTUAL.name()) && order.getOrderStatus().equals(OrderStatusEnum.TAKE.name());
+    }
+
+    /**
+     * 奖品订单只允许待发货履约和已发货收货，冻结地址，不允许取消、付款或进入零元退款。
+     *
+     * @param status 订单状态
+     * @param deliveryStatus 配送状态
+     */
+    private void applyLotteryOperations(String status, String deliveryStatus) {
+        this.ship = "UNDELIVERED".equals(status) && "UNDELIVERED".equals(deliveryStatus);
+        this.fulfillWhole = this.ship;
+        this.fulfillSplit = this.ship;
+        this.rog = "DELIVERED".equals(status);
+        this.showLogistics = "DELIVERED".equals(deliveryStatus);
     }
 
     private void applyFulfillmentModes(Order order, String status) {

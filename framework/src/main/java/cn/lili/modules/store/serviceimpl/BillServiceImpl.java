@@ -147,6 +147,8 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements Bi
             //砍价商品结算价格
             bill.setKanjiaSettlementPrice(orderBill.getKanjiaSettlementPrice() != null ? orderBill.getKanjiaSettlementPrice() : 0D);
             bill.setGiftCardSubsidy(orderBill.getGiftCardSubsidy() != null ? orderBill.getGiftCardSubsidy() : 0D);
+            // 抽奖商品按中奖时售价由平台全额承担，已包含在商家应结billPrice中，不再二次相加。
+            bill.setLotterySettlementPrice(orderBill.getLotterySettlementPrice() != null ? orderBill.getLotterySettlementPrice() : 0D);
         }
         //最终结算金额=入款结算金额-退款结算金额
         Double finalPrice = CurrencyUtil.sub(orderBill.getBillPrice(), refundBill.getBillPrice());

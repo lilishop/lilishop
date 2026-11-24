@@ -25,6 +25,10 @@ public enum PointSourceEnum {
      * 免费抽奖积分奖励；发奖和记录共同提交，失败整体回滚。
      */
     LOTTERY("抽奖奖励"),
+    /**
+     * 积分抽奖消耗，与抽奖事务共同提交，正常未中奖不返还，系统失败回滚。
+     */
+    LOTTERY_COST("抽奖消耗"),
     UNKNOWN("未知");
 
     private final String description;

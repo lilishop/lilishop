@@ -233,6 +233,27 @@ class OrderServiceImplDeliveryTest {
      *
      * @return 可执行发货流程的普通订单
      */
+    /**
+     * 奖品通过普通商家发货入口同步领奖物流，仍复用已有包裹和商品发货数量。
+     */
+    @Test
+    void lotteryUsesNormalMerchantShipmentAndSynchronizesClaim() {
+        var lottery = mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class);
+        ReflectionTestUtils.setField(orderService.getOrderDeliverySupport(), "lotteryOrders", lottery);
+        Order order = deliverableOrder(); order.setOrderPromotionType("LOTTERY"); order.setPromotionId("claim");
+        when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
+        when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(orderItem("item-1", 1, 0)));
+        when(logisticsGateway.getById("logistics-1")).thenReturn(logistics("logistics-1", "顺丰"));
+        doReturn(true).when(orderService).updateById(any(Order.class));
+        doAnswer(call -> null).when(orderService).sendUpdateStatusMessage(any());
+        OrderFulfillParamsDTO params = new OrderFulfillParamsDTO(); params.setOrderSn("O001");
+        params.setFulfillmentMode("WHOLE"); params.setLogisticsId("logistics-1"); params.setLogisticsNo("SF123");
+        orderService.fulfillOrder(params);
+        verify(lottery).shipped(order);
+        assertThat(order.getLogisticsNo()).isEqualTo("SF123");
+        assertThat(order.getDeliverStatus()).isEqualTo("DELIVERED");
+    }
+
     private Order deliverableOrder() {
         Order order = new Order();
         order.setSn("O001");

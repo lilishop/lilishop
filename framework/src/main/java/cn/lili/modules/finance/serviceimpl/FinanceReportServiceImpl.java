@@ -73,7 +73,7 @@ public class FinanceReportServiceImpl implements FinanceReportService {
             writer.setSheet("平台经营报表");
             writer.writeHeadRow(List.of("周期", "GMV", "退款", "净GMV", "佣金收入", "退佣返还",
                     "券补贴", "退券补贴", "礼品卡补贴", "退礼品卡补贴", "积分补贴", "退积分补贴",
-                    "砍价补贴", "退砍价补贴", "分销支出", "退分销", "商家应结"));
+                    "砍价补贴", "退砍价补贴", "分销支出", "退分销", "抽奖商品结算", "商家应结"));
             writeRows(writer, data.stream().map(this::platformRow).toList());
         });
     }
@@ -85,7 +85,7 @@ public class FinanceReportServiceImpl implements FinanceReportService {
         FinanceExportHelper.writeExcel(response, "店铺结算汇总", writer -> {
             writer.setSheet("店铺结算汇总");
             writer.writeHeadRow(List.of("店铺", "订单实付", "退款", "佣金", "分销", "券补贴",
-                    "礼品卡补贴", "应结", "已出账", "已对账", "已付款"));
+                    "礼品卡补贴", "抽奖商品结算", "应结", "已出账", "已对账", "已付款"));
             writeRows(writer, data.stream().map(this::storeRow).toList());
         });
     }
@@ -121,10 +121,10 @@ public class FinanceReportServiceImpl implements FinanceReportService {
         StorePeriodSummaryVO vo = storePeriodSummary(storeId, params);
         FinanceExportHelper.writeExcel(response, "店铺周期汇总", writer -> {
             writer.setSheet("店铺周期汇总");
-            writer.writeHeadRow(List.of("店铺", "订单实付", "退款", "平台服务费", "分销佣金", "券补贴", "礼品卡补贴", "应结"));
+            writer.writeHeadRow(List.of("店铺", "订单实付", "退款", "平台服务费", "分销佣金", "券补贴", "礼品卡补贴", "抽奖商品结算", "应结"));
             writer.writeRow(List.of(vo.getStoreName(), vo.getOrderPrice(), vo.getRefundPrice(),
                     vo.getCommissionPrice(), vo.getDistributionCommission(), vo.getSiteCouponCommission(),
-                    vo.getGiftCardSubsidy(), vo.getBillPrice()), false);
+                    vo.getGiftCardSubsidy(), vo.getLotterySettlementPrice(), vo.getBillPrice()), false);
         });
     }
 
@@ -134,12 +134,12 @@ public class FinanceReportServiceImpl implements FinanceReportService {
                 row.getRefundCouponSubsidy(), row.getGiftCardSubsidy(), row.getRefundGiftCardSubsidy(),
                 row.getPointSubsidy(), row.getRefundPointSubsidy(), row.getKanjiaSubsidy(),
                 row.getRefundKanjiaSubsidy(), row.getDistributionExpense(), row.getRefundDistribution(),
-                row.getStoreSettlementTotal());
+                row.getLotterySettlementPrice(), row.getStoreSettlementTotal());
     }
 
     private List<Object> storeRow(StoreSettlementSummaryVO row) {
         return List.of(row.getStoreName(), row.getOrderPrice(), row.getRefundPrice(), row.getCommissionPrice(),
-                row.getDistributionCommission(), row.getSiteCouponCommission(), row.getGiftCardSubsidy(),
+                row.getDistributionCommission(), row.getSiteCouponCommission(), row.getGiftCardSubsidy(), row.getLotterySettlementPrice(),
                 row.getBillPrice(), row.getOutBillAmount(), row.getCheckBillAmount(), row.getCompleteBillAmount());
     }
 

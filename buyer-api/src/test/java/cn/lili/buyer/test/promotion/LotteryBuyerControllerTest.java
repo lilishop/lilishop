@@ -6,6 +6,7 @@ import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.promotion.service.LotteryService;
+import cn.lili.modules.promotion.service.LotteryClaimService;
 import org.junit.jupiter.api.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.*;
  */
 class LotteryBuyerControllerTest {
     private final LotteryService service = mock(LotteryService.class);
+    private final LotteryClaimService claims = mock(LotteryClaimService.class);
     private final LotteryBuyerController controller = new LotteryBuyerController();
 
     /**
@@ -30,6 +32,7 @@ class LotteryBuyerControllerTest {
      */
     @BeforeEach void injectService() {
         ReflectionTestUtils.setField(controller, "service", service);
+        ReflectionTestUtils.setField(controller, "claimService", claims);
     }
 
     /**
@@ -41,7 +44,7 @@ class LotteryBuyerControllerTest {
      * 匿名不得抽奖、查询次数或流水。
      */
     @Test void anonymousCannotDrawOrReadMemberData() {
-        assertThatThrownBy(() -> controller.draw("activity", "request")).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> controller.draw("activity", "request", 0L)).isInstanceOf(ServiceException.class);
         assertThatThrownBy(() -> controller.chances("activity")).isInstanceOf(ServiceException.class);
         assertThatThrownBy(() -> controller.records(new PageVO(), null)).isInstanceOf(ServiceException.class);
         verifyNoInteractions(service);
@@ -52,7 +55,7 @@ class LotteryBuyerControllerTest {
      */
     @Test void managerCannotParticipateAsMember() {
         authenticate(UserEnums.MANAGER, "manager");
-        assertThatThrownBy(() -> controller.draw("activity", "request")).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> controller.draw("activity", "request", 0L)).isInstanceOf(ServiceException.class);
         verifyNoInteractions(service);
     }
 
@@ -61,8 +64,8 @@ class LotteryBuyerControllerTest {
      */
     @Test void drawUsesAuthenticatedMember() {
         authenticate(UserEnums.MEMBER, "member-a");
-        controller.draw("activity", "request");
-        verify(service).draw("activity", "member-a", "request");
+        controller.draw("activity", "request", 0L);
+        verify(service).draw("activity", "member-a", "request", 0L);
     }
 
     /**
@@ -72,6 +75,19 @@ class LotteryBuyerControllerTest {
         authenticate(UserEnums.MEMBER, "member-b");
         PageVO page = new PageVO(); controller.records(page, "activity"); controller.chances("activity");
         verify(service).records(page, "member-b", "activity"); verify(service).chances("activity", "member-b");
+    }
+
+    /**
+     * 领奖入口拒绝匿名，全部写入身份仅来自当前会员。
+     */
+    @Test void claimEndpointsUseAuthenticatedMember() {
+        assertThatThrownBy(() -> controller.claimDetail("claim")).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> controller.claimAddress("claim", "address", cn.lili.common.enums.ClientTypeEnum.WECHAT_MP)).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> controller.receive("claim")).isInstanceOf(ServiceException.class);
+        verifyNoInteractions(claims);
+        authenticate(UserEnums.MEMBER, "member-a");
+        controller.claimDetail("claim"); controller.claimAddress("claim", "address", cn.lili.common.enums.ClientTypeEnum.WECHAT_MP); controller.receive("claim");
+        verify(claims).detail("claim", "member-a"); verify(claims).claim("claim", "member-a", "address", cn.lili.common.enums.ClientTypeEnum.WECHAT_MP); verify(claims).receive("claim", "member-a");
     }
 
     /**

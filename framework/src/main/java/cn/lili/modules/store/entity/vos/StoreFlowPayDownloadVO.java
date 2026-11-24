@@ -29,6 +29,9 @@ public class StoreFlowPayDownloadVO {
     @Schema(description = "订单sn")
     private String orderSn;
 
+    @Schema(description = "业务类型，LOTTERY为抽奖商品结算，其余为订单促销类型")
+    private String orderPromotionType;
+
     @Schema(description = "店铺名称 ")
     private String storeName;
 
@@ -56,11 +59,11 @@ public class StoreFlowPayDownloadVO {
     @Schema(description = "单品分销返现支出")
     private Double distributionRebate;
 
-    @Schema(description = "积分活动商品结算价格")
-    private Double pointSettlementPrice;
+    @Schema(description = "活动结算类型：NONE无活动结算、POINTS积分商品、KANJIA砍价商品、LOTTERY抽奖商品；来源在付款或奖品收货时冻结，退款沿用原付款类型")
+    private String activitySettlementType = "NONE";
 
-    @Schema(description = "砍价活动商品结算价格")
-    private Double kanjiaSettlementPrice;
+    @Schema(description = "活动商品结算金额，单位元，最多两位小数；积分和砍价取约定结算价，抽奖取中奖售价，退款为本次冲回金额；已包含于商家应结，不重复相加")
+    private Double activitySettlementPrice = 0D;
 
     @Schema(description = "最终结算金额")
     private Double billPrice;

@@ -70,8 +70,8 @@ public interface StoreFlowMapper extends BaseMapper<StoreFlow> {
             ",IFNULL(SUM( distribution_rebate ),0) AS distributionRefundCommission" +
             ",IFNULL(SUM( site_coupon_commission ),0) AS siteCouponRefundCommission" +
             ",IFNULL(SUM( gift_card_subsidy_price ),0) AS giftCardRefundSubsidy" +
-            ",IFNULL(SUM( point_settlement_price ),0) AS pointSettlementPrice " +
-            ",IFNULL(SUM( kanjia_settlement_price ),0) AS kanjiaSettlementPrice " +
+            ",IFNULL(SUM(CASE WHEN activity_settlement_type='POINTS' THEN activity_settlement_price ELSE 0 END),0) AS pointRefundSettlementPrice " +
+            ",IFNULL(SUM(CASE WHEN activity_settlement_type='KANJIA' THEN activity_settlement_price ELSE 0 END),0) AS kanjiaRefundSettlementPrice " +
             ",IFNULL(SUM( bill_price ),0) AS billPrice " +
             "FROM li_store_flow ${ew.customSqlSegment}")
     Bill getRefundBill(@Param(Constants.WRAPPER) QueryWrapper<Bill> queryWrapper);
@@ -84,12 +84,13 @@ public interface StoreFlowMapper extends BaseMapper<StoreFlow> {
      * @return 结算单
      */
     @Select("SELECT IFNULL(SUM( final_price ),0) AS orderPrice" +
+            ",IFNULL(SUM(CASE WHEN activity_settlement_type='LOTTERY' THEN activity_settlement_price ELSE 0 END),0) AS lotterySettlementPrice" +
             ",IFNULL(SUM( commission_price ),0) AS commissionPrice" +
             ",IFNULL(SUM( distribution_rebate ),0) AS distributionCommission" +
             ",IFNULL(SUM( site_coupon_commission ),0) AS siteCouponCommission" +
             ",IFNULL(SUM( gift_card_subsidy_price ),0) AS giftCardSubsidy" +
-            ",IFNULL(SUM( point_settlement_price ),0) AS pointSettlementPrice " +
-            ",IFNULL(SUM( kanjia_settlement_price ),0) AS kanjiaSettlementPrice " +
+            ",IFNULL(SUM(CASE WHEN activity_settlement_type='POINTS' THEN activity_settlement_price ELSE 0 END),0) AS pointSettlementPrice " +
+            ",IFNULL(SUM(CASE WHEN activity_settlement_type='KANJIA' THEN activity_settlement_price ELSE 0 END),0) AS kanjiaSettlementPrice " +
             ",IFNULL(SUM( bill_price ),0) AS billPrice " +
             "FROM li_store_flow ${ew.customSqlSegment}")
     Bill getOrderBill(@Param(Constants.WRAPPER) QueryWrapper<Bill> queryWrapper);

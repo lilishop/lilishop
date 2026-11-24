@@ -40,6 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import cn.lili.modules.promotion.support.LotteryOrderSupport;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -60,6 +62,9 @@ import java.util.List;
 public class OrderStatusSupport {
 
     private static final String ORDER_SN_COLUMN = "order_sn";
+
+    @Autowired
+    private LotteryOrderSupport lotteryOrders;
 
     private final OrderMapper orderMapper;
 
@@ -98,6 +103,7 @@ public class OrderStatusSupport {
      */
     public Order cancel(String orderSn, String reason, OrderService orderService) {
         Order order = OperationalJudgment.judgment(orderService.getBySn(orderSn));
+        if ("LOTTERY".equals(order.getOrderPromotionType())) throw new ServiceException(ResultCode.PARAMS_ERROR, "抽奖奖品订单不允许取消或修改收货地址");
         if (OrderPromotionTypeEnum.PINTUAN.name().equals(order.getOrderPromotionType())
                 && !CharSequenceUtil.equalsAny(order.getOrderStatus(), OrderStatusEnum.TAKE.name(),
                 OrderStatusEnum.UNDELIVERED.name(), OrderStatusEnum.STAY_PICKED_UP.name())) {
@@ -148,6 +154,7 @@ public class OrderStatusSupport {
             log.warn("系统自动关单失败，订单[{}]不存在", orderSn);
             return;
         }
+        if ("LOTTERY".equals(order.getOrderPromotionType())) throw new ServiceException(ResultCode.ORDER_CAN_NOT_CANCEL);
         if (OrderStatusEnum.CANCELLED.name().equals(order.getOrderStatus())) {
             log.info("系统自动关单[{}]已处于取消状态，跳过", orderSn);
             return;
@@ -267,6 +274,7 @@ public class OrderStatusSupport {
      * @param orderSn      订单编号
      */
     public void complete(Order order, String orderSn) {
+        if (order != null && "LOTTERY".equals(order.getOrderPromotionType())) { lotteryOrders.complete(order); return; }
         orderMapper.update(null, new LambdaUpdateWrapper<Order>().eq(Order::getSn, orderSn).set(Order::getOrderStatus, OrderStatusEnum.COMPLETED.name()));
         orderItemService.update(new UpdateWrapper<OrderItem>().eq(ORDER_SN_COLUMN, orderSn)
                 .set("comment_status", CommentStatusEnum.UNFINISHED));
@@ -375,6 +383,7 @@ public class OrderStatusSupport {
      */
     public Order updateConsignee(String orderSn, MemberAddressDTO memberAddressDTO, OrderService orderService) {
         Order order = OperationalJudgment.judgment(orderService.getBySn(orderSn));
+        if ("LOTTERY".equals(order.getOrderPromotionType())) throw new ServiceException(ResultCode.PARAMS_ERROR, "奖品收货地址已冻结，不允许修改");
         String message = "订单[" + orderSn + "]收货地址修改，由[" + order.getConsigneeDetail() + "]修改为[" + memberAddressDTO.getConsigneeDetail() + "]";
         BeanUtil.copyProperties(memberAddressDTO, order);
         orderService.updateById(order);

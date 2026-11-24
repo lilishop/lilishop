@@ -6,6 +6,7 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.promotion.entity.dos.LotteryActivity;
 import cn.lili.modules.promotion.service.LotteryService;
+import cn.lili.modules.promotion.service.LotteryClaimService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,11 +20,13 @@ import org.springframework.web.bind.annotation.*;
  * @since 2026-11-14
  */
 @RestController
-@Tag(name = "管理端,免费抽奖")
+@Tag(name = "管理端,抽奖活动")
 @RequestMapping("/manager/promotion/lottery")
 public class LotteryManagerController {
     @Autowired
     private LotteryService service;
+    @Autowired
+    private LotteryClaimService claimService;
 
     /**
      * 分页查询所有状态的抽奖活动，包含奖池配置、累计库存及已发放份数，供管理和只读详情使用。
@@ -80,5 +83,20 @@ public class LotteryManagerController {
     public ResultMessage<?> records(PageVO page,
                                     @Parameter(description = "抽奖活动ID，不传则查询全部活动记录") @RequestParam(required = false) String activityId) {
         return ResultUtil.data(service.records(page, null, activityId));
+    }
+    /**
+     * 为已填地址的商品奖品登记包邮发货，相同物流重复提交返回原结果。
+     *
+     * @param id 领奖记录ID
+     * @param logisticsId 已启用物流公司ID
+     * @param logisticsNo 运单号
+     * @return 已发货的领奖记录
+     */
+    @Operation(summary = "商品奖品发货", description = "仅待发货奖品可登记物流，已发货禁止覆盖")
+    @PutMapping("/claims/{id}/ship")
+    public ResultMessage<?> ship(@Parameter(description = "领奖记录ID", required = true) @PathVariable String id,
+            @Parameter(description = "物流公司ID", required = true) @RequestParam String logisticsId,
+            @Parameter(description = "运单号", required = true) @RequestParam String logisticsNo) {
+        return ResultUtil.data(claimService.ship(id, logisticsId, logisticsNo));
     }
 }

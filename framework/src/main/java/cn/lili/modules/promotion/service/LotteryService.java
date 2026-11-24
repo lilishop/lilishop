@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import java.util.Map;
 
 /**
- * 平台每日免费抽奖业务接口，统一活动规则、次数、发奖及幂等校验。
+ * 平台抽奖业务接口，统一活动规则、次数、发奖及幂等校验。
  *
  * @author Bulbasaur
  * @since 2026-11-14
@@ -22,8 +22,8 @@ public interface LotteryService {
     IPage<LotteryActivity> activities(PageVO page, boolean buyer);
 
     /**
-     * 创建或修改未发布草稿，统一校验活动规则、奖项、概率和优惠券资格。
-     * 已发布活动禁止修改；活动与奖池保存失败时整体回滚。
+     * 创建或修改未发布草稿，统一校验参与费用、活动规则、奖项、概率及优惠券和商品资格。
+     * 开始时间不得早于保存时服务端当前时间；已发布活动禁止修改，活动与奖池保存失败时整体回滚。
      *
      * @param input 活动及奖项配置；无ID时新建，有ID时编辑草稿
      * @return 保存后的活动及奖池
@@ -43,20 +43,21 @@ public interface LotteryService {
      *
      * @param id 抽奖活动ID
      * @param member 当前登录会员ID
-     * @return day北京时间日期、used已用次数、remaining剩余次数
+     * @return day北京时间日期、used已用次数、remaining剩余总次数、freeRemaining剩余免费次数、nextCostPoints下次消耗积分
      */
     Map<String, Object> chances(String id, String member);
 
     /**
-     * 免费抽奖，次数、库存、发奖与记录同事务提交，失败整体回滚。
+     * 按活动参与方式抽奖，积分费用、次数、库存、发奖与记录同事务提交，失败整体回滚。
      * 同一会员重复请求返回原结果，不重复发奖；请求号不得跨活动复用。
      *
      * @param id 抽奖活动ID
      * @param memberId 当前登录会员ID
      * @param requestId 会员内唯一请求号，1至64位字母、数字或横线；网络重试必须复用
+     * @param expectedPoints 用户确认的积分费用，免费为0，不匹配服务端费用则拒绝扣分
      * @return 已完成的抽奖及发奖结果，包含未中奖；重复请求返回原结果
      */
-    LotteryRecord draw(String id, String memberId, String requestId);
+    LotteryRecord draw(String id, String memberId, String requestId, long expectedPoints);
 
     /**
      * 分页查询已完成抽奖记录，包含中奖及未中奖结果；活动下架或结束不影响查询。

@@ -101,6 +101,23 @@ class StockUpdateExecuteRoutingTest {
     }
 
     /**
+     * 奖品中奖时已预留商品，重复付款或取消消息都不得再扣减或归还库存。
+     */
+    @Test
+    void lotteryMessagesDoNotDeductOrRestoreInventory() {
+        mockPaidLockAcquired();
+        Order order = new Order(); order.setSn("LOclaim"); order.setOrderPromotionType("LOTTERY");
+        OrderDetailVO detail = new OrderDetailVO(); detail.setOrder(order); detail.setOrderItems(List.of());
+        when(orderService.queryDetail("LOclaim")).thenReturn(detail);
+        OrderMessage message = new OrderMessage(); message.setOrderSn("LOclaim"); message.setNewStatus(OrderStatusEnum.PAID);
+        stockUpdateExecute.orderChange(message); stockUpdateExecute.orderChange(message);
+        message.setNewStatus(OrderStatusEnum.CANCELLED); stockUpdateExecute.orderChange(message);
+        org.mockito.Mockito.verifyNoInteractions(goodsSkuService, promotionGoodsService);
+        verify(stringRedisTemplate, never()).execute(eq(quantityScript), anyList(), any());
+        verify(orderService, never()).afterOrderConfirm(anyString());
+    }
+
+    /**
      * 验证卡密付款消息路由到订单确认且不执行SKU库存Lua。
      */
     @Test

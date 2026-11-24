@@ -39,6 +39,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.util.CellRangeAddressList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import cn.lili.modules.promotion.support.LotteryOrderSupport;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -63,6 +65,9 @@ public class OrderDeliverySupport {
 
     private static final String ORDER_SN_COLUMN = "order_sn";
     private static final int MAX_DELIVERY_REMARK_LENGTH = 500;
+
+    @Autowired
+    private LotteryOrderSupport lotteryOrders;
 
     private final OrderItemService orderItemService;
 
@@ -376,6 +381,9 @@ public class OrderDeliverySupport {
      * @param mode  履约模式
      */
     public void validateDeliverableOrder(Order order, FulfillmentModeEnum mode) {
+        if ("LOTTERY".equals(order.getOrderPromotionType()) && mode == FulfillmentModeEnum.NO_DELIVERY) {
+            throw new ServiceException(ResultCode.ORDER_DELIVER_ERROR);
+        }
         if (!OrderTypeEnum.NORMAL.name().equals(order.getOrderType())) {
             throw new ServiceException(ResultCode.ORDER_DELIVER_ERROR);
         }
@@ -509,8 +517,9 @@ public class OrderDeliverySupport {
         order.setDeliverStatus(DeliverStatusEnum.DELIVERED.name());
         orderService.updateById(order);
         orderMapperUpdateStatus(order.getSn(), OrderStatusEnum.DELIVERED, orderService);
+        if ("LOTTERY".equals(order.getOrderPromotionType())) lotteryOrders.shipped(order);
         orderItemService.update(new UpdateWrapper<OrderItem>().eq(ORDER_SN_COLUMN, order.getSn())
-                .set("after_sale_status", !pickupCardOrderService.isPickupOrder(order.getSn()) ? OrderItemAfterSaleStatusEnum.NOT_APPLIED : OrderItemAfterSaleStatusEnum.EXPIRED)
+                .set("after_sale_status", !"LOTTERY".equals(order.getOrderPromotionType()) && !pickupCardOrderService.isPickupOrder(order.getSn()) ? OrderItemAfterSaleStatusEnum.NOT_APPLIED : OrderItemAfterSaleStatusEnum.EXPIRED)
                 .set("complain_status", OrderComplaintStatusEnum.NO_APPLY));
         OrderMessage orderMessage = new OrderMessage();
         orderMessage.setNewStatus(OrderStatusEnum.DELIVERED);

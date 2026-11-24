@@ -40,6 +40,9 @@ public class PlatformPeriodReportVO {
     @Schema(description = "礼品卡补贴")
     private Double giftCardSubsidy;
 
+    @Schema(description = "平台承担的抽奖商品结算金额，单位元，不计入用户现金实付")
+    private Double lotterySettlementPrice = 0D;
+
     @Schema(description = "退礼品卡补贴")
     private Double refundGiftCardSubsidy;
 

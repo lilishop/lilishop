@@ -109,6 +109,8 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     @Override
     public long orderNum(String orderStatus) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
+        // 指定状态的履约待办仍包含奖品；不指定状态的销售总数排除奖品。
+        queryWrapper.apply(CharSequenceUtil.isEmpty(orderStatus), "COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         queryWrapper.eq(CharSequenceUtil.isNotEmpty(orderStatus), Order::getOrderStatus, orderStatus);
         queryWrapper.eq(CharSequenceUtil.equals(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().name(), UserEnums.STORE.name()),
                 Order::getStoreId, UserContext.requireCurrentStoreId());
@@ -118,6 +120,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     @Override
     public long orderNum(String paymentMethod, Date[] dates) {
         LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         queryWrapper.eq(CharSequenceUtil.isNotEmpty(paymentMethod), Order::getPaymentMethod, paymentMethod);
         queryWrapper.between(Order::getCreateTime, dates[0], dates[1]);
         return this.count(queryWrapper);
@@ -133,6 +136,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         
         // 构建查询条件：按时间范围过滤，排除全部退款的订单项
         LambdaQueryWrapper<OrderItem> queryWrapper = new LambdaQueryWrapper<OrderItem>()
+                .apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY")
                 .ne(OrderItem::getIsRefund, RefundStatusEnum.ALL_REFUND.name())
                 .between(OrderItem::getCreateTime, dates[0], dates[1]);
         
@@ -170,6 +174,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     public long getPayOrderNum(Date[] dates) {
 
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
         orderItemLambdaQueryWrapper.between(OrderItem::getCreateTime,dates[0], dates[1]);
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
@@ -204,6 +209,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     @Override
     public Double getGoodsPrice(Date[] dates) {
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
         orderItemLambdaQueryWrapper.between(OrderItem::getCreateTime,dates[0], dates[1]);
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
@@ -215,6 +221,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     public Double getFreight(Date[] dates) {
 
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
         orderItemLambdaQueryWrapper.between(OrderItem::getCreateTime,dates[0], dates[1]);
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
@@ -231,6 +238,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     @Override
     public Double getDistribution(Date[] dates) {
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
         orderItemLambdaQueryWrapper.between(OrderItem::getCreateTime,dates[0], dates[1]);
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
@@ -247,6 +255,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     @Override
     public Long getRefundNum(Date[] dates) {
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
+        orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
         orderItemLambdaQueryWrapper.between(OrderItem::getCreateTime,dates[0], dates[1]);
         orderItemLambdaQueryWrapper.eq(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());

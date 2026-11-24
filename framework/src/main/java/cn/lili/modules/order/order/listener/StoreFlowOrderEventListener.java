@@ -30,7 +30,7 @@ public class StoreFlowOrderEventListener {
      */
     @EventListener
     public void onOrderPaid(OrderPaidEvent event) {
-        if (event == null || event.getOrder() == null) {
+        if (event == null || event.getOrder() == null || "LOTTERY".equals(event.getOrder().getOrderPromotionType())) {
             return;
         }
         log.info("接收到订单支付领域事件，开始记流水，orderSn={}", event.getOrder().getSn());

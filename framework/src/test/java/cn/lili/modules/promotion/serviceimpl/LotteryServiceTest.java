@@ -9,6 +9,11 @@ import cn.lili.modules.promotion.entity.dos.*;
 import cn.lili.modules.promotion.mapper.*;
 import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.modules.promotion.support.CouponReceiveSupport;
+import cn.lili.modules.promotion.support.LotteryGoodsSupport;
+import cn.lili.modules.goods.entity.dos.GoodsSku;
+import cn.lili.modules.promotion.entity.dto.LotteryClaimReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.*;
 import java.time.*;
 import java.util.*;
@@ -33,6 +38,9 @@ class LotteryServiceTest {
     private final CouponMapper coupons = mock(CouponMapper.class);
     private final MemberCouponService memberCoupons = mock(MemberCouponService.class);
     private final CouponReceiveSupport receive = mock(CouponReceiveSupport.class);
+    private final LotteryGoodsSupport goods = mock(LotteryGoodsSupport.class);
+    private final LotteryClaimMapper claims = mock(LotteryClaimMapper.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Clock clock = mock(Clock.class);
     private final LotteryServiceImpl service = new LotteryServiceImpl(activities, prizes, records, members, memberService, histories, coupons, memberCoupons, receive, clock);
     private Member member;
@@ -44,6 +52,10 @@ class LotteryServiceTest {
      * 准备每天一次、全概率积分奖池；THANKS零概率仅用于稳定抽奖分支，正式配置会拒绝此概率。
      */
     @BeforeEach void setup() {
+        ReflectionTestUtils.setField(service, "goods", goods);
+        ReflectionTestUtils.setField(service, "claims", claims);
+        ReflectionTestUtils.setField(service, "lotteryOrders", mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class));
+        ReflectionTestUtils.setField(service, "events", events);
         when(clock.instant()).thenReturn(Instant.parse("2026-11-14T16:00:00Z"));
         member = new Member(); member.setId("member"); member.setUsername("会员"); member.setDisabled(true); member.setPoint(10L); member.setTotalPoint(10L);
         activity = new LotteryActivity(); activity.setId("activity"); activity.setName("每日抽奖"); activity.setDescription("免费抽奖"); activity.setDailyLimit(1);
@@ -52,6 +64,7 @@ class LotteryServiceTest {
         thanks = new LotteryPrize(); thanks.setId("thanks"); thanks.setName("谢谢参与"); thanks.setType("THANKS"); thanks.setWeight(0); thanks.setTotal(0); thanks.setIssued(0); thanks.setPoints(0L);
         when(members.lockPointMember("member")).thenReturn(member);
         when(activities.lock("activity")).thenReturn(activity);
+        when(activities.selectById("activity")).thenReturn(activity);
         when(prizes.lockPool("activity")).thenReturn(List.of(reward, thanks));
         when(records.selectCount(any())).thenReturn(0L);
         when(records.insert(any(LotteryRecord.class))).thenReturn(1);
@@ -67,7 +80,7 @@ class LotteryServiceTest {
     @Test void retriesReturnOriginalBeforeReadingActivity() {
         LotteryRecord prior = new LotteryRecord(); prior.setActivityId("activity"); prior.setDrawDay(LocalDate.of(2020, 1, 1));
         when(records.findRequest("member", "req")).thenReturn(prior);
-        assertThat(service.draw("activity", "member", "req")).isSameAs(prior);
+        assertThat(service.draw("activity", "member", "req", 0L)).isSameAs(prior);
         verifyNoInteractions(activities, prizes, memberService, histories, receive);
         verify(records, never()).insert(any(LotteryRecord.class));
     }
@@ -77,7 +90,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsRequestFromAnotherActivity() {
         LotteryRecord prior = new LotteryRecord(); prior.setActivityId("other"); when(records.findRequest("member", "req")).thenReturn(prior);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("其他活动");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("其他活动");
         verifyNoInteractions(memberService, receive);
     }
 
@@ -85,7 +98,7 @@ class LotteryServiceTest {
      * 非法请求在数据库操作前拒绝。
      */
     @Test void rejectsInvalidRequest() {
-        assertThatThrownBy(() -> service.draw("activity", "member", "bad/request")).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> service.draw("activity", "member", "bad/request", 0L)).isInstanceOf(ServiceException.class);
         verifyNoInteractions(members, records);
     }
 
@@ -94,7 +107,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsDisabledMember() {
         member.setDisabled(false);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("禁用");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("禁用");
         verifyNoInteractions(prizes, memberService);
     }
 
@@ -103,7 +116,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsExhaustedDailyChances() {
         when(records.selectCount(any())).thenReturn(1L);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("次数已用完");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("次数已用完");
         verifyNoInteractions(prizes, memberService, receive);
     }
 
@@ -112,7 +125,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsEndedActivity() {
         activity.setEndTime(new Date(0));
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("已结束");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("已结束");
         verifyNoInteractions(prizes, memberService);
     }
 
@@ -120,7 +133,7 @@ class LotteryServiceTest {
      * 成功积分奖增加库存计数并留下北京时间日期和积分快照。
      */
     @Test void awardsPointsAndRecordsEvidence() {
-        LotteryRecord result = service.draw("activity", "member", "req");
+        LotteryRecord result = service.draw("activity", "member", "req", 0L);
         assertThat(result.getPrizeType()).isEqualTo("POINTS"); assertThat(result.getPoints()).isEqualTo(10L);
         assertThat(result.getDrawDay()).isEqualTo(LocalDate.of(2026, 11, 15));
         assertThat(reward.getIssued()).isEqualTo(1);
@@ -133,7 +146,7 @@ class LotteryServiceTest {
      */
     @Test void exhaustedPrizeBecomesThanksWithoutReroll() {
         reward.setIssued(1);
-        LotteryRecord result = service.draw("activity", "member", "req");
+        LotteryRecord result = service.draw("activity", "member", "req", 0L);
         assertThat(result.getPrizeId()).isEqualTo("thanks"); assertThat(result.getPoints()).isZero();
         verifyNoInteractions(memberService, histories, receive);
         verify(prizes, never()).updateById(any(LotteryPrize.class)); verify(records).insert(result);
@@ -144,7 +157,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsMissingPointHistory() {
         when(histories.selectCount(any())).thenReturn(0L);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("积分流水");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("积分流水");
         verify(records, never()).insert(any(LotteryRecord.class)); verify(prizes, never()).updateById(any(LotteryPrize.class));
     }
 
@@ -153,7 +166,7 @@ class LotteryServiceTest {
      */
     @Test void awardsPointsWhenOtherRewardHistoriesExist() {
         when(histories.selectCount(any())).thenReturn(3L, 4L);
-        assertThat(service.draw("activity", "member", "req").getPrizeType()).isEqualTo("POINTS");
+        assertThat(service.draw("activity", "member", "req", 0L).getPrizeType()).isEqualTo("POINTS");
         verify(memberService).updateMemberPoint(10L, "INCREASE", "member", "抽奖奖励：参与「每日抽奖」，获得「积分奖」，奖励10积分", "LOTTERY");
     }
 
@@ -162,7 +175,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsMissingPointHistoryEvenWhenOtherRewardsExist() {
         when(histories.selectCount(any())).thenReturn(3L, 3L);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("积分流水");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("积分流水");
         verify(records, never()).insert(any(LotteryRecord.class));
         verify(prizes, never()).updateById(any(LotteryPrize.class));
     }
@@ -172,7 +185,7 @@ class LotteryServiceTest {
      */
     @Test void rejectsPointAwardFailure() {
         when(memberService.updateMemberPoint(anyLong(), anyString(), anyString(), anyString(), anyString())).thenReturn(false);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("积分发放失败");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("积分变更失败");
         verify(records, never()).insert(any(LotteryRecord.class));
     }
 
@@ -181,7 +194,7 @@ class LotteryServiceTest {
      */
     @Test void expiredCouponBecomesThanks() {
         reward.setType("COUPON"); reward.setCouponId("coupon"); reward.setPoints(0L);
-        LotteryRecord result = service.draw("activity", "member", "req");
+        LotteryRecord result = service.draw("activity", "member", "req", 0L);
         assertThat(result.getPrizeType()).isEqualTo("THANKS"); verifyNoInteractions(memberCoupons, receive, memberService);
     }
 
@@ -194,7 +207,7 @@ class LotteryServiceTest {
         coupon.setRangeDayType("DYNAMICTIME"); coupon.setEffectiveDays(7); coupon.setPublishNum(10); coupon.setReceivedNum(0);
         when(coupons.lockCoupon("coupon")).thenReturn(coupon);
         when(memberCoupons.save(any(MemberCoupon.class))).thenReturn(false);
-        assertThatThrownBy(() -> service.draw("activity", "member", "req")).hasMessageContaining("优惠券发放失败");
+        assertThatThrownBy(() -> service.draw("activity", "member", "req", 0L)).hasMessageContaining("优惠券发放失败");
         verify(receive).receiveCoupon("coupon", 1); verify(records, never()).insert(any(LotteryRecord.class));
     }
 
@@ -224,9 +237,9 @@ class LotteryServiceTest {
      */
     @Test void usesBeijingMidnightForDailyCounter() {
         when(clock.instant()).thenReturn(Instant.parse("2026-11-14T15:59:59Z"));
-        assertThat(service.draw("activity", "member", "before").getDrawDay()).isEqualTo(LocalDate.of(2026, 11, 14));
+        assertThat(service.draw("activity", "member", "before", 0L).getDrawDay()).isEqualTo(LocalDate.of(2026, 11, 14));
         when(clock.instant()).thenReturn(Instant.parse("2026-11-14T16:00:00Z"));
-        assertThat(service.draw("activity", "member", "after").getDrawDay()).isEqualTo(LocalDate.of(2026, 11, 15));
+        assertThat(service.draw("activity", "member", "after", 0L).getDrawDay()).isEqualTo(LocalDate.of(2026, 11, 15));
     }
 
     /**
@@ -234,16 +247,16 @@ class LotteryServiceTest {
      */
     @Test void activityIntervalIsStartInclusiveEndExclusive() {
         activity.setStartTime(Date.from(clock.instant()));
-        assertThat(service.draw("activity", "member", "start").getPrizeType()).isEqualTo("POINTS");
+        assertThat(service.draw("activity", "member", "start", 0L).getPrizeType()).isEqualTo("POINTS");
         activity.setEndTime(Date.from(clock.instant()));
-        assertThatThrownBy(() -> service.draw("activity", "member", "end")).hasMessageContaining("已结束");
+        assertThatThrownBy(() -> service.draw("activity", "member", "end", 0L)).hasMessageContaining("已结束");
     }
 
     /**
      * 不合法概率不能发布为草稿，后端不依赖前端表单校验。
      */
     @Test void rejectsInvalidProbabilityAndMissingThanks() {
-        activity.setPublished(false); activity.setPrizes(List.of(reward, thanks));
+        activity.setPublished(false); activity.setStartTime(Date.from(clock.instant())); activity.setPrizes(List.of(reward, thanks));
         reward.setWeight(9000); thanks.setWeight(100);
         assertThatThrownBy(() -> service.configure(activity)).hasMessageContaining("合计10000");
         thanks.setType("POINTS"); thanks.setTotal(1); thanks.setPoints(10L); thanks.setWeight(1000);
@@ -254,7 +267,7 @@ class LotteryServiceTest {
      * 绕过前端提交零、负数或小数百分比时不能保存草稿。
      */
     @Test void rejectsZeroNegativeAndFractionalPercentages() {
-        activity.setPublished(false); activity.setPrizes(List.of(reward, thanks));
+        activity.setPublished(false); activity.setStartTime(Date.from(clock.instant())); activity.setPrizes(List.of(reward, thanks));
         for (int weight : new int[] { 0, -100, 1, 50, 101, 10001 }) {
             reward.setWeight(weight); thanks.setWeight(10000 - weight);
             assertThatThrownBy(() -> service.configure(activity)).hasMessageContaining("正整数");
@@ -265,8 +278,8 @@ class LotteryServiceTest {
     /**
      * 百分比下界1%和99%可共同保存，原库存和整数万分点口径不变。
      */
-    @Test void acceptsWholePercentagesWithoutChangingStorageUnit() {
-        activity.setPublished(false); activity.setPrizes(List.of(reward, thanks));
+    @Test void acceptsWholePercentagesAtCurrentStartTime() {
+        activity.setPublished(false); activity.setStartTime(Date.from(clock.instant())); activity.setPrizes(List.of(reward, thanks));
         reward.setWeight(100); thanks.setWeight(9900);
         when(prizes.insert(any(LotteryPrize.class))).thenReturn(1);
         LotteryActivity saved = service.configure(activity);
@@ -295,11 +308,121 @@ class LotteryServiceTest {
         coupon.setRangeDayType("DYNAMICTIME"); coupon.setEffectiveDays(7); coupon.setPublishNum(10); coupon.setReceivedNum(0);
         when(coupons.lockCoupon("coupon")).thenReturn(coupon);
         when(memberCoupons.save(any(MemberCoupon.class))).thenAnswer(call -> { call.<MemberCoupon>getArgument(0).setId("issued"); return true; });
-        assertThat(service.draw("activity", "member", "success").getMemberCouponId()).isEqualTo("issued");
+        assertThat(service.draw("activity", "member", "success", 0L).getMemberCouponId()).isEqualTo("issued");
         reward.setIssued(0);
         doThrow(new ServiceException(ResultCode.COUPON_LIMIT_ERROR)).when(memberCoupons).checkCouponLimit("coupon", "member");
-        assertThat(service.draw("activity", "member", "limit").getPrizeType()).isEqualTo("THANKS");
+        assertThat(service.draw("activity", "member", "limit", 0L).getPrizeType()).isEqualTo("THANKS");
         doThrow(new ServiceException(ResultCode.ERROR)).when(memberCoupons).checkCouponLimit("coupon", "member");
-        assertThatThrownBy(() -> service.draw("activity", "member", "system")).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> service.draw("activity", "member", "system", 0L)).isInstanceOf(ServiceException.class);
+    }
+
+    /**
+     * 未中奖仍消耗积分，余额不足在判奖和预留之前拒绝。
+     */
+    @Test void paidThanksChargesOnceAndRejectsInsufficientBalance() {
+        activity.setParticipationMode("POINTS"); activity.setCostPoints(5L);
+        reward.setWeight(0); thanks.setWeight(10000);
+        LotteryRecord result = service.draw("activity", "member", "paid", 5L);
+        assertThat(result.getPrizeType()).isEqualTo("THANKS");
+        assertThat(result.getConsumedPoints()).isEqualTo(5L);
+        verify(memberService).updateMemberPoint(eq(5L), eq("REDUCE"), eq("member"), anyString(), eq("LOTTERY_COST"));
+        member.setPoint(4L);
+        assertThatThrownBy(() -> service.draw("activity", "member", "short", 5L)).hasMessageContaining("积分不足");
+    }
+
+    /**
+     * 不再支持先免费后积分，直接提交该类型也必须拒绝。
+     */
+    @Test void removedMixedModeCannotBeConfigured() {
+        activity.setParticipationMode("MIXED");
+        assertThatThrownBy(() -> service.configure(activity)).hasMessageContaining("有效参与方式");
+        verifyNoInteractions(prizes, memberService, goods);
+    }
+
+    /**
+     * 积分模式每次固定收费，不会因为当日已用次数改变而出现免费机会。
+     */
+    @Test void pointsModeAlwaysRequiresConfirmedFee() {
+        activity.setParticipationMode("POINTS"); activity.setDailyLimit(3); activity.setCostPoints(5L);
+        when(records.selectCount(any())).thenReturn(1L);
+        assertThatThrownBy(() -> service.draw("activity", "member", "stale", 0L)).hasMessageContaining("费用已变化");
+        verifyNoInteractions(prizes, memberService, goods);
+        assertThat(service.chances("activity", "member")).containsEntry("freeRemaining", 0L).containsEntry("nextCostPoints", 5L);
+    }
+
+    /**
+     * 消耗和奖励分开记账，积分服务可能复用会员对象，不能再次手动减余额。
+     */
+    @Test void paidRewardRecordsCostAndRewardSeparately() {
+        activity.setParticipationMode("POINTS"); activity.setCostPoints(5L);
+        when(histories.selectCount(any())).thenReturn(0L, 1L, 0L, 1L);
+        when(memberService.updateMemberPoint(eq(5L), eq("REDUCE"), anyString(), anyString(), anyString()))
+                .thenAnswer(call -> { member.setPoint(5L); return true; });
+        assertThat(service.draw("activity", "member", "both", 5L).getPoints()).isEqualTo(10L);
+        assertThat(member.getPoint()).isEqualTo(5L);
+        verify(memberService).updateMemberPoint(eq(10L), eq("INCREASE"), eq("member"), anyString(), eq("LOTTERY"));
+    }
+
+    /**
+     * 已完成积分请求重试返回原结果，不再次校验新费用或扣分。
+     */
+    @Test void paidRetryDoesNotChargeAgain() {
+        LotteryRecord prior = new LotteryRecord(); prior.setActivityId("activity"); prior.setConsumedPoints(5L);
+        when(records.findRequest("member", "paid")).thenReturn(prior);
+        assertThat(service.draw("activity", "member", "paid", 0L)).isSameAs(prior);
+        verifyNoInteractions(prizes, memberService, goods);
+    }
+
+    /**
+     * 商品中奖预留一件并保存14乘24小时期限及快照，通知通过提交后事件触发。
+     */
+    @Test void goodsAwardCreatesClaimAndCommittedNotificationEvent() {
+        reward.setType("GOODS"); reward.setSkuId("sku"); reward.setGoodsName("保温杯"); reward.setGoodsSpecs("红色");
+        GoodsSku sku = new GoodsSku(); sku.setId("sku"); sku.setGoodsId("goods"); sku.setStoreId("store"); sku.setStoreName("商家店铺"); sku.setPrice(18.20D);
+        when(goods.reserve(eq("sku"), anyString())).thenReturn(sku);
+        when(claims.insert(any(LotteryClaim.class))).thenReturn(1);
+        LotteryRecord result = service.draw("activity", "member", "goods", 0L);
+        assertThat(result.getClaim().getId()).isEqualTo(result.getId());
+        assertThat(result.getClaim().getDeadline().toInstant()).isEqualTo(clock.instant().plus(Duration.ofDays(14)));
+        assertThat(result.getClaim().getGoodsName()).isEqualTo("保温杯");
+        sku.setPrice(99D);
+        assertThat(result.getClaim().getSettlementPrice()).isEqualByComparingTo("18.20");
+        assertThat(result.getClaim().getStoreName()).isEqualTo("商家店铺");
+        verify(events).publishEvent(any(LotteryClaimReadyEvent.class));
+    }
+
+    /**
+     * 商品资格或真实库存失效时落为谢谢参与，不写空履约。
+     */
+    @Test void unavailableGoodsFallBackToThanks() {
+        reward.setType("GOODS"); reward.setSkuId("sku");
+        assertThat(service.draw("activity", "member", "empty", 0L).getPrizeType()).isEqualTo("THANKS");
+        verifyNoInteractions(claims, events);
+    }
+
+    /**
+     * 领奖凭据保存失败不能被当作中奖成功，异常交外层事务回滚库存及积分。
+     */
+    @Test void claimWriteFailureAbortsDraw() {
+        reward.setType("GOODS"); reward.setSkuId("sku");
+        GoodsSku sku = new GoodsSku(); sku.setPrice(18.20D);
+        when(goods.reserve(eq("sku"), anyString())).thenReturn(sku);
+        assertThatThrownBy(() -> service.draw("activity", "member", "broken", 0L)).hasMessageContaining("领奖记录保存失败");
+        verifyNoInteractions(events);
+    }
+
+    /**
+     * 新增和编辑草稿都拒绝开始时间早于当前时刻，不能仅依赖前端日期选择器。
+     */
+    @Test void pastStartTimeCannotBeSavedForNewOrExistingDraft() {
+        activity.setPublished(false);
+        activity.setStartTime(Date.from(clock.instant().minusMillis(1)));
+        for (String id : Arrays.asList(null, "activity")) {
+            activity.setId(id);
+            assertThatThrownBy(() -> service.configure(activity)).hasMessageContaining("开始时间不能早于当前时间");
+        }
+        verify(activities, never()).insert(any(LotteryActivity.class));
+        verify(activities, never()).updateById(any(LotteryActivity.class));
+        verifyNoInteractions(prizes);
     }
 }

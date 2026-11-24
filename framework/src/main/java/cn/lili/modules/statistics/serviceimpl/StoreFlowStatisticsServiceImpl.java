@@ -107,12 +107,15 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
 
     @Override
     public List<StoreStatisticsDataVO> getStoreStatisticsData(Page page, QueryWrapper queryWrapper) {
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         return this.baseMapper.getStoreStatisticsData(page, queryWrapper);
     }
 
     @Override
     public Map<String, Object> getOrderStatisticsPrice() {
         QueryWrapper queryWrapper = Wrappers.query();
+        // 奖品履约不属于用户购买，不计销售件数、订单数或付款人数。
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         //支付订单
         queryWrapper.eq("flow_type", FlowTypeEnum.PAY.name());
 
@@ -156,6 +159,7 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
         if (StringUtils.isNotEmpty(statisticsQueryParam.getStoreId())) {
             queryWrapper.eq("store_id", statisticsQueryParam.getStoreId());
         }
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         //查询流水金额和订单数量
         queryWrapper.select("SUM(flow_price) AS price , COUNT(0) AS num");
         //获取查询结果
@@ -172,6 +176,7 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
         if (StringUtils.isNotEmpty(statisticsQueryParam.getStoreId())) {
             queryWrapper.eq("store_id", statisticsQueryParam.getStoreId());
         }
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         //查询下单人数的sql
         queryWrapper.select("count(DISTINCT member_id) AS num");
         //获取查询结果
@@ -200,6 +205,8 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
     private void initPayment(Date[] dates, OrderOverviewVO orderOverviewVO, StatisticsQueryParam statisticsQueryParam) {
         //付款订单数，付款金额
         QueryWrapper queryWrapper = Wrappers.query();
+        // 奖品履约不属于用户购买，不计销售件数、订单数或付款人数。
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         queryWrapper.between("create_time", dates[0], dates[1]);
         //如果有店铺id传入，则查询店铺
         if (StringUtils.isNotEmpty(statisticsQueryParam.getStoreId())) {
@@ -229,6 +236,8 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
     private void initAfterSale(Date[] dates, OrderOverviewVO orderOverviewVO, StatisticsQueryParam statisticsQueryParam) {
         //付款订单数，付款金额
         QueryWrapper queryWrapper = Wrappers.query();
+        // 奖品履约不属于用户购买，不计销售件数、订单数或付款人数。
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         queryWrapper.between("create_time", dates[0], dates[1]);
         queryWrapper.select("SUM(final_price) AS price , COUNT(0) AS num");
         //如果有店铺id传入，则查询店铺
@@ -253,6 +262,8 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
     private QueryWrapper getQueryWrapper(GoodsStatisticsQueryParam goodsStatisticsQueryParam) {
 
         QueryWrapper queryWrapper = Wrappers.query();
+        // 奖品履约不属于用户购买，不计销售件数、订单数或付款人数。
+        queryWrapper.apply("COALESCE(order_promotion_type, '') <> {0}", "LOTTERY");
         //判断搜索类型是：年、月
         Date[] date = StatisticsDateUtil.getDateArray(goodsStatisticsQueryParam);
         queryWrapper.between("create_time", date[0], date[1]);

@@ -169,6 +169,15 @@ public class StoreFlowServiceImpl extends ServiceImpl<StoreFlowMapper, StoreFlow
 
         //获取付款信息
         if (payStoreFlow == null) throw new cn.lili.common.exception.ServiceException(cn.lili.common.enums.ResultCode.PARAMS_ERROR, "订单支付流水不存在");
+        if ("LOTTERY".equals(payStoreFlow.getActivitySettlementType())) throw new cn.lili.common.exception.ServiceException(cn.lili.common.enums.ResultCode.PARAMS_ERROR, "抽奖奖品不支持在线退款");
+        storeFlow.setOrderPromotionType(payStoreFlow.getOrderPromotionType());
+        storeFlow.setActivitySettlementType(payStoreFlow.getActivitySettlementType());
+        // 分类活动金额只作为原付款的冲回明细，不额外叠加到下方billPrice公式。累计数量分摊使最后一笔吸收舍入尾差。
+        if (payStoreFlow.getActivitySettlementPrice() > 0) {
+            Integer priorQuantity = this.baseMapper.getRefundNum(payStoreFlow.getOrderItemSn());
+            storeFlow.setActivitySettlementPrice(cn.lili.modules.member.util.PaidMemberRules.refundSubsidy(
+                    java.math.BigDecimal.valueOf(payStoreFlow.getActivitySettlementPrice()), payStoreFlow.getNum(), priorQuantity == null ? 0 : priorQuantity, afterSale.getNum()).doubleValue());
+        }
         //申请商品退款数量
         if (payStoreFlow.getPaidMemberSubsidyPrice() > 0) {
             Integer priorQuantity = this.baseMapper.getRefundNum(payStoreFlow.getOrderItemSn());

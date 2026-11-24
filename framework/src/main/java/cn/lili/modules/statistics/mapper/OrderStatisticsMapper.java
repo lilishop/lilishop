@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 订单统计数据处理层
+ * 订单销售统计数据处理层，排除零现金抽奖奖品，避免奖品履约计入销售订单数或销售量。
  *
  * @author Bulbasaur
  * @since 2020/11/17 7:34 下午
@@ -29,7 +29,7 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
      * @param queryWrapper 查询条件
      * @return 订单统计列表
      */
-    @Select("SELECT DATE_FORMAT(create_time,'%Y-%m-%d') AS create_time,sum(flow_price) AS price FROM li_order " +
+    @Select("SELECT DATE_FORMAT(create_time,'%Y-%m-%d') AS create_time,sum(flow_price) AS price FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') stats_orders " +
             " ${ew.customSqlSegment}")
     List<OrderStatisticsDataVO> getOrderStatisticsData(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
@@ -39,7 +39,7 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
      * @param queryWrapper 查询条件
      * @return 订单数量
      */
-    @Select("SELECT count(0) FROM li_order ${ew.customSqlSegment}")
+    @Select("SELECT count(0) FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') stats_orders ${ew.customSqlSegment}")
     Integer count(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     /**
@@ -60,14 +60,14 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
             ",GROUP_CONCAT(oi.comment_status) as group_comment_status" +
             ",GROUP_CONCAT(oi.sn) as group_order_items_sn " +
             ",GROUP_CONCAT(oi.goods_price) as group_goods_price " +
-            " FROM li_order o INNER JOIN li_order_item AS oi on o.sn = oi.order_sn ${ew.customSqlSegment} ")
+            " FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') o INNER JOIN li_order_item AS oi on o.sn = oi.order_sn ${ew.customSqlSegment} ")
     IPage<OrderSimpleVO> queryByParams(IPage<OrderSimpleVO> page, @Param(Constants.WRAPPER) Wrapper<OrderSimpleVO> queryWrapper);
 
 
     /**
      * 查询已付款未全部退款的订单数量
      */
-    @Select("SELECT COALESCE(COUNT(DISTINCT order_sn), 0)  FROM li_order_item ${ew.customSqlSegment} ")
+    @Select("SELECT COALESCE(COUNT(DISTINCT order_sn), 0)  FROM (SELECT * FROM li_order_item WHERE COALESCE(promotion_type,'') <> 'LOTTERY') stats_items ${ew.customSqlSegment} ")
     Long getPayOrderNum(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
     /**
      * 查询已付款未全部退款的订单金额
@@ -78,18 +78,18 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
     /**
      * 查询商品价格
      */
-    @Select("SELECT COALESCE(SUM(goods_price), 0) FROM li_order_item ${ew.customSqlSegment} ")
+    @Select("SELECT COALESCE(SUM(goods_price), 0) FROM (SELECT * FROM li_order_item WHERE COALESCE(promotion_type,'') <> 'LOTTERY') stats_items ${ew.customSqlSegment} ")
     Double getGoodsPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
     
     @Select("SELECT COALESCE(SUM( oi.refund_price ), 0) FROM li_order_item oi INNER JOIN li_order o ON o.sn=oi.order_sn ${ew.customSqlSegment} ")
     Double getRefundPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
 
     @Select("SELECT DATE_FORMAT(create_time,'%Y-%m-%d') AS create_time, COUNT(0) AS order_num, COALESCE(SUM(flow_price),0) AS price " +
-            "FROM li_order ${ew.customSqlSegment}")
+            "FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') stats_orders ${ew.customSqlSegment}")
     List<Map<String, Object>> groupOrderByDay(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT DATE_FORMAT(payment_time,'%Y-%m-%d') AS create_time, COUNT(0) AS order_num, COALESCE(SUM(flow_price),0) AS price " +
-            "FROM li_order ${ew.customSqlSegment}")
+            "FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') stats_orders ${ew.customSqlSegment}")
     List<Map<String, Object>> groupPaymentByDay(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT DATE_FORMAT(IFNULL(refund_time, update_time),'%Y-%m-%d') AS create_time, COUNT(0) AS order_num, COALESCE(SUM(actual_refund_price),0) AS price " +

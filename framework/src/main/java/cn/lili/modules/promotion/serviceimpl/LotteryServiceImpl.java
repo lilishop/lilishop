@@ -3,6 +3,12 @@ package cn.lili.modules.promotion.serviceimpl;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.vo.PageVO;
+import cn.lili.common.utils.SnowFlake;
+import cn.lili.modules.goods.entity.dos.GoodsSku;
+import cn.lili.modules.promotion.support.LotteryGoodsSupport;
+import cn.lili.modules.promotion.support.LotteryOrderSupport;
+import cn.lili.modules.promotion.entity.dto.LotteryClaimReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import cn.lili.modules.member.entity.dos.*;
 import cn.lili.modules.member.entity.enums.PointTypeEnum;
 import cn.lili.modules.member.mapper.*;
@@ -24,7 +30,7 @@ import java.time.*;
 import java.util.*;
 
 /**
- * 平台免费抽奖。按会员、活动、奖项、券模板顺序加锁，次数、奖品库存、发奖与流水共同提交。
+ * 平台抽奖。按会员、活动、奖项、券模板或商品顺序加锁，积分、次数、库存和发奖共同提交。
  * 自然日采用北京时间；固定概率命中不可用奖品时落为谢谢参与，不重抽、不转移概率。
  * 发布后冻结奖池；同请求号始终返回原结果，失败回滚后可使用原请求号重试。
  *
@@ -45,6 +51,14 @@ public class LotteryServiceImpl implements LotteryService {
     private final CouponMapper couponLocks;
     private final MemberCouponService memberCoupons;
     private final CouponReceiveSupport receive;
+    @Autowired
+    private LotteryGoodsSupport goods;
+    @Autowired
+    private LotteryClaimMapper claims;
+    @Autowired
+    private LotteryOrderSupport lotteryOrders;
+    @Autowired
+    private ApplicationEventPublisher events;
 
     /**
      * 注入业务存储和公共积分、发券能力。
@@ -70,6 +84,10 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 查询活动与奖池；买家仅查询有效上架活动，不返回库存及内部关联字段。
+     *
+     * @param page 分页参数
+     * @param buyer 是否为买家查询；true返回公开奖池，false返回管理端完整配置
+     * @return 活动及奖池分页
      */
     @Override
     public IPage<LotteryActivity> activities(PageVO page, boolean buyer) {
@@ -83,6 +101,7 @@ public class LotteryServiceImpl implements LotteryService {
                     LotteryPrize view = new LotteryPrize();
                     view.setId(prize.getId()); view.setName(prize.getName()); view.setType(prize.getType());
                     view.setPoints(prize.getPoints()); view.setSortOrder(prize.getSortOrder()); view.setWeight(prize.getWeight());
+                    view.setGoodsName(prize.getGoodsName()); view.setGoodsSpecs(prize.getGoodsSpecs()); view.setGoodsImage(prize.getGoodsImage());
                     return view;
                 }).toList());
             return activity;
@@ -100,16 +119,18 @@ public class LotteryServiceImpl implements LotteryService {
     public LotteryActivity configure(LotteryActivity input) {
         require(input != null && text(input.getName(), 100) && input.getDescription() != null && input.getDescription().length() <= 2000,
                 "请填写活动名称和规则说明（最多2000字）");
-        require(input.getDailyLimit() != null && input.getDailyLimit() >= 1 && input.getDailyLimit() <= 100, "每日免费次数须为1至100");
+        require(input.getDailyLimit() != null && input.getDailyLimit() >= 1 && input.getDailyLimit() <= 100, "每日总次数须为1至100");
+        validateParticipation(input);
         require(input.getStartTime() != null && input.getEndTime() != null && input.getStartTime().before(input.getEndTime()), "结束时间必须晚于开始时间");
         boolean creating = input.getId() == null || input.getId().isBlank();
         LotteryActivity row = creating ? new LotteryActivity() : activity(input.getId());
         require(!Boolean.TRUE.equals(row.getPublished()), "已发布活动不可修改规则，请新建活动");
+        require(!input.getStartTime().before(now()), "开始时间不能早于当前时间");
         List<LotteryPrize> pool = input.getPrizes();
         require(pool != null && pool.size() >= 2 && pool.size() <= 8, "请配置2至8个奖项（含一个谢谢参与）");
         int weight = 0, thanks = 0;
         for (LotteryPrize prize : pool) {
-            require(prize != null && text(prize.getName(), 100) && Set.of("POINTS", "COUPON", "THANKS").contains(Objects.requireNonNullElse(prize.getType(), "")), "奖项名称或类型不合法");
+            require(prize != null && text(prize.getName(), 100) && Set.of("POINTS", "COUPON", "GOODS", "THANKS").contains(Objects.requireNonNullElse(prize.getType(), "")), "奖项名称或类型不合法");
             require(validPercentage(prize.getWeight()), "百分比必须为1至100的正整数");
             weight += prize.getWeight();
             if ("THANKS".equals(prize.getType())) { thanks++; require(prize.getWeight() > 0, "谢谢参与概率必须大于0"); }
@@ -120,6 +141,10 @@ public class LotteryServiceImpl implements LotteryService {
         // 多张券按ID顺序加锁，避免不同活动配置出现相反模板锁顺序。
         pool.stream().filter(p -> "COUPON".equals(p.getType())).map(LotteryPrize::getCouponId).peek(id -> require(text(id, 64), "请选择平台活动券"))
             .distinct().sorted().forEach(id -> require(validCoupon(couponLocks.lockCoupon(id), now(), false), "请选择仍有效的平台活动券"));
+        Map<String, GoodsSku> snapshots = new HashMap<>();
+        pool.stream().filter(p -> "GOODS".equals(p.getType())).map(LotteryPrize::getSkuId).peek(id -> require(text(id, 64), "请选择商品规格"))
+                .distinct().sorted().forEach(id -> snapshots.put(id, goods.checkSku(id)));
+        row.setParticipationMode(input.getParticipationMode()); row.setCostPoints(input.getCostPoints());
         row.setName(input.getName().trim()); row.setDescription(input.getDescription()); row.setDailyLimit(input.getDailyLimit());
         row.setStartTime(input.getStartTime()); row.setEndTime(input.getEndTime()); row.setEnabled(false); row.setPublished(false);
         require((creating ? activities.insert(row) : activities.updateById(row)) == 1, "活动保存失败");
@@ -131,6 +156,10 @@ public class LotteryServiceImpl implements LotteryService {
             prize.setTotal("THANKS".equals(prize.getType()) ? 0 : source.getTotal()); prize.setIssued(0); prize.setSortOrder(i);
             prize.setPoints("POINTS".equals(prize.getType()) ? source.getPoints() : 0L);
             prize.setCouponId("COUPON".equals(prize.getType()) ? source.getCouponId() : null);
+            if ("GOODS".equals(prize.getType())) {
+                GoodsSku sku = snapshots.get(source.getSkuId());
+                prize.setSkuId(sku.getId()); prize.setGoodsName(sku.getGoodsName()); prize.setGoodsSpecs(sku.getSimpleSpecs()); prize.setGoodsImage(sku.getThumbnail());
+            }
             require(prizes.insert(prize) == 1, "奖项保存失败"); saved.add(prize);
         }
         row.setPrizes(saved); return row;
@@ -138,12 +167,16 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 上下架保留库存及历史；首次发布冻结规则，过期不能再次上架。
+     *
+     * @param id 抽奖活动ID
+     * @param enabled true上架、false下架
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void status(String id, boolean enabled) {
         LotteryActivity row = activity(id);
         if (enabled) {
+            validateParticipation(row);
             require(row.getEndTime().after(now()), "活动已结束");
             List<LotteryPrize> pool = prizes.lockPool(id);
             require(pool.size() >= 2 && pool.stream().mapToInt(LotteryPrize::getWeight).sum() == 10000, "奖池配置不完整");
@@ -151,6 +184,7 @@ public class LotteryServiceImpl implements LotteryService {
             if (!Boolean.TRUE.equals(row.getPublished())) require(pool.stream().allMatch(p -> validPercentage(p.getWeight())), "百分比必须为1至100的正整数");
             pool.stream().filter(p -> "COUPON".equals(p.getType())).map(LotteryPrize::getCouponId).distinct().sorted()
                 .forEach(coupon -> require(validCoupon(couponLocks.lockCoupon(coupon), now(), false), "奖池优惠券已失效"));
+            pool.stream().filter(p -> "GOODS".equals(p.getType())).map(LotteryPrize::getSkuId).distinct().sorted().forEach(goods::checkSku);
             row.setPublished(true);
         }
         row.setEnabled(enabled); require(activities.updateById(row) == 1, "活动状态更新失败");
@@ -158,35 +192,48 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 返回今日已用及剩余次数；仅供展示，实际资格由抽奖事务再次校验。
+     *
+     * @param id 抽奖活动ID
+     * @param member 当前登录会员ID
+     * @return day北京时间日期、used已用次数、remaining剩余总次数、freeRemaining剩余免费次数、nextCostPoints下次消耗积分
      */
     @Override
     public Map<String, Object> chances(String id, String member) {
         LotteryActivity row = activities.selectById(id); require(row != null, "抽奖活动不存在");
+        validateParticipation(row);
         LocalDate day = now().toInstant().atZone(ZONE).toLocalDate(); long used = used(id, member, day);
-        return Map.of("day", day.toString(), "used", used, "remaining", Math.max(0, row.getDailyLimit() - used));
+        long remaining = Math.max(0, row.getDailyLimit() - used);
+        return Map.of("day", day.toString(), "used", used, "remaining", remaining,
+                "freeRemaining", Math.max(0, freeLimit(row) - used), "nextCostPoints", remaining > 0 ? cost(row) : 0L);
     }
 
     /**
-     * 执行免费抽奖。会员锁保护每日次数，活动及奖项当前读保护库存；同请求跨天重试仍返回原结果。
+     * 执行抽奖。会员锁保护费用和每日次数，活动及奖项当前读保护库存；同请求跨天重试仍返回原结果。
      * 券不可领或奖品无库存返回谢谢参与；系统发奖错误整体回滚，不消耗次数，不留下中奖未发的记录。
      *
      * @param id 活动ID
      * @param memberId 当前会员ID
      * @param requestId 稳定请求号
+     * @param expectedPoints 用户确认的本次费用，免费为0，变化时必须重新确认
      * @return 已完成结果
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public LotteryRecord draw(String id, String memberId, String requestId) {
+    public LotteryRecord draw(String id, String memberId, String requestId, long expectedPoints) {
         require(requestId != null && requestId.matches("[A-Za-z0-9-]{1,64}"), "抽奖请求号不合法");
         Member member = members.lockPointMember(memberId);
         require(member != null && Boolean.TRUE.equals(member.getDisabled()), "会员不存在或已禁用");
         LotteryRecord previous = records.findRequest(memberId, requestId);
-        if (previous != null) { require(id.equals(previous.getActivityId()), "请求号已用于其他活动"); return previous; }
+        if (previous != null) { require(id.equals(previous.getActivityId()), "请求号已用于其他活动"); return withClaim(previous); }
         LotteryActivity row = activity(id); Date now = now();
+        validateParticipation(row);
         require(Boolean.TRUE.equals(row.getEnabled()) && !now.before(row.getStartTime()) && now.before(row.getEndTime()), "活动未开始、已结束或已下架");
         LocalDate day = now.toInstant().atZone(ZONE).toLocalDate();
-        require(used(id, memberId, day) < row.getDailyLimit(), "今日免费次数已用完");
+        long used = used(id, memberId, day);
+        require(used < row.getDailyLimit(), "今日抽奖次数已用完");
+        long charge = cost(row);
+        require(expectedPoints == charge, "本次抽奖费用已变化，请确认后重试");
+        require(member.getPoint() != null && member.getPoint() >= charge, "积分不足，无法参与本次抽奖");
         List<LotteryPrize> pool = prizes.lockPool(id);
         LotteryPrize selected = select(pool, random.nextInt(10000));
         LotteryPrize thanks = pool.stream().filter(p -> "THANKS".equals(p.getType())).findFirst().orElseThrow(() -> error("奖池配置不完整"));
@@ -205,8 +252,20 @@ public class LotteryServiceImpl implements LotteryService {
             }
         }
         LotteryRecord result = new LotteryRecord();
+        result.setId(SnowFlake.getIdStr());
+        GoodsSku reservedSku = null;
+        if ("GOODS".equals(selected.getType())) {
+            reservedSku = goods.reserve(selected.getSkuId(), result.getId());
+            if (reservedSku == null) selected = thanks;
+        }
         result.setActivityId(id); result.setActivityName(row.getName()); result.setMemberId(memberId); result.setRequestId(requestId);
         result.setDrawDay(day); result.setPrizeId(selected.getId()); result.setPrizeName(selected.getName()); result.setPrizeType(selected.getType()); result.setPoints(selected.getPoints());
+        result.setConsumedPoints(charge);
+        if (charge > 0) {
+            changePoints(member, charge, PointTypeEnum.REDUCE.name(), "LOTTERY_COST", "抽奖消耗：参与「" + row.getName() + "」，消耗" + charge + "积分");
+            // 积分服务可能复用一级缓存对象，重新当前读余额，不能对旧对象再手动扣减。
+            member = members.lockPointMember(memberId);
+        }
         if ("POINTS".equals(selected.getType())) awardPoints(member, result);
         if ("COUPON".equals(selected.getType())) {
             receive.receiveCoupon(coupon.getId(), 1);
@@ -222,17 +281,24 @@ public class LotteryServiceImpl implements LotteryService {
         if (!"THANKS".equals(selected.getType())) {
             selected.setIssued(selected.getIssued() + 1); require(prizes.updateById(selected) == 1, "奖品库存更新失败");
         }
-        require(records.insert(result) == 1, "抽奖记录保存失败"); return result;
+        require(records.insert(result) == 1, "抽奖记录保存失败");
+        if (reservedSku != null) createClaim(result, selected, reservedSku, member, now);
+        return result;
     }
 
     /**
      * 按会员及活动筛选流水，买家会员ID始终来自登录上下文。
+     *
+     * @param page 分页参数
+     * @param memberId 会员ID；买家必须传入当前登录会员ID，管理查询可为空
+     * @param activityId 可选抽奖活动ID，为空时不按活动筛选
+     * @return 已完成抽奖记录分页
      */
     @Override
     public IPage<LotteryRecord> records(PageVO page, String memberId, String activityId) {
         return records.selectPage(page(page), new LambdaQueryWrapper<LotteryRecord>().eq(memberId != null, LotteryRecord::getMemberId, memberId)
             .eq(activityId != null && !activityId.isBlank(), LotteryRecord::getActivityId, activityId)
-            .orderByDesc(LotteryRecord::getCreateTime).orderByDesc(LotteryRecord::getId));
+            .orderByDesc(LotteryRecord::getCreateTime).orderByDesc(LotteryRecord::getId)).convert(this::withClaim);
     }
 
     /**
@@ -251,6 +317,8 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 取统一时钟的当前时刻，资格与次数使用同一业务时刻。
+     *
+     * @return 当前业务时刻
      */
     private Date now() { return Date.from(clock.instant()); }
 
@@ -277,6 +345,11 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 按北京时间统计当天使用次数，未中奖同样计数。
+     *
+     * @param id 抽奖活动ID
+     * @param member 会员ID
+     * @param day 北京时间自然日
+     * @return 已完成抽奖次数
      */
     private long used(String id, String member, LocalDate day) {
         return records.selectCount(new LambdaQueryWrapper<LotteryRecord>().eq(LotteryRecord::getActivityId, id)
@@ -286,21 +359,25 @@ public class LotteryServiceImpl implements LotteryService {
     /**
      * 复用积分服务，流水描述记录本次活动、奖项及积分的业务快照；请求号由抽奖记录负责防重。
      * 持有会员行锁期间核对流水数量恰好增加一条，避免已有奖励流水掩盖本次落库失败；失败由外层事务回滚。
+     *
+     * @param member 已锁定会员账户
+     * @param result 本次中奖结果
      */
     private void awardPoints(Member member, LotteryRecord result) {
         long points = result.getPoints();
         require(member.getPoint() != null && member.getTotalPoint() != null
             && member.getPoint() <= 9007199254740991L - points && member.getTotalPoint() <= 9007199254740991L - points, "会员积分超出支持范围");
         String content = "抽奖奖励：参与「" + result.getActivityName() + "」，获得「" + result.getPrizeName() + "」，奖励" + points + "积分";
-        var historyQuery = new LambdaQueryWrapper<MemberPointsHistory>().eq(MemberPointsHistory::getMemberId, member.getId())
-            .eq(MemberPointsHistory::getPointSource, "LOTTERY").eq(MemberPointsHistory::getContent, content);
-        long beforeCount = histories.selectCount(historyQuery);
-        require(Boolean.TRUE.equals(memberService.updateMemberPoint(points, PointTypeEnum.INCREASE.name(), member.getId(), content, "LOTTERY")), "积分发放失败");
-        require(histories.selectCount(historyQuery) == beforeCount + 1, "积分流水保存失败");
+        changePoints(member, points, PointTypeEnum.INCREASE.name(), "LOTTERY", content);
     }
 
     /**
      * 校验活动券归属、有效期和发行库存；领取时禁止固定券尚未生效。
+     *
+     * @param coupon 已锁定优惠券模板
+     * @param now 当前业务时刻
+     * @param issuing true发放校验、false配置校验
+     * @return 是否符合活动券及当前发放约束
      */
     private boolean validCoupon(Coupon coupon, Date now, boolean issuing) {
         if (coupon == null || Boolean.TRUE.equals(coupon.getDeleteFlag()) || !"0".equals(coupon.getStoreId()) || !"ACTIVITY".equals(coupon.getGetType())) return false;
@@ -311,19 +388,125 @@ public class LotteryServiceImpl implements LotteryService {
 
     /**
      * 校验新建、编辑及首次发布的百分比为正整数；存储仍使用万分点，不能通过接口绕过表单。
+     *
+     * @param weight 概率万分点，100万分点等于1%
+     * @return 是否为1至100的整数百分比
      */
     private static boolean validPercentage(Integer weight) { return weight != null && weight >= 100 && weight <= 10000 && weight % 100 == 0; }
 
     /**
      * 校验必填文本长度。
+     *
+     * @param value 待校验文本
+     * @param max 最大字符数
+     * @return 是否非空且未超长
      */
     private static boolean text(String value, int max) { return value != null && !value.isBlank() && value.length() <= max; }
     /**
      * 不满足业务约束时终止并回滚。
+     *
+     * @param valid 是否满足业务约束
+     * @param message 不满足时的业务说明
      */
     private static void require(boolean valid, String message) { if (!valid) throw error(message); }
     /**
      * 创建可展示的参数业务异常。
+     *
+     * @param message 可展示的业务说明
+     * @return 参数业务异常
      */
     private static ServiceException error(String message) { return new ServiceException(ResultCode.PARAMS_ERROR, message); }
+
+    /**
+     * 校验参与方式及费用，首次发布后与奖池共同冻结。
+     *
+     * @param row 待保存或发布的活动
+     */
+    private void validateParticipation(LotteryActivity row) {
+        require(Set.of("FREE", "POINTS").contains(Objects.requireNonNullElse(row.getParticipationMode(), "")), "请选择有效参与方式");
+        require(row.getDailyLimit() != null && row.getDailyLimit() >= 1 && row.getDailyLimit() <= 100, "每日总次数须为1至100");
+        require(row.getCostPoints() != null, "请设置抽奖积分");
+        if ("FREE".equals(row.getParticipationMode())) {
+            require(row.getCostPoints() == 0, "免费模式不设置积分费用");
+        } else {
+            require(row.getCostPoints() >= 1 && row.getCostPoints() <= 1000000, "每次消耗积分须为1至1000000的正整数");
+        }
+    }
+
+    /**
+     * 免费模式全部次数免费，积分模式没有免费额度。
+     *
+     * @param row 活动配置
+     * @return 每日免费额度
+     */
+    private long freeLimit(LotteryActivity row) { return "FREE".equals(row.getParticipationMode()) ? row.getDailyLimit() : 0L; }
+
+    /**
+     * 按活动参与方式计算费用，免费模式为0，积分模式每次固定扣分。
+     *
+     * @param row 活动配置
+     * @return 本次消耗积分，免费为0
+     */
+    private long cost(LotteryActivity row) { return "FREE".equals(row.getParticipationMode()) ? 0L : row.getCostPoints(); }
+
+    /**
+     * 与中奖事务共同创建14天领奖凭据，提交后才尝试发送站内信。
+     *
+     * @param result 本次抽奖记录
+     * @param prize 命中的商品奖项
+     * @param sku 已预留一件库存的规格
+     * @param member 已锁定的中奖会员
+     * @param current 中奖时刻
+     */
+    private void createClaim(LotteryRecord result, LotteryPrize prize, GoodsSku sku, Member member, Date current) {
+        LotteryClaim claim = new LotteryClaim();
+        claim.setId(result.getId()); claim.setMemberId(result.getMemberId());
+        claim.setActivityName(result.getActivityName()); claim.setPrizeName(result.getPrizeName());
+        claim.setSkuId(sku.getId()); claim.setGoodsId(sku.getGoodsId()); claim.setStoreId(sku.getStoreId());
+        claim.setStoreName(sku.getStoreName()); claim.setMemberName(member.getUsername());
+        claim.setSettlementPrice(java.math.BigDecimal.valueOf(sku.getPrice()).setScale(2, java.math.RoundingMode.UNNECESSARY));
+        claim.setGoodsName(prize.getGoodsName()); claim.setGoodsSpecs(prize.getGoodsSpecs()); claim.setGoodsImage(prize.getGoodsImage());
+        claim.setStatus("PENDING_ADDRESS"); claim.setDeadline(Date.from(current.toInstant().plus(Duration.ofDays(14))));
+        require(claims.insert(claim) == 1, "商品领奖记录保存失败");
+        result.setClaim(claim);
+        events.publishEvent(new LotteryClaimReadyEvent(claim.getId()));
+    }
+
+    /**
+     * 对商品结果附加同主键履约，归属由抽奖记录筛选保证，到期投影不修改持久化状态。
+     *
+     * @param record 已完成抽奖记录
+     * @return 附带领奖状态的记录
+     */
+    private LotteryRecord withClaim(LotteryRecord record) {
+        if ("GOODS".equals(record.getPrizeType())) {
+            LotteryClaim row = claims.selectById(record.getId());
+            if (row != null) {
+                LotteryClaim view = new LotteryClaim();
+                org.springframework.beans.BeanUtils.copyProperties(row, view);
+                lotteryOrders.attach(view);
+                if ("PENDING_ADDRESS".equals(view.getStatus()) && !view.getDeadline().after(now())) view.setStatus("EXPIRED");
+                record.setClaim(view);
+            }
+        }
+        return record;
+    }
+
+    /**
+     * 复用积分服务，核对本次业务流水恰好增加一条，已有流水不能掩盖写入失败。
+     *
+     * @param member 已锁定的会员
+     * @param points 正整数积分数量
+     * @param type INCREASE增加或REDUCE减少
+     * @param source 积分来源枚举值
+     * @param content 可读的积分业务说明
+     */
+    private void changePoints(Member member, long points, String type, String source, String content) {
+        var query = new LambdaQueryWrapper<MemberPointsHistory>().eq(MemberPointsHistory::getMemberId, member.getId())
+                .eq(MemberPointsHistory::getPointSource, source).eq(MemberPointsHistory::getContent, content);
+        long beforeCount = histories.selectCount(query);
+        require(Boolean.TRUE.equals(memberService.updateMemberPoint(points, type, member.getId(), content, source)), "积分变更失败");
+        require(histories.selectCount(query) == beforeCount + 1, "积分流水保存失败");
+    }
+
 }

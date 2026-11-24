@@ -2,6 +2,7 @@ package cn.lili.modules.promotion.entity.dos;
 
 import cn.lili.mybatis.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -31,10 +32,15 @@ public class LotteryRecord extends BaseEntity {
     private String prizeId;
     @Schema(description = "最终奖项名称快照")
     private String prizeName;
-    @Schema(description = "结果类型快照：POINTS积分、COUPON优惠券、THANKS未中奖")
+    @Schema(description = "结果类型快照：POINTS积分、COUPON优惠券、GOODS商品、THANKS未中奖")
     private String prizeType;
     @Schema(description = "实际发放整数积分快照，非积分奖为0")
     private Long points;
+    @Schema(description = "实际消耗的整数积分，免费为0，未中奖同样扣费，系统失败整体回滚")
+    private Long consumedPoints = 0L;
+    @TableField(exist = false)
+    @Schema(description = "商品领奖及发货记录，对应li_lottery_claim.id，非商品奖为空")
+    private LotteryClaim claim;
     @Schema(description = "实际发放会员券ID，对应li_member_coupon.id，其内保存券规则与有效期快照")
     private String memberCouponId;
 }

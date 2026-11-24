@@ -32,7 +32,11 @@ public enum OrderPromotionTypeEnum {
     /**
      * 砍价订单
      */
-    KANJIA;
+    KANJIA,
+    /**
+     * 抽奖奖品订单及其结算流水，用户实付0，提交地址后待发货，收货后平台按中奖售价结算。
+     */
+    LOTTERY;
 
     /**
      * 判断促销类型是否有效
@@ -48,14 +52,14 @@ public enum OrderPromotionTypeEnum {
 
     /**
      * 判断订单类型是否可售后
-     * GIFT\POINTS\KANJIA 三种促销类型的订单不可进行售后
+     * GIFT、POINTS、KANJIA 不走订单售后；LOTTERY 使用独立领奖流程，不产生普通订单售后。
      * @return true 可售后 false 不可售后
      */
     public static boolean isCanAfterSale(String orderPromotionType) {
         if (!isValid(orderPromotionType)) {
             return true;
         }
-        EnumSet<OrderPromotionTypeEnum> noAfterSale = EnumSet.of(OrderPromotionTypeEnum.GIFT, OrderPromotionTypeEnum.POINTS, OrderPromotionTypeEnum.KANJIA);
+        EnumSet<OrderPromotionTypeEnum> noAfterSale = EnumSet.of(OrderPromotionTypeEnum.GIFT, OrderPromotionTypeEnum.POINTS, OrderPromotionTypeEnum.KANJIA, OrderPromotionTypeEnum.LOTTERY);
         return !noAfterSale.contains(OrderPromotionTypeEnum.valueOf(orderPromotionType));
     }
 }

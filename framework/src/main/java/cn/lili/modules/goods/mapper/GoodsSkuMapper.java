@@ -25,6 +25,15 @@ import java.util.List;
 public interface GoodsSkuMapper extends BaseMapper<GoodsSku> {
 
     /**
+     * 抽奖事务锁定商品规格，包含逻辑删除项以支持释放中奖预留库存。
+     *
+     * @param id 商品规格ID
+     * @return 当前商品规格，不存在时为null
+     */
+    @Select("SELECT * FROM li_goods_sku WHERE id=#{id} FOR UPDATE")
+    GoodsSku lockLotterySku(@Param("id") String id);
+
+    /**
      * 根据商品id获取全部skuId的集合
      *
      * @param goodsId goodsId

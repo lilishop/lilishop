@@ -246,7 +246,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         FinanceExportHelper.writeExcel(response, "店铺流水", writer -> {
             writer.setSheet("店铺流水");
             writer.writeHeadRow(List.of("时间", "类型", "订单号", "售后单号", "店铺", "商品", "数量",
-                    "实付", "礼品卡补贴", "结算基数", "佣金", "券补贴", "分销", "应结", "支付方式", "第三方流水"));
+                    "实付", "礼品卡补贴", "活动结算类型", "活动商品结算", "结算基数", "佣金", "券补贴", "分销", "应结", "支付方式", "第三方流水"));
             int pageNumber = 1;
             while (true) {
                 PageVO pageVO = new PageVO();
@@ -261,7 +261,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
                 for (StoreFlow flow : result.getRecords()) {
                     rows.add(List.of(flow.getCreateTime(), flow.getFlowType(), flow.getOrderSn(),
                             flow.getRefundSn(), flow.getStoreName(), flow.getGoodsName(), flow.getNum(),
-                            flow.getFinalPrice(), flow.getGiftCardSubsidyPrice(), flow.getSettlementBasePrice(),
+                            flow.getFinalPrice(), flow.getGiftCardSubsidyPrice(), flow.getActivitySettlementType(), flow.getActivitySettlementPrice(), flow.getSettlementBasePrice(),
                             flow.getCommissionPrice(), flow.getSiteCouponCommission(), flow.getDistributionRebate(),
                             flow.getBillPrice(), flow.getPaymentName(), flow.getTransactionId()));
                 }
@@ -321,6 +321,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         map.put("砍价商品补贴", bill.getKanjiaSettlementPrice());
         map.put("退单退回砍价补贴", bill.getKanjiaRefundSettlementPrice());
         map.put("礼品卡平台补贴", bill.getGiftCardSubsidy());
+        map.put("抽奖商品结算", bill.getLotterySettlementPrice());
         map.put("退单退回礼品卡补贴", bill.getGiftCardRefundSubsidy());
         map.put("最终结算金额", bill.getBillPrice());
         writer.writeRow(map, true);
@@ -357,7 +358,8 @@ public class FinanceExportServiceImpl implements FinanceExportService {
      */
     private void configureFlowHeaders(ExcelWriter writer, boolean refund) {
         writer.addHeaderAlias("createTime", "入账时间");
-        writer.addHeaderAlias("orderSn", "订单编号");
+        writer.addHeaderAlias("orderSn", "业务单号");
+        writer.addHeaderAlias("orderPromotionType", "业务类型（LOTTERY为抽奖商品）");
         if (refund) {
             writer.addHeaderAlias("refundSn", "售后单号");
         }
@@ -370,8 +372,8 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         writer.addHeaderAlias("commissionPrice", "平台分佣");
         writer.addHeaderAlias("siteCouponPrice", "平台优惠券");
         writer.addHeaderAlias("distributionRebate", "分销金额");
-        writer.addHeaderAlias("pointSettlementPrice", "积分结算金额");
-        writer.addHeaderAlias("kanjiaSettlementPrice", "砍价结算金额");
+        writer.addHeaderAlias("activitySettlementType", "活动结算类型（NONE/POINTS/KANJIA/LOTTERY）");
+        writer.addHeaderAlias("activitySettlementPrice", "活动商品结算金额");
         writer.addHeaderAlias("paymentName", "支付方式");
         writer.addHeaderAlias("transactionId", "第三方流水号");
         writer.addHeaderAlias("billPrice", refund ? "结算金额" : "应结金额");
