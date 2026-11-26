@@ -50,5 +50,7 @@ public class RechargeQueryVO implements Serializable {
     @Schema(description = "充值结束时间")
     private String endDate;
 
+    @Schema(description = "支付状态，取值参考 PayStatusEnum：PAID-已付款、UNPAID-未付款、CANCEL-已取消")
+    private String payStatus;
 
 }

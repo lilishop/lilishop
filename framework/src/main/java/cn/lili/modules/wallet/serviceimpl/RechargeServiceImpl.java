@@ -84,6 +84,8 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
         queryWrapper.eq(!CharSequenceUtil.isEmpty(rechargeQueryVO.getRechargeSn()), "recharge_sn", rechargeQueryVO.getRechargeSn());
         //客户id
         queryWrapper.eq(!CharSequenceUtil.isEmpty(rechargeQueryVO.getMemberId()), "member_id", rechargeQueryVO.getMemberId());
+        //支付状态
+        queryWrapper.eq(!CharSequenceUtil.isEmpty(rechargeQueryVO.getPayStatus()), "pay_status", rechargeQueryVO.getPayStatus());
         //支付时间 开始时间和结束时间
         if (!CharSequenceUtil.isEmpty(rechargeQueryVO.getStartDate()) && !CharSequenceUtil.isEmpty(rechargeQueryVO.getEndDate())) {
             Date start = cn.hutool.core.date.DateUtil.parse(rechargeQueryVO.getStartDate());
