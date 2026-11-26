@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.entity.dto;
 
+import java.math.BigDecimal;
+
 
 import cn.lili.modules.promotion.entity.dos.BasePromotions;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -20,79 +22,76 @@ public class AfterSalePriceDetailDTO implements Serializable {
 
 
     private static final long serialVersionUID = 8808470688518188146L;
-    @Schema(description = "商品总金额（商品原价）")
-    private Double goodsPrice;
+    @Schema(description = "商品总金额（商品原价），单位元")
+    private BigDecimal goodsPrice;
 
-    @Schema(description = "配送费")
-    private Double freightPrice;
+    @Schema(description = "配送费，单位元")
+    private BigDecimal freightPrice;
 
     //============discount price============
 
     @Schema(description = "支付积分")
     private Integer payPoint;
 
-    @Schema(description = "优惠金额")
-    private Double discountPrice;
+    @Schema(description = "优惠金额，单位元")
+    private BigDecimal discountPrice;
 
-    @Schema(description = "优惠券金额")
-    private Double couponPrice;
+    @Schema(description = "优惠券金额，单位元")
+    private BigDecimal couponPrice;
 
     //===========end discount price =============
 
 
     //=========distribution==========
 
-    @Schema(description = "单品分销返现支出")
-    private Double distributionCommission;
+    @Schema(description = "单品分销返现支出，单位元")
+    private BigDecimal distributionCommission;
 
 
-    @Schema(description = "平台收取交易佣金")
-    private Double platFormCommission;
+    @Schema(description = "平台收取交易佣金，单位元")
+    private BigDecimal platFormCommission;
 
     //=========end distribution==========
 
 
     //========= platform coupon==========
 
-    @Schema(description = "平台优惠券 使用金额")
-    private Double siteCouponPrice;
+    @Schema(description = "平台优惠券 使用金额，单位元")
+    private BigDecimal siteCouponPrice;
 
     @Schema(description = "站点优惠券佣金比例")
     private Double siteCouponPoint;
 
-    @Schema(description = "站点优惠券佣金")
-    private Double siteCouponCommission;
+    @Schema(description = "站点优惠券佣金，单位元")
+    private BigDecimal siteCouponCommission;
     //=========end platform coupon==========
 
-    @Schema(description = "流水金额(入账 出帐金额) = goodsPrice - discountPrice - couponPrice")
-    private Double flowPrice;
+    @Schema(description = "流水金额(入账 出帐金额) = goodsPrice - discountPrice - couponPrice，单位元")
+    private BigDecimal flowPrice;
 
-    @Schema(description = "最终结算金额 = flowPrice - platFormCommission - distributionCommission")
-    private Double billPrice;
+    @Schema(description = "最终结算金额 = flowPrice - platFormCommission - distributionCommission，单位元")
+    private BigDecimal billPrice;
 
-    /**
-     * 参与的促销活动
-     */
     @Schema(description = "参与的促销活动")
     private List<BasePromotions> joinPromotion;
 
 
     public AfterSalePriceDetailDTO() {
-        goodsPrice = 0d;
-        freightPrice = 0d;
+        goodsPrice = BigDecimal.ZERO;
+        freightPrice = BigDecimal.ZERO;
 
         payPoint = 0;
-        discountPrice = 0d;
+        discountPrice = BigDecimal.ZERO;
 
-        distributionCommission = 0d;
-        platFormCommission = 0d;
+        distributionCommission = BigDecimal.ZERO;
+        platFormCommission = BigDecimal.ZERO;
 
-        siteCouponPrice = 0d;
+        siteCouponPrice = BigDecimal.ZERO;
         siteCouponPoint = 0d;
-        siteCouponCommission = 0d;
+        siteCouponCommission = BigDecimal.ZERO;
 
-        flowPrice = 0d;
-        billPrice = 0d;
+        flowPrice = BigDecimal.ZERO;
+        billPrice = BigDecimal.ZERO;
 
         joinPromotion = new ArrayList<>();
     }

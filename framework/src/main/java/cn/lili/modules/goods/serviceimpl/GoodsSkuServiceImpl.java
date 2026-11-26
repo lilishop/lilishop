@@ -1,5 +1,6 @@
 package cn.lili.modules.goods.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.NumberUtil;
@@ -240,11 +241,11 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
                 goodsSkuDetail.setPromotionPrice(null);
             }
         }
-        Double singlePrice = SingleReductionSupport.price(goodsSku, promotionMap);
+        BigDecimal singlePrice = SingleReductionSupport.price(goodsSku, promotionMap);
         if (singlePrice == null && promotionMap != null) {
             promotionMap.keySet().removeIf(key -> key.startsWith(PromotionTypeEnum.SINGLE_REDUCTION.name() + "-"));
         }
-        if (singlePrice != null && (goodsSkuDetail.getPromotionPrice() == null || singlePrice < goodsSkuDetail.getPromotionPrice())) {
+        if (singlePrice != null && (goodsSkuDetail.getPromotionPrice() == null || singlePrice.compareTo(goodsSkuDetail.getPromotionPrice()) < 0)) {
             goodsSkuDetail.setPromotionFlag(true);
             goodsSkuDetail.setPromotionPrice(singlePrice);
         }

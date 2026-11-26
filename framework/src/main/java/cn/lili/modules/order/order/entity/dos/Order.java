@@ -7,6 +7,7 @@ import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.security.sensitive.Sensitive;
 import cn.lili.common.security.sensitive.enums.SensitiveStrategy;
 import cn.lili.common.utils.BeanUtil;
+import java.math.BigDecimal;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.order.cart.entity.dto.MemberCouponDTO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -117,20 +118,20 @@ public class Order extends BaseEntity {
     @Schema(description = "详细地址")
     private String consigneeDetail;
 
-    @Schema(description = "总价格")
-    private Double flowPrice;
+    @Schema(description = "现金实付金额，单位元，对应li_order.flow_price，价格明细中的礼品卡抵扣另记")
+    private BigDecimal flowPrice;
 
-    @Schema(description = "商品价格")
-    private Double goodsPrice;
+    @Schema(description = "商品金额合计，单位元，对应li_order.goods_price")
+    private BigDecimal goodsPrice;
 
-    @Schema(description = "运费")
-    private Double freightPrice;
+    @Schema(description = "运费，单位元，对应li_order.freight_price")
+    private BigDecimal freightPrice;
 
-    @Schema(description = "优惠的金额")
-    private Double discountPrice;
+    @Schema(description = "活动优惠金额，单位元，对应li_order.discount_price，优惠券和礼品卡按价格快照规则另记")
+    private BigDecimal discountPrice;
 
-    @Schema(description = "修改价格")
-    private Double updatePrice;
+    @Schema(description = "人工改价差额，单位元，正数加价、负数减价，对应li_order.update_price")
+    private BigDecimal updatePrice;
 
     @Schema(description = "发货单号")
     private String logisticsNo;
@@ -236,8 +237,8 @@ public class Order extends BaseEntity {
     public Order(CartVO cartVO, TradeDTO tradeDTO) {
         String oldId = this.getId();
         BeanUtil.copyProperties(tradeDTO, this);
-        BeanUtil.copyProperties(cartVO.getPriceDetailDTO(), this);
         BeanUtil.copyProperties(cartVO, this);
+        applyPriceDetail(cartVO.getPriceDetailDTO());
         //填写订单类型
         this.setTradeType(cartVO, tradeDTO);
         setId(oldId);
@@ -248,7 +249,6 @@ public class Order extends BaseEntity {
         this.setDeliverStatus(DeliverStatusEnum.UNDELIVERED.name());
         this.setTradeSn(tradeDTO.getSn());
         this.setRemark(cartVO.getRemark());
-        this.setFreightPrice(cartVO.getPriceDetailDTO().getFreightPrice());
         this.applyECouponPersistNormalization();
         this.applyAppointmentPersistNormalization();
         //客户收件信息
@@ -285,6 +285,20 @@ public class Order extends BaseEntity {
 
 
     /**
+     * 新建订单时直接保存十进制成交金额及完整价格快照，不重算历史订单。
+     *
+     * @param priceDetail 服务端已计算的成交价格，金额单位元，不得为null
+     */
+    public void applyPriceDetail(PriceDetailDTO priceDetail) {
+        this.setFlowPrice(priceDetail.getFlowPrice());
+        this.setGoodsPrice(priceDetail.getGoodsPrice());
+        this.setFreightPrice(priceDetail.getFreightPrice());
+        this.setDiscountPrice(priceDetail.getDiscountPrice());
+        this.setUpdatePrice(priceDetail.getUpdatePrice());
+        this.setPriceDetailDTO(priceDetail);
+    }
+
+    /**
      * E_COUPON 订单落库归一化：虚拟发货、运费 0、清除收件/自提/物流快照。
      * 供 {@link #Order(CartVO, TradeDTO)} 与满赠 G 子单等 bypass 构造器的创建路径共用。
      */
@@ -293,7 +307,7 @@ public class Order extends BaseEntity {
             return;
         }
         this.setDeliveryMethod(DeliveryMethodEnum.VIRTUAL.name());
-        this.setFreightPrice(0D);
+        this.setFreightPrice(java.math.BigDecimal.ZERO);
         this.setConsigneeName(null);
         this.setConsigneeMobile(null);
         this.setConsigneeAddressPath(null);
@@ -315,7 +329,7 @@ public class Order extends BaseEntity {
             return;
         }
         this.setDeliveryMethod(DeliveryMethodEnum.VIRTUAL.name());
-        this.setFreightPrice(0D);
+        this.setFreightPrice(java.math.BigDecimal.ZERO);
         this.setStoreAddressPath(null);
         this.setStoreAddressMobile(null);
         this.setStoreAddressCenter(null);

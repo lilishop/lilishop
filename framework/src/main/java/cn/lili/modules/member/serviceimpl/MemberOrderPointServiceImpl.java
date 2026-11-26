@@ -129,10 +129,10 @@ public class MemberOrderPointServiceImpl implements MemberOrderPointService {
         BigDecimal refunded = BigDecimal.ZERO;
         for (AfterSale row : refunds) {
             if (!"COMPLETE".equals(row.getServiceStatus())) continue;
-            Double amount = row.getActualRefundPrice();
-            if (amount == null || !Double.isFinite(amount) || amount < 0)
+            BigDecimal amount = row.getActualRefundPrice();
+            if (amount == null || amount.signum() < 0)
                 throw new IllegalStateException("售后实际退款金额不正确");
-            refunded = refunded.add(BigDecimal.valueOf(amount));
+            refunded = refunded.add(amount);
         }
         var setting = settings.get(SettingEnum.POINT_SETTING.name());
         if (setting == null) throw new IllegalStateException("积分设置不存在");
@@ -140,7 +140,7 @@ public class MemberOrderPointServiceImpl implements MemberOrderPointService {
         BigDecimal rate = BigDecimal.valueOf(config.getConsumer());
         if (rate.signum() == 0) return 0;
         BigDecimal multiplier = benefits.getPointMultiplier(order.getMemberId());
-        long earned = remainingPoints(BigDecimal.valueOf(order.getFlowPrice()), refunded, rate, multiplier);
+        long earned = remainingPoints(order.getFlowPrice(), refunded, rate, multiplier);
         if (earned < 0) throw new IllegalStateException("购物积分规则不正确");
         return earned;
     }

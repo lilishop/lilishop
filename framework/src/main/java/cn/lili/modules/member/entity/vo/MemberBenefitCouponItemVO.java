@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 券礼包权益中单张优惠券展示信息
@@ -26,8 +27,8 @@ public class MemberBenefitCouponItemVO implements Serializable {
     @Schema(description = "优惠券类型 PRICE/DISCOUNT")
     private String couponType;
 
-    @Schema(description = "减免金额（减免现金券）")
-    private Double price;
+    @Schema(description = "减免金额（减免现金券，单位元）")
+    private BigDecimal price;
 
     @Schema(description = "折扣（打折券，如 8.5）")
     private Double couponDiscount;

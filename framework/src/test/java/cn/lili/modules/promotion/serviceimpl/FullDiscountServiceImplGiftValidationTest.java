@@ -1,5 +1,7 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import cn.lili.modules.goods.support.GoodsSkuReadSupport;
+import java.math.BigDecimal;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import cn.lili.common.enums.PromotionTypeEnum;
@@ -47,7 +49,7 @@ import static org.mockito.Mockito.when;
 class FullDiscountServiceImplGiftValidationTest {
 
     private FullDiscountServiceImpl fullDiscountService;
-    private GoodsSkuService goodsSkuService;
+    private GoodsSkuReadSupport skuReads;
     private PromotionGoodsService promotionGoodsService;
 
     /**
@@ -56,9 +58,9 @@ class FullDiscountServiceImplGiftValidationTest {
     @BeforeEach
     void setUp() {
         fullDiscountService = spy(new FullDiscountServiceImpl());
-        goodsSkuService = mock(GoodsSkuService.class);
+        skuReads = mock(GoodsSkuReadSupport.class);
         promotionGoodsService = mock(PromotionGoodsService.class);
-        ReflectionTestUtils.setField(fullDiscountService, "goodsSkuService", goodsSkuService);
+        ReflectionTestUtils.setField(fullDiscountService, "skuReads", skuReads);
         ReflectionTestUtils.setField(fullDiscountService, "promotionGoodsService", promotionGoodsService);
         doReturn(true).when(fullDiscountService).allowExistSame();
         doReturn(Collections.emptyList()).when(fullDiscountService).list(any(Wrapper.class));
@@ -70,7 +72,7 @@ class FullDiscountServiceImplGiftValidationTest {
     @Test
     void checkPromotionsAllowsECouponGiftSku() {
         GoodsSku giftSku = buildGiftSku("SKU001", GoodsTypeEnum.E_COUPON);
-        when(goodsSkuService.getGoodsSkuByIdFromCache("SKU001")).thenReturn(giftSku);
+        when(skuReads.getGoodsSkuByIdFromCache("SKU001")).thenReturn(giftSku);
 
         assertDoesNotThrow(() -> fullDiscountService.checkPromotions(buildGiftPromotion("SKU001")));
     }
@@ -81,7 +83,7 @@ class FullDiscountServiceImplGiftValidationTest {
     @Test
     void checkPromotionsAllowsPhysicalGiftSku() {
         GoodsSku giftSku = buildGiftSku("SKU002", GoodsTypeEnum.PHYSICAL_GOODS);
-        when(goodsSkuService.getGoodsSkuByIdFromCache("SKU002")).thenReturn(giftSku);
+        when(skuReads.getGoodsSkuByIdFromCache("SKU002")).thenReturn(giftSku);
 
         assertDoesNotThrow(() -> fullDiscountService.checkPromotions(buildGiftPromotion("SKU002")));
     }
@@ -91,7 +93,7 @@ class FullDiscountServiceImplGiftValidationTest {
      */
     @Test
     void checkPromotionsRejectsMissingGiftSku() {
-        when(goodsSkuService.getGoodsSkuByIdFromCache("MISSING")).thenReturn(null);
+        when(skuReads.getGoodsSkuByIdFromCache("MISSING")).thenReturn(null);
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> fullDiscountService.checkPromotions(buildGiftPromotion("MISSING")));
@@ -105,19 +107,19 @@ class FullDiscountServiceImplGiftValidationTest {
     void checkPromotionsValidatesFullMinusTiersAndSyncsFirstTierFields() {
         FullDiscountVO vo = buildBaseVO(FullDiscountTypeEnum.FULL_MINUS.name());
         FullDiscountRuleDTO tier1 = new FullDiscountRuleDTO();
-        tier1.setFullMoney(100D);
-        tier1.setFullMinus(10D);
+        tier1.setFullMoney(new BigDecimal("100"));
+        tier1.setFullMinus(new BigDecimal("10"));
         FullDiscountRuleDTO tier2 = new FullDiscountRuleDTO();
-        tier2.setFullMoney(200D);
-        tier2.setFullMinus(25D);
+        tier2.setFullMoney(new BigDecimal("200"));
+        tier2.setFullMinus(new BigDecimal("25"));
         FullDiscountRuleDTO tier3 = new FullDiscountRuleDTO();
-        tier3.setFullMoney(300D);
-        tier3.setFullMinus(50D);
+        tier3.setFullMoney(new BigDecimal("300"));
+        tier3.setFullMinus(new BigDecimal("50"));
         vo.setRuleList(Arrays.asList(tier1, tier2, tier3));
 
         assertDoesNotThrow(() -> fullDiscountService.checkPromotions(vo));
-        assertThat(vo.getFullMoney()).isEqualTo(100D);
-        assertThat(vo.getFullMinus()).isEqualTo(10D);
+        assertThat(vo.getFullMoney()).isEqualByComparingTo(new BigDecimal("100"));
+        assertThat(vo.getFullMinus()).isEqualByComparingTo(new BigDecimal("10"));
         assertThat(vo.getFullMinusFlag()).isTrue();
         assertThat(vo.getRulesJson()).isNotBlank();
     }
@@ -129,19 +131,19 @@ class FullDiscountServiceImplGiftValidationTest {
     void checkPromotionsRejectsNonIncreasingFullMinusTiers() {
         FullDiscountVO vo = buildBaseVO(FullDiscountTypeEnum.FULL_MINUS.name());
         FullDiscountRuleDTO tier1 = new FullDiscountRuleDTO();
-        tier1.setFullMoney(200D);
-        tier1.setFullMinus(20D);
+        tier1.setFullMoney(new BigDecimal("200"));
+        tier1.setFullMinus(new BigDecimal("20"));
         FullDiscountRuleDTO tier2 = new FullDiscountRuleDTO();
-        tier2.setFullMoney(200D);
-        tier2.setFullMinus(30D);
+        tier2.setFullMoney(new BigDecimal("200"));
+        tier2.setFullMinus(new BigDecimal("30"));
         vo.setRuleList(Arrays.asList(tier1, tier2));
 
         ServiceException thresholdEx = assertThrows(ServiceException.class,
                 () -> fullDiscountService.checkPromotions(vo));
         assertThat(thresholdEx.getResultCode()).isEqualTo(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR);
 
-        tier2.setFullMoney(300D);
-        tier2.setFullMinus(15D);
+        tier2.setFullMoney(new BigDecimal("300"));
+        tier2.setFullMinus(new BigDecimal("15"));
         ServiceException minusEx = assertThrows(ServiceException.class,
                 () -> fullDiscountService.checkPromotions(vo));
         assertThat(minusEx.getResultCode()).isEqualTo(ResultCode.FULL_DISCOUNT_TIER_MINUS_ERROR);
@@ -154,10 +156,10 @@ class FullDiscountServiceImplGiftValidationTest {
     void checkPromotionsValidatesFullRateDecreasingDiscount() {
         FullDiscountVO vo = buildBaseVO(FullDiscountTypeEnum.FULL_RATE.name());
         FullDiscountRuleDTO tier1 = new FullDiscountRuleDTO();
-        tier1.setFullMoney(100D);
+        tier1.setFullMoney(new BigDecimal("100"));
         tier1.setFullRate(9.0D);
         FullDiscountRuleDTO tier2 = new FullDiscountRuleDTO();
-        tier2.setFullMoney(200D);
+        tier2.setFullMoney(new BigDecimal("200"));
         tier2.setFullRate(9.5D);
         vo.setRuleList(Arrays.asList(tier1, tier2));
 
@@ -177,13 +179,13 @@ class FullDiscountServiceImplGiftValidationTest {
     @Test
     void checkPromotionsValidatesFullGiftSkuCountAndQuantityBounds() {
         for (int i = 1; i <= 4; i++) {
-            when(goodsSkuService.getGoodsSkuByIdFromCache("G" + i))
+            when(skuReads.getGoodsSkuByIdFromCache("G" + i))
                     .thenReturn(buildGiftSku("G" + i, GoodsTypeEnum.PHYSICAL_GOODS));
         }
 
         FullDiscountVO vo = buildBaseVO(FullDiscountTypeEnum.FULL_GIFT.name());
         FullDiscountRuleDTO tier1 = new FullDiscountRuleDTO();
-        tier1.setFullMoney(100D);
+        tier1.setFullMoney(new BigDecimal("100"));
         tier1.setGiftItems(Arrays.asList(
                 buildGiftItem("G1", 1),
                 buildGiftItem("G2", 1),
@@ -226,8 +228,8 @@ class FullDiscountServiceImplGiftValidationTest {
         newPortionDisjoint.setScopeType(PromotionsScopeTypeEnum.PORTION_GOODS.name());
         newPortionDisjoint.setScopeId("SKU_C,SKU_D");
         FullDiscountRuleDTO rule = new FullDiscountRuleDTO();
-        rule.setFullMoney(100D);
-        rule.setFullMinus(10D);
+        rule.setFullMoney(new BigDecimal("100"));
+        rule.setFullMinus(new BigDecimal("10"));
         newPortionDisjoint.setRuleList(Collections.singletonList(rule));
 
         assertDoesNotThrow(() -> fullDiscountService.checkPromotions(newPortionDisjoint));
@@ -260,11 +262,11 @@ class FullDiscountServiceImplGiftValidationTest {
         minusAct.setStartTime(new Date(System.currentTimeMillis() - 60_000L));
         minusAct.setEndTime(new Date(System.currentTimeMillis() + 60_000L));
         FullDiscountRuleDTO m1 = new FullDiscountRuleDTO();
-        m1.setFullMoney(100D);
-        m1.setFullMinus(10D);
+        m1.setFullMoney(new BigDecimal("100"));
+        m1.setFullMinus(new BigDecimal("10"));
         FullDiscountRuleDTO m2 = new FullDiscountRuleDTO();
-        m2.setFullMoney(200D);
-        m2.setFullMinus(30D);
+        m2.setFullMoney(new BigDecimal("200"));
+        m2.setFullMinus(new BigDecimal("30"));
         minusAct.setRulesJson(JSONUtil.toJsonStr(Arrays.asList(m1, m2)));
 
         // 活动2：满赠活动（满100送GIFT_1x2、GIFT_2x3），绑定 SKU_2（小计120元，命中一档）
@@ -275,7 +277,7 @@ class FullDiscountServiceImplGiftValidationTest {
         giftAct.setStartTime(new Date(System.currentTimeMillis() - 60_000L));
         giftAct.setEndTime(new Date(System.currentTimeMillis() + 60_000L));
         FullDiscountRuleDTO g1 = new FullDiscountRuleDTO();
-        g1.setFullMoney(100D);
+        g1.setFullMoney(new BigDecimal("100"));
         g1.setGiftItems(Arrays.asList(buildGiftItem("GIFT_1", 2), buildGiftItem("GIFT_2", 3)));
         giftAct.setRulesJson(JSONUtil.toJsonStr(Collections.singletonList(g1)));
 
@@ -285,7 +287,7 @@ class FullDiscountServiceImplGiftValidationTest {
         CartVO cartVO = new CartVO();
         cartVO.setStoreId("STORE_1");
         cartVO.setSkuList(Arrays.asList(sku1, sku2));
-        cartVO.getPriceDetailDTO().setGoodsPrice(370D);
+        cartVO.getPriceDetailDTO().setGoodsPrice(java.math.BigDecimal.valueOf(370D));
 
         TradeDTO tradeDTO = new TradeDTO();
         tradeDTO.setCartTypeEnum(CartTypeEnum.CART);
@@ -294,7 +296,7 @@ class FullDiscountServiceImplGiftValidationTest {
 
         render.render(tradeDTO);
 
-        assertThat(sku1.getPriceDetailDTO().getDiscountPrice()).isEqualTo(30D);
+        assertThat(sku1.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(30D));
         assertThat(cartVO.getGiftList()).containsExactly("GIFT_1", "GIFT_2");
         assertThat(cartVO.getGiftItemList()).hasSize(2);
         assertThat(cartVO.getGiftItemList().get(0).getNum()).isEqualTo(2);
@@ -344,11 +346,11 @@ class FullDiscountServiceImplGiftValidationTest {
     private CartSkuVO buildCartSku(String skuId, Double subTotal, String promotionKey, FullDiscount fullDiscount) {
         GoodsSku goodsSku = new GoodsSku();
         goodsSku.setId(skuId);
-        goodsSku.setPrice(subTotal);
+        goodsSku.setPrice(BigDecimal.valueOf(subTotal));
         CartSkuVO cartSkuVO = new CartSkuVO(goodsSku);
         cartSkuVO.setChecked(true);
-        cartSkuVO.setSubTotal(subTotal);
-        cartSkuVO.getPriceDetailDTO().setGoodsPrice(subTotal);
+        cartSkuVO.setSubTotal(BigDecimal.valueOf(subTotal));
+        cartSkuVO.getPriceDetailDTO().setGoodsPrice(java.math.BigDecimal.valueOf(subTotal));
         Map<String, Object> promotionMap = new HashMap<>();
         promotionMap.put(promotionKey, fullDiscount);
         cartSkuVO.setPromotionMap(promotionMap);
@@ -365,7 +367,7 @@ class FullDiscountServiceImplGiftValidationTest {
         FullDiscount fullDiscount = new FullDiscount();
         fullDiscount.setGiftFlag(true);
         fullDiscount.setGiftId(giftSkuId);
-        fullDiscount.setFullMoney(100D);
+        fullDiscount.setFullMoney(new BigDecimal("100"));
         fullDiscount.setTitle("满100赠礼");
         fullDiscount.setStartTime(new Date(System.currentTimeMillis() - 86_400_000L));
         fullDiscount.setEndTime(new Date(System.currentTimeMillis() + 86_400_000L * 30));
@@ -383,7 +385,7 @@ class FullDiscountServiceImplGiftValidationTest {
         GoodsSku giftSku = new GoodsSku();
         giftSku.setId(skuId);
         giftSku.setGoodsName("商品-" + skuId);
-        giftSku.setPrice(10D);
+        giftSku.setPrice(new BigDecimal("10"));
         giftSku.setGoodsType(goodsType.name());
         return giftSku;
     }

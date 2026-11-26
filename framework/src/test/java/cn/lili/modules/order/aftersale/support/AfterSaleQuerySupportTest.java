@@ -100,9 +100,9 @@ class AfterSaleQuerySupportTest {
         OrderItem item = new OrderItem();
         item.setSn("OI1");
         item.setNum(2);
-        item.setFlowPrice(180.0);
+        item.setFlowPrice(java.math.BigDecimal.valueOf(180.0));
         PriceDetailDTO priceDetailDTO = new PriceDetailDTO();
-        priceDetailDTO.setGiftCardPrice(20.0);
+        priceDetailDTO.setGiftCardPrice(new java.math.BigDecimal("20.0"));
         item.setPriceDetailDTO(priceDetailDTO);
         item.setAfterSaleStatus(OrderItemAfterSaleStatusEnum.NOT_APPLIED.name());
 
@@ -112,7 +112,7 @@ class AfterSaleQuerySupportTest {
         assertThat(applyVO.getRefundWay()).isEqualTo(AfterSaleRefundWayEnum.ORIGINAL.name());
         assertThat(applyVO.getReturnMoney()).isTrue();
         assertThat(applyVO.getReturnGoods()).isTrue();
-        assertThat(applyVO.getApplyRefundPrice()).isEqualTo(100.0);
+        assertThat(applyVO.getApplyRefundPrice()).isEqualByComparingTo("100.0");
 
         order.setPayStatus(PayStatusEnum.UNPAID.name());
         assertThatThrownBy(() -> querySupport.buildAfterSaleApplyVO(

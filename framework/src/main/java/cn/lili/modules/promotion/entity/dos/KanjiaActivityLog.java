@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 
 /**
  * 砍价活动商品实体类
@@ -34,11 +36,11 @@ public class KanjiaActivityLog extends BaseEntity {
     @Schema(description = "砍价客户头像")
     private String kanjiaMemberFace;
 
-    @Schema(description = "砍价金额")
-    private Double kanjiaPrice;
+    @Schema(description = "砍价金额（元）")
+    private BigDecimal kanjiaPrice;
 
-    @Schema(description = "剩余购买金额")
-    private Double surplusPrice;
+    @Schema(description = "剩余购买金额（元）")
+    private BigDecimal surplusPrice;
 
 
 }

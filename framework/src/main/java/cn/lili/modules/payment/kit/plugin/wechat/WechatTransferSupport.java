@@ -133,7 +133,7 @@ public class WechatTransferSupport {
             request.setTransferSceneId("1000");
             request.setTransferRemark("用户提现");
 
-            Long amountFen = CurrencyUtil.getFenLong(memberWithdrawApply.getApplyMoney());
+            Long amountFen = CurrencyUtil.toFenExact(memberWithdrawApply.getApplyMoney().setScale(2, java.math.RoundingMode.HALF_UP));
             if (amountFen == null || amountFen <= 0) {
                 return TransferResultDTO.builder().result(false).response("提现金额异常").build();
             }

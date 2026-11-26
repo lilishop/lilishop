@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.entity.dos;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.security.sensitive.Sensitive;
 import cn.lili.common.security.sensitive.enums.SensitiveStrategy;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
@@ -58,9 +60,9 @@ public class Recharge extends BaseIdEntity {
     @Sensitive(strategy = SensitiveStrategy.PHONE)
     private String memberName;
 
-    @NotEmpty(message = "充值金额不能为空")
-    @Schema(description = "充值金额")
-    private Double rechargeMoney;
+    @jakarta.validation.constraints.NotNull(message = "充值金额不能为空")
+    @Schema(description = "充值金额，单位元，创建时校验正数及分位精度，作为到账依据保存")
+    private BigDecimal rechargeMoney;
 
     @NotEmpty(message = "充值方式，如：支付宝，微信不能为空")
     @Schema(description = "充值方式，如：支付宝，微信")
@@ -89,7 +91,7 @@ public class Recharge extends BaseIdEntity {
      * @param memberName 客户名称
      * @param money      充值金额
      */
-    public Recharge(String rechargeSn, String memberId, String memberName, Double money) {
+    public Recharge(String rechargeSn, String memberId, String memberName, BigDecimal money) {
         this.rechargeSn = rechargeSn;
         this.memberId = memberId;
         this.memberName = memberName;

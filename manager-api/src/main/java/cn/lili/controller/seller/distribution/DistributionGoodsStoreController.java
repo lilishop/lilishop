@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -45,7 +46,7 @@ public class DistributionGoodsStoreController {
     @Parameter(name = "skuId", description = "规格ID", required = true)
     @PutMapping("/checked/{skuId}")
     public ResultMessage<DistributionGoods> distributionCheckGoods(@NotNull(message = "规格ID不能为空") @PathVariable String skuId,
-                                                                   @NotNull(message = "佣金金额不能为空") @RequestParam Double commission) {
+                                                                   @NotNull(message = "佣金金额不能为空") @RequestParam BigDecimal commission) {
 
         String storeId = UserContext.requireCurrentStoreId();
         return ResultUtil.data(distributionGoodsService.checked(skuId, commission, storeId));
@@ -63,7 +64,7 @@ public class DistributionGoodsStoreController {
     @Parameter(name = "id", description = "分销商品ID", required = true)
     @PutMapping("/{id}/commission")
     public ResultMessage<DistributionGoods> updateCommission(@NotNull @PathVariable String id,
-                                                             @NotNull(message = "佣金金额不能为空") @RequestParam Double commission) {
+                                                             @NotNull(message = "佣金金额不能为空") @RequestParam BigDecimal commission) {
         DistributionGoods distributionGoods = OperationalJudgment.judgment(distributionGoodsService.getById(id));
         return ResultUtil.data(distributionGoodsService.updateCommission(distributionGoods, commission));
     }

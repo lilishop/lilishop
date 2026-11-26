@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,8 +47,8 @@ class FullDiscountTest {
         fullDiscountVO.setStoreName("小米自营旗舰店");
         fullDiscountVO.setDescription("full discount test " + RandomUtil.randomNumber());
         fullDiscountVO.setFullMinusFlag(true);
-        fullDiscountVO.setFullMoney(130D);
-        fullDiscountVO.setFullMinus(100D);
+        fullDiscountVO.setFullMoney(new java.math.BigDecimal("130.00"));
+        fullDiscountVO.setFullMinus(new java.math.BigDecimal("100.00"));
         fullDiscountVO.setFreeFreightFlag(true);
 
         fullDiscountVO.setPromotionName("FullDiscount-" + fullDiscountVO.getId());
@@ -101,8 +102,8 @@ class FullDiscountTest {
         fullDiscountVO.setStoreName("联想自营旗舰店");
         fullDiscountVO.setDescription("Not worth");
         fullDiscountVO.setFullMinusFlag(true);
-        fullDiscountVO.setFullMoney(100D);
-        fullDiscountVO.setFullMinus(80D);
+        fullDiscountVO.setFullMoney(new java.math.BigDecimal("100.00"));
+        fullDiscountVO.setFullMinus(new java.math.BigDecimal("80.00"));
         fullDiscountVO.setFreeFreightFlag(true);
 
         fullDiscountVO.setPromotionName("FullDiscount-" + fullDiscountVO.getId());
@@ -113,7 +114,7 @@ class FullDiscountTest {
         List<PromotionGoods> promotionGoodsLis = new ArrayList<>();
         PromotionGoods promotionGoods = new PromotionGoods();
         promotionGoods.setSkuId("134");
-        promotionGoods.setPrice(18000D);
+        promotionGoods.setPrice(new BigDecimal("18000"));
         promotionGoods.setStartTime(fullDiscountVO.getStartTime());
         promotionGoods.setEndTime(fullDiscountVO.getEndTime());
         promotionGoods.setNum(1);

@@ -59,7 +59,7 @@ class PaymentServiceImplDuplicatePaymentTest {
         PaymentSuccessParams params = new PaymentSuccessParams(
                 PaymentMethodEnum.WALLET.name(),
                 "",
-                88.0,
+                new java.math.BigDecimal("88.0"),
                 payParam
         );
 
@@ -89,7 +89,7 @@ class PaymentServiceImplDuplicatePaymentTest {
         PaymentSuccessParams params = new PaymentSuccessParams(
                 PaymentMethodEnum.WECHAT.name(),
                 "wx_transaction_123",
-                88.0,
+                new java.math.BigDecimal("88.0"),
                 payParam
         );
 
@@ -116,7 +116,7 @@ class PaymentServiceImplDuplicatePaymentTest {
         PaymentSuccessParams params = new PaymentSuccessParams(
                 PaymentMethodEnum.ALIPAY.name(),
                 "ali_trade_456",
-                88.0,
+                new java.math.BigDecimal("88.0"),
                 payParam
         );
 

@@ -277,7 +277,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
             List<OrderItem> mainOrderItems = orderItemService.getByOrderSn(originOrder.getSn());
             Set<String> attachedGiftSkuIds = mainOrderItems == null ? Collections.emptySet() : mainOrderItems.stream()
                     .filter(oi -> "GIFT".equals(oi.getPromotionType())
-                            || (oi.getFlowPrice() != null && oi.getFlowPrice() == 0D && CharSequenceUtil.isNotBlank(oi.getPromotionType()) && oi.getPromotionType().contains("GIFT")))
+                            || (oi.getFlowPrice() != null && oi.getFlowPrice().signum() == 0 && CharSequenceUtil.isNotBlank(oi.getPromotionType()) && oi.getPromotionType().contains("GIFT")))
                     .map(OrderItem::getSkuId)
                     .collect(Collectors.toSet());
             physicalSkus.removeIf(sku -> attachedGiftSkuIds.contains(sku.getId()));
@@ -348,7 +348,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
         List<OrderLog> orderLogs = new ArrayList<>();
         PriceDetailDTO priceDetailDTO = new PriceDetailDTO();
         BeanUtil.copyProperties(originOrder, order, "id");
-        BeanUtil.copyProperties(priceDetailDTO, order, "id");
+        order.applyPriceDetail(priceDetailDTO);
         order.setSn(SnowFlake.createStr("G"));
         order.setParentOrderSn(originOrder.getSn());
         order.setOrderPromotionType(OrderPromotionTypeEnum.GIFT.name());
@@ -357,8 +357,8 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
         order.setPayStatus(PayStatusEnum.PAID.name());
         order.setOrderType(orderTypeEnum.name());
         order.setNeedReceipt(false);
-        order.setFlowPrice(0D);
-        order.setGoodsPrice(0D);
+        order.setFlowPrice(java.math.BigDecimal.ZERO);
+        order.setGoodsPrice(java.math.BigDecimal.ZERO);
         order.setPriceDetailDTO(priceDetailDTO);
         order.setClientType(originOrder.getClientType());
         order.applyECouponPersistNormalization();
@@ -372,7 +372,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
 
             OrderItem orderItem = new OrderItem();
             BeanUtil.copyProperties(goodsSku, orderItem, "id", "sn");
-            BeanUtil.copyProperties(priceDetailDTO, orderItem, "id");
+            orderItem.applyPriceDetail(priceDetailDTO);
             orderItem.setSn(SnowFlake.createStr("OI"));
             orderItem.setAfterSaleStatus(OrderItemAfterSaleStatusEnum.NEW.name());
             orderItem.setCommentStatus(CommentStatusEnum.NEW.name());

@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -38,11 +39,11 @@ public class GoodsImportDTO {
     private List<String> images;
     private List<String> goodsGalleryList;
 
-    @Schema(description = "成本价")
-    private Double cost;
+    @Schema(description = "成本价（元）")
+    private BigDecimal cost;
 
-    @Schema(description = "销售价")
-    private Double price;
+    @Schema(description = "销售价（元）")
+    private BigDecimal price;
 
     @Schema(description = "库存")
     private Integer quantity;

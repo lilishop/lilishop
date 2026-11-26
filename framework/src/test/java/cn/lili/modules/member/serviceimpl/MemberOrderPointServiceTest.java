@@ -62,7 +62,7 @@ class MemberOrderPointServiceTest {
         ReflectionTestUtils.setField(service,"afterSales",afterSales); ReflectionTestUtils.setField(service,"histories",histories);
         ReflectionTestUtils.setField(service,"memberService",members);
         ReflectionTestUtils.setField(service,"settings",settings); ReflectionTestUtils.setField(service,"benefits",benefits);
-        order=new Order(); order.setId("id"); order.setSn("order"); order.setMemberId("member"); order.setFlowPrice(10D);
+        order=new Order(); order.setId("id"); order.setSn("order"); order.setMemberId("member"); order.setFlowPrice(java.math.BigDecimal.valueOf(10D));
         order.setOrderStatus("COMPLETED"); order.setCompleteTime(Date.from(Instant.now().minusSeconds(10*86400)));
         item=new OrderItem(); item.setAfterSaleStatus("EXPIRED");
         var setting=new Setting(); setting.setSettingValue("{\"consumer\":1}");
@@ -83,7 +83,7 @@ class MemberOrderPointServiceTest {
      * @return 售后记录
      */
     private AfterSale refund(String status,double amount) {
-        var row=new AfterSale(); row.setServiceStatus(status); row.setActualRefundPrice(amount); return row;
+        var row=new AfterSale(); row.setServiceStatus(status); row.setActualRefundPrice(BigDecimal.valueOf(amount)); return row;
     }
 
     /** 重复任务查到既有流水后直接跳过，不依赖订单标记。 */
@@ -153,7 +153,7 @@ class MemberOrderPointServiceTest {
 
     /** 非法退款金额不能生成积分。 */
     @Test void invalidRefundAmountIsRejected() {
-        when(afterSales.memberPointAfterSales("order")).thenReturn(List.of(refund("COMPLETE",Double.NaN)));
+        when(afterSales.memberPointAfterSales("order")).thenReturn(List.of(refund("COMPLETE",-0.01D)));
         assertThatThrownBy(()->service.complete(order.getSn())).hasMessage("售后实际退款金额不正确"); verifyNoInteractions(members);
     }
 

@@ -9,6 +9,7 @@ import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -95,7 +96,7 @@ public interface PromotionGoodsService extends IService<PromotionGoods> {
      * @param promotionTypes 特定促销类型
      * @return 促销商品价格
      */
-    Double getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes);
+    BigDecimal getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes);
 
     /**
      * 查询参加活动促销商品是否同时参加指定类型的活动

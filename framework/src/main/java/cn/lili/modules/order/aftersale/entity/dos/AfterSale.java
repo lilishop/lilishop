@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.entity.dos;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.security.sensitive.Sensitive;
 import cn.lili.common.security.sensitive.enums.SensitiveStrategy;
 import cn.lili.mybatis.BaseEntity;
@@ -68,8 +70,8 @@ public class AfterSale extends BaseEntity {
 
     @Schema(description = "规格json")
     private String specs;
-    @Schema(description = "实际金额")
-    private Double flowPrice;
+    @Schema(description = "订单项实付总额快照，单位元，包含现金与礼品卡，用于剩余可退额度核验")
+    private BigDecimal flowPrice;
 
 
     //交涉信息
@@ -121,11 +123,11 @@ public class AfterSale extends BaseEntity {
     @Schema(description = "订单支付方式返回的交易号")
     private String payOrderNo;
 
-    @Schema(description = "申请退款金额")
-    private Double applyRefundPrice;
+    @Schema(description = "本次申请退款金额，单位元，最后剩余商品沿用剩余额度消除分摊尾差")
+    private BigDecimal applyRefundPrice;
 
-    @Schema(description = "实际退款金额")
-    private Double actualRefundPrice;
+    @Schema(description = "审核实际退款金额，单位元，含礼品卡返还；未审核旧记录可为空")
+    private BigDecimal actualRefundPrice;
 
     @Schema(description = "退还积分")
     private Integer refundPoint;
@@ -133,9 +135,6 @@ public class AfterSale extends BaseEntity {
     @Schema(description = "退款时间")
     private Date refundTime;
 
-    /**
-     * 买家物流信息
-     */
     @Schema(description = "发货单号")
     private String mLogisticsNo;
 

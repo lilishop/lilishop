@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.support;
 
+import java.math.BigDecimal;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.support.GoodsSkuReadSupport;
@@ -93,22 +94,22 @@ public class SkuPromotionQuerySupport {
      * @param promotionTypes 活动类型编码列表
      * @return 最低促销价，单位元，无匹配时为null
      */
-    public Double getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
+    public BigDecimal getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
         QueryWrapper<PromotionGoods> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(SKU_ID_COLUMN, skuId);
         List<String> fixedTypes = promotionTypes.stream()
                 .filter(type -> !PromotionTypeEnum.SINGLE_REDUCTION.name().equals(type)).toList();
         queryWrapper.in(!fixedTypes.isEmpty(), "promotion_type", fixedTypes);
         queryWrapper.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
-        Double price = fixedTypes.isEmpty() ? null : promotionGoodsMapper.selectPromotionsGoodsPrice(queryWrapper);
+        BigDecimal price = fixedTypes.isEmpty() ? null : promotionGoodsMapper.selectPromotionsGoodsPrice(queryWrapper);
         if (promotionTypes.contains(PromotionTypeEnum.SINGLE_REDUCTION.name())) {
             // 单品立减只保存减额，不能使用报名时绑定记录的价格；按当前SKU售价和有效元数据重算。
             QueryWrapper<PromotionGoods> singleQuery = new QueryWrapper<>();
             singleQuery.eq(SKU_ID_COLUMN, skuId).eq("promotion_type", PromotionTypeEnum.SINGLE_REDUCTION.name());
             singleQuery.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
-            Double singlePrice = SingleReductionSupport.price(skuReads.getGoodsSkuByIdFromCache(skuId),
+            BigDecimal singlePrice = SingleReductionSupport.price(skuReads.getGoodsSkuByIdFromCache(skuId),
                     wrapperPromotionMapList(promotionGoodsMapper.selectList(singleQuery)));
-            if (singlePrice != null && (price == null || singlePrice < price)) {
+            if (singlePrice != null && (price == null || singlePrice.compareTo(price) < 0)) {
                 price = singlePrice;
             }
         }

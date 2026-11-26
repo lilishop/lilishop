@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -64,5 +65,5 @@ public interface PromotionGoodsMapper extends BaseMapper<PromotionGoods> {
      * @return 促销商品价格
      */
     @Select("select MIN(price) from li_promotion_goods ${ew.customSqlSegment}")
-    Double selectPromotionsGoodsPrice(@Param(Constants.WRAPPER) Wrapper<PromotionGoods> queryWrapper);
+    BigDecimal selectPromotionsGoodsPrice(@Param(Constants.WRAPPER) Wrapper<PromotionGoods> queryWrapper);
 }

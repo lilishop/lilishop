@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.hutool.core.convert.Convert;
 import cn.lili.cache.Cache;
 import cn.lili.common.enums.PromotionTypeEnum;
@@ -122,7 +123,7 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
      * @return 促销商品价格
      */
     @Override
-    public Double getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
+    public BigDecimal getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
         return skuPromotionQueries.getValidPromotionsGoodsPrice(skuId, promotionTypes);
     }
 
@@ -321,7 +322,7 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
     private void applyBestSkuPromotionPrice(GoodsSku dataSku, Map<String, Object> promotionMap, String cartType) {
         boolean ordinary = CartTypeEnum.CART.name().equals(cartType) || CartTypeEnum.BUY_NOW.name().equals(cartType)
                 || CartTypeEnum.VIRTUAL.name().equals(cartType);
-        Double bestPrice = ordinary ? SingleReductionSupport.price(dataSku, promotionMap) : null;
+        BigDecimal bestPrice = ordinary ? SingleReductionSupport.price(dataSku, promotionMap) : null;
         for (Map.Entry<String, Object> entry : promotionMap.entrySet()) {
             String key = entry.getKey();
             if (!isSkuPricePromotionKey(key, cartType)) {
@@ -335,8 +336,9 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
             if (promotionsGoods == null || promotionsGoods.getPrice() == null) {
                 continue;
             }
-            if (bestPrice == null || promotionsGoods.getPrice() < bestPrice) {
-                bestPrice = promotionsGoods.getPrice();
+            BigDecimal promoPrice = promotionsGoods.getPrice();
+            if (bestPrice == null || promoPrice.compareTo(bestPrice) < 0) {
+                bestPrice = promoPrice;
             }
         }
         if (bestPrice != null) {

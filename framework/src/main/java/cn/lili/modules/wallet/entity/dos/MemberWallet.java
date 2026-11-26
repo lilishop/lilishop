@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.entity.dos;
 
+import java.math.BigDecimal;
+
 import cn.lili.mybatis.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,11 +29,11 @@ public class MemberWallet extends BaseEntity {
     @Schema(description = "客户ID")
     private String memberId;
 
-    @Schema(description = "客户预存款")
-    private Double memberWallet;
+    @Schema(description = "客户预存款，单位元")
+    private BigDecimal memberWallet;
 
-    @Schema(description = "客户预存款冻结金额,提现使用")
-    private Double memberFrozenWallet;
+    @Schema(description = "客户预存款冻结金额,提现使用，单位元")
+    private BigDecimal memberFrozenWallet;
 
     @Schema(description = "预存款密码")
     private String walletPassword;

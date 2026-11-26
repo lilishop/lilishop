@@ -54,8 +54,8 @@ class WalletPluginRefundIdempotentTest {
     private RefundLog buildCancelRefundLog() {
         return RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(666.0)
-                .payPrice(666.0)
+                .totalAmount(new java.math.BigDecimal("666.0"))
+                .payPrice(new java.math.BigDecimal("666.0"))
                 .memberId("m1")
                 .paymentName("WALLET")
                 .afterSaleNo("ORDER_CANCEL")

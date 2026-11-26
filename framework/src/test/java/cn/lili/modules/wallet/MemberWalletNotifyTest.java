@@ -48,7 +48,7 @@ class MemberWalletNotifyTest {
      */
     @Test
     void walletChangePublishesToNoticeTopic() {
-        ReflectionTestUtils.invokeMethod(service, "notifyWalletChange", "m1", 100.0, false);
+        ReflectionTestUtils.invokeMethod(service, "notifyWalletChange", "m1", new java.math.BigDecimal("100.00"), false);
 
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         verify(liliMessageTemplate).asyncSend(eq("notice-topic"), payloadCaptor.capture(), any());
@@ -70,7 +70,7 @@ class MemberWalletNotifyTest {
         doThrow(new RuntimeException("redis down")).when(liliMessageTemplate)
                 .asyncSend(any(), any(), any());
 
-        assertThatCode(() -> ReflectionTestUtils.invokeMethod(service, "notifyWalletChange", "m1", 100.0, true))
+        assertThatCode(() -> ReflectionTestUtils.invokeMethod(service, "notifyWalletChange", "m1", new java.math.BigDecimal("100.00"), true))
                 .doesNotThrowAnyException();
     }
 }

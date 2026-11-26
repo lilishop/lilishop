@@ -7,8 +7,11 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
- * 优惠信息详情
+ * 成交优惠来源与减免金额快照，随商品项、订单及交易价格明细保存。
+ * 减免金额使用十进制元金额，JSON继续输出数字；历史缺失或null金额不在此对象中擅自补写。
  *
  * @author liushuai(liushuai711 @ gmail.com)
  * @version v4.0
@@ -23,19 +26,19 @@ import lombok.NoArgsConstructor;
 public class DiscountPriceItem {
 
 
-    @Schema(description = "促销类型")
+    @Schema(description = "成交促销类型，对应PromotionTypeEnum；已退役类型的历史记录读取为null")
     private PromotionTypeEnum promotionTypeEnum;
 
-    @Schema(description = "促销id")
+    @Schema(description = "优惠来源记录ID，对应promotionTypeEnum指定的活动或会员记录")
     private String promotionId;
 
-    @Schema(description = "减免金额")
-    private Double discountPrice;
+    @Schema(description = "成交减免金额快照，单位元；保存实际分摊结果，不随活动规则变化重算；历史记录可为空")
+    private BigDecimal discountPrice;
 
-    @Schema(description = "涉及 商品ID")
+    @Schema(description = "优惠所属商品ID，对应li_goods.id")
     private String goodsId;
 
-    @Schema(description = "涉及 SKU ID")
+    @Schema(description = "优惠所属SKU ID，对应li_goods_sku.id")
     private String skuId;
 
 

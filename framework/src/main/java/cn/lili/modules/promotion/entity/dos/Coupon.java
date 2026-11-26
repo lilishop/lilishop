@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import org.springframework.beans.BeanUtils;
+import java.math.BigDecimal;
 
 
 /**
@@ -39,8 +40,8 @@ public class Coupon extends BasePromotions {
     @Schema(description = "优惠券类型")
     private String couponType;
 
-    @Schema(description = "面额")
-    private Double price;
+    @Schema(description = "面额（元）")
+    private BigDecimal price;
 
     @Schema(description = "折扣")
     private Double couponDiscount;
@@ -69,8 +70,8 @@ public class Coupon extends BasePromotions {
     @Schema(description = "已被领取的数量")
     private Integer receivedNum;
 
-    @Schema(description = "消费门槛")
-    private Double consumeThreshold;
+    @Schema(description = "消费门槛（元）")
+    private BigDecimal consumeThreshold;
 
     /**
      * @see cn.lili.modules.promotion.entity.enums.CouponRangeDayEnum

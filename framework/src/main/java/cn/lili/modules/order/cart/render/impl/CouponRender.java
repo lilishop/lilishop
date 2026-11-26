@@ -4,7 +4,6 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.common.utils.CurrencyUtil;
-import cn.lili.common.utils.StringUtils;
 import cn.lili.modules.order.cart.entity.dto.MemberCouponDTO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.cart.entity.enums.RenderStepEnums;
@@ -20,11 +19,14 @@ import cn.lili.modules.promotion.service.MemberCouponService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 购物促销信息渲染实现
+ * 优惠券资格及金额渲染，门槛、选券分摊参数和计算中间值使用十进制。
+ * 保留既有折扣舍入、券封顶和平台承担公式，仅在尚未迁移的优惠券配置读取边界转换。
  *
  * @author Chopper
  * @since 2020-07-02 14:47
@@ -121,15 +123,18 @@ public class CouponRender implements CartRenderStep {
 
         // 含单品立减的组合按立减及店铺活动后的商品净额校验，不含运费；旧玩法保留原门槛口径。
         boolean hasSingle = priceDetailDTOS.stream().anyMatch(SingleReductionSupport::hasDiscount);
-        double thresholdAmount = hasSingle ? Math.max(0, CurrencyUtil.sub(totalPrice.getGoodsPrice(), totalPrice.getDiscountPrice()))
-                : totalPrice.getGoodsPrice();
+        BigDecimal thresholdAmount = hasSingle ? CurrencyUtil.scaleMoney(CurrencyUtil.subDecimal(
+                totalPrice.getGoodsPrice(), totalPrice.getDiscountPrice()),
+                RoundingMode.HALF_UP).max(BigDecimal.ZERO) : totalPrice.getGoodsPrice();
         //满足条件判定
-        if (thresholdAmount >= memberCoupon.getConsumeThreshold()) {
+        BigDecimal consumeThreshold = memberCoupon.getConsumeThreshold() != null ? memberCoupon.getConsumeThreshold() : BigDecimal.ZERO;
+        if (thresholdAmount.compareTo(consumeThreshold) >= 0) {
             tradeDTO.getCanUseCoupons().add(memberCoupon);
         } else {
             tradeDTO.getCantUseCoupons().add(new MemberCouponVO(memberCoupon,
                     "优惠券使用门槛不足，还差" +
-                            StringUtils.toFen(CurrencyUtil.sub(memberCoupon.getConsumeThreshold(), thresholdAmount)) +
+                            CurrencyUtil.scaleMoney(consumeThreshold
+                                    .subtract(thresholdAmount), RoundingMode.HALF_UP).toPlainString() +
                             "元"));
         }
 
@@ -245,7 +250,8 @@ public class CouponRender implements CartRenderStep {
     }
 
     /**
-     * 渲染sku优惠信息
+     * 根据十进制分摊基数渲染优惠；立减组合仍刷新当前净额，其他活动保留选券时基数口径。
+     * 合计逐项落位到分，现金券不超过本次合计，不改写券面额。
      *
      * @param tradeDTO        交易DTO
      * @param memberCouponDTO 优惠券DTO
@@ -253,34 +259,37 @@ public class CouponRender implements CartRenderStep {
     private void renderSku(TradeDTO tradeDTO, MemberCouponDTO memberCouponDTO) {
 
         //计算优惠总金额
-        Double countPrice = 0D;
-        Map<String, Double> couponMap = new LinkedHashMap<>(memberCouponDTO.getSkuDetail());
+        BigDecimal countPrice = BigDecimal.ZERO;
+        Map<String, BigDecimal> couponMap = new LinkedHashMap<>(memberCouponDTO.getSkuDetail());
         boolean hasSingle = tradeDTO.getCheckedSkuList().stream()
                 .filter(sku -> couponMap.containsKey(sku.getGoodsSku().getId()))
                 .anyMatch(sku -> SingleReductionSupport.hasDiscount(sku.getPriceDetailDTO()));
         if (hasSingle) {
             // 商品数量、活动或券发生变化后重新读取当前净额，不能沿用上次选券缓存中的原价。
-            Map<String, Double> currentAmounts = new LinkedHashMap<>();
+            Map<String, BigDecimal> currentAmounts = new LinkedHashMap<>();
             for (CartSkuVO sku : tradeDTO.getCheckedSkuList()) {
                 if (couponMap.containsKey(sku.getGoodsSku().getId())) {
                     PriceDetailDTO price = sku.getPriceDetailDTO();
-                    currentAmounts.put(sku.getGoodsSku().getId(), Math.max(0,
-                            CurrencyUtil.sub(price.getGoodsPrice(), CurrencyUtil.add(price.getDiscountPrice(), price.getCouponPrice()))));
+                    BigDecimal existingDiscount = CurrencyUtil.scaleMoney(price.getDiscountPrice(), RoundingMode.HALF_UP);
+                    BigDecimal discounts = CurrencyUtil.scaleMoney(existingDiscount.add(price.getCouponPrice()), RoundingMode.HALF_UP);
+                    currentAmounts.put(sku.getGoodsSku().getId(), CurrencyUtil.scaleMoney(
+                            price.getGoodsPrice().subtract(discounts), RoundingMode.HALF_UP).max(BigDecimal.ZERO));
                 }
             }
             couponMap.clear();
             couponMap.putAll(currentAmounts);
             memberCouponDTO.setSkuDetail(couponMap);
         }
-        for (Double skuPrice : couponMap.values()) {
-            countPrice = CurrencyUtil.add(countPrice, skuPrice);
+        for (BigDecimal skuPrice : couponMap.values()) {
+            countPrice = CurrencyUtil.scaleMoney(countPrice.add(skuPrice), RoundingMode.HALF_UP);
         }
 
         //接收具体优惠券信息
         MemberCoupon coupon = memberCouponDTO.getMemberCoupon();
         if (coupon.getCouponType().equals(CouponTypeEnum.PRICE.name())) {
             //减免现金，则按照商品价格计算 需要通过工具类进行优惠金额的分发，分发给每个商品
-            this.renderCouponPrice(couponMap, tradeDTO, coupon, memberCouponDTO, Math.min(coupon.getPrice(), countPrice));
+            BigDecimal couponPrice = coupon.getPrice() != null ? coupon.getPrice() : BigDecimal.ZERO;
+            this.renderCouponPrice(couponMap, tradeDTO, coupon, memberCouponDTO, couponPrice.min(countPrice));
         } else {
             //打折券 直接计算
             this.renderCouponDiscount(couponMap, tradeDTO, coupon);
@@ -294,9 +303,9 @@ public class CouponRender implements CartRenderStep {
      * @param tradeDTO        交易dto
      * @param coupon          优惠券信息
      * @param memberCouponDTO 用于计算优惠券结算详情
-     * @param discountPrice   本次实际抵扣金额，不改写优惠券面额
+     * @param discountPrice   本次实际抵扣金额，单位元，不改写优惠券面额
      */
-    private void renderCouponPrice(Map<String, Double> couponMap, TradeDTO tradeDTO, MemberCoupon coupon, MemberCouponDTO memberCouponDTO, double discountPrice) {
+    private void renderCouponPrice(Map<String, BigDecimal> couponMap, TradeDTO tradeDTO, MemberCoupon coupon, MemberCouponDTO memberCouponDTO, BigDecimal discountPrice) {
         //分发优惠券
         PromotionPriceUtil.recountPrice(tradeDTO, memberCouponDTO.getSkuDetail(), discountPrice,
                 Boolean.TRUE.equals(coupon.getPlatformFlag()) ?
@@ -320,13 +329,14 @@ public class CouponRender implements CartRenderStep {
 
 
     /**
-     * 打折券计算
+     * 打折券按旧口径计算：折数除10保留三位、减免比例保留两位、单项优惠保留两位。
+     * 立减组合从剩余净额计券；平台券承担比例及累计顺序保持不变。
      *
      * @param couponMap 优惠券结算信息
      * @param tradeDTO  交易dto
      * @param coupon    优惠券信息
      */
-    private void renderCouponDiscount(Map<String, Double> couponMap, TradeDTO tradeDTO, MemberCoupon coupon) {
+    private void renderCouponDiscount(Map<String, BigDecimal> couponMap, TradeDTO tradeDTO, MemberCoupon coupon) {
         //循环所有优惠券
         for (String skuId : couponMap.keySet()) {
 
@@ -338,18 +348,25 @@ public class CouponRender implements CartRenderStep {
                     PriceDetailDTO priceDetailDTO = item.getPriceDetailDTO();
 
                     // 打折金额=商品金额*折扣/10
-                    Double couponBase = SingleReductionSupport.hasDiscount(priceDetailDTO)
-                            ? Math.max(0, CurrencyUtil.sub(priceDetailDTO.getGoodsPrice(),
-                            CurrencyUtil.add(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice()))) : priceDetailDTO.getGoodsPrice();
-                    Double discountCouponPrice = CurrencyUtil.mul(couponBase,
-                            CurrencyUtil.sub(1, CurrencyUtil.div(coupon.getDiscount(), 10, 3)));
+                    BigDecimal couponBase = priceDetailDTO.getGoodsPrice();
+                    if (SingleReductionSupport.hasDiscount(priceDetailDTO)) {
+                        BigDecimal existingDiscount = CurrencyUtil.scaleMoney(priceDetailDTO.getDiscountPrice(), RoundingMode.HALF_UP);
+                        BigDecimal discounts = CurrencyUtil.scaleMoney(existingDiscount.add(priceDetailDTO.getCouponPrice()),
+                                RoundingMode.HALF_UP);
+                        couponBase = CurrencyUtil.scaleMoney(couponBase.subtract(discounts), RoundingMode.HALF_UP).max(BigDecimal.ZERO);
+                    }
+                    BigDecimal rate = CurrencyUtil.divDecimal(BigDecimal.valueOf(coupon.getDiscount()), BigDecimal.TEN,
+                            3, RoundingMode.HALF_UP);
+                    BigDecimal discountRate = CurrencyUtil.scaleMoney(BigDecimal.ONE.subtract(rate), RoundingMode.HALF_UP);
+                    BigDecimal discountCouponPrice = CurrencyUtil.scaleMoney(couponBase.multiply(discountRate), RoundingMode.HALF_UP);
 
                     //平台券则写入店铺承担优惠券比例
                     if (Boolean.TRUE.equals(coupon.getPlatformFlag())) {
                         priceDetailDTO.setSiteCouponPrice(discountCouponPrice);
                         priceDetailDTO.setSiteCouponPoint(coupon.getStoreCommission());
                     }
-                    priceDetailDTO.setCouponPrice(CurrencyUtil.add(priceDetailDTO.getCouponPrice(), discountCouponPrice));
+                    priceDetailDTO.setCouponPrice(CurrencyUtil.scaleMoney(priceDetailDTO.getCouponPrice()
+                            .add(discountCouponPrice), RoundingMode.HALF_UP));
 
                 }
             }

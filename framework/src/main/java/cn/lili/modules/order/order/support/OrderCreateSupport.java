@@ -193,14 +193,14 @@ public class OrderCreateSupport {
                 }
 
                 PriceDetailDTO giftPriceDetail = new PriceDetailDTO();
-                giftPriceDetail.setGoodsPrice(0D);
-                giftPriceDetail.setFlowPrice(0D);
-                giftPriceDetail.setDiscountPrice(0D);
-                giftPriceDetail.setGiftCardPrice(0D);
+                giftPriceDetail.setGoodsPrice(java.math.BigDecimal.ZERO);
+                giftPriceDetail.setFlowPrice(java.math.BigDecimal.ZERO);
+                giftPriceDetail.setDiscountPrice(java.math.BigDecimal.ZERO);
+                giftPriceDetail.setGiftCardPrice(java.math.BigDecimal.ZERO);
 
                 OrderItem giftOrderItem = new OrderItem();
                 BeanUtil.copyProperties(sku, giftOrderItem, "id", "sn");
-                BeanUtil.copyProperties(giftPriceDetail, giftOrderItem, "id");
+                giftOrderItem.applyPriceDetail(giftPriceDetail);
                 giftOrderItem.setSn(SnowFlake.createStr("OI"));
                 giftOrderItem.setOrderSn(order.getSn());
                 giftOrderItem.setTradeSn(tradeDTO.getSn());
@@ -214,9 +214,9 @@ public class OrderCreateSupport {
                     ));
                 }
                 giftOrderItem.setGoodsPrice(sku.getPrice());
-                giftOrderItem.setUnitPrice(0D);
-                giftOrderItem.setFlowPrice(0D);
-                giftOrderItem.setSubTotal(0D);
+                giftOrderItem.setUnitPrice(java.math.BigDecimal.ZERO);
+                giftOrderItem.setFlowPrice(java.math.BigDecimal.ZERO);
+                giftOrderItem.setSubTotal(java.math.BigDecimal.ZERO);
                 giftOrderItem.setPromotionType("GIFT");
                 if (cartVO.getFullDiscount() != null && CharSequenceUtil.isNotBlank(cartVO.getFullDiscount().getId())) {
                     giftOrderItem.setPromotionId(cartVO.getFullDiscount().getId());

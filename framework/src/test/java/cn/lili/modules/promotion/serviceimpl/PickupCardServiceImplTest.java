@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
@@ -209,9 +210,9 @@ class PickupCardServiceImplTest {
         sku.setGoodsType("PHYSICAL_GOODS");
         sku.setMarketEnable("UPPER");
         sku.setAuthFlag("PASS");
-        sku.setPrice(128.50);
+        sku.setPrice(new BigDecimal("128.50"));
         sku.setPromotionFlag(true);
-        sku.setPromotionPrice(1.0);
+        sku.setPromotionPrice(new BigDecimal("1.00"));
         when(goods.getById("sku")).thenReturn(sku);
         when(goods.getStock("sku")).thenReturn(10);
         GoodsSku second = new GoodsSku();
@@ -220,7 +221,7 @@ class PickupCardServiceImplTest {
         second.setGoodsType("PHYSICAL_GOODS");
         second.setMarketEnable("UPPER");
         second.setAuthFlag("PASS");
-        second.setPrice(39.99);
+        second.setPrice(new BigDecimal("39.99"));
         when(goods.getById("sku2")).thenReturn(second);
         when(goods.getStock("sku2")).thenReturn(10);
         CheckDataRender check = mock(CheckDataRender.class);
@@ -248,14 +249,14 @@ class PickupCardServiceImplTest {
             assertThat(preview.getClientType()).isEqualTo(expectedClient);
             assertThat(preview.getCartList()).allSatisfy(cart ->
                     assertThat(new Order(cart, preview).getClientType()).isEqualTo(expectedClient));
-            assertThat(preview.getPriceDetailDTO().getGoodsPrice()).isEqualTo(168.49);
+            assertThat(preview.getPriceDetailDTO().getGoodsPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(168.49));
             assertThat(preview.getPriceDetailDTO().getFlowPrice()).isZero();
-            assertThat(preview.getPriceDetailDTO().getBillPrice()).isEqualTo(168.49);
+            assertThat(preview.getPriceDetailDTO().getBillPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(168.49));
             assertThat(preview.getPriceDetailDTO().getFreightPrice()).isZero();
             assertThat(preview.getCartList()).hasSize(2);
             assertThat(preview.getCartList()).allSatisfy(cart -> {
                 assertThat(cart.getPriceDetailDTO().getFlowPrice()).isZero();
-                assertThat(cart.getPriceDetailDTO().getBillPrice()).isEqualTo(cart.getPriceDetailDTO().getGoodsPrice());
+                assertThat(cart.getPriceDetailDTO().getBillPrice()).isEqualByComparingTo(cart.getPriceDetailDTO().getGoodsPrice());
             });
             assertThat(preview.getSkuList().getFirst().getPromotionMap()).isEmpty();
             verify(goods, never()).updateGoodsStock(any());

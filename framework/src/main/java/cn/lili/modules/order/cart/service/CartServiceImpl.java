@@ -1,5 +1,6 @@
 package cn.lili.modules.order.cart.service;
 
+import java.math.BigDecimal;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
@@ -96,14 +97,14 @@ public class CartServiceImpl implements CartService {
                         cartPromotionCheckSupport.checkSetGoodsQuantity(cartSkuVO, skuId, newNum);
                     }
                     cartSkuVO.setPromotionMap(promotionMap);
-                    cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
+                    cartSkuVO.setSubTotal(CurrencyUtil.mulDecimal(cartSkuVO.getPurchasePrice(), BigDecimal.valueOf(cartSkuVO.getNum())));
                 } else {
                     // 先清理一下无效商品
                     cartSkuVOS.remove(cartSkuVO);
                     cartSkuVO = new CartSkuVO(dataSku, promotionMap);
                     cartSkuVO.setCartType(cartTypeEnum);
                     cartPromotionCheckSupport.checkSetGoodsQuantity(cartSkuVO, skuId, num);
-                    cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
+                    cartSkuVO.setSubTotal(CurrencyUtil.mulDecimal(cartSkuVO.getPurchasePrice(), BigDecimal.valueOf(cartSkuVO.getNum())));
                     cartSkuVOS.add(cartSkuVO);
                 }
 
@@ -118,7 +119,7 @@ public class CartServiceImpl implements CartService {
                 CartSkuVO cartSkuVO = new CartSkuVO(dataSku, promotionMap);
                 cartSkuVO.setCartType(cartTypeEnum);
                 cartPromotionCheckSupport.checkCart(cartTypeEnum, cartSkuVO, skuId, num);
-                cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
+                cartSkuVO.setSubTotal(CurrencyUtil.mulDecimal(cartSkuVO.getPurchasePrice(), BigDecimal.valueOf(cartSkuVO.getNum())));
                 cartSkuVOS.add(cartSkuVO);
             }
 

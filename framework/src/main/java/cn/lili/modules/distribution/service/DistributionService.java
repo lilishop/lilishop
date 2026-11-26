@@ -16,6 +16,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.math.BigDecimal;
+
 /**
  * 分销员业务层。
  * <p>
@@ -87,7 +89,7 @@ public interface DistributionService extends IService<Distribution> {
      * @param distributionId         分销员 ID
      * @param distributionOrderPrice 分销订单金额
      */
-    void addRebate(Double rebate, String distributionId, Double distributionOrderPrice);
+    void addRebate(BigDecimal rebate, String distributionId, BigDecimal distributionOrderPrice);
 
     /**
      * 扣减分销冻结佣金（取消/退款时调用）。
@@ -96,7 +98,7 @@ public interface DistributionService extends IService<Distribution> {
      * @param distributionId         分销员 ID
      * @param distributionOrderPrice 分销订单金额
      */
-    void subRebate(Double rebate, String distributionId, Double distributionOrderPrice);
+    void subRebate(BigDecimal rebate, String distributionId, BigDecimal distributionOrderPrice);
 
     /**
      * 将冻结佣金转为可提现金额（订单完成时调用）。
@@ -104,7 +106,7 @@ public interface DistributionService extends IService<Distribution> {
      * @param rebate         佣金金额
      * @param distributionId 分销员 ID
      */
-    void addCanRebate(Double rebate, String distributionId);
+    void addCanRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 扣减可提现金额（提现申请时调用）。
@@ -112,7 +114,7 @@ public interface DistributionService extends IService<Distribution> {
      * @param rebate         金额
      * @param distributionId 分销员 ID
      */
-    void addCashRebate(Double rebate, String distributionId);
+    void addCashRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 回退提现扣款（提现拒绝时调用）。
@@ -120,7 +122,7 @@ public interface DistributionService extends IService<Distribution> {
      * @param rebate         金额
      * @param distributionId 分销员 ID
      */
-    void subCashRebate(Double rebate, String distributionId);
+    void subCashRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 判断会员对应的分销员是否已被清退。

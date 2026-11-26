@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.serviceimpl;
 
+import java.math.BigDecimal;
+import com.alibaba.fastjson2.JSON;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.utils.CurrencyUtil;
@@ -173,54 +175,45 @@ public class StoreFlowServiceImpl extends ServiceImpl<StoreFlowMapper, StoreFlow
         storeFlow.setOrderPromotionType(payStoreFlow.getOrderPromotionType());
         storeFlow.setActivitySettlementType(payStoreFlow.getActivitySettlementType());
         // 分类活动金额只作为原付款的冲回明细，不额外叠加到下方billPrice公式。累计数量分摊使最后一笔吸收舍入尾差。
-        if (payStoreFlow.getActivitySettlementPrice() > 0) {
+        if (payStoreFlow.getActivitySettlementPrice() != null && payStoreFlow.getActivitySettlementPrice().signum() > 0) {
             Integer priorQuantity = this.baseMapper.getRefundNum(payStoreFlow.getOrderItemSn());
             storeFlow.setActivitySettlementPrice(cn.lili.modules.member.util.PaidMemberRules.refundSubsidy(
-                    java.math.BigDecimal.valueOf(payStoreFlow.getActivitySettlementPrice()), payStoreFlow.getNum(), priorQuantity == null ? 0 : priorQuantity, afterSale.getNum()).doubleValue());
+                    payStoreFlow.getActivitySettlementPrice(), payStoreFlow.getNum(), priorQuantity == null ? 0 : priorQuantity, afterSale.getNum()));
         }
         //申请商品退款数量
-        if (payStoreFlow.getPaidMemberSubsidyPrice() > 0) {
+        if (payStoreFlow.getPaidMemberSubsidyPrice() != null && payStoreFlow.getPaidMemberSubsidyPrice().signum() > 0) {
             Integer priorQuantity = this.baseMapper.getRefundNum(payStoreFlow.getOrderItemSn());
             var subsidy = cn.lili.modules.member.util.PaidMemberRules.refundSubsidy(
-                    java.math.BigDecimal.valueOf(payStoreFlow.getPaidMemberSubsidyPrice()), payStoreFlow.getNum(), priorQuantity == null ? 0 : priorQuantity, afterSale.getNum());
-            storeFlow.setPaidMemberSubsidyPrice(subsidy.doubleValue());
+                    payStoreFlow.getPaidMemberSubsidyPrice(), payStoreFlow.getNum(), priorQuantity == null ? 0 : priorQuantity, afterSale.getNum());
+            storeFlow.setPaidMemberSubsidyPrice(subsidy);
         }
         storeFlow.setNum(afterSale.getNum());
         //分类ID
         storeFlow.setCategoryId(payStoreFlow.getCategoryId());
         //佣金 = （佣金/订单商品数量）* 售后商品数量
-        storeFlow.setCommissionPrice(CurrencyUtil.mul(CurrencyUtil.div(payStoreFlow.getCommissionPrice(), payStoreFlow.getNum()), afterSale.getNum()));
+        storeFlow.setCommissionPrice(calculateProportionMoney(payStoreFlow.getCommissionPrice(), payStoreFlow.getNum(), afterSale.getNum()));
         //分销佣金 =（分销佣金/订单商品数量）* 售后商品数量
-        storeFlow.setDistributionRebate(CurrencyUtil.mul(CurrencyUtil.div(payStoreFlow.getDistributionRebate(), payStoreFlow.getNum()), afterSale.getNum()));
+        storeFlow.setDistributionRebate(calculateProportionMoney(payStoreFlow.getDistributionRebate(), payStoreFlow.getNum(), afterSale.getNum()));
         //流水金额 = 支付最终结算金额
-        storeFlow.setFinalPrice(afterSale.getActualRefundPrice());
+        storeFlow.setFinalPrice(afterSale.getActualRefundPrice() != null ? afterSale.getActualRefundPrice() : BigDecimal.ZERO);
         //站点优惠券补贴返还金额=(站点优惠券补贴金额/购买商品数量)*退款商品数量
-        storeFlow.setSiteCouponCommission(CurrencyUtil.mul(CurrencyUtil.div(payStoreFlow.getSiteCouponCommission() == null ? 0 : payStoreFlow.getSiteCouponCommission(), payStoreFlow.getNum()), afterSale.getNum()));
+        storeFlow.setSiteCouponCommission(calculateProportionMoney(payStoreFlow.getSiteCouponCommission(), payStoreFlow.getNum(), afterSale.getNum()));
         //平台优惠券 使用金额
         storeFlow.setSiteCouponPrice(payStoreFlow.getSiteCouponPrice());
         //站点优惠券佣金比例
         storeFlow.setSiteCouponPoint(payStoreFlow.getSiteCouponPoint());
-        storeFlow.setGiftCardSubsidyPrice(CurrencyUtil.mul(
-                CurrencyUtil.div(payStoreFlow.getGiftCardSubsidyPrice() == null ? 0 : payStoreFlow.getGiftCardSubsidyPrice(), payStoreFlow.getNum()),
-                afterSale.getNum()));
-        storeFlow.setSettlementBasePrice(CurrencyUtil.mul(
-                CurrencyUtil.div(payStoreFlow.getSettlementBasePrice() == null ? 0 : payStoreFlow.getSettlementBasePrice(), payStoreFlow.getNum()),
-                afterSale.getNum()));
+        storeFlow.setGiftCardSubsidyPrice(calculateProportionMoney(payStoreFlow.getGiftCardSubsidyPrice(), payStoreFlow.getNum(), afterSale.getNum()));
+        storeFlow.setSettlementBasePrice(calculateProportionMoney(payStoreFlow.getSettlementBasePrice(), payStoreFlow.getNum(), afterSale.getNum()));
 
-        // 退单结算金额 相当于付款结算金额反计算逻辑，对平台收取的佣金，分销收取的佣金进行返还，对平台优惠券的补贴应该相加
-        // 由于退单的结算金额为正数，所以需要将结算金额计算方式，相较于付款结算金额计算方式进行反转
+        // 退款结算金额 = flowPrice(实际退款金额) + storeCouponCommission + paidMemberSubsidyPrice - platFormCommission - distributionCommission
+        BigDecimal refundBillPrice = CurrencyUtil.addMoney(
+                storeFlow.getFinalPrice(),
+                storeFlow.getPaidMemberSubsidyPrice(),
+                storeFlow.getSiteCouponCommission()
+        ).subtract(storeFlow.getCommissionPrice() != null ? storeFlow.getCommissionPrice() : BigDecimal.ZERO)
+         .subtract(storeFlow.getDistributionRebate() != null ? storeFlow.getDistributionRebate() : BigDecimal.ZERO);
+        storeFlow.setBillPrice(refundBillPrice);
 
-        // 退款结算金额 = flowPrice(实际退款金额) + storeCouponCommission(getSiteCouponCommission) - platFormCommission(平台收取交易佣金) - distributionCommission(单品分销返现支出) ")
-
-        storeFlow.setBillPrice(
-                CurrencyUtil.add(
-                        afterSale.getActualRefundPrice(),
-                        storeFlow.getPaidMemberSubsidyPrice(),
-                        storeFlow.getSiteCouponCommission(),
-                        -storeFlow.getCommissionPrice(),
-                        -storeFlow.getDistributionRebate()
-                )
-        );
         //退款日志
         RefundLog refundLog = refundLogService.queryByAfterSaleSn(afterSale.getSn());
         if (refundLog != null) {
@@ -230,18 +223,19 @@ public class StoreFlowServiceImpl extends ServiceImpl<StoreFlowMapper, StoreFlow
             storeFlow.setPaymentName(refundLog.getPaymentName());
         }
 
-
-
         //修改付款的StoreFlow
-        StoreFlowProfitSharingDTO storeFlowProfitSharingDTO = JSONUtil.toBean(payStoreFlow.getProfitSharing(), StoreFlowProfitSharingDTO.class);
-        if (storeFlow.getBillPrice()
-                .equals(payStoreFlow.getFinalPrice())) {
+        StoreFlowProfitSharingDTO storeFlowProfitSharingDTO = JSON.parseObject(payStoreFlow.getProfitSharing(), StoreFlowProfitSharingDTO.class);
+        if (storeFlowProfitSharingDTO == null) {
+            storeFlowProfitSharingDTO = new StoreFlowProfitSharingDTO();
+        }
+        if (storeFlow.getBillPrice() != null && payStoreFlow.getFinalPrice() != null
+                && storeFlow.getBillPrice().compareTo(payStoreFlow.getFinalPrice()) == 0) {
             payStoreFlow.setFullRefund(true);
-            storeFlowProfitSharingDTO.setPrice(0D);
-            storeFlowProfitSharingDTO.setStorePrice(0D);
-            storeFlowProfitSharingDTO.setPlatformPrice(0D);
-            storeFlowProfitSharingDTO.setDistributionPrice(0D);
-            storeFlowProfitSharingDTO.setSubsidies(0D);
+            storeFlowProfitSharingDTO.setPrice(BigDecimal.ZERO);
+            storeFlowProfitSharingDTO.setStorePrice(BigDecimal.ZERO);
+            storeFlowProfitSharingDTO.setPlatformPrice(BigDecimal.ZERO);
+            storeFlowProfitSharingDTO.setDistributionPrice(BigDecimal.ZERO);
+            storeFlowProfitSharingDTO.setSubsidies(BigDecimal.ZERO);
             payStoreFlow.setBillTime(new Date());
             payStoreFlow.setProfitSharingStatus(ProfitSharingStatusEnum.ORDER_CANCEL.name());
             //设置退款时间
@@ -251,31 +245,31 @@ public class StoreFlowServiceImpl extends ServiceImpl<StoreFlowMapper, StoreFlow
             Integer refundNum = this.baseMapper.getRefundNum(payStoreFlow.getOrderItemSn());
             refundNum = refundNum == null ? 0 : refundNum;
             int allNum = storeFlow.getNum() + refundNum;
-            Double proportion = CurrencyUtil.div((payStoreFlow.getNum() - allNum), payStoreFlow.getNum());
-            if (proportion.equals(0D)) {
+            if (payStoreFlow.getNum() <= allNum) {
                 payStoreFlow.setFullRefund(true);
-                storeFlowProfitSharingDTO.setPrice(0D);
-                storeFlowProfitSharingDTO.setStorePrice(0D);
-                storeFlowProfitSharingDTO.setPlatformPrice(0D);
-                storeFlowProfitSharingDTO.setDistributionPrice(0D);
-                storeFlowProfitSharingDTO.setSubsidies(0D);
+                storeFlowProfitSharingDTO.setPrice(BigDecimal.ZERO);
+                storeFlowProfitSharingDTO.setStorePrice(BigDecimal.ZERO);
+                storeFlowProfitSharingDTO.setPlatformPrice(BigDecimal.ZERO);
+                storeFlowProfitSharingDTO.setDistributionPrice(BigDecimal.ZERO);
+                storeFlowProfitSharingDTO.setSubsidies(BigDecimal.ZERO);
                 payStoreFlow.setBillTime(new Date());
                 payStoreFlow.setProfitSharingStatus(ProfitSharingStatusEnum.ORDER_CANCEL.name());
                 //设置退款时间
                 storeFlow.setBillTime(new Date());
             } else {
-                storeFlowProfitSharingDTO.setPrice(CurrencyUtil.mul(payStoreFlow.getFinalPrice(), proportion));
-                storeFlowProfitSharingDTO.setStorePrice(CurrencyUtil.mul(payStoreFlow.getBillPrice(), proportion));
-                storeFlowProfitSharingDTO.setPlatformPrice(CurrencyUtil.mul(payStoreFlow.getCommissionPrice(), proportion));
-                storeFlowProfitSharingDTO.setSubsidies(CurrencyUtil.mul(
-                        CurrencyUtil.add(
-                                payStoreFlow.getSiteCouponCommission() == null ? 0 : payStoreFlow.getSiteCouponCommission(),
-                                payStoreFlow.getGiftCardSubsidyPrice() == null ? 0 : payStoreFlow.getGiftCardSubsidyPrice(), payStoreFlow.getPaidMemberSubsidyPrice()),
-                        proportion));
-                storeFlowProfitSharingDTO.setDistributionPrice(CurrencyUtil.mul(payStoreFlow.getDistributionRebate(), proportion));
+                int remainingNum = payStoreFlow.getNum() - allNum;
+                storeFlowProfitSharingDTO.setPrice(calculateProportionMoney(payStoreFlow.getFinalPrice(), payStoreFlow.getNum(), remainingNum));
+                storeFlowProfitSharingDTO.setStorePrice(calculateProportionMoney(payStoreFlow.getBillPrice(), payStoreFlow.getNum(), remainingNum));
+                storeFlowProfitSharingDTO.setPlatformPrice(calculateProportionMoney(payStoreFlow.getCommissionPrice(), payStoreFlow.getNum(), remainingNum));
+                BigDecimal totalSubsidies = CurrencyUtil.addMoney(
+                        payStoreFlow.getSiteCouponCommission() != null ? payStoreFlow.getSiteCouponCommission() : BigDecimal.ZERO,
+                        payStoreFlow.getGiftCardSubsidyPrice() != null ? payStoreFlow.getGiftCardSubsidyPrice() : BigDecimal.ZERO,
+                        payStoreFlow.getPaidMemberSubsidyPrice());
+                storeFlowProfitSharingDTO.setSubsidies(calculateProportionMoney(totalSubsidies, payStoreFlow.getNum(), remainingNum));
+                storeFlowProfitSharingDTO.setDistributionPrice(calculateProportionMoney(payStoreFlow.getDistributionRebate(), payStoreFlow.getNum(), remainingNum));
             }
         }
-        payStoreFlow.setProfitSharing(JSONUtil.toJsonStr(storeFlowProfitSharingDTO));
+        payStoreFlow.setProfitSharing(JSON.toJSONString(storeFlowProfitSharingDTO));
         //修改付款流水
         this.updateById(payStoreFlow);
         //保存退款流水·
@@ -427,14 +421,30 @@ public class StoreFlowServiceImpl extends ServiceImpl<StoreFlowMapper, StoreFlow
         storeFlowProfitSharingDTO.setDistributionPrice(storeFlow.getDistributionRebate());
         //总金额
         storeFlowProfitSharingDTO.setPrice(storeFlow.getFinalPrice());
-        // 平台补差（站点优惠券 + 礼品卡补贴）
-        storeFlowProfitSharingDTO.setSubsidies(CurrencyUtil.add(
-                storeFlow.getSiteCouponCommission() == null ? 0 : storeFlow.getSiteCouponCommission(),
-                storeFlow.getGiftCardSubsidyPrice() == null ? 0 : storeFlow.getGiftCardSubsidyPrice(), storeFlow.getPaidMemberSubsidyPrice()));
+        // 平台补差（站点优惠券 + 礼品卡补贴 + 付费会员补贴）
+        storeFlowProfitSharingDTO.setSubsidies(CurrencyUtil.addMoney(
+                storeFlow.getSiteCouponCommission() != null ? storeFlow.getSiteCouponCommission() : BigDecimal.ZERO,
+                storeFlow.getGiftCardSubsidyPrice() != null ? storeFlow.getGiftCardSubsidyPrice() : BigDecimal.ZERO,
+                storeFlow.getPaidMemberSubsidyPrice()));
         //分账详情
-        storeFlow.setProfitSharing(JSONUtil.toJsonStr(storeFlowProfitSharingDTO));
+        storeFlow.setProfitSharing(JSON.toJSONString(storeFlowProfitSharingDTO));
         //分账状态
         storeFlow.setProfitSharingStatus(ProfitSharingStatusEnum.WAIT_COMPLETE.name());
 
+    }
+
+    /**
+     * 按商品数量比例分摊金额，并保留两位小数四舍五入。
+     *
+     * @param total 总金额，单位元
+     * @param totalNum 订单购买总件数
+     * @param refundNum 本次退款件数或剩余件数
+     * @return 分摊后金额，单位元
+     */
+    private BigDecimal calculateProportionMoney(BigDecimal total, int totalNum, int refundNum) {
+        if (total == null || total.signum() == 0 || totalNum <= 0 || refundNum <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return total.multiply(BigDecimal.valueOf(refundNum)).divide(BigDecimal.valueOf(totalNum), 2, java.math.RoundingMode.HALF_UP);
     }
 }

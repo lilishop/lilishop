@@ -36,23 +36,23 @@ public class PaidMemberRender implements CartRenderStep {
         for (var cart : trade.getCartList()) for (var item : cart.getCheckedSkuList()) {
             var sku = item.getGoodsSku();
             // 商品已有单品活动价时不叠加；满减和券由后续渲染继续处理。
-            if (item.getPurchasePrice() == null || BigDecimal.valueOf(item.getPurchasePrice()).compareTo(BigDecimal.valueOf(sku.getPrice())) != 0) continue;
+            if (item.getPurchasePrice() == null || sku.getPrice() == null || item.getPurchasePrice().compareTo(sku.getPrice()) != 0) continue;
             var rate = service.discount(config, sku);
             if (rate == null || rate.compareTo(BigDecimal.TEN) >= 0) continue;
-            var unit = PaidMemberRules.price(BigDecimal.valueOf(sku.getPrice()), rate);
-            var subsidy = BigDecimal.valueOf(sku.getPrice()).subtract(unit).multiply(BigDecimal.valueOf(item.getNum()));
+            var unit = PaidMemberRules.price(sku.getPrice(), rate);
+            var subsidy = sku.getPrice().subtract(unit).multiply(BigDecimal.valueOf(item.getNum()));
             if (subsidy.signum() <= 0) continue;
             var price = item.getPriceDetailDTO();
             // 会员步骤先于商品促销执行，不能依赖后者初始化 goodsPrice，否则首次渲染金额为零。
-            var original = BigDecimal.valueOf(sku.getPrice()).multiply(BigDecimal.valueOf(item.getNum()));
-            price.setOriginalPrice(original.doubleValue());
-            price.setGoodsPrice(original.doubleValue());
-            price.setPaidMemberSubsidy(subsidy.doubleValue());
-            item.setPurchasePrice(unit.doubleValue()); item.setSubTotal(unit.multiply(BigDecimal.valueOf(item.getNum())).doubleValue());
-            item.setUtilPrice(unit.doubleValue());
-            price.setDiscountPrice(cn.lili.common.utils.CurrencyUtil.add(price.getDiscountPrice(), subsidy.doubleValue()));
+            var original = sku.getPrice().multiply(BigDecimal.valueOf(item.getNum()));
+            price.setOriginalPrice(original);
+            price.setGoodsPrice(original);
+            price.setPaidMemberSubsidy(subsidy);
+            item.setPurchasePrice(unit); item.setSubTotal(unit.multiply(BigDecimal.valueOf(item.getNum())));
+            item.setUtilPrice(unit);
+            price.setDiscountPrice(cn.lili.common.utils.CurrencyUtil.addMoney(price.getDiscountPrice(), subsidy));
             price.getDiscountPriceDetail().add(cn.lili.modules.order.order.entity.dto.DiscountPriceItem.builder()
-                    .discountPrice(subsidy.doubleValue()).promotionId(membership.getId())
+                    .discountPrice(subsidy).promotionId(membership.getId())
                     .promotionTypeEnum(cn.lili.common.enums.PromotionTypeEnum.PAID_MEMBER)
                     .skuId(sku.getId()).goodsId(sku.getGoodsId()).build());
         }

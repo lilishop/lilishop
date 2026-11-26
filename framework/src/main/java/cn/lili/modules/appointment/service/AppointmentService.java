@@ -29,6 +29,8 @@ import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.system.entity.dto.AppointmentOrderSetting;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
+import java.math.BigDecimal;
+
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -418,7 +420,7 @@ public interface AppointmentService {
      * @param orderSn 订单编号
      * @return 可退金额
      */
-    double getRemainingRefundableAmount(String orderSn);
+    BigDecimal getRemainingRefundableAmount(String orderSn);
 
     /**
      * 校验买家售后申请金额
@@ -426,7 +428,7 @@ public interface AppointmentService {
      * @param orderSn     订单编号
      * @param applyAmount 申请金额
      */
-    void validateBuyerAfterSaleAmount(String orderSn, double applyAmount);
+    void validateBuyerAfterSaleAmount(String orderSn, BigDecimal applyAmount);
 
     /**
      * 退款成功回调：部分退不关单，退尽关单并回补时段
@@ -434,7 +436,7 @@ public interface AppointmentService {
      * @param orderSn      订单编号
      * @param refundAmount 本次退款金额
      */
-    void onRefundSuccess(String orderSn, double refundAmount);
+    void onRefundSuccess(String orderSn, BigDecimal refundAmount);
 
     /**
      * 平台预约退款

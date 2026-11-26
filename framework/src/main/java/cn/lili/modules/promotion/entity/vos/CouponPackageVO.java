@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public class CouponPackageVO implements Serializable {
     private String promotionStatus;
 
     @Schema(description = "券礼包宣传总面额，单位：元")
-    private Double totalAmount;
+    private BigDecimal totalAmount;
 
     @Schema(description = "当前登录用户是否已领取：true已领取，false未领取")
     private Boolean hasReceived;

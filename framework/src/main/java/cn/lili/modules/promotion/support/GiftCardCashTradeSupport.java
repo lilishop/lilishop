@@ -203,7 +203,7 @@ public class GiftCardCashTradeSupport {
                                                      GiftCardCashCredentialMapper credentialMapper,
                                                      AfterSale afterSale) {
         BigDecimal refundLimit = afterSale == null || afterSale.getActualRefundPrice() == null
-                ? zeroMoney() : BigDecimal.valueOf(afterSale.getActualRefundPrice()).setScale(2, RoundingMode.HALF_UP);
+                ? zeroMoney() : afterSale.getActualRefundPrice().setScale(2, RoundingMode.HALF_UP);
         return refundMemberCardBalance(orderGiftCardRecordMapper, credentialMapper, afterSale, refundLimit);
     }
 
@@ -491,7 +491,7 @@ public class GiftCardCashTradeSupport {
             if (orderDetail == null) {
                 orderDetail = new PriceDetailDTO();
             }
-            orderDetail.setGiftCardPrice(orderDeduct.doubleValue());
+            orderDetail.setGiftCardPrice(orderDeduct);
             order.setPriceDetailDTO(orderDetail);
             if (orderDeduct.compareTo(BigDecimal.ZERO) > 0) {
                 order.setDeductionMethod("GIFT_CARD");
@@ -516,7 +516,7 @@ public class GiftCardCashTradeSupport {
                 if (detailDTO == null) {
                     detailDTO = new PriceDetailDTO();
                 }
-                detailDTO.setGiftCardPrice(0D);
+                detailDTO.setGiftCardPrice(BigDecimal.ZERO);
                 item.setPriceDetailDTO(detailDTO);
             }
             return;
@@ -542,7 +542,7 @@ public class GiftCardCashTradeSupport {
             if (detailDTO == null) {
                 detailDTO = new PriceDetailDTO();
             }
-            detailDTO.setGiftCardPrice(itemDeduct.doubleValue());
+            detailDTO.setGiftCardPrice(itemDeduct);
             item.setPriceDetailDTO(detailDTO);
         }
     }
@@ -550,8 +550,11 @@ public class GiftCardCashTradeSupport {
     /**
      * 礼品卡已经参与价格重算，flowPrice可能是抵扣后的现金应付。
      * 分摊使用记录时需要用“现金应付 + 礼品卡抵扣”还原本次可分摊金额。
+     * @param detailDTO 已保存的价格明细，旧记录缺失时仅使用现金应付
+     * @param fallbackFlowPrice 订单或明细现金应付，单位元，空值沿用零金额
+     * @return 分摊基数，单位元，保留原两位小数口径
      */
-    private static BigDecimal amountBeforeGiftCard(PriceDetailDTO detailDTO, Double fallbackFlowPrice) {
+    private static BigDecimal amountBeforeGiftCard(PriceDetailDTO detailDTO, BigDecimal fallbackFlowPrice) {
         BigDecimal flowPrice = toMoney(fallbackFlowPrice);
         if (detailDTO == null) {
             return flowPrice;
@@ -633,8 +636,8 @@ public class GiftCardCashTradeSupport {
         if (afterSale == null || afterSale.getActualRefundPrice() == null) {
             return zeroMoney();
         }
-        double actualRefund = afterSale.getActualRefundPrice();
-        if (actualRefund <= 0D) {
+        BigDecimal actualRefund = afterSale.getActualRefundPrice();
+        if (actualRefund.signum() <= 0) {
             return zeroMoney();
         }
         OrderItem orderItem = orderItemService.getBySn(afterSale.getOrderItemSn());
@@ -642,13 +645,13 @@ public class GiftCardCashTradeSupport {
             return toMoney(actualRefund);
         }
         PriceDetailDTO detail = orderItem.getPriceDetailDTO();
-        double itemGiftCard = detail == null || detail.getGiftCardPrice() == null ? 0D : detail.getGiftCardPrice();
-        if (itemGiftCard <= 0D) {
+        // 礼品卡按件数比例分摊，沿用中间不落分、最终HALF_UP到分的口径，不提前舍入单件金额。
+        BigDecimal itemGiftCard = detail == null || detail.getGiftCardPrice() == null ? BigDecimal.ZERO : detail.getGiftCardPrice();
+        if (itemGiftCard.signum() <= 0) {
             return zeroMoney();
         }
-        double unitGiftCard = itemGiftCard / orderItem.getNum();
-        double refundItemGiftCard = unitGiftCard * afterSale.getNum();
-        BigDecimal upper = toMoney(refundItemGiftCard);
+        BigDecimal upper = itemGiftCard.multiply(BigDecimal.valueOf(afterSale.getNum()))
+                .divide(BigDecimal.valueOf(orderItem.getNum()), 2, RoundingMode.HALF_UP);
         BigDecimal actual = toMoney(actualRefund);
         if (upper.compareTo(BigDecimal.ZERO) < 0) {
             upper = zeroMoney();

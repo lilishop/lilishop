@@ -57,9 +57,9 @@ public class LotterySettlementSupport {
                     && "LOTTERY".equals(existing.getActivitySettlementType())
                     && equalAmount(amount, existing.getActivitySettlementPrice())
                     && equalAmount(amount, existing.getSettlementBasePrice())
-                    && Double.valueOf(0).equals(existing.getCommissionPrice())
-                    && Double.valueOf(0).equals(existing.getDistributionRebate())
-                    && Double.valueOf(0).equals(existing.getFinalPrice()), "奖品结算流水与中奖快照不一致，请联系管理员");
+                    && isZero(existing.getCommissionPrice())
+                    && isZero(existing.getDistributionRebate())
+                    && isZero(existing.getFinalPrice()), "奖品结算流水与中奖快照不一致，请联系管理员");
             claim.setSettlementFlowId(existing.getId());
             return;
         }
@@ -71,18 +71,18 @@ public class LotterySettlementSupport {
         flow.setMemberId(claim.getMemberId()); flow.setMemberName(Objects.requireNonNullElse(claim.getMemberName(), ""));
         flow.setGoodsId(claim.getGoodsId()); flow.setSkuId(claim.getSkuId()); flow.setGoodsName(Objects.requireNonNullElse(claim.getGoodsName(), claim.getPrizeName()));
         flow.setImage(claim.getGoodsImage()); flow.setSpecs(claim.getGoodsSpecs()); flow.setNum(1);
-        flow.setFinalPrice(0D); flow.setSettlementBasePrice(amount.doubleValue());
-        flow.setActivitySettlementType("LOTTERY"); flow.setActivitySettlementPrice(amount.doubleValue()); flow.setBillPrice(amount.doubleValue());
-        flow.setCommissionPrice(0D); flow.setDistributionRebate(0D);
-        flow.setSiteCouponPrice(0D); flow.setSiteCouponPoint(0D); flow.setSiteCouponCommission(0D);
-        flow.setGiftCardSubsidyPrice(0D); flow.setPaidMemberSubsidyPrice(0D);
+        flow.setFinalPrice(BigDecimal.ZERO); flow.setSettlementBasePrice(amount);
+        flow.setActivitySettlementType("LOTTERY"); flow.setActivitySettlementPrice(amount); flow.setBillPrice(amount);
+        flow.setCommissionPrice(BigDecimal.ZERO); flow.setDistributionRebate(BigDecimal.ZERO);
+        flow.setSiteCouponPrice(BigDecimal.ZERO); flow.setSiteCouponPoint(0D); flow.setSiteCouponCommission(BigDecimal.ZERO);
+        flow.setGiftCardSubsidyPrice(BigDecimal.ZERO); flow.setPaidMemberSubsidyPrice(BigDecimal.ZERO);
         flow.setPaymentName("LOTTERY"); flow.setTransactionId(""); flow.setFullRefund(false);
         flow.setCreateTime(completedAt); flow.setBillTime(completedAt);
         // 不进入普通订单完结队列，不赠购物积分、不做分销结算；直接等待店铺正常出账。
         flow.setProfitSharingStatus(ProfitSharingStatusEnum.PROCESSING.name());
         StoreFlowProfitSharingDTO sharing = new StoreFlowProfitSharingDTO();
-        sharing.setPrice(0D); sharing.setStorePrice(amount.doubleValue()); sharing.setSubsidies(amount.doubleValue());
-        sharing.setPlatformPrice(0D); sharing.setDistributionPrice(0D);
+        sharing.setPrice(BigDecimal.ZERO); sharing.setStorePrice(amount); sharing.setSubsidies(amount);
+        sharing.setPlatformPrice(BigDecimal.ZERO); sharing.setDistributionPrice(BigDecimal.ZERO);
         flow.setProfitSharing(JSON.toJSONString(sharing));
         require(flows.insert(flow) == 1, "奖品商家结算流水保存失败");
         claim.setSettlementFlowId(flow.getId());
@@ -95,8 +95,12 @@ public class LotterySettlementSupport {
      * @param actual 已入账金额，单位元
      * @return 两者是否精确到原有金额一致
      */
-    private boolean equalAmount(BigDecimal expected, Double actual) {
-        return actual != null && Double.isFinite(actual) && expected.compareTo(BigDecimal.valueOf(actual)) == 0;
+    private boolean equalAmount(BigDecimal expected, BigDecimal actual) {
+        return expected != null && actual != null && expected.compareTo(actual) == 0;
+    }
+
+    private boolean isZero(BigDecimal amount) {
+        return amount != null && amount.signum() == 0;
     }
 
     /**

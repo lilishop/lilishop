@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -34,13 +35,13 @@ public class FullDiscountRuleDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "优惠门槛金额（元）")
-    private Double fullMoney;
+    private BigDecimal fullMoney;
 
     @Schema(description = "购买数量门槛（件，仅FULL_COUNT_MINUS有效，2~999999的整数；同活动SKU可混买累计）")
     private Double fullNum;
 
     @Schema(description = "减现金金额（元，最多2位小数，满减及多件优惠为最高档总减额；单品立减为每件减额，不带门槛）")
-    private Double fullMinus;
+    private BigDecimal fullMinus;
 
     @Schema(description = "优惠折扣（0.1~9.9折，仅满折活动有效）")
     private Double fullRate;

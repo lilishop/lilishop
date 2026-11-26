@@ -154,16 +154,6 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
     }
 
     /**
-     * Double 转 BigDecimal，null 视为零。
-     *
-     * @param value 原始值
-     * @return BigDecimal
-     */
-    private static BigDecimal decimal(Double value) {
-        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
-    }
-
-    /**
      * BigDecimal 空值转零。
      *
      * @param value 原始值
@@ -218,8 +208,8 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
             @Override
             void apply(Distribution distribution, BigDecimal amount) {
                 // 佣金冻结：待结算增加，累计收益同步增加
-                distribution.setCommissionFrozen(add(distribution.getCommissionFrozen(), amount).doubleValue());
-                distribution.setRebateTotal(add(distribution.getRebateTotal(), amount).doubleValue());
+                distribution.setCommissionFrozen(add(distribution.getCommissionFrozen(), amount));
+                distribution.setRebateTotal(add(distribution.getRebateTotal(), amount));
             }
         },
         SETTLE_COMMISSION {
@@ -229,8 +219,8 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
                 if (decimal(distribution.getCommissionFrozen()).compareTo(amount) < 0) {
                     throw new ServiceException(ResultCode.ERROR);
                 }
-                distribution.setCommissionFrozen(subtract(distribution.getCommissionFrozen(), amount).doubleValue());
-                distribution.setCanRebate(add(distribution.getCanRebate(), amount).doubleValue());
+                distribution.setCommissionFrozen(subtract(distribution.getCommissionFrozen(), amount));
+                distribution.setCanRebate(add(distribution.getCanRebate(), amount));
             }
         },
         REFUND_COMMISSION {
@@ -239,13 +229,13 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
                 // 佣金退回：优先扣减冻结，不足部分从可提现余额扣除
                 BigDecimal commissionFrozen = decimal(distribution.getCommissionFrozen());
                 if (commissionFrozen.compareTo(amount) >= 0) {
-                    distribution.setCommissionFrozen(subtract(distribution.getCommissionFrozen(), amount).doubleValue());
+                    distribution.setCommissionFrozen(subtract(distribution.getCommissionFrozen(), amount));
                 } else {
                     BigDecimal remain = amount.subtract(commissionFrozen);
-                    distribution.setCommissionFrozen(0D);
-                    distribution.setCanRebate(subtract(distribution.getCanRebate(), remain).doubleValue());
+                    distribution.setCommissionFrozen(BigDecimal.ZERO);
+                    distribution.setCanRebate(subtract(distribution.getCanRebate(), remain));
                 }
-                distribution.setRebateTotal(subtract(distribution.getRebateTotal(), amount).doubleValue());
+                distribution.setRebateTotal(subtract(distribution.getRebateTotal(), amount));
             }
         },
         APPLY_WITHDRAW {
@@ -255,7 +245,7 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
                 if (decimal(distribution.getCanRebate()).compareTo(amount) < 0) {
                     throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_INSUFFICIENT);
                 }
-                distribution.setCanRebate(subtract(distribution.getCanRebate(), amount).doubleValue());
+                distribution.setCanRebate(subtract(distribution.getCanRebate(), amount));
                 distribution.setWithdrawalFrozen(add(distribution.getWithdrawalFrozen(), amount));
             }
         },
@@ -278,25 +268,15 @@ public class DistributionWalletAccountServiceImpl implements DistributionWalletA
                     throw new ServiceException(ResultCode.ERROR);
                 }
                 distribution.setWithdrawalFrozen(subtract(distribution.getWithdrawalFrozen(), amount));
-                distribution.setCanRebate(add(distribution.getCanRebate(), amount).doubleValue());
+                distribution.setCanRebate(add(distribution.getCanRebate(), amount));
             }
         };
 
         abstract void apply(Distribution distribution, BigDecimal amount);
 
-        /** Double 与 BigDecimal 相加。 */
-        private static BigDecimal add(Double value, BigDecimal amount) {
-            return DistributionCommissionCalculator.toMoney(decimal(value).add(amount));
-        }
-
         /** BigDecimal 与 BigDecimal 相加。 */
         private static BigDecimal add(BigDecimal value, BigDecimal amount) {
             return DistributionCommissionCalculator.toMoney(decimal(value).add(amount));
-        }
-
-        /** Double 与 BigDecimal 相减。 */
-        private static BigDecimal subtract(Double value, BigDecimal amount) {
-            return DistributionCommissionCalculator.toMoney(decimal(value).subtract(amount));
         }
 
         /** BigDecimal 与 BigDecimal 相减。 */

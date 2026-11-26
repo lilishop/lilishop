@@ -13,6 +13,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 
 /**
@@ -45,14 +47,14 @@ public class CartSkuVO extends CartBase implements Serializable {
     @Schema(description = "购买数量")
     private Integer num;
 
-    @Schema(description = "购买时的成交价")
-    private Double purchasePrice;
+    @Schema(description = "购买时的成交价（元）")
+    private BigDecimal purchasePrice;
 
-    @Schema(description = "小记")
-    private Double subTotal;
+    @Schema(description = "小计（元）")
+    private BigDecimal subTotal;
 
-    @Schema(description = "小记")
-    private Double utilPrice;
+    @Schema(description = "单价（元）")
+    private BigDecimal utilPrice;
     /**
      * 是否选中，要去结算 0:未选中 1:已选中，默认
      */
@@ -112,9 +114,9 @@ public class CartSkuVO extends CartBase implements Serializable {
         //默认时间为0，让系统为此商品更新缓存
         this.errorMessage = "";
         this.isShip = true;
-        this.purchasePrice = goodsSku.getPromotionFlag() != null && goodsSku.getPromotionFlag() ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
+        this.purchasePrice = Boolean.TRUE.equals(goodsSku.getPromotionFlag()) && goodsSku.getPromotionPrice() != null ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
         this.isFreeFreight = false;
-        this.utilPrice = goodsSku.getPromotionFlag() != null && goodsSku.getPromotionFlag() ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
+        this.utilPrice = this.purchasePrice;
         this.setStoreId(goodsSku.getStoreId());
         this.setStoreName(goodsSku.getStoreName());
     }
@@ -131,12 +133,12 @@ public class CartSkuVO extends CartBase implements Serializable {
 
     public void rebuildBySku(GoodsSku goodsSku) {
         this.goodsSku = goodsSku;
-        this.purchasePrice = goodsSku.getPromotionFlag() != null && goodsSku.getPromotionFlag() ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
-        this.utilPrice = goodsSku.getPromotionFlag() != null && goodsSku.getPromotionFlag() ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
-
+        this.purchasePrice = Boolean.TRUE.equals(goodsSku.getPromotionFlag()) && goodsSku.getPromotionPrice() != null ? goodsSku.getPromotionPrice() : goodsSku.getPrice();
+        this.utilPrice = this.purchasePrice;
 
         //计算购物车小计
-        this.subTotal = CurrencyUtil.mul(this.getPurchasePrice(), this.getNum());
+        this.subTotal = (this.purchasePrice == null || this.getNum() == null) ? BigDecimal.ZERO
+                : CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(this.purchasePrice, BigDecimal.valueOf(this.getNum())), RoundingMode.HALF_UP);
         this.setStoreId(goodsSku.getStoreId());
         this.setStoreName(goodsSku.getStoreName());
     }

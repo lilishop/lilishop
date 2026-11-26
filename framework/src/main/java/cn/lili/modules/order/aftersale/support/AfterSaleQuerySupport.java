@@ -138,10 +138,10 @@ public class AfterSaleQuerySupport {
         if (OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType())) {
             afterSaleApplyVO.setApplyRefundPrice(appointmentService.getRemainingRefundableAmount(order.getSn()));
         } else {
-            afterSaleApplyVO.setApplyRefundPrice(CurrencyUtil.div(
-                    CurrencyUtil.add(orderItem.getFlowPrice(),
-                            orderItem.getPriceDetailDTO().getGiftCardPrice()),
-                    orderItem.getNum()));
+            // 保留旧除法对零件数返回零的读取兼容，正常订单按件数分摊后HALF_UP到分。
+            afterSaleApplyVO.setApplyRefundPrice(orderItem.getNum() == 0 ? java.math.BigDecimal.ZERO : CurrencyUtil.divDecimal(
+                    CurrencyUtil.addMoney(orderItem.getFlowPrice(), orderItem.getPriceDetailDTO().getGiftCardPrice()),
+                    java.math.BigDecimal.valueOf(orderItem.getNum()), 2, java.math.RoundingMode.HALF_UP));
         }
         if (orderItem.getReturnGoodsNumber() != null) {
             afterSaleApplyVO.setNum(orderItem.getNum() - orderItem.getReturnGoodsNumber());

@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.serviceimpl;
 
+import java.math.BigDecimal;
+
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
@@ -134,7 +136,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     @SystemLogPoint(description = "售后-审核售后", customerLog = "'审核售后:售后编号['+#afterSaleSn+']，'+ #serviceStatus")
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public AfterSale review(String afterSaleSn, String serviceStatus, String remark, Double actualRefundPrice) {
+    public AfterSale review(String afterSaleSn, String serviceStatus, String remark, BigDecimal actualRefundPrice) {
         AfterSale afterSale = OperationalJudgment.judgment(this.getBySn(afterSaleSn));
         if (!afterSale.getServiceStatus().equals(AfterSaleStatusEnum.APPLY.name())) {
             throw new ServiceException(ResultCode.AFTER_SALES_DOUBLE_ERROR);
@@ -154,7 +156,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
                 afterSaleStatusEnum = AfterSaleStatusEnum.PASS;
             }
         } else {
-            afterSale.setActualRefundPrice(actualRefundPrice != null ? actualRefundPrice : 0.0);
+            afterSale.setActualRefundPrice(actualRefundPrice != null ? actualRefundPrice : BigDecimal.ZERO);
             afterSaleStatusEnum = AfterSaleStatusEnum.REFUSE;
         }
         afterSale.setServiceStatus(afterSaleStatusEnum.name());

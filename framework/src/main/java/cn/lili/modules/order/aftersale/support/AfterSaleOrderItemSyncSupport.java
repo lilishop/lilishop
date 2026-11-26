@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.support;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
@@ -34,6 +36,8 @@ public class AfterSaleOrderItemSyncSupport {
 
     /**
      * 根据售后单当前状态同步修改对应订单商品项的退货数量、已退金额及售后状态。
+     * 申请时累计申请金额，拒绝、取消或终止时减回，沿用逐步HALF_UP到分的口径；
+     * 完成态仍交由原事件链处理实际退款，不在此新增重复累计。
      *
      * @param afterSale 售后单
      */
@@ -46,14 +50,14 @@ public class AfterSaleOrderItemSyncSupport {
         switch (afterSaleStatusEnum) {
             case APPLY:
                 orderItem.setReturnGoodsNumber(orderItem.getReturnGoodsNumber() + afterSale.getNum());
-                orderItem.setRefundPrice(CurrencyUtil.add(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
+                orderItem.setRefundPrice(CurrencyUtil.addMoney(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
                 this.updateOrderItem(orderItem, afterSale);
                 break;
             case REFUSE:
             case BUYER_CANCEL:
             case SELLER_TERMINATION:
                 orderItem.setReturnGoodsNumber(orderItem.getReturnGoodsNumber() - afterSale.getNum());
-                orderItem.setRefundPrice(CurrencyUtil.sub(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
+                orderItem.setRefundPrice(CurrencyUtil.subMoney(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
                 this.updateOrderItem(orderItem, afterSale);
                 break;
             default:
@@ -74,7 +78,7 @@ public class AfterSaleOrderItemSyncSupport {
         if (!appointmentService.isAppointmentOrder(order)) {
             return;
         }
-        double amount = afterSale.getActualRefundPrice() == null
+        BigDecimal amount = afterSale.getActualRefundPrice() == null
                 ? afterSale.getApplyRefundPrice() : afterSale.getActualRefundPrice();
         appointmentService.onRefundSuccess(afterSale.getOrderSn(), amount);
     }

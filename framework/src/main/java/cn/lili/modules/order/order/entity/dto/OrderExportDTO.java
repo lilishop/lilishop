@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -30,10 +31,10 @@ public class OrderExportDTO {
     private Integer num;
     @Schema(description = "商品ID")
     private String goodsId;
-    @Schema(description = "商品单价")
-    private Double unitPrice;
-    @Schema(description = "订单应付金额")
-    private Double flowPrice;
+    @Schema(description = "商品单价（元）")
+    private BigDecimal unitPrice;
+    @Schema(description = "订单应付金额（元）")
+    private BigDecimal flowPrice;
     @Schema(description = "价格内容")
     private String priceDetail;
     @Schema(description = "支付方式")

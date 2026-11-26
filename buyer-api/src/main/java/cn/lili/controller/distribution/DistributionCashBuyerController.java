@@ -28,6 +28,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
+
 
 /**
  * 买家端,分销商品佣金提现接口
@@ -67,7 +69,7 @@ public class DistributionCashBuyerController {
     @PostMapping
     public ResultMessage<Object> cash(@Validated @Max(value = 9999, message = "提现金额单次最多允许提现9999元")
                                           @Min(value = 1, message = "提现金额单次最少提现金额为1元")
-                                          @NotNull Double price) {
+                                          @NotNull BigDecimal price) {
         if (Boolean.TRUE.equals(distributionCashService.cash(price))) {
             return ResultUtil.success();
         }

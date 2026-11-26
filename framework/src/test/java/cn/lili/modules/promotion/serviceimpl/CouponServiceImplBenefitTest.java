@@ -4,6 +4,7 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.promotion.entity.vos.CouponVO;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,8 +29,8 @@ class CouponServiceImplBenefitTest {
     private CouponVO coupon(String type, double threshold) {
         CouponVO coupon = new CouponVO();
         coupon.setCouponType(type);
-        coupon.setConsumeThreshold(threshold);
-        coupon.setPrice(20D);
+        coupon.setConsumeThreshold(BigDecimal.valueOf(threshold));
+        coupon.setPrice(new BigDecimal("20"));
         coupon.setCouponDiscount(8.5D);
         coupon.setCouponLimitNum(1);
         coupon.setPublishNum(100);
@@ -50,7 +51,7 @@ class CouponServiceImplBenefitTest {
         CouponVO discount = coupon("DISCOUNT", 100);
         Stream.of(direct, full, discount).forEach(c ->
                 assertThatCode(() -> service.checkPromotions(c)).doesNotThrowAnyException());
-        assertThat(direct.getConsumeThreshold()).isZero();
+        assertThat(direct.getConsumeThreshold()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(direct.getCouponDiscount()).isNull();
         assertThat(full.getCouponDiscount()).isNull();
         assertThat(discount.getPrice()).isNull();
@@ -59,16 +60,16 @@ class CouponServiceImplBenefitTest {
     /**
      * 现金券金额与门槛的边界校验：面值必须大于 0、不超过 99999999、最多两位小数；
      * 门槛必须非空、不为负、同样受金额范围与精度限制。
-     * null / 0 / 负数 / 三位小数 / 超限 / NaN / 无穷大均抛 {@link ServiceException}。
+     * null / 0 / 负数 / 三位小数 / 超限均抛 {@link ServiceException}。
      */
     @Test
     void rejectsInvalidCashAmountsAndThresholds() {
-        for (Double amount : new Double[]{null, 0D, -1D, 0.001D, 100000000D, Double.NaN, Double.POSITIVE_INFINITY}) {
+        for (BigDecimal amount : new BigDecimal[]{null, BigDecimal.ZERO, new BigDecimal("-1"), new BigDecimal("0.001"), new BigDecimal("100000000")}) {
             CouponVO coupon = coupon("PRICE", 0);
             coupon.setPrice(amount);
             assertThatThrownBy(() -> service.checkPromotions(coupon)).isInstanceOf(ServiceException.class);
         }
-        for (Double threshold : new Double[]{null, -1D, 0.001D, 100000000D, Double.NaN}) {
+        for (BigDecimal threshold : new BigDecimal[]{null, new BigDecimal("-1"), new BigDecimal("0.001"), new BigDecimal("100000000")}) {
             CouponVO coupon = coupon("PRICE", 0);
             coupon.setConsumeThreshold(threshold);
             assertThatThrownBy(() -> service.checkPromotions(coupon)).isInstanceOf(ServiceException.class);

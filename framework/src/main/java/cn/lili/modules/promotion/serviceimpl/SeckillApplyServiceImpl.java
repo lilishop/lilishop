@@ -301,7 +301,8 @@ public class SeckillApplyServiceImpl extends ServiceImpl<SeckillApplyMapper, Sec
     private void checkSeckillApplyList(String hours, List<SeckillApplyVO> seckillApplyList) {
         List<String> existSku = new ArrayList<>();
         for (SeckillApplyVO seckillApply : seckillApplyList) {
-            if (seckillApply.getPrice() > seckillApply.getOriginalPrice()) {
+            if (seckillApply.getPrice() != null && seckillApply.getOriginalPrice() != null
+                    && seckillApply.getPrice().compareTo(seckillApply.getOriginalPrice()) > 0) {
                 throw new ServiceException(ResultCode.SECKILL_PRICE_ERROR);
             }
             //检查秒杀活动申请的时刻，是否存在在秒杀活动的时间段内

@@ -263,7 +263,7 @@ public class CardKeyTradeSupport {
         }
         PriceDetailDTO priceDetail = tradeDTO.getPriceDetailDTO();
         if (priceDetail != null) {
-            priceDetail.setFreightPrice(0D);
+            priceDetail.setFreightPrice(java.math.BigDecimal.ZERO);
         }
     }
 

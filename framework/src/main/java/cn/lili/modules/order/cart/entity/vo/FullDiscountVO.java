@@ -14,6 +14,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.springframework.beans.BeanUtils;
 
+import java.math.BigDecimal;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -93,7 +95,7 @@ public class FullDiscountVO extends FullDiscount {
         }
         if (CollUtil.isNotEmpty(this.ruleList)) {
             this.ruleList.sort(Comparator.comparing(
-                    this::resolveThreshold, Comparator.nullsFirst(Double::compareTo)));
+                    this::resolveThreshold, Comparator.nullsFirst(BigDecimal::compareTo)));
         }
     }
 
@@ -137,13 +139,18 @@ public class FullDiscountVO extends FullDiscount {
     }
 
     /**
-     * 读取当前活动的阶梯门槛，件数与金额字段互不混用。
+     * 读取当前活动的阶梯门槛，件数与金额字段互不混用，统一转为BigDecimal进行比较。
      *
      * @param rule 阶梯规则
      * @return 件数或金额门槛
      */
-    public Double resolveThreshold(FullDiscountRuleDTO rule) {
-        return isCountMinus() ? rule.getFullNum() : rule.getFullMoney();
+    public BigDecimal resolveThreshold(FullDiscountRuleDTO rule) {
+        if (rule == null) {
+            return null;
+        }
+        return isCountMinus()
+                ? (rule.getFullNum() != null ? BigDecimal.valueOf(rule.getFullNum()) : null)
+                : rule.getFullMoney();
     }
 
     /**
@@ -170,7 +177,7 @@ public class FullDiscountVO extends FullDiscount {
                         .filter(Objects::nonNull)
                         .map(item -> {
                             String name = CharSequenceUtil.isNotBlank(item.getGoodsName())
-                                    ? item.getGoodsName()
+                                     ? item.getGoodsName()
                                     : (CharSequenceUtil.isNotBlank(this.giftSkuName) ? this.giftSkuName : "赠品");
                             int count = item.validNum();
                             return count > 1 ? name + "×" + count : name;
@@ -248,5 +255,18 @@ public class FullDiscountVO extends FullDiscount {
             return String.valueOf(val.longValue());
         }
         return String.valueOf(val);
+    }
+
+    /**
+     * 格式化高精度金额/门槛数字，去除末尾无意义的零
+     *
+     * @param val 十进制数值
+     * @return 格式化后的数值字符串
+     */
+    private static String stripTrailingZeros(BigDecimal val) {
+        if (val == null) {
+            return "0";
+        }
+        return val.stripTrailingZeros().toPlainString();
     }
 }

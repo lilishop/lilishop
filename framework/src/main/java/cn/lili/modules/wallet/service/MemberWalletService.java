@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.service;
 
+import java.math.BigDecimal;
+
 
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.wallet.entity.dos.MemberWallet;
@@ -95,7 +97,7 @@ public interface MemberWalletService extends IService<MemberWallet> {
      * @param connectNumber 第三方账号
      * @return 是否提现成功
      */
-    Boolean applyWithdrawal(Double price, String realName, String connectNumber);
+    Boolean applyWithdrawal(BigDecimal price, String realName, String connectNumber);
 
     /**
      * 提现公共方法

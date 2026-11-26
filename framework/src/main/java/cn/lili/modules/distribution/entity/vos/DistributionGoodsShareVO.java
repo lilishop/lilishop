@@ -3,6 +3,7 @@ package cn.lili.modules.distribution.entity.vos;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,8 +25,8 @@ public class DistributionGoodsShareVO {
     @Schema(description = "商品卖点")
     private String goodsSellingPoint;
 
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 
     @Schema(description = "商品缩略图")
     private String thumbnail;

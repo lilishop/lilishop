@@ -44,16 +44,15 @@ public class RefundSupport {
     public void refund(AfterSale afterSale) {
         Order order = orderService.getBySn(afterSale.getOrderSn());
         BigDecimal channelRefund = giftCardCashService.resolveChannelRefundAfterGiftCardForAfterSale(afterSale);
-        double channelRefundAmount = channelRefund.doubleValue();
-        if (channelRefundAmount <= 0D) {
+        if (channelRefund.signum() <= 0) {
             // 全额回卡，不调用第三方退款通道，仅记录退款流水
             storeFlowService.refundOrder(afterSale);
             return;
         }
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(channelRefundAmount)
-                .payPrice(channelRefundAmount)
+                .totalAmount(channelRefund)
+                .payPrice(channelRefund)
                 .memberId(afterSale.getMemberId())
                 .paymentName(order.getPaymentMethod())
                 .afterSaleNo(afterSale.getSn())

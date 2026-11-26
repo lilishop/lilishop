@@ -45,6 +45,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -178,27 +180,27 @@ public class DistributionServiceImpl extends ServiceImpl<DistributionMapper, Dis
     }
 
     @Override
-    public void subRebate(Double canRebate, String distributionId, Double distributionOrderPrice) {
+    public void subRebate(BigDecimal canRebate, String distributionId, BigDecimal distributionOrderPrice) {
         this.baseMapper.subRebate(canRebate, distributionId, distributionOrderPrice);
     }
 
     @Override
-    public void addRebate(Double rebate, String distributionId, Double distributionOrderPrice) {
+    public void addRebate(BigDecimal rebate, String distributionId, BigDecimal distributionOrderPrice) {
         this.baseMapper.addRebate(rebate, distributionId, distributionOrderPrice);
     }
 
     @Override
-    public void addCanRebate(Double rebate, String distributionId) {
+    public void addCanRebate(BigDecimal rebate, String distributionId) {
         this.baseMapper.addCanRebate(rebate, distributionId);
     }
 
     @Override
-    public void addCashRebate(Double rebate, String distributionId) {
+    public void addCashRebate(BigDecimal rebate, String distributionId) {
         this.baseMapper.addCashRebate(rebate, distributionId);
     }
 
     @Override
-    public void subCashRebate(Double rebate, String distributionId) {
+    public void subCashRebate(BigDecimal rebate, String distributionId) {
         this.baseMapper.subCashRebate(rebate, distributionId);
     }
 

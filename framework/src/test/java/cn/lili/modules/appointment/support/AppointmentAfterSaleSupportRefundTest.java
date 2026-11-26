@@ -23,6 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -75,9 +77,9 @@ class AppointmentAfterSaleSupportRefundTest {
         order.setSn("order");
         order.setOrderType(OrderTypeEnum.APPOINTMENT.name());
         order.setOrderStatus(OrderStatusEnum.PAID.name());
-        order.setFlowPrice(100D);
+        order.setFlowPrice(new BigDecimal("100.00"));
         extension = new AppointmentOrderExt();
-        extension.setRefundedAmount(20D);
+        extension.setRefundedAmount(new BigDecimal("20.00"));
         extension.setSlotStockId("slot");
         extension.setQuantity(2);
         when(orders.selectForUpdateBySn("order")).thenReturn(order);
@@ -87,9 +89,9 @@ class AppointmentAfterSaleSupportRefundTest {
     /** 验证部分退款只累计已退金额，不取消订单、回补名额或作废核销码。 */
     @Test
     void partialRefundPreservesFulfillment() {
-        support.onRefundSuccess("order", 30D);
+        support.onRefundSuccess("order", new BigDecimal("30.00"));
 
-        assertThat(extension.getRefundedAmount()).isEqualTo(50D);
+        assertThat(extension.getRefundedAmount()).isEqualByComparingTo("50.00");
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatusEnum.PAID.name());
         verify(extensions).updateById(extension);
         verifyNoInteractions(slots, verification, workOrders, orderItems);
@@ -98,9 +100,9 @@ class AppointmentAfterSaleSupportRefundTest {
     /** 验证累计退款达到实付金额时关单，回补完整名额并将工单标记为已退款。 */
     @Test
     void fullRefundClosesOrderAndRestoresResources() {
-        support.onRefundSuccess("order", 80D);
+        support.onRefundSuccess("order", new BigDecimal("80.00"));
 
-        assertThat(extension.getRefundedAmount()).isEqualTo(100D);
+        assertThat(extension.getRefundedAmount()).isEqualByComparingTo("100.00");
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatusEnum.CANCELLED.name());
         verify(extensions).updateById(extension);
         verify(orders).updateById(order);

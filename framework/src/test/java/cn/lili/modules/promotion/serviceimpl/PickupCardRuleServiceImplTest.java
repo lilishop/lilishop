@@ -40,7 +40,7 @@ class PickupCardRuleServiceImplTest {
         sku.setAuthFlag("PASS");
         sku.setMarketEnable("UPPER");
         sku.setGoodsType("PHYSICAL_GOODS");
-        sku.setPrice(12.5D);
+        sku.setPrice(new BigDecimal("12.50"));
         when(goods.getById("sku")).thenReturn(sku);
         when(goods.getById("sku2")).thenReturn(sku);
     }

@@ -56,7 +56,7 @@ public class NotActuallyPaidPlugin implements Payment {
         PaymentSuccessParams paymentSuccessParams = new PaymentSuccessParams(
                 PaymentMethodEnum.NOT_ACTUALLY_PAID.name(),
                 "",
-                order.getFlowPrice() == null ? 0D : order.getFlowPrice(),
+                order.getFlowPrice() == null ? java.math.BigDecimal.ZERO : order.getFlowPrice(),
                 payParam
         );
 

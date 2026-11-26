@@ -55,12 +55,12 @@ class LotterySettlementSupportTest {
         assertThat(flow.getId()).isEqualTo("claim");
         assertThat(flow.getOrderSn()).isEqualTo("LOclaim");
         assertThat(flow.getStoreId()).isEqualTo("store");
-        assertThat(flow.getBillPrice()).isEqualTo(18.20D);
-        assertThat(flow.getActivitySettlementPrice()).isEqualTo(18.20D);
+        assertThat(flow.getBillPrice()).isEqualByComparingTo("18.20");
+        assertThat(flow.getActivitySettlementPrice()).isEqualByComparingTo("18.20");
         assertThat(flow.getActivitySettlementType()).isEqualTo("LOTTERY");
-        assertThat(flow.getFinalPrice()).isZero();
-        assertThat(flow.getCommissionPrice()).isZero();
-        assertThat(flow.getDistributionRebate()).isZero();
+        assertThat(flow.getFinalPrice()).isEqualByComparingTo("0");
+        assertThat(flow.getCommissionPrice()).isEqualByComparingTo("0");
+        assertThat(flow.getDistributionRebate()).isEqualByComparingTo("0");
         assertThat(flow.getOrderPromotionType()).isEqualTo("LOTTERY");
         assertThat(flow.getProfitSharingStatus()).isEqualTo("PROCESSING");
         assertThat(flow.getBillTime()).isEqualTo(completedAt);
@@ -92,9 +92,9 @@ class LotterySettlementSupportTest {
         when(flows.selectById("claim")).thenReturn(existing);
         existing.setStoreId("other");
         assertThatThrownBy(() -> support.credit(claim, completedAt)).hasMessageContaining("不一致");
-        existing.setStoreId("store"); existing.setBillPrice(99D);
+        existing.setStoreId("store"); existing.setBillPrice(new BigDecimal("99"));
         assertThatThrownBy(() -> support.credit(claim, completedAt)).hasMessageContaining("不一致");
-        existing.setBillPrice(18.20D); existing.setActivitySettlementType("POINTS");
+        existing.setBillPrice(new BigDecimal("18.20")); existing.setActivitySettlementType("POINTS");
         assertThatThrownBy(() -> support.credit(claim, completedAt)).hasMessageContaining("不一致");
         verify(flows, times(1)).insert(any(StoreFlow.class));
     }
@@ -142,15 +142,15 @@ class LotterySettlementSupportTest {
         StoreFlowService flowService = mock(StoreFlowService.class);
         BillServiceImpl bills = new BillServiceImpl();
         ReflectionTestUtils.setField(bills, "storeFlowService", flowService);
-        Bill income = new Bill(); income.setOrderPrice(100D); income.setBillPrice(108.20D);
-        income.setLotterySettlementPrice(18.20D);
-        Bill refunds = new Bill(); refunds.setBillPrice(10D);
+        Bill income = new Bill(); income.setOrderPrice(new BigDecimal("100")); income.setBillPrice(new BigDecimal("108.20"));
+        income.setLotterySettlementPrice(new BigDecimal("18.20"));
+        Bill refunds = new Bill(); refunds.setBillPrice(new BigDecimal("10"));
         when(flowService.getOrderBill(any())).thenReturn(income);
         when(flowService.getRefundBill(any())).thenReturn(refunds);
         Bill result = new Bill();
         ReflectionTestUtils.invokeMethod(bills, "initBillPrice", result, "store", new Date(0), new DateTime(completedAt));
-        assertThat(result.getOrderPrice()).isEqualTo(100D);
-        assertThat(result.getLotterySettlementPrice()).isEqualTo(18.20D);
-        assertThat(result.getBillPrice()).isEqualTo(98.20D);
+        assertThat(result.getOrderPrice()).isEqualByComparingTo("100");
+        assertThat(result.getLotterySettlementPrice()).isEqualByComparingTo("18.20");
+        assertThat(result.getBillPrice()).isEqualByComparingTo("98.20");
     }
 }

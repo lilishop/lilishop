@@ -1,6 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
-
+import java.math.BigDecimal;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
@@ -150,23 +150,23 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_STOCK_ERROR);
         }
         //校验最低购买金额不能高于商品金额
-        if (goodsSku.getPrice() < kanJiaActivityGoodsDTO.getPurchasePrice()) {
+        if (kanJiaActivityGoodsDTO.getPurchasePrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getPurchasePrice()) < 0) {
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_PRICE_ERROR);
         }
         //校验结算价格不能超过商品金额
-        if (goodsSku.getPrice() < kanJiaActivityGoodsDTO.getSettlementPrice()) {
+        if (kanJiaActivityGoodsDTO.getSettlementPrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getSettlementPrice()) < 0) {
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_SETTLEMENT_PRICE_ERROR);
         }
         //校验最高砍价金额
-        if (kanJiaActivityGoodsDTO.getHighestPrice() > goodsSku.getPrice() || kanJiaActivityGoodsDTO.getHighestPrice() <= 0) {
+        if (kanJiaActivityGoodsDTO.getHighestPrice() == null || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_HIGHEST_PRICE_ERROR);
         }
         //校验最低砍价金额
-        if (kanJiaActivityGoodsDTO.getLowestPrice() > goodsSku.getPrice() || kanJiaActivityGoodsDTO.getLowestPrice() <= 0) {
+        if (kanJiaActivityGoodsDTO.getLowestPrice() == null || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
         }
-        //校验最低砍价金额不能高与最低砍价金额
-        if (kanJiaActivityGoodsDTO.getLowestPrice() > kanJiaActivityGoodsDTO.getHighestPrice()) {
+        //校验最低砍价金额不能高于最高砍价金额
+        if (kanJiaActivityGoodsDTO.getLowestPrice().compareTo(kanJiaActivityGoodsDTO.getHighestPrice()) > 0) {
             throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
         }
     }

@@ -33,6 +33,9 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -147,10 +150,12 @@ public class CheckDataRender implements CartRenderStep {
                 //获取当前最新的促销信息
                 cartSkuVO.setPromotionMap(this.promotionGoodsService.getCurrentGoodsPromotion(cartSkuVO.getGoodsSku(), tradeDTO.getCartTypeEnum().name()));
                 //设定商品价格
-                Double goodsPrice = cartSkuVO.getGoodsSku().getPromotionFlag() != null && cartSkuVO.getGoodsSku().getPromotionFlag() ? cartSkuVO.getGoodsSku().getPromotionPrice() : cartSkuVO.getGoodsSku().getPrice();
+                BigDecimal goodsPrice = Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()) && cartSkuVO.getGoodsSku().getPromotionPrice() != null
+                        ? cartSkuVO.getGoodsSku().getPromotionPrice() : cartSkuVO.getGoodsSku().getPrice();
                 cartSkuVO.setPurchasePrice(goodsPrice);
                 cartSkuVO.setUtilPrice(goodsPrice);
-                cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
+                cartSkuVO.setSubTotal(goodsPrice == null ? BigDecimal.ZERO
+                        : CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(goodsPrice, BigDecimal.valueOf(cartSkuVO.getNum())), RoundingMode.HALF_UP));
             }
 
         }

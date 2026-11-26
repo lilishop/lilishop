@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -62,8 +63,8 @@ class SkuPromotionQuerySupportTest {
     /** 验证最低活动价查询仍限制SKU、活动类型及已开始的有效时间区间。 */
     @Test
     void priceQueryRetainsSkuTypeAndStartedWindow() {
-        when(bindings.selectPromotionsGoodsPrice(any())).thenReturn(8.5D);
-        assertThat(support.getValidPromotionsGoodsPrice("sku", List.of("SECKILL", "PINTUAN"))).isEqualTo(8.5D);
+        when(bindings.selectPromotionsGoodsPrice(any())).thenReturn(new BigDecimal("8.5"));
+        assertThat(support.getValidPromotionsGoodsPrice("sku", List.of("SECKILL", "PINTUAN"))).isEqualByComparingTo(new BigDecimal("8.5"));
         ArgumentCaptor<Wrapper<PromotionGoods>> captured = ArgumentCaptor.forClass(Wrapper.class);
         verify(bindings).selectPromotionsGoodsPrice(captured.capture());
         var query = (QueryWrapper<PromotionGoods>) captured.getValue();

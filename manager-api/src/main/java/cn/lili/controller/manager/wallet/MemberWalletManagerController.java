@@ -1,5 +1,7 @@
 package cn.lili.controller.manager.wallet;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.wallet.entity.dto.MemberWalletUpdateDTO;
@@ -36,7 +38,7 @@ public class MemberWalletManagerController {
     @Operation(summary = "增加用户余额")
     @Parameter(name = "memberId", description = "客户ID", required = true)
     @Parameter(name = "rechargeMoney", description = "充值金额", required = true)
-    public ResultMessage<Object> increase(String memberId ,Double rechargeMoney) {
+    public ResultMessage<Object> increase(String memberId ,BigDecimal rechargeMoney) {
 
         MemberWalletUpdateDTO memberWalletUpdateDTO=new MemberWalletUpdateDTO(rechargeMoney,memberId,"运营后台手动充值:"+rechargeMoney, DepositServiceTypeEnum.WALLET_RECHARGE.name());
         if(memberWalletService.increase(memberWalletUpdateDTO)){

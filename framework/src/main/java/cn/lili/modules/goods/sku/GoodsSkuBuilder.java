@@ -8,6 +8,7 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.util.GoodsCodeGenerator;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 import com.alibaba.fastjson2.JSON;
@@ -97,8 +98,8 @@ public class GoodsSkuBuilder {
         String sn = Convert.toStr(skuInfo.get("sn"));
         goodsSku.setSn(CharSequenceUtil.isBlank(sn) ? GoodsCodeGenerator.skuCode() : sn);
         goodsSku.setWeight(Convert.toDouble(skuInfo.get("weight"), 0D));
-        goodsSku.setPrice(Convert.toDouble(skuInfo.get("price"), 0D));
-        goodsSku.setCost(Convert.toDouble(skuInfo.get("cost"), 0D));
+        goodsSku.setPrice(Convert.toBigDecimal(skuInfo.get("price"), BigDecimal.ZERO));
+        goodsSku.setCost(Convert.toBigDecimal(skuInfo.get("cost"), BigDecimal.ZERO));
         goodsSku.setQuantity(Convert.toInt(skuInfo.get("quantity"), 0));
         goodsSku.setSpecs(JSON.toJSONString(specMap));
         goodsSku.setSimpleSpecs(simpleSpecs.toString());

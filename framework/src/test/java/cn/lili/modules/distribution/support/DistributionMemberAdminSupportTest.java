@@ -71,7 +71,7 @@ class DistributionMemberAdminSupportTest {
         distribution.setMemberId("M1");
         distribution.setGradeId("G1");
         distribution.setParentDistributionId("P1");
-        distribution.setCanRebate(100.0);
+        distribution.setCanRebate(new BigDecimal("100.00"));
 
         Member member = new Member();
         member.setId("M1");

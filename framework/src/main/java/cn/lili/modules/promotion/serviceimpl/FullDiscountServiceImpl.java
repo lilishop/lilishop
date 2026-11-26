@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -462,41 +463,52 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         }
 
         boolean countMinus = FullDiscountTypeEnum.FULL_COUNT_MINUS.name().equals(activityType);
-        double prevMoney = 0D;
-        double prevMinus = 0D;
+        Double prevCount = 0D;
+        BigDecimal prevMoney = BigDecimal.ZERO;
+        BigDecimal prevMinus = BigDecimal.ZERO;
         double prevRate = 10D;
 
         for (int i = 0; i < ruleList.size(); i++) {
             FullDiscountRuleDTO rule = ruleList.get(i);
-            Double threshold = rule == null ? null : (countMinus ? rule.getFullNum() : rule.getFullMoney());
-            if (threshold == null || !Double.isFinite(threshold)
-                    || (countMinus ? threshold < 2 || threshold > 999999 || threshold != Math.rint(threshold)
-                    : threshold <= 0 || threshold > MAX_THRESHOLD_MONEY)) {
-                throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR,
-                        countMinus ? "各阶梯件数须为2~999999的整数且严格递增" : ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR.message());
+            if (rule == null) {
+                throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR);
             }
-            if (i > 0 && threshold <= prevMoney) {
-                throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR,
-                        countMinus ? "各阶梯件数须为2~999999的整数且严格递增" : ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR.message());
-            }
-            prevMoney = threshold;
             if (countMinus) {
+                Double threshold = rule.getFullNum();
+                if (threshold == null || !Double.isFinite(threshold)
+                        || threshold < 2 || threshold > 999999 || threshold != Math.rint(threshold)) {
+                    throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR, "各阶梯件数须为2~999999的整数且严格递增");
+                }
+                if (i > 0 && threshold <= prevCount) {
+                    throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR, "各阶梯件数须为2~999999的整数且严格递增");
+                }
+                prevCount = threshold;
                 rule.setFullMoney(null);
             } else {
+                BigDecimal threshold = rule.getFullMoney();
+                if (threshold == null || threshold.compareTo(BigDecimal.ZERO) <= 0
+                        || threshold.compareTo(BigDecimal.valueOf(MAX_THRESHOLD_MONEY)) > 0) {
+                    throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR);
+                }
+                if (i > 0 && threshold.compareTo(prevMoney) <= 0) {
+                    throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_THRESHOLD_ERROR);
+                }
+                prevMoney = threshold;
                 rule.setFullNum(null);
             }
 
             if (FullDiscountTypeEnum.FULL_MINUS.name().equals(activityType) || countMinus) {
                 if (countMinus) {
-                    Double minus = rule.getFullMinus();
-                    if (minus == null || !Double.isFinite(minus) || minus <= 0 || minus > MAX_THRESHOLD_MONEY
-                            || java.math.BigDecimal.valueOf(minus).stripTrailingZeros().scale() > 2) {
+                    BigDecimal minus = rule.getFullMinus();
+                    if (minus == null || minus.compareTo(BigDecimal.ZERO) <= 0
+                            || minus.compareTo(BigDecimal.valueOf(MAX_THRESHOLD_MONEY)) > 0
+                            || minus.stripTrailingZeros().scale() > 2) {
                         throw new ServiceException("满件优惠金额须为0.01~99999999元，最多保留两位小数");
                     }
                 } else {
                     this.checkFullMinus(rule.getFullMinus(), rule.getFullMoney());
                 }
-                if (i > 0 && rule.getFullMinus() <= prevMinus) {
+                if (i > 0 && rule.getFullMinus().compareTo(prevMinus) <= 0) {
                     throw new ServiceException(ResultCode.FULL_DISCOUNT_TIER_MINUS_ERROR);
                 }
                 prevMinus = rule.getFullMinus();
@@ -534,7 +546,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
 
         // 将第 1 级阶梯同步至主表冗余字段，保持搜索、列表及旧版调用方兼容
         FullDiscountRuleDTO firstRule = ruleList.get(0);
-        fullDiscount.setFullMoney(countMinus ? 0D : firstRule.getFullMoney());
+        fullDiscount.setFullMoney(countMinus ? BigDecimal.ZERO : firstRule.getFullMoney());
         if (FullDiscountTypeEnum.FULL_MINUS.name().equals(activityType) || countMinus) {
             fullDiscount.setFullMinusFlag(true);
             fullDiscount.setFullMinus(firstRule.getFullMinus());
@@ -581,14 +593,14 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
             throw new ServiceException("单品立减仅允许一条每件减额规则");
         }
         FullDiscountRuleDTO rule = rules.get(0);
-        Double amount = rule.getFullMinus();
-        if (amount == null || !Double.isFinite(amount) || amount <= 0 || amount > MAX_THRESHOLD_MONEY
-                || java.math.BigDecimal.valueOf(amount).stripTrailingZeros().scale() > 2) {
+        BigDecimal amount = rule.getFullMinus();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0 || amount.compareTo(BigDecimal.valueOf(MAX_THRESHOLD_MONEY)) > 0
+                || amount.stripTrailingZeros().scale() > 2) {
             throw new ServiceException("每件立减金额须为0.01~99999999元，最多保留两位小数");
         }
         for (String skuId : extractScopeSkuIds(activity)) {
             GoodsSku sku = skuReads.getGoodsSkuByIdFromCache(skuId);
-            if (sku == null || sku.getPrice() == null || amount >= sku.getPrice()) {
+            if (sku == null || sku.getPrice() == null || amount.compareTo(sku.getPrice()) >= 0) {
                 throw new ServiceException("每件立减金额必须小于所有参与SKU的售价");
             }
         }
@@ -596,7 +608,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         rule.setFullNum(null);
         rule.setFullRate(null);
         rule.setGiftItems(null);
-        activity.setFullMoney(0D);
+        activity.setFullMoney(BigDecimal.ZERO);
         activity.setFullMinusFlag(true);
         activity.setFullMinus(amount);
         activity.setFullRateFlag(false);
@@ -609,7 +621,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         activity.setPoint(null);
         activity.setFreeFreightFlag(false);
         activity.setRulesJson(JSON.toJSONString(rules));
-        activity.setTitle("每件立减" + java.math.BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString() + "元");
+        activity.setTitle("每件立减" + amount.stripTrailingZeros().toPlainString() + "元");
         if (activity instanceof FullDiscountVO vo) {
             vo.setRuleList(rules);
         }
@@ -681,7 +693,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         if (CollUtil.isNotEmpty(ruleList)) {
             FullDiscountRuleDTO first = ruleList.get(0);
             if (first != null) {
-                if (first.getFullMinus() != null && first.getFullMinus() > 0) {
+                if (first.getFullMinus() != null && first.getFullMinus().signum() > 0) {
                     return FullDiscountTypeEnum.FULL_MINUS.name();
                 }
                 if (first.getFullRate() != null && first.getFullRate() > 0) {
@@ -813,6 +825,19 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
     }
 
     /**
+     * 格式化十进制金额，去除末尾无意义的零
+     *
+     * @param val 待格式化的金额
+     * @return 紧凑数值字符串
+     */
+    private String formatNumber(BigDecimal val) {
+        if (val == null) {
+            return "0";
+        }
+        return val.stripTrailingZeros().toPlainString();
+    }
+
+    /**
      * 检查赠品 SKU（E_COUPON 可作为满赠赠品，支付后由卡池自动发卡）
      *
      * @param giftSkuId 赠品 SKU 编号
@@ -841,12 +866,12 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
      * @param fullMinus 满减金额
      * @param fullMoney 优惠门槛
      */
-    private void checkFullMinus(Double fullMinus, Double fullMoney) {
-        boolean noFullMinusInput = fullMinus == null || fullMinus <= 0;
+    private void checkFullMinus(BigDecimal fullMinus, BigDecimal fullMoney) {
+        boolean noFullMinusInput = fullMinus == null || fullMinus.compareTo(BigDecimal.ZERO) <= 0;
         if (noFullMinusInput) {
             throw new ServiceException(ResultCode.FULL_DISCOUNT_MONEY_ERROR);
         }
-        if (fullMinus >= fullMoney) {
+        if (fullMinus.compareTo(fullMoney) >= 0) {
             throw new ServiceException(ResultCode.FULL_DISCOUNT_MONEY_GREATER_THAN_MINUS);
         }
     }

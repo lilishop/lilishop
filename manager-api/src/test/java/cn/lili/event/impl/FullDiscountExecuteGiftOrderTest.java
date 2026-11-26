@@ -1,5 +1,6 @@
 package cn.lili.event.impl;
 
+import java.math.BigDecimal;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
@@ -222,7 +223,7 @@ class FullDiscountExecuteGiftOrderTest {
         // 模拟主单已包含该赠品的 OrderItem（0元 + GIFT）
         OrderItem attachedItem = new OrderItem();
         attachedItem.setSkuId("SKU_ATTACHED");
-        attachedItem.setFlowPrice(0.0D);
+        attachedItem.setFlowPrice(java.math.BigDecimal.ZERO);
         attachedItem.setPromotionType("GIFT");
         when(orderItemService.getByOrderSn("P100")).thenReturn(List.of(attachedItem));
 
@@ -260,7 +261,7 @@ class FullDiscountExecuteGiftOrderTest {
         order.setConsigneeName("张三");
         order.setConsigneeMobile("13800000000");
         order.setConsigneeDetail("测试地址");
-        order.setFreightPrice(10D);
+        order.setFreightPrice(java.math.BigDecimal.valueOf(10D));
         return order;
     }
 
@@ -274,7 +275,7 @@ class FullDiscountExecuteGiftOrderTest {
         sku.setId("sku-gift");
         sku.setGoodsName("赠品卡密");
         sku.setThumbnail("img.png");
-        sku.setPrice(0D);
+        sku.setPrice(BigDecimal.ZERO);
         sku.setGoodsType(GoodsTypeEnum.E_COUPON.name());
         sku.setCategoryPath("1,2,cat-1");
         return sku;

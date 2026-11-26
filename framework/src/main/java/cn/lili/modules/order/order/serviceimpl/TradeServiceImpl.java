@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.serviceimpl;
 
+import java.math.BigDecimal;
+
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
@@ -151,15 +153,15 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void payTrade(String tradeSn, String paymentName, String receivableNo, Double price) {
+    public void payTrade(String tradeSn, String paymentName, String receivableNo, BigDecimal price) {
         Trade trade = this.getBySn(tradeSn);
         if (trade == null) {
             log.error("交易[{}]不存在，无法完成支付入账", tradeSn);
             throw new ServiceException(ResultCode.ORDER_NOT_EXIST);
         }
         if (price != null) {
-            java.math.BigDecimal paidAmount = java.math.BigDecimal.valueOf(price).setScale(2, java.math.RoundingMode.HALF_UP);
-            java.math.BigDecimal tradeAmount = java.math.BigDecimal.valueOf(trade.getFlowPrice()).setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal paidAmount = price.setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal tradeAmount = trade.getFlowPrice().setScale(2, java.math.RoundingMode.HALF_UP);
             if (paidAmount.compareTo(tradeAmount) != 0) {
                 log.error("交易[{}]支付金额不一致，拒绝入账：通知金额={}, 交易应付金额={}",
                         tradeSn, paidAmount, tradeAmount);
@@ -178,14 +180,14 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
     }
 
     @Override
-    public void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, Double price) {
+    public void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, BigDecimal price) {
         Trade trade = this.getBySn(tradeSn);
         if (trade == null) {
             log.error("交易[{}]不存在，无法执行重复付款原路退款", tradeSn);
             return;
         }
-        Double refundAmount = (price != null && price > 0) ? price : trade.getFlowPrice();
-        if (refundAmount == null || refundAmount <= 0) {
+        BigDecimal refundAmount = (price != null && price.signum() > 0) ? price : trade.getFlowPrice();
+        if (refundAmount == null || refundAmount.signum() <= 0) {
             log.warn("交易[{}]实付金额为0，无需发起重复付款原路退款", tradeSn);
             return;
         }

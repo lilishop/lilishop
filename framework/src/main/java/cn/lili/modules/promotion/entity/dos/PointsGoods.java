@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 
 /**
  * 积分商品实体类
@@ -33,11 +35,11 @@ public class PointsGoods extends BasePromotions {
     @Schema(description = "商品名称")
     private String goodsName;
 
-    @Schema(description = "商品原价")
-    private Double originalPrice;
+    @Schema(description = "商品原价（元）")
+    private BigDecimal originalPrice;
 
-    @Schema(description = "结算价格")
-    private Double settlementPrice;
+    @Schema(description = "结算价格（元）")
+    private BigDecimal settlementPrice;
 
     @Schema(description = "积分商品分类编号")
     private String pointsGoodsCategoryId;

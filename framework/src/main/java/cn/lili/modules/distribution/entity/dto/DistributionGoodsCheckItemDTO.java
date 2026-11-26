@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 分销商品选品项
  *
@@ -19,6 +21,6 @@ public class DistributionGoodsCheckItemDTO {
     private String skuId;
 
     @NotNull(message = "佣金金额不能为空")
-    @Schema(description = "佣金金额")
-    private Double commission;
+    @Schema(description = "佣金金额，单位元")
+    private BigDecimal commission;
 }

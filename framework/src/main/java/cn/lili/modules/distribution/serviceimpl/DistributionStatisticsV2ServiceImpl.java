@@ -1,6 +1,7 @@
 package cn.lili.modules.distribution.serviceimpl;
 
 import cn.hutool.core.date.DateUtil;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dos.DistributionOrder;
@@ -185,10 +186,12 @@ public class DistributionStatisticsV2ServiceImpl implements DistributionStatisti
         return distributionOrderService.list(wrapper).stream()
                 .map(order -> {
                     // 一级佣金扣除售后退回；二级邀请佣金同理
-                    BigDecimal direct = BigDecimal.valueOf(order.getDirectCommission() == null ? 0D : order.getDirectCommission())
-                            .subtract(BigDecimal.valueOf(order.getSellBackRebate() == null ? 0D : order.getSellBackRebate()));
-                    BigDecimal invite = BigDecimal.valueOf(order.getInviteCommission() == null ? 0D : order.getInviteCommission())
-                            .subtract(BigDecimal.valueOf(order.getInviteSellBackRebate() == null ? 0D : order.getInviteSellBackRebate()));
+                    BigDecimal direct = CurrencyUtil.subMoney(
+                            order.getDirectCommission() == null ? BigDecimal.ZERO : order.getDirectCommission(),
+                            order.getSellBackRebate() == null ? BigDecimal.ZERO : order.getSellBackRebate());
+                    BigDecimal invite = CurrencyUtil.subMoney(
+                            order.getInviteCommission() == null ? BigDecimal.ZERO : order.getInviteCommission(),
+                            order.getInviteSellBackRebate() == null ? BigDecimal.ZERO : order.getInviteSellBackRebate());
                     return direct.max(BigDecimal.ZERO).add(invite.max(BigDecimal.ZERO));
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

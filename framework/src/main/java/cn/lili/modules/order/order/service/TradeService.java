@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.service;
 
+import java.math.BigDecimal;
+
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.order.entity.dos.Trade;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -50,9 +52,9 @@ public interface TradeService extends IService<Trade> {
      * @param tradeSn      交易编号
      * @param paymentName  支付方式
      * @param receivableNo 第三方流水号
-     * @param price        实际支付金额
+     * @param price        实际支付金额，单位元；非空时按原HALF_UP两位小数口径核验，子订单按各自应付金额入账
      */
-    void payTrade(String tradeSn, String paymentName, String receivableNo, Double price);
+    void payTrade(String tradeSn, String paymentName, String receivableNo, BigDecimal price);
 
     /**
      * 重复支付交易原路退款
@@ -60,8 +62,8 @@ public interface TradeService extends IService<Trade> {
      * @param tradeSn       交易编号
      * @param paymentMethod 支付方式
      * @param receivableNo  第三方支付流水号
-     * @param price         支付金额
+     * @param price         支付金额，单位元；空值或非正值沿用交易实付金额，原路退款仍由原渠道处理
      */
-    void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, Double price);
+    void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, BigDecimal price);
 
 }

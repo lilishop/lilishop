@@ -66,7 +66,7 @@ class MemberMessageOrchestratorExecuteTest {
         order.setMemberId("m1");
         order.setMemberName("张三");
         order.setStoreName("旗舰店");
-        order.setFlowPrice(99.5);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(99.5));
         order.setLogisticsName("顺丰");
         order.setLogisticsNo("SF001");
         order.setLogisticsTime(new Date());
@@ -184,13 +184,13 @@ class MemberMessageOrchestratorExecuteTest {
     void withdrawalApplyAndSuccessSendNothing() {
         MemberWithdrawalMessage apply = new MemberWithdrawalMessage();
         apply.setMemberId("m1");
-        apply.setPrice(10.0);
+        apply.setPrice(new java.math.BigDecimal("10.0"));
         apply.setStatus(WithdrawStatusEnum.APPLY.name());
         execute.memberWithdrawal(apply);
 
         MemberWithdrawalMessage success = new MemberWithdrawalMessage();
         success.setMemberId("m1");
-        success.setPrice(10.0);
+        success.setPrice(new java.math.BigDecimal("10.0"));
         success.setStatus(WithdrawStatusEnum.SUCCESS.name());
         execute.memberWithdrawal(success);
 
@@ -204,7 +204,7 @@ class MemberMessageOrchestratorExecuteTest {
     void withdrawalFailAuditMapsAuditError() {
         MemberWithdrawalMessage message = new MemberWithdrawalMessage();
         message.setMemberId("m1");
-        message.setPrice(10.0);
+        message.setPrice(new java.math.BigDecimal("10.0"));
         message.setStatus(WithdrawStatusEnum.FAIL_AUDITING.name());
 
         execute.memberWithdrawal(message);

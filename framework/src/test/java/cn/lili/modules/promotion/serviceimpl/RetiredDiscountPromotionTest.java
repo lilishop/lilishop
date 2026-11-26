@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.order.cart.entity.enums.CartTypeEnum;
@@ -41,7 +42,7 @@ class RetiredDiscountPromotionTest {
         for (DiscountPriceItem item : List.of(JSON.parseObject(json, DiscountPriceItem.class),
                 orderItem.getPriceDetailDTO().getDiscountPriceDetail().get(0))) {
             assertThat(item.getPromotionTypeEnum()).isNull();
-            assertThat(item.getDiscountPrice()).isEqualTo(12.5D);
+            assertThat(item.getDiscountPrice()).isEqualByComparingTo("12.5");
             assertThat(item.getPromotionName()).isEqualTo("历史优惠");
             assertThat(JSON.parseObject(JSON.toJSONString(item)).getDouble("discountPrice")).isEqualTo(12.5D);
         }
@@ -114,14 +115,14 @@ class RetiredDiscountPromotionTest {
         ReflectionTestUtils.setField(service, "goodsIndexService", indexService);
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
-        sku.setPrice(100D);
+        sku.setPrice(new BigDecimal("100"));
         sku.setPromotionFlag(true);
-        sku.setPromotionPrice(1D);
+        sku.setPromotionPrice(new BigDecimal("1"));
 
         assertThat(service.getCurrentGoodsPromotion(sku, CartTypeEnum.CART.name())).isNullOrEmpty();
         assertThat(sku.getPromotionFlag()).isFalse();
         assertThat(sku.getPromotionPrice()).isNull();
-        assertThat(sku.getPrice()).isEqualTo(100D);
+        assertThat(sku.getPrice()).isEqualByComparingTo("100");
     }
 
     /**

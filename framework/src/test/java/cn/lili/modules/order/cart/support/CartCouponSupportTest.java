@@ -16,7 +16,11 @@ import cn.lili.modules.search.service.GoodsSearchService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +31,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * 购物车优惠券支持类单元测试，验证优惠券选中/取消、适用范围过滤、消费门槛校验及可用券数量统计。
@@ -78,12 +84,13 @@ class CartCouponSupportTest {
         platformCoupon.setId("C-PLAT");
         platformCoupon.setPlatformFlag(true);
         platformCoupon.setScopeType(PromotionsScopeTypeEnum.ALL.name());
-        platformCoupon.setConsumeThreshold(150.0);
+        platformCoupon.setConsumeThreshold(new BigDecimal("150.0"));
         when(memberCouponService.getMemberCoupon(any())).thenReturn(platformCoupon);
 
         couponSupport.selectCoupon(tradeDTO, "M1", "C-PLAT", true, CartTypeEnum.CART);
         assertThat(tradeDTO.getPlatformCoupon()).isNotNull();
         assertThat(tradeDTO.getPlatformCoupon().getMemberCoupon().getId()).isEqualTo("C-PLAT");
+        assertThat(tradeDTO.getPlatformCoupon().getSkuDetail().get("SKU-1")).isEqualByComparingTo("200.00");
 
         couponSupport.selectCoupon(tradeDTO, "M1", "C-PLAT", false, CartTypeEnum.CART);
         assertThat(tradeDTO.getPlatformCoupon()).isNull();
@@ -104,7 +111,7 @@ class CartCouponSupportTest {
         storeCoupon.setPlatformFlag(false);
         storeCoupon.setStoreId("STORE-1");
         storeCoupon.setScopeType(PromotionsScopeTypeEnum.ALL.name());
-        storeCoupon.setConsumeThreshold(100.0);
+        storeCoupon.setConsumeThreshold(new BigDecimal("100.0"));
         when(memberCouponService.getMemberCoupon(any())).thenReturn(storeCoupon);
 
         couponSupport.selectCoupon(tradeDTO, "M1", "C-STORE", true, CartTypeEnum.CART);
@@ -142,13 +149,14 @@ class CartCouponSupportTest {
         when(goodsIndex.getPromotionMap()).thenReturn(Map.of("COUPON-C1", new Object()));
         when(goodsSearchService.getGoodsBySkuIds(eq(List.of("SKU-1")), isNull()))
                 .thenReturn(List.of(goodsIndex));
-        when(memberCouponService.getCurrentGoodsCanUse(eq("M1"), eq(List.of("C1")), eq(200.0)))
+        when(memberCouponService.getCurrentGoodsCanUse(eq("M1"), eq(List.of("C1")), argThat(
+                amount -> amount != null && amount.compareTo(new BigDecimal("200")) == 0)))
                 .thenReturn(List.of(new MemberCoupon()));
 
         MemberCoupon matchedAllScope = new MemberCoupon();
-        matchedAllScope.setConsumeThreshold(100.0);
+        matchedAllScope.setConsumeThreshold(new BigDecimal("100.0"));
         MemberCoupon unmatchedAllScope = new MemberCoupon();
-        unmatchedAllScope.setConsumeThreshold(300.0);
+        unmatchedAllScope.setConsumeThreshold(new BigDecimal("300.0"));
         when(memberCouponService.getAllScopeMemberCoupon(eq("M1"), eq(List.of("STORE-1"))))
                 .thenReturn(List.of(matchedAllScope, unmatchedAllScope));
 
@@ -156,18 +164,112 @@ class CartCouponSupportTest {
         assertThat(count).isEqualTo(2L);
     }
 
+    /**
+     * 验证0.29或0.57元乘100件恰达门槛时，统计和选券均不被浮点尾差误判。
+     *
+     * @param unitPrice 商品单价，单位元
+     */
+    @ParameterizedTest
+    @ValueSource(doubles = {0.29, 0.57})
+    void shouldCompareCouponThresholdWithDecimalProduct(double unitPrice) {
+        TradeDTO trade = buildTradeWithSku("SKU-1", "STORE-1", unitPrice, 100);
+        trade.setMemberId("M1");
+        BigDecimal expected = BigDecimal.valueOf(unitPrice).multiply(new BigDecimal("100"));
+        MemberCoupon coupon = new MemberCoupon();
+        coupon.setId("C1");
+        coupon.setPlatformFlag(false);
+        coupon.setStoreId("STORE-1");
+        coupon.setScopeType(PromotionsScopeTypeEnum.ALL.name());
+        coupon.setConsumeThreshold(expected);
+        when(goodsSearchService.getGoodsBySkuIds(anyList(), isNull())).thenReturn(List.of());
+        when(memberCouponService.getAllScopeMemberCoupon("M1", List.of("STORE-1"))).thenReturn(List.of(coupon));
+        when(memberCouponService.getMemberCoupon(any())).thenReturn(coupon);
+        when(goodsSkuService.getGoodsSkuByIdFromCache("SKU-1")).thenReturn(trade.getSkuList().get(0).getGoodsSku());
+
+        assertThat(couponSupport.getCanUseCoupon(trade)).isEqualTo(1L);
+        couponSupport.selectCoupon(trade, "M1", "C1", true, CartTypeEnum.CART);
+        assertThat(trade.getStoreCoupons()).containsKey("STORE-1");
+
+        coupon.setConsumeThreshold(expected.add(new BigDecimal("0.01")));
+        TradeDTO belowThreshold = buildTradeWithSku("SKU-1", "STORE-1", unitPrice, 100);
+        belowThreshold.setMemberId("M1");
+        assertThat(couponSupport.getCanUseCoupon(belowThreshold)).isZero();
+        couponSupport.selectCoupon(belowThreshold, "M1", "C1", true, CartTypeEnum.CART);
+        assertThat(belowThreshold.getStoreCoupons()).isEmpty();
+    }
+
+    /**
+     * 指定商品券查询的金额参数保持十进制，不能在数据库门槛比较前退回Double。
+     */
+    @Test
+    void shouldPassExactDecimalSumToCouponQuery() {
+        TradeDTO trade = buildTradeWithSku("SKU-1", "STORE-1", 0.29, 100);
+        trade.setMemberId("M1");
+        TradeDTO other = buildTradeWithSku("SKU-2", "STORE-1", 0.57, 100);
+        trade.getSkuList().addAll(other.getSkuList());
+        GoodsIndex index = mock(GoodsIndex.class);
+        when(index.getPromotionMap()).thenReturn(Map.of("COUPON-C1", new Object()));
+        when(goodsSearchService.getGoodsBySkuIds(anyList(), isNull())).thenReturn(List.of(index));
+        when(memberCouponService.getCurrentGoodsCanUse(anyString(), anyList(), any(BigDecimal.class))).thenReturn(List.of());
+
+        couponSupport.getCanUseCoupon(trade);
+
+        ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(memberCouponService).getCurrentGoodsCanUse(eq("M1"), eq(List.of("C1")), amount.capture());
+        assertThat(amount.getValue()).isEqualByComparingTo("86.00");
+    }
+
+    /**
+     * 验证迁移金额计算后仍保留未勾选商品计入统计总额的旧范围，范围调整另行处理。
+     */
+    @Test
+    void shouldPreserveLegacyCountScope() {
+        TradeDTO trade = buildTradeWithSku("SKU-1", "STORE-1", 0.29, 100);
+        trade.setMemberId("M1");
+        TradeDTO unchecked = buildTradeWithSku("SKU-2", "STORE-1", 1, 1);
+        unchecked.getSkuList().get(0).setChecked(false);
+        trade.getSkuList().addAll(unchecked.getSkuList());
+        MemberCoupon coupon = new MemberCoupon();
+        coupon.setConsumeThreshold(new BigDecimal("30"));
+        when(goodsSearchService.getGoodsBySkuIds(anyList(), isNull())).thenReturn(List.of());
+        when(memberCouponService.getAllScopeMemberCoupon("M1", List.of("STORE-1"))).thenReturn(List.of(coupon));
+
+        assertThat(couponSupport.getCanUseCoupon(trade)).isEqualTo(1L);
+    }
+
+    /**
+     * 空购物车不计算金额，不访问优惠券或商品服务。
+     */
+    @Test
+    void shouldReturnZeroForEmptyOrMissingSkuList() {
+        TradeDTO trade = new TradeDTO(CartTypeEnum.CART);
+        assertThat(couponSupport.getCanUseCoupon(trade)).isZero();
+        trade.setSkuList(null);
+        assertThat(couponSupport.getCanUseCoupon(trade)).isZero();
+        verifyNoInteractions(memberCouponService, goodsSearchService, goodsSkuService);
+    }
+
+    /**
+     * 构造具有服务端单价和选中状态的单SKU购物车。
+     *
+     * @param skuId SKU ID
+     * @param storeId 店铺ID
+     * @param price 单价，单位元
+     * @param num 件数
+     * @return 待校验优惠券的购物车
+     */
     private TradeDTO buildTradeWithSku(String skuId, String storeId, double price, int num) {
         TradeDTO tradeDTO = new TradeDTO(CartTypeEnum.CART);
         GoodsSku sku = new GoodsSku();
         sku.setId(skuId);
         sku.setStoreId(storeId);
-        sku.setPrice(price);
+        sku.setPrice(BigDecimal.valueOf(price));
         sku.setCategoryPath("1,2");
         sku.setStoreCategoryPath("10");
 
         CartSkuVO cartSkuVO = new CartSkuVO(sku, Collections.emptyMap());
         cartSkuVO.setStoreId(storeId);
-        cartSkuVO.setPurchasePrice(price);
+        cartSkuVO.setPurchasePrice(BigDecimal.valueOf(price));
         cartSkuVO.setNum(num);
         cartSkuVO.setChecked(true);
         tradeDTO.getSkuList().add(cartSkuVO);

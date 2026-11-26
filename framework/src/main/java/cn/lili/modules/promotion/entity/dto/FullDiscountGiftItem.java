@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 满赠活动阶梯内的单个赠品配置及快照项
@@ -45,7 +46,7 @@ public class FullDiscountGiftItem implements Serializable {
     private String goodsType;
 
     @Schema(description = "赠品原价（元）")
-    private Double price;
+    private BigDecimal price;
 
     @Schema(description = "赠送数量（1~10件）")
     private Integer num;

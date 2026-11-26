@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -229,12 +230,12 @@ class CardKeyServiceImplValidationTest {
         CardKeyServiceImpl service = buildServiceWithPoolStock(10);
         TradeDTO tradeDTO = buildECouponTrade(CartTypeEnum.BUY_NOW, 1);
         tradeDTO.getPriceDetailDTO().setPayPoint(100L);
-        tradeDTO.getPriceDetailDTO().setDiscountPrice(10D);
-        tradeDTO.getPriceDetailDTO().setCouponPrice(10D);
-        tradeDTO.getPriceDetailDTO().setGoodsPrice(0D);
-        tradeDTO.setPlatformCoupon(new MemberCouponDTO(Map.of("sku-1", 158D), new MemberCoupon()));
+        tradeDTO.getPriceDetailDTO().setDiscountPrice(java.math.BigDecimal.valueOf(10D));
+        tradeDTO.getPriceDetailDTO().setCouponPrice(java.math.BigDecimal.valueOf(10D));
+        tradeDTO.getPriceDetailDTO().setGoodsPrice(java.math.BigDecimal.ZERO);
+        tradeDTO.setPlatformCoupon(new MemberCouponDTO(Map.of("sku-1", new BigDecimal("158")), new MemberCoupon()));
         Map<String, MemberCouponDTO> storeCoupons = new HashMap<>();
-        storeCoupons.put("store-1", new MemberCouponDTO(Map.of("sku-1", 158D), new MemberCoupon()));
+        storeCoupons.put("store-1", new MemberCouponDTO(Map.of("sku-1", new BigDecimal("158")), new MemberCoupon()));
         tradeDTO.setStoreCoupons(storeCoupons);
         CartSkuVO cartSkuVO = tradeDTO.getSkuList().get(0);
         CartVO cartVO = new CartVO(cartSkuVO);
@@ -253,7 +254,7 @@ class CardKeyServiceImplValidationTest {
         CardKeyServiceImpl service = new CardKeyServiceImpl();
         TradeDTO tradeDTO = buildECouponTrade(CartTypeEnum.BUY_NOW, 1);
         tradeDTO.setMemberAddress(new cn.lili.modules.member.entity.dos.MemberAddress());
-        tradeDTO.setPlatformCoupon(new MemberCouponDTO(Map.of("sku-1", 158D), new MemberCoupon()));
+        tradeDTO.setPlatformCoupon(new MemberCouponDTO(Map.of("sku-1", new BigDecimal("158")), new MemberCoupon()));
         CartVO cartVO = new CartVO(tradeDTO.getSkuList().get(0));
         cartVO.setSkuList(tradeDTO.getSkuList());
         cartVO.setDeliveryMethod(cn.lili.modules.order.cart.entity.enums.DeliveryMethodEnum.LOGISTICS.name());
@@ -294,7 +295,7 @@ class CardKeyServiceImplValidationTest {
     private TradeDTO buildECouponTrade(CartTypeEnum cartType, int num) {
         TradeDTO tradeDTO = new TradeDTO(cartType);
         tradeDTO.getSkuList().add(buildCartSkuLine("sku-1", GoodsTypeEnum.E_COUPON, num));
-        tradeDTO.getPriceDetailDTO().setGoodsPrice(158D * num);
+        tradeDTO.getPriceDetailDTO().setGoodsPrice(java.math.BigDecimal.valueOf(158D * num));
         return tradeDTO;
     }
 

@@ -48,7 +48,7 @@ class RefundFailureExceptionTest {
 
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(100.0)
+                .totalAmount(new java.math.BigDecimal("100.0"))
                 .memberId("M_001")
                 .orderSn("O_001")
                 .afterSaleNo("AS_001")

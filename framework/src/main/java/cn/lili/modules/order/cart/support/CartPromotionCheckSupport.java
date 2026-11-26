@@ -1,5 +1,6 @@
 package cn.lili.modules.order.cart.support;
 
+import java.math.BigDecimal;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
@@ -167,7 +168,7 @@ public class CartPromotionCheckSupport {
                     throw new ServiceException(ResultCode.KANJIA_ACTIVITY_NOT_FOUND_ERROR);
                 } else if (!KanJiaStatusEnum.SUCCESS.name().equals(kanjiaActivity.getStatus())) {
                     cartSkuVO.setKanjiaId(kanjiaActivity.getId());
-                    cartSkuVO.setPurchasePrice(0D);
+                    cartSkuVO.setPurchasePrice(BigDecimal.ZERO);
                     throw new ServiceException(ResultCode.KANJIA_ACTIVITY_NOT_PASS_ERROR);
                 }
                 cartSkuVO.setKanjiaId(kanjiaActivity.getId());
@@ -192,7 +193,7 @@ public class CartPromotionCheckSupport {
                 throw new ServiceException(ResultCode.POINT_GOODS_ACTIVE_STOCK_INSUFFICIENT);
             }
             cartSkuVO.setPoint(pointsGoodsVO.getPoints());
-            cartSkuVO.setPurchasePrice(0D);
+            cartSkuVO.setPurchasePrice(BigDecimal.ZERO);
             cartSkuVO.setPointsId(pointsGoodsVO.getId());
         }
     }

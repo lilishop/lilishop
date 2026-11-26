@@ -1,7 +1,9 @@
 package cn.lili.modules.order.order.entity.dos;
 
 import cn.lili.common.utils.BeanUtil;
+import java.math.BigDecimal;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
+import cn.lili.modules.order.order.entity.dto.PriceDetailDTO;
 import cn.lili.modules.order.cart.entity.enums.DeliveryMethodEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.mybatis.BaseEntity;
@@ -48,17 +50,17 @@ public class Trade extends BaseEntity {
     @Schema(description = "付款状态")
     private String payStatus;
 
-    @Schema(description = "总价格")
-    private Double flowPrice;
+    @Schema(description = "交易现金实付合计，单位元，对应li_trade.flow_price")
+    private BigDecimal flowPrice;
 
-    @Schema(description = "原价")
-    private Double goodsPrice;
+    @Schema(description = "交易商品金额合计，单位元，对应li_trade.goods_price")
+    private BigDecimal goodsPrice;
 
-    @Schema(description = "运费")
-    private Double freightPrice;
+    @Schema(description = "交易运费合计，单位元，对应li_trade.freight_price")
+    private BigDecimal freightPrice;
 
-    @Schema(description = "优惠的金额")
-    private Double discountPrice;
+    @Schema(description = "交易活动优惠合计，单位元，优惠券及礼品卡沿用价格快照口径")
+    private BigDecimal discountPrice;
 
     /**
      * @see DeliveryMethodEnum
@@ -86,8 +88,20 @@ public class Trade extends BaseEntity {
             this.setConsigneeName(tradeDTO.getMemberAddress().getName());
         }
         BeanUtil.copyProperties(tradeDTO, this);
-        BeanUtil.copyProperties(tradeDTO.getPriceDetailDTO(), this);
+        applyPriceDetail(tradeDTO.getPriceDetailDTO());
         this.setPayStatus(PayStatusEnum.UNPAID.name());
         this.setId(originId);
+    }
+
+    /**
+     * 新建交易时直接保存十进制汇总金额，不用于重新计算已成交交易。
+     *
+     * @param priceDetail 服务端汇总价格，金额单位元，不得为null
+     */
+    public void applyPriceDetail(PriceDetailDTO priceDetail) {
+        this.setFlowPrice(priceDetail.getFlowPrice());
+        this.setGoodsPrice(priceDetail.getGoodsPrice());
+        this.setFreightPrice(priceDetail.getFreightPrice());
+        this.setDiscountPrice(priceDetail.getDiscountPrice());
     }
 }

@@ -13,6 +13,7 @@ import cn.lili.modules.goods.service.StoreGoodsLabelService;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
 import cn.lili.modules.store.service.FreightTemplateService;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,12 +50,12 @@ public class GoodsImportV2DtoBuilder {
         GoodsImportV2ServiceImpl.Row first = rows.get(0);
         List<String> gallery = splitImages(first.goodsImages);
         List<Map<String, Object>> skuList = new ArrayList<>(rows.size());
-        double minPrice = Double.MAX_VALUE;
+        BigDecimal minPrice = null;
         for (GoodsImportV2ServiceImpl.Row row : rows) {
             Map<String, Object> sku = new LinkedHashMap<>();
-            double price = Double.parseDouble(row.price);
+            BigDecimal price = new BigDecimal(row.price);
             sku.put("price", price);
-            sku.put("cost", Double.parseDouble(row.cost));
+            sku.put("cost", new BigDecimal(row.cost));
             sku.put("quantity", Integer.valueOf(row.quantity));
             sku.put("weight", Double.parseDouble(row.weight));
             sku.put("alertQuantity", row.alertQuantity.isEmpty() ? 0 : Integer.valueOf(row.alertQuantity));
@@ -69,7 +70,7 @@ public class GoodsImportV2DtoBuilder {
             }
             sku.put("images", gallery);
             skuList.add(sku);
-            minPrice = Math.min(minPrice, price);
+            minPrice = (minPrice == null) ? price : minPrice.min(price);
         }
         GoodsOperationDTO dto = new GoodsOperationDTO();
         dto.setGoodsName(first.goodsName);

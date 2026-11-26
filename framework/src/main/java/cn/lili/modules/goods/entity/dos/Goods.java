@@ -25,6 +25,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.validator.constraints.Length;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
@@ -50,11 +51,11 @@ public class Goods extends BaseEntity {
     @Schema(description = "SPU编码")
     private String spuSn;
 
-    @Schema(description = "商品价格", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "商品价格（元）", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "商品价格不能为空")
     @Min(value = 0, message = "商品价格不能为负数")
     @Max(value = 99999999, message = "商品价格不能超过99999999")
-    private Double price;
+    private BigDecimal price;
 
     @Schema(description = "品牌id")
     private String brandId;
@@ -208,10 +209,12 @@ public class Goods extends BaseEntity {
         //循环sku，判定sku是否有效
         for (Map<String, Object> sku : goodsOperationDTO.getSkuList()) {
             //SKU编码(sn)由后端自动生成，不再要求前端必传
-            if ((!sku.containsKey("price") || StringUtil.isEmpty(sku.get("price").toString()) || Convert.toDouble(sku.get("price")) <= 0)) {
+            BigDecimal skuPrice = Convert.toBigDecimal(sku.get("price"), null);
+            if (skuPrice == null || skuPrice.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ServiceException(ResultCode.GOODS_SKU_PRICE_ERROR);
             }
-            if ((!sku.containsKey("cost") || StringUtil.isEmpty(sku.get("cost").toString()) || Convert.toDouble(sku.get("cost")) <= 0)) {
+            BigDecimal skuCost = Convert.toBigDecimal(sku.get("cost"), null);
+            if (skuCost == null || skuCost.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ServiceException(ResultCode.GOODS_SKU_COST_ERROR);
             }
             //虚拟商品没有重量字段

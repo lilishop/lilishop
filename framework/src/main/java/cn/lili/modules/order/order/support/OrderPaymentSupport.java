@@ -65,8 +65,17 @@ public class OrderPaymentSupport {
      * @return BigDecimal金额
      */
     public BigDecimal toMoney(Double value) {
-        return value == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
+        return toMoney(value == null ? (BigDecimal) null : BigDecimal.valueOf(value));
+    }
+
+    /**
+     * 按原支付记账口径将订单金额保留两位小数，空值按零处理。
+     *
+     * @param value 订单金额，单位元
+     * @return 按HALF_UP舍入后的金额，单位元
+     */
+    public BigDecimal toMoney(BigDecimal value) {
+        return (value == null ? BigDecimal.ZERO : value).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -85,7 +94,7 @@ public class OrderPaymentSupport {
      * @param price         校验金额
      * @param orderService  订单服务接口
      */
-    public void payOrder(String orderSn, String paymentMethod, String receivableNo, Double price, OrderService orderService) {
+    public void payOrder(String orderSn, String paymentMethod, String receivableNo, BigDecimal price, OrderService orderService) {
         Order order = orderService.getBySn(orderSn);
         if (order == null) {
             log.error("订单[ {} ]不存在，无法支付", orderSn);
@@ -205,8 +214,8 @@ public class OrderPaymentSupport {
         }
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(refundAmount.doubleValue())
-                .payPrice(refundAmount.doubleValue())
+                .totalAmount(refundAmount)
+                .payPrice(refundAmount)
                 .memberId(order.getMemberId())
                 .paymentName(paymentMethod)
                 .afterSaleNo("LATE_PAY_REFUND")
@@ -253,8 +262,8 @@ public class OrderPaymentSupport {
         }
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(refundAmount.doubleValue())
-                .payPrice(refundAmount.doubleValue())
+                .totalAmount(refundAmount)
+                .payPrice(refundAmount)
                 .memberId(order.getMemberId())
                 .paymentName(paymentMethod)
                 .afterSaleNo("DUP_PAY_" + SnowFlake.getIdStr())
@@ -301,8 +310,8 @@ public class OrderPaymentSupport {
         }
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
-                .totalAmount(channelRefund.doubleValue())
-                .payPrice(channelRefund.doubleValue())
+                .totalAmount(channelRefund)
+                .payPrice(channelRefund)
                 .memberId(order.getMemberId())
                 .paymentName(order.getPaymentMethod())
                 .afterSaleNo("ORDER_CANCEL")

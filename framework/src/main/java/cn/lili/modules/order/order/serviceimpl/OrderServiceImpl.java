@@ -230,7 +230,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void payOrder(String orderSn, String paymentMethod, String receivableNo, Double price) {
+    public void payOrder(String orderSn, String paymentMethod, String receivableNo, BigDecimal price) {
         getOrderPaymentSupport().payOrder(orderSn, paymentMethod, receivableNo, price, this);
     }
 
@@ -410,7 +410,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
-    public Double getPaymentTotal(String orderSn) {
+    public BigDecimal getPaymentTotal(String orderSn) {
         return getOrderQuerySupport().getPaymentTotal(orderSn, this);
     }
 

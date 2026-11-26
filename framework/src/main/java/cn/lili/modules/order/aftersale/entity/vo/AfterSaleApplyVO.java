@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.entity.vo;
 
+import java.math.BigDecimal;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -12,8 +14,8 @@ import lombok.Data;
 @Data
 public class AfterSaleApplyVO {
 
-    @Schema(description = "申请退款金额单价")
-    private Double applyRefundPrice;
+    @Schema(description = "可申请退款金额，单位元；普通商品展示单件分摊金额，预约展示整单剩余额度")
+    private BigDecimal applyRefundPrice;
 
     @Schema(description = "可申请数量")
     private Integer num;
@@ -33,8 +35,8 @@ public class AfterSaleApplyVO {
     @Schema(description = "商品图片")
     private String image;
 
-    @Schema(description = "商品价格")
-    private Double goodsPrice;
+    @Schema(description = "商品价格，单位元")
+    private BigDecimal goodsPrice;
 
     /**
      * @see cn.lili.modules.order.trade.entity.enums.AfterSaleRefundWayEnum

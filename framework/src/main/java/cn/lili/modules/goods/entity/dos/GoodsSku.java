@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -44,8 +45,8 @@ public class GoodsSku extends BaseEntity {
     @Schema(description = "是否是促销商品")
     private Boolean promotionFlag;
 
-    @Schema(description = "促销价")
-    private Double promotionPrice;
+    @Schema(description = "促销价（元）")
+    private BigDecimal promotionPrice;
 
     @Schema(description = "商品名称")
     private String goodsName;
@@ -79,12 +80,12 @@ public class GoodsSku extends BaseEntity {
     private String intro;
 
     @Max(value = 99999999, message = "价格不能超过99999999")
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 
     @Max(value = 99999999, message = "成本价格99999999")
-    @Schema(description = "成本价格")
-    private Double cost;
+    @Schema(description = "成本价格（元）")
+    private BigDecimal cost;
 
     @Schema(description = "浏览数量")
     private Integer viewCount;

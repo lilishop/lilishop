@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -38,14 +39,14 @@ public class MemberCoupon extends BaseEntity {
     @Schema(description = "商家名称，如果是平台，这个值为 platform")
     private String storeName;
 
-    @Schema(description = "面额")
-    private Double price;
+    @Schema(description = "面额（元）")
+    private BigDecimal price;
 
     @Schema(description = "折扣")
     private Double discount;
 
-    @Schema(description = "消费门槛")
-    private Double consumeThreshold;
+    @Schema(description = "消费门槛（元）")
+    private BigDecimal consumeThreshold;
 
     @Schema(description = "客户名称")
     private String memberName;

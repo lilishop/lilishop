@@ -158,7 +158,7 @@ class OrderServiceImplPayOrderTest {
     void payOrderRefusesCancelledOrderAndDoesNotReviveIt() {
         Order order = unpaidOrder("O002");
         order.setOrderStatus(OrderStatusEnum.CANCELLED.name());
-        order.setFlowPrice(100.0);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(100.0));
         order.setMemberId("M001");
         doReturn(order).when(orderService).getBySn("O002");
 

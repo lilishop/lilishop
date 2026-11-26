@@ -48,18 +48,18 @@ public class DistributionBuyerCommissionSupport {
     }
 
     /**
-     * 按等级比例换算展示用佣金（Double）。
+     * 按等级比例换算展示用佣金。
      *
      * @param pool    佣金池
      * @param gradeId 等级ID或等级序号
      * @return 展示佣金
      */
-    public Double applyDirectCommission(Double pool, String gradeId) {
-        if (pool == null || pool <= 0) {
-            return 0D;
+    public BigDecimal applyDirectCommission(BigDecimal pool, String gradeId) {
+        if (pool == null || pool.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
         }
         // item.commission 存的是佣金池，按等级比例换算为展示佣金
-        return calculateDirectCommission(BigDecimal.valueOf(pool), gradeId).doubleValue();
+        return calculateDirectCommission(pool, gradeId);
     }
 
     /**

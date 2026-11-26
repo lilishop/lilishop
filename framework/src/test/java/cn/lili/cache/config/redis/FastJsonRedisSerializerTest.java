@@ -6,6 +6,7 @@ import cn.lili.modules.order.cart.entity.enums.CartTypeEnum;
 import cn.lili.modules.promotion.entity.dos.MemberCoupon;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +67,7 @@ class FastJsonRedisSerializerTest {
         Map<String, MemberCouponDTO> storeCoupons = new HashMap<>();
         storeCoupons.put(
                 "store-1",
-                new MemberCouponDTO(Map.of("sku-1", 158D), new MemberCoupon())
+                new MemberCouponDTO(Map.of("sku-1", new BigDecimal("158")), new MemberCoupon())
         );
         dto.setStoreCoupons(storeCoupons);
 
@@ -75,7 +76,7 @@ class FastJsonRedisSerializerTest {
 
         assertTrue(result instanceof TradeDTO);
         TradeDTO restored = (TradeDTO) result;
-        assertEquals(158D, restored.getStoreCoupons().get("store-1").getSkuDetail().get("sku-1"));
+        assertEquals(0, new BigDecimal("158").compareTo(restored.getStoreCoupons().get("store-1").getSkuDetail().get("sku-1")));
     }
 
     /**

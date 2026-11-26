@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 /**
  * 分享购买奖励记录
  */
@@ -24,8 +26,8 @@ public class MemberShareBuyLog extends BaseEntity {
     @Schema(description = "订单编号")
     private String orderSn;
 
-    @Schema(description = "订单金额")
-    private Double orderAmount;
+    @Schema(description = "订单金额，单位元")
+    private BigDecimal orderAmount;
 
     @Schema(description = "奖励经验值")
     private Long rewardExperience;

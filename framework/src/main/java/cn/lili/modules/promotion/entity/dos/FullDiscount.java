@@ -6,6 +6,8 @@ import jakarta.validation.constraints.DecimalMax;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 /**
  * 满优惠活动实体类（包含满减活动、满折活动、满赠活动及满件减钱、单品立减；单品仅一条每件减额，其他最多三级阶梯）
  *
@@ -28,13 +30,13 @@ public class FullDiscount extends BasePromotions {
 
     @DecimalMax(value = "99999999.00", message = "优惠门槛金额超出限制")
     @Schema(description = "首档优惠门槛金额（元）；多件优惠及单品立减固定为0，实际件数门槛保存在rulesJson.fullNum中")
-    private Double fullMoney;
+    private BigDecimal fullMoney;
 
     @Schema(description = "活动是否减现金")
     private Boolean fullMinusFlag;
 
-    @Schema(description = "减现金")
-    private Double fullMinus;
+    @Schema(description = "减现金（元）")
+    private BigDecimal fullMinus;
 
     @Schema(description = "是否打折")
     private Boolean fullRateFlag;

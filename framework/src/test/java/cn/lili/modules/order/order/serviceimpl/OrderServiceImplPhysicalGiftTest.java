@@ -1,5 +1,6 @@
 package cn.lili.modules.order.order.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.hutool.core.lang.Snowflake;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -86,7 +87,7 @@ class OrderServiceImplPhysicalGiftTest {
                 .skuId("SKU_GIFT_PHYSICAL")
                 .goodsName("精美马克杯赠品")
                 .goodsType(GoodsTypeEnum.PHYSICAL_GOODS.name())
-                .price(49.0D)
+                .price(new BigDecimal("49.00"))
                 .num(2)
                 .build();
         cartVO.setGiftItemList(List.of(giftItem));
@@ -100,7 +101,7 @@ class OrderServiceImplPhysicalGiftTest {
         sku.setId("SKU_GIFT_PHYSICAL");
         sku.setGoodsName("精美马克杯赠品");
         sku.setGoodsType(GoodsTypeEnum.PHYSICAL_GOODS.name());
-        sku.setPrice(49.0D);
+        sku.setPrice(new BigDecimal("49.00"));
         sku.setQuantity(20);
         sku.setCategoryPath("1,2,3");
         sku.setThumbnail("https://img.test/mug.jpg");
@@ -117,8 +118,8 @@ class OrderServiceImplPhysicalGiftTest {
         assertThat(giftOrderItem.getSkuId()).isEqualTo("SKU_GIFT_PHYSICAL");
         assertThat(giftOrderItem.getGoodsName()).isEqualTo("精美马克杯赠品");
         assertThat(giftOrderItem.getNum()).isEqualTo(2);
-        assertThat(giftOrderItem.getFlowPrice()).isEqualTo(0.0D);
-        assertThat(giftOrderItem.getGoodsPrice()).isEqualTo(49.0D);
+        assertThat(giftOrderItem.getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(0.0D));
+        assertThat(giftOrderItem.getGoodsPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(49.0D));
         assertThat(giftOrderItem.getPromotionType()).isEqualTo("GIFT");
         assertThat(giftOrderItem.getPromotionId()).isEqualTo("FD_100");
         assertThat(giftOrderItem.getAfterSaleStatus()).isEqualTo(OrderItemAfterSaleStatusEnum.EXPIRED.name());
@@ -198,7 +199,7 @@ class OrderServiceImplPhysicalGiftTest {
         GoodsSku sku = new GoodsSku();
         sku.setId("SKU_PARTIAL");
         sku.setGoodsType(GoodsTypeEnum.PHYSICAL_GOODS.name());
-        sku.setPrice(10D);
+        sku.setPrice(new BigDecimal("10"));
         sku.setQuantity(3); // 申请 5 件，但库存仅 3 件
 
         when(goodsSkuService.getGoodsSkuByIdFromCache(any(List.class))).thenReturn(List.of(sku));
@@ -240,7 +241,7 @@ class OrderServiceImplPhysicalGiftTest {
         GoodsSku sku = new GoodsSku();
         sku.setId("SKU_ZERO");
         sku.setGoodsType(GoodsTypeEnum.PHYSICAL_GOODS.name());
-        sku.setPrice(10D);
+        sku.setPrice(new BigDecimal("10"));
         sku.setQuantity(0); // 库存为 0
 
         when(goodsSkuService.getGoodsSkuByIdFromCache(any(List.class))).thenReturn(List.of(sku));

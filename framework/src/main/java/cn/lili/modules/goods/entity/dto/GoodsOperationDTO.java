@@ -10,6 +10,7 @@ import lombok.*;
 import org.hibernate.validator.constraints.Length;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,11 +34,11 @@ public class GoodsOperationDTO implements Serializable {
     @Schema(description = "商品id", hidden = true)
     private String goodsId;
 
-    @Schema(description = "商品价格", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "商品价格（元）", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "商品价格不能为空")
     @Min(value = 0, message = "商品价格不能为负数")
     @Max(value = 99999999, message = "商品价格不能超过99999999")
-    private Double price;
+    private BigDecimal price;
 
     @Schema(description = "分类path")
     private String categoryPath;

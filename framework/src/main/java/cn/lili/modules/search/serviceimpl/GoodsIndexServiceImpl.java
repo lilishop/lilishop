@@ -12,6 +12,7 @@ import com.alibaba.fastjson2.JSON;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -96,7 +97,7 @@ public class GoodsIndexServiceImpl implements GoodsIndexService {
         if (goodsIndex == null || skuPromotionQueries == null) {
             return;
         }
-        Double promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(goodsIndex.getId(),
+        BigDecimal promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(goodsIndex.getId(),
                 Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name(), PromotionTypeEnum.SINGLE_REDUCTION.name()));
         if (promotionPrice != null) {
             goodsIndex.setPromotionPrice(promotionPrice);

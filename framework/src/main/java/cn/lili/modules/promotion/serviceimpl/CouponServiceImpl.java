@@ -28,6 +28,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.springframework.beans.factory.annotation.Autowired;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -212,7 +213,7 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
                     || java.math.BigDecimal.valueOf(discount).stripTrailingZeros().scale() > 1) {
                 throw new ServiceException(ResultCode.COUPON_DISCOUNT_ERROR);
             }
-            if (coupon.getConsumeThreshold() <= 0) {
+            if (coupon.getConsumeThreshold() == null || coupon.getConsumeThreshold().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ServiceException("满折优惠券的消费门槛必须大于0");
             }
             coupon.setPrice(null);
@@ -248,16 +249,22 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     }
 
     /**
-     * 校验优惠券金额为有限数值、不超过99999999元且最多两位小数。
+     * 校验优惠券金额为有效十进制数值、不超过99999999元且最多两位小数。
      *
      * @param amount 待校验金额，单位元
      * @param allowZero 是否允许零金额
      * @return 金额符合范围及精度要求时为true
      */
-    private boolean validCouponAmount(Double amount, boolean allowZero) {
-        return amount != null && Double.isFinite(amount) && (allowZero ? amount >= 0 : amount > 0)
-                && amount <= 99999999
-                && java.math.BigDecimal.valueOf(amount).stripTrailingZeros().scale() <= 2;
+    private boolean validCouponAmount(BigDecimal amount, boolean allowZero) {
+        if (amount == null) {
+            return false;
+        }
+        int cmpZero = amount.compareTo(BigDecimal.ZERO);
+        if (allowZero ? cmpZero < 0 : cmpZero <= 0) {
+            return false;
+        }
+        return amount.compareTo(new BigDecimal("99999999")) <= 0
+                && amount.stripTrailingZeros().scale() <= 2;
     }
 
     @Override

@@ -61,12 +61,13 @@ public final class SingleReductionSupport {
                     || Arrays.stream(activity.getScopeId().split(",")).map(String::trim).noneMatch(sku.getId()::equals)) {
                 continue;
             }
-            Double amount = activity.getFullMinus();
-            if (amount == null || !Double.isFinite(amount) || amount <= 0 || amount >= sku.getPrice()
-                    || BigDecimal.valueOf(amount).stripTrailingZeros().scale() > 2) {
+            BigDecimal amount = activity.getFullMinus();
+            if (amount == null || amount.signum() <= 0
+                    || (sku.getPrice() != null && amount.compareTo(sku.getPrice()) >= 0)
+                    || amount.stripTrailingZeros().scale() > 2) {
                 continue;
             }
-            if (best == null || amount > best.getFullMinus()) {
+            if (best == null || amount.compareTo(best.getFullMinus()) > 0) {
                 best = activity;
             }
         }
@@ -80,9 +81,10 @@ public final class SingleReductionSupport {
      * @param promotions 活动映射
      * @return 单件立减价（元），无有效活动为null
      */
-    public static Double price(GoodsSku sku, Map<String, Object> promotions) {
+    public static BigDecimal price(GoodsSku sku, Map<String, Object> promotions) {
         FullDiscount activity = findActivity(sku, promotions);
-        return activity == null ? null : CurrencyUtil.sub(sku.getPrice(), activity.getFullMinus());
+        return activity == null || sku.getPrice() == null ? null
+                : CurrencyUtil.subMoney(sku.getPrice(), activity.getFullMinus());
     }
 
     /**

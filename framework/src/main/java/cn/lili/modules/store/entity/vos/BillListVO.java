@@ -1,5 +1,6 @@
 package cn.lili.modules.store.entity.vos;
 
+import java.math.BigDecimal;
 import cn.lili.modules.store.entity.enums.BillStatusEnum;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -43,6 +44,6 @@ public class BillListVO {
     @Schema(description = "店铺名称")
     private String storeName;
 
-    @Schema(description = "最终结算金额")
-    private Double billPrice;
+    @Schema(description = "最终结算金额，单位元")
+    private BigDecimal billPrice;
 }

@@ -49,13 +49,13 @@ public final class DistributionBuyerViewSupport {
     private static Distribution maskRetreatedCopy(Distribution source) {
         Distribution view = new Distribution();
         BeanUtil.copyProperties(source, view);
-        view.setCanRebate(0D);
-        view.setCommissionFrozen(0D);
-        view.setRebateTotal(0D);
+        view.setCanRebate(BigDecimal.ZERO);
+        view.setCommissionFrozen(BigDecimal.ZERO);
+        view.setRebateTotal(BigDecimal.ZERO);
         view.setWithdrawalFrozen(BigDecimal.ZERO);
         view.setWithdrawnTotal(BigDecimal.ZERO);
         view.setDistributionOrderCount(0);
-        view.setDistributionOrderPrice(0D);
+        view.setDistributionOrderPrice(BigDecimal.ZERO);
         view.setValidSalesAmount(BigDecimal.ZERO);
         view.setValidCommissionAmount(BigDecimal.ZERO);
         view.setValidCustomerCount(0);

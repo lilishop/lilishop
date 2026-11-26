@@ -3,6 +3,8 @@ package cn.lili.modules.distribution.entity.vos;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 分销招募指定商品展示项
  *
@@ -30,6 +32,6 @@ public class DistributionRecruitPlanGoodsItemVO {
     @Schema(description = "商品缩略图")
     private String thumbnail;
 
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 }

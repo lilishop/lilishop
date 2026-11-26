@@ -167,14 +167,14 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
             orderComplaint.setGoodsId(goodsSku.getGoodsId());
             orderComplaint.setGoodsName(goodsSku.getGoodsName());
             orderComplaint.setGoodsImage(goodsSku.getThumbnail());
-            orderComplaint.setGoodsPrice(goodsSku.getPrice());
+            orderComplaint.setGoodsPrice(goodsSku.getPrice() != null ? goodsSku.getPrice().doubleValue() : null);
             orderComplaint.setNum(orderItem.getNum());
 
             //获取订单信息
             orderComplaint.setOrderTime(orderDetailVO.getOrder().getCreateTime());
-            orderComplaint.setOrderPrice(orderDetailVO.getOrder().getPriceDetailDTO().getBillPrice());
+            orderComplaint.setOrderPrice(orderDetailVO.getOrder().getPriceDetailDTO().getBillPrice().doubleValue());
             orderComplaint.setNum(orderDetailVO.getOrder().getGoodsNum());
-            orderComplaint.setFreightPrice(orderDetailVO.getOrder().getPriceDetailDTO().getFreightPrice());
+            orderComplaint.setFreightPrice(orderDetailVO.getOrder().getPriceDetailDTO().getFreightPrice().doubleValue());
             orderComplaint.setLogisticsNo(orderDetailVO.getOrder().getLogisticsNo());
             orderComplaint.setConsigneeMobile(orderDetailVO.getOrder().getConsigneeMobile());
             orderComplaint.setConsigneeAddressPath(orderDetailVO.getOrder().getConsigneeAddressPath());

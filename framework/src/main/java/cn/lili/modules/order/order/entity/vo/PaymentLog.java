@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.entity.vo;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.enums.ClientTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
@@ -59,8 +61,8 @@ public class PaymentLog extends BaseEntity {
     private Date paymentTime;
 
 
-    @Schema(description = "总价格")
-    private Double flowPrice;
+    @Schema(description = "订单现金实付金额，单位元，直接查询li_order.flow_price，不重新计算优惠")
+    private BigDecimal flowPrice;
 
     @Schema(description = "支付方式返回的交易号")
     private String payOrderNo;

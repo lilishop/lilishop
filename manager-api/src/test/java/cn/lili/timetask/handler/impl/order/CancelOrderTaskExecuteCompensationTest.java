@@ -70,7 +70,7 @@ class CancelOrderTaskExecuteCompensationTest {
                 .isClosed(false)
                 .paymentMethod(PaymentMethodEnum.WECHAT.name())
                 .receivableNo("recv-wx-999")
-                .totalAmount(88.0)
+                .totalAmount(new java.math.BigDecimal("88.00"))
                 .build();
         when(cashierSupport.query(eq(PaymentMethodEnum.WECHAT), eq("pay-1001"))).thenReturn(paidResult);
 
@@ -80,7 +80,7 @@ class CancelOrderTaskExecuteCompensationTest {
         verify(paymentService).success(argThat(params ->
                 "recv-wx-999".equals(params.getReceivableNo())
                         && PaymentMethodEnum.WECHAT.name().equals(params.getPaymentMethod())
-                        && Double.valueOf(88.0).equals(params.getPrice())
+                        && new java.math.BigDecimal("88.00").compareTo(params.getPrice()) == 0
                         && "O1001".equals(params.getPayParam().getSn())
         ));
 

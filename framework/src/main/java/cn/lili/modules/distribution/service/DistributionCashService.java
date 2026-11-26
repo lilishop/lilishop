@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.math.BigDecimal;
+
 /**
  * 分销提现业务层。
  * <p>
@@ -28,7 +30,7 @@ public interface DistributionCashService extends IService<DistributionCash> {
      * @param applyMoney 申请提现金额
      * @return 是否提交成功
      */
-    Boolean cash(Double applyMoney);
+    Boolean cash(BigDecimal applyMoney);
 
     /**
      * 买家端分页查询当前登录分销员的提现记录。

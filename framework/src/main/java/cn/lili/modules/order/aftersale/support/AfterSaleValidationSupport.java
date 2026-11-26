@@ -92,16 +92,16 @@ public class AfterSaleValidationSupport {
             throw new ServiceException(ResultCode.AFTER_SALES_BAN);
         }
 
-        double itemFlowPrice = getItemFlowPrice(orderItem);
-        double alreadyRefundPrice = calculateRefundedPrice(afterSaleMapper, orderItem.getSn(), null);
-        double remainingRefundPrice = Math.max(0.0, CurrencyUtil.sub(itemFlowPrice, alreadyRefundPrice));
-        if (remainingRefundPrice <= 0) {
+        BigDecimal itemFlowPrice = getItemFlowPrice(orderItem);
+        BigDecimal alreadyRefundPrice = calculateRefundedPrice(afterSaleMapper, orderItem.getSn(), null);
+        BigDecimal remainingRefundPrice = CurrencyUtil.subMoney(itemFlowPrice, alreadyRefundPrice).max(BigDecimal.ZERO);
+        if (remainingRefundPrice.signum() <= 0) {
             throw new ServiceException(ResultCode.AFTER_SALES_PRICE_ERROR);
         }
         if (afterSaleDTO.getApplyRefundPrice() != null) {
-            if (afterSaleDTO.getApplyRefundPrice() < 0
-                    || BigDecimal.valueOf(afterSaleDTO.getApplyRefundPrice()).setScale(2, RoundingMode.HALF_UP)
-                    .compareTo(BigDecimal.valueOf(remainingRefundPrice).setScale(2, RoundingMode.HALF_UP)) > 0) {
+            if (afterSaleDTO.getApplyRefundPrice().signum() < 0
+                    || afterSaleDTO.getApplyRefundPrice().setScale(2, RoundingMode.HALF_UP)
+                    .compareTo(remainingRefundPrice.setScale(2, RoundingMode.HALF_UP)) > 0) {
                 throw new ServiceException(ResultCode.AFTER_SALES_PRICE_ERROR);
             }
         }
@@ -109,7 +109,7 @@ public class AfterSaleValidationSupport {
             if (!AfterSaleTypeEnum.RETURN_MONEY.name().equals(afterSaleDTO.getServiceType())) {
                 throw new ServiceException(ResultCode.AFTER_SALES_BAN);
             }
-            double applyAmount = afterSaleDTO.getApplyRefundPrice() == null ? 0D : afterSaleDTO.getApplyRefundPrice();
+            BigDecimal applyAmount = afterSaleDTO.getApplyRefundPrice() == null ? BigDecimal.ZERO : afterSaleDTO.getApplyRefundPrice();
             appointmentService.validateBuyerAfterSaleAmount(order.getSn(), applyAmount);
         }
 
@@ -140,27 +140,28 @@ public class AfterSaleValidationSupport {
      * @param afterSale         待审核售后单
      * @param actualRefundPrice 审核实际退款金额
      */
-    public void validateReviewRefundPrice(AfterSaleMapper afterSaleMapper, AfterSale afterSale, Double actualRefundPrice) {
-        if (actualRefundPrice == null || actualRefundPrice < 0) {
+    public void validateReviewRefundPrice(AfterSaleMapper afterSaleMapper, AfterSale afterSale, BigDecimal actualRefundPrice) {
+        if (actualRefundPrice == null || actualRefundPrice.signum() < 0) {
             throw new ServiceException(ResultCode.AFTER_SALES_PRICE_ERROR);
         }
-        double otherRefundedPrice = calculateRefundedPrice(afterSaleMapper, afterSale.getOrderItemSn(), afterSale.getSn());
-        double remainingItemAllowed = Math.max(0.0, CurrencyUtil.sub(afterSale.getFlowPrice(), otherRefundedPrice));
-        if (BigDecimal.valueOf(actualRefundPrice).setScale(2, RoundingMode.HALF_UP)
-                .compareTo(BigDecimal.valueOf(remainingItemAllowed).setScale(2, RoundingMode.HALF_UP)) > 0) {
+        BigDecimal otherRefundedPrice = calculateRefundedPrice(afterSaleMapper, afterSale.getOrderItemSn(), afterSale.getSn());
+        BigDecimal remainingItemAllowed = CurrencyUtil.subMoney(afterSale.getFlowPrice(), otherRefundedPrice).max(BigDecimal.ZERO);
+        if (actualRefundPrice.setScale(2, RoundingMode.HALF_UP)
+                .compareTo(remainingItemAllowed.setScale(2, RoundingMode.HALF_UP)) > 0) {
             throw new ServiceException(ResultCode.AFTER_SALES_PRICE_ERROR);
         }
 
         Order order = orderService.getBySn(afterSale.getOrderSn());
         if (order != null) {
-            double orderFlowPrice = order.getFlowPrice() == null ? 0.0 : order.getFlowPrice();
+            BigDecimal orderFlowPrice = order.getFlowPrice() == null ? BigDecimal.ZERO : order.getFlowPrice();
             if (order.getPriceDetailDTO() != null && order.getPriceDetailDTO().getGiftCardPrice() != null) {
-                orderFlowPrice = CurrencyUtil.add(orderFlowPrice, order.getPriceDetailDTO().getGiftCardPrice());
+                // 订单现金与礼品卡金额按十进制相加，沿用每步两位小数的退款上限口径。
+                orderFlowPrice = CurrencyUtil.addMoney(orderFlowPrice, order.getPriceDetailDTO().getGiftCardPrice());
             }
-            double otherOrderRefunded = calculateOrderRefundedPrice(afterSaleMapper, afterSale.getOrderSn(), afterSale.getSn());
-            double remainingOrderAllowed = Math.max(0.0, CurrencyUtil.sub(orderFlowPrice, otherOrderRefunded));
-            if (BigDecimal.valueOf(actualRefundPrice).setScale(2, RoundingMode.HALF_UP)
-                    .compareTo(BigDecimal.valueOf(remainingOrderAllowed).setScale(2, RoundingMode.HALF_UP)) > 0) {
+            BigDecimal otherOrderRefunded = calculateOrderRefundedPrice(afterSaleMapper, afterSale.getOrderSn(), afterSale.getSn());
+            BigDecimal remainingOrderAllowed = CurrencyUtil.subMoney(orderFlowPrice, otherOrderRefunded).max(BigDecimal.ZERO);
+            if (actualRefundPrice.setScale(2, RoundingMode.HALF_UP)
+                    .compareTo(remainingOrderAllowed.setScale(2, RoundingMode.HALF_UP)) > 0) {
                 throw new ServiceException(ResultCode.AFTER_SALES_PRICE_ERROR);
             }
         }
@@ -184,7 +185,7 @@ public class AfterSaleValidationSupport {
         OrderItem orderItem = orderItemService.getBySn(afterSaleDTO.getOrderItemSn());
         Order order = OperationalJudgment.judgment(orderService.getBySn(orderItem.getOrderSn()));
 
-        Double flowPrice = getItemFlowPrice(orderItem);
+        BigDecimal flowPrice = getItemFlowPrice(orderItem);
         afterSale.setStoreId(order.getStoreId());
         afterSale.setStoreName(order.getStoreName());
         afterSale.setGoodsImage(orderItem.getImage());
@@ -203,19 +204,20 @@ public class AfterSaleValidationSupport {
             afterSale.setAfterSaleImage(afterSaleDTO.getImages());
         }
 
-        double alreadyRefundPrice = calculateRefundedPrice(afterSaleMapper, orderItem.getSn(), null);
-        double remainingRefundPrice = Math.max(0.0, CurrencyUtil.sub(flowPrice, alreadyRefundPrice));
+        BigDecimal alreadyRefundPrice = calculateRefundedPrice(afterSaleMapper, orderItem.getSn(), null);
+        BigDecimal remainingRefundPrice = CurrencyUtil.subMoney(flowPrice, alreadyRefundPrice).max(BigDecimal.ZERO);
         int returnedGoodsNum = orderItem.getReturnGoodsNumber() == null ? 0 : orderItem.getReturnGoodsNumber();
         int remainingGoodsNum = orderItem.getNum() - returnedGoodsNum;
 
         if (OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType()) && afterSaleDTO.getApplyRefundPrice() != null) {
             afterSale.setApplyRefundPrice(afterSaleDTO.getApplyRefundPrice());
         } else if (afterSale.getNum().equals(remainingGoodsNum)) {
-            afterSale.setApplyRefundPrice(Math.min(remainingRefundPrice, flowPrice));
+            // 最后剩余商品直接退剩余额度；其余申请先将单件金额HALF_UP到分再乘数量，保留原尾差规则。
+            afterSale.setApplyRefundPrice(remainingRefundPrice.min(flowPrice));
         } else {
-            double utilPrice = CurrencyUtil.div(flowPrice, orderItem.getNum());
-            double applyPrice = CurrencyUtil.mul(afterSale.getNum(), utilPrice);
-            afterSale.setApplyRefundPrice(Math.min(applyPrice, remainingRefundPrice));
+            BigDecimal utilPrice = orderItem.getNum() == 0 ? BigDecimal.ZERO : flowPrice.divide(BigDecimal.valueOf(orderItem.getNum()), 2, RoundingMode.HALF_UP);
+            BigDecimal applyPrice = utilPrice.multiply(BigDecimal.valueOf(afterSale.getNum())).setScale(2, RoundingMode.HALF_UP);
+            afterSale.setApplyRefundPrice(applyPrice.min(remainingRefundPrice));
         }
         return afterSale;
     }
@@ -273,11 +275,11 @@ public class AfterSaleValidationSupport {
      * @param orderItem 订单商品项
      * @return 商品项实付总金额
      */
-    public double getItemFlowPrice(OrderItem orderItem) {
-        double flowPrice = orderItem.getFlowPrice() == null ? 0.0 : orderItem.getFlowPrice();
+    public BigDecimal getItemFlowPrice(OrderItem orderItem) {
+        BigDecimal flowPrice = orderItem.getFlowPrice() == null ? BigDecimal.ZERO : orderItem.getFlowPrice();
         PriceDetailDTO priceDetailDTO = orderItem.getPriceDetailDTO();
         if (priceDetailDTO != null && priceDetailDTO.getGiftCardPrice() != null) {
-            flowPrice = CurrencyUtil.add(flowPrice, priceDetailDTO.getGiftCardPrice());
+            flowPrice = CurrencyUtil.addMoney(flowPrice, priceDetailDTO.getGiftCardPrice());
         }
         return flowPrice;
     }
@@ -290,7 +292,7 @@ public class AfterSaleValidationSupport {
      * @param excludeAfterSaleSn 需排除的售后单号（审单时排除自身）
      * @return 累计已占用退款金额
      */
-    public double calculateRefundedPrice(AfterSaleMapper afterSaleMapper, String orderItemSn, String excludeAfterSaleSn) {
+    public BigDecimal calculateRefundedPrice(AfterSaleMapper afterSaleMapper, String orderItemSn, String excludeAfterSaleSn) {
         LambdaQueryWrapper<AfterSale> queryWrapper = buildActiveAfterSaleQuery(excludeAfterSaleSn)
                 .eq(AfterSale::getOrderItemSn, orderItemSn);
         return sumRefundedAmount(afterSaleMapper, queryWrapper);
@@ -304,12 +306,17 @@ public class AfterSaleValidationSupport {
      * @param excludeAfterSaleSn 需排除的售后单号
      * @return 整单累计已占用退款金额
      */
-    public double calculateOrderRefundedPrice(AfterSaleMapper afterSaleMapper, String orderSn, String excludeAfterSaleSn) {
+    public BigDecimal calculateOrderRefundedPrice(AfterSaleMapper afterSaleMapper, String orderSn, String excludeAfterSaleSn) {
         LambdaQueryWrapper<AfterSale> queryWrapper = buildActiveAfterSaleQuery(excludeAfterSaleSn)
                 .eq(AfterSale::getOrderSn, orderSn);
         return sumRefundedAmount(afterSaleMapper, queryWrapper);
     }
 
+    /**
+     * 仅统计有效申请、处理中及已完成售后，审核时排除自身，拒绝或取消不占用退款额度。
+     * @param excludeAfterSaleSn 排除的售后单号，空值表示不排除
+     * @return 有效售后查询条件
+     */
     private LambdaQueryWrapper<AfterSale> buildActiveAfterSaleQuery(String excludeAfterSaleSn) {
         LambdaQueryWrapper<AfterSale> queryWrapper = new LambdaQueryWrapper<AfterSale>()
                 .in(AfterSale::getServiceStatus,
@@ -325,16 +332,22 @@ public class AfterSaleValidationSupport {
         return queryWrapper;
     }
 
-    private double sumRefundedAmount(AfterSaleMapper afterSaleMapper, LambdaQueryWrapper<AfterSale> queryWrapper) {
+    /**
+     * 实际退款优先，尚未审核时使用申请额；只累计正值，沿用每步HALF_UP到分的预算口径。
+     * @param afterSaleMapper 售后映射器
+     * @param queryWrapper 已限定有效状态及归属的查询条件
+     * @return 已占用额度，单位元
+     */
+    private BigDecimal sumRefundedAmount(AfterSaleMapper afterSaleMapper, LambdaQueryWrapper<AfterSale> queryWrapper) {
         List<AfterSale> list = afterSaleMapper.selectList(queryWrapper);
         if (CollUtil.isEmpty(list)) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
-        double total = 0.0;
+        BigDecimal total = BigDecimal.ZERO;
         for (AfterSale a : list) {
-            Double price = a.getActualRefundPrice() != null ? a.getActualRefundPrice() : a.getApplyRefundPrice();
-            if (price != null && price > 0) {
-                total = CurrencyUtil.add(total, price);
+            BigDecimal price = a.getActualRefundPrice() != null ? a.getActualRefundPrice() : a.getApplyRefundPrice();
+            if (price != null && price.signum() > 0) {
+                total = CurrencyUtil.addMoney(total, price);
             }
         }
         return total;

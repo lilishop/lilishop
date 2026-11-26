@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.support;
 
+import java.math.BigDecimal;
+
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -272,14 +274,14 @@ public class OrderQuerySupport {
      * @param orderService 订单服务接口
      * @return 支付金额
      */
-    public Double getPaymentTotal(String orderSn, OrderService orderService) {
+    public BigDecimal getPaymentTotal(String orderSn, OrderService orderService) {
         Order order = orderService.getBySn(orderSn);
         if (order == null) {
             Trade trade = getTradeBySn(orderSn);
             if (trade != null) {
                 return trade.getFlowPrice();
             }
-            return 0D;
+            return BigDecimal.ZERO;
         }
         Trade trade = getTradeBySn(order.getTradeSn());
         if (trade != null && CharSequenceUtil.isNotEmpty(trade.getPayStatus())
@@ -367,10 +369,10 @@ public class OrderQuerySupport {
             PriceDetailDTO priceDetailDTO = com.alibaba.fastjson2.JSON.parseObject(orderExportDTO.getPriceDetail(), PriceDetailDTO.class);
             if (priceDetailDTO != null) {
                 orderExportDetailDTO.setFreightPrice(priceDetailDTO.getFreightPrice());
-                orderExportDetailDTO.setDiscountPrice(CurrencyUtil.add(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice()));
+                orderExportDetailDTO.setDiscountPrice(CurrencyUtil.addMoney(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice()));
                 orderExportDetailDTO.setUpdatePrice(priceDetailDTO.getUpdatePrice());
                 orderExportDetailDTO.setStoreMarketingCost(priceDetailDTO.getSiteCouponCommission());
-                orderExportDetailDTO.setSiteMarketingCost(CurrencyUtil.sub(orderExportDetailDTO.getDiscountPrice(), orderExportDetailDTO.getStoreMarketingCost()));
+                orderExportDetailDTO.setSiteMarketingCost(CurrencyUtil.subMoney(orderExportDetailDTO.getDiscountPrice(), orderExportDetailDTO.getStoreMarketingCost()));
             }
 
             if (StrUtil.isNotBlank(orderExportDTO.getConsigneeAddressPath())) {
@@ -417,13 +419,13 @@ public class OrderQuerySupport {
             row.createCell(2).setCellValue(dto.getGoodsName());
             row.createCell(3).setCellValue(dto.getNum() != null ? dto.getNum() : 0);
             row.createCell(4).setCellValue(dto.getGoodsId());
-            row.createCell(5).setCellValue(Objects.nonNull(dto.getUnitPrice()) ? dto.getUnitPrice() : 0);
-            row.createCell(6).setCellValue(Objects.nonNull(dto.getFlowPrice()) ? dto.getFlowPrice() : 0);
-            row.createCell(7).setCellValue(Objects.nonNull(dto.getFreightPrice()) ? dto.getFreightPrice() : 0);
-            row.createCell(8).setCellValue(Objects.nonNull(dto.getDiscountPrice()) ? dto.getDiscountPrice() : 0);
-            row.createCell(9).setCellValue(Objects.nonNull(dto.getSiteMarketingCost()) ? dto.getSiteMarketingCost() : 0);
-            row.createCell(10).setCellValue(Objects.nonNull(dto.getStoreMarketingCost()) ? dto.getStoreMarketingCost() : 0);
-            row.createCell(11).setCellValue(Objects.nonNull(dto.getUpdatePrice()) ? dto.getUpdatePrice() : 0);
+            row.createCell(5).setCellValue(Objects.nonNull(dto.getUnitPrice()) ? dto.getUnitPrice().doubleValue() : 0);
+            row.createCell(6).setCellValue(Objects.nonNull(dto.getFlowPrice()) ? dto.getFlowPrice().doubleValue() : 0);
+            row.createCell(7).setCellValue(Objects.nonNull(dto.getFreightPrice()) ? dto.getFreightPrice().doubleValue() : 0);
+            row.createCell(8).setCellValue(Objects.nonNull(dto.getDiscountPrice()) ? dto.getDiscountPrice().doubleValue() : 0);
+            row.createCell(9).setCellValue(Objects.nonNull(dto.getSiteMarketingCost()) ? dto.getSiteMarketingCost().doubleValue() : 0);
+            row.createCell(10).setCellValue(Objects.nonNull(dto.getStoreMarketingCost()) ? dto.getStoreMarketingCost().doubleValue() : 0);
+            row.createCell(11).setCellValue(Objects.nonNull(dto.getUpdatePrice()) ? dto.getUpdatePrice().doubleValue() : 0);
             row.createCell(12).setCellValue(dto.getPaymentMethod());
             row.createCell(13).setCellValue(dto.getConsigneeName());
             row.createCell(14).setCellValue(dto.getConsigneeMobile());

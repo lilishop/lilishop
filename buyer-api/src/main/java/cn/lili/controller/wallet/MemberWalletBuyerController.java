@@ -1,5 +1,7 @@
 package cn.lili.controller.wallet;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
@@ -92,7 +94,7 @@ public class MemberWalletBuyerController {
     @Parameter(name = "price", description = "提现金额", required = true)
     @Parameter(name = "realName", description = "真实姓名", required = true)
     @Parameter(name = "connectNumber", description = "第三方登录账号", required = true)
-    public ResultMessage<Boolean> withdrawal(@Max(value = 9999, message = "充值金额单次最多允许提现9999元") Double price, @RequestParam String realName, @RequestParam String connectNumber) {
+    public ResultMessage<Boolean> withdrawal(@Max(value = 9999, message = "充值金额单次最多允许提现9999元") BigDecimal price, @RequestParam String realName, @RequestParam String connectNumber) {
         return ResultUtil.data(memberWalletService.applyWithdrawal(price, realName, connectNumber));
     }
 

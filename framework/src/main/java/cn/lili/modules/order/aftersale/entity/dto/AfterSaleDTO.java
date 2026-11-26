@@ -1,5 +1,7 @@
 package cn.lili.modules.order.aftersale.entity.dto;
 
+import java.math.BigDecimal;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -24,8 +26,8 @@ public class AfterSaleDTO {
     private String skuId;
 
     @Min(value = 0, message = "申请退款金额不能小于0")
-    @Schema(description = "申请退款金额")
-    private Double applyRefundPrice;
+    @Schema(description = "申请退款金额，单位元")
+    private BigDecimal applyRefundPrice;
 
     @NotNull(message = "申请售后数量不能为空")
     @Min(value = 1, message = "申请售后数量必须大于0")

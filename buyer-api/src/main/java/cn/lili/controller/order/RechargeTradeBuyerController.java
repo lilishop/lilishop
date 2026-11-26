@@ -1,5 +1,7 @@
 package cn.lili.controller.order;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.ResultMessage;
@@ -42,7 +44,7 @@ public class RechargeTradeBuyerController {
     public ResultMessage<Recharge> create(
             @Max(value = 10000, message = "充值金额单次最多允许充值10000元")
             @Min(value = 1, message = "充值金额单次最少充值金额为1元")
-            Double price) {
+            BigDecimal price) {
         Recharge recharge = this.rechargeService.recharge(price);
         return ResultUtil.data(recharge);
     }

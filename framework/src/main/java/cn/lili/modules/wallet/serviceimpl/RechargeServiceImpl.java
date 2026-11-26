@@ -1,5 +1,9 @@
 package cn.lili.modules.wallet.serviceimpl;
 
+import java.math.BigDecimal;
+import org.springframework.transaction.annotation.Transactional;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.ResultCode;
@@ -47,9 +51,14 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
     private MemberWalletService memberWalletService;
 
     @Override
-    public Recharge recharge(Double price) {
+    public Recharge recharge(BigDecimal price) {
 
-        if (price == null || price <= 0 || price > 1000000) {
+        if (price == null || price.signum() <= 0 || price.compareTo(BigDecimal.valueOf(1000000)) > 0) {
+            throw new ServiceException(ResultCode.RECHARGE_PRICE_ERROR);
+        }
+        try {
+            price = cn.lili.common.utils.CurrencyUtil.requireMoney(price);
+        } catch (ArithmeticException e) {
             throw new ServiceException(ResultCode.RECHARGE_PRICE_ERROR);
         }
 
@@ -87,12 +96,14 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void paySuccess(String sn, String receivableNo, String paymentMethod) {
         this.paySuccess(sn, receivableNo, paymentMethod, null);
     }
 
     @Override
-    public void paySuccess(String sn, String receivableNo, String paymentMethod, Double price) {
+    @Transactional(rollbackFor = Exception.class)
+    public void paySuccess(String sn, String receivableNo, String paymentMethod, BigDecimal price) {
         //根据sn获取支付账单
         Recharge recharge = this.getOne(new QueryWrapper<Recharge>().eq("recharge_sn", sn));
         //如果支付账单不为空则进行一下逻辑
@@ -101,8 +112,8 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
             throw new ServiceException(ResultCode.ORDER_NOT_EXIST);
         }
         if (price != null) {
-            java.math.BigDecimal paidAmount = java.math.BigDecimal.valueOf(price).setScale(2, java.math.RoundingMode.HALF_UP);
-            java.math.BigDecimal rechargeAmount = java.math.BigDecimal.valueOf(recharge.getRechargeMoney()).setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal paidAmount = price.setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal rechargeAmount = recharge.getRechargeMoney().setScale(2, java.math.RoundingMode.HALF_UP);
             if (paidAmount.compareTo(rechargeAmount) != 0) {
                 log.error("充值单[{}]支付金额不一致，拒绝充值：通知金额={}, 充值应付金额={}",
                         sn, paidAmount, rechargeAmount);
@@ -115,10 +126,18 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
             recharge.setReceivableNo(receivableNo);
             recharge.setPayTime(new DateTime());
             recharge.setRechargeWay(paymentMethod);
-            //执行保存操作
-            this.updateById(recharge);
+            // 只有首次将非PAID账单改为PAID的请求可以入账；更新和钱包增加共用事务，失败整体回滚。
+            // 保留原取消单迟到支付可到账的行为，不将状态条件缩小为仅UNPAID。
+            boolean changed = this.update(recharge, new LambdaUpdateWrapper<Recharge>()
+                    .eq(Recharge::getId, recharge.getId())
+                    .ne(Recharge::getPayStatus, PayStatusEnum.PAID.name()));
+            if (!changed) {
+                return;
+            }
             //增加预存款余额
-            memberWalletService.increase(new MemberWalletUpdateDTO(recharge.getRechargeMoney(), recharge.getMemberId(), "客户余额充值，充值单号为：" + recharge.getRechargeSn(), DepositServiceTypeEnum.WALLET_RECHARGE.name()));
+            if (!Boolean.TRUE.equals(memberWalletService.increase(new MemberWalletUpdateDTO(recharge.getRechargeMoney(), recharge.getMemberId(), "客户余额充值，充值单号为：" + recharge.getRechargeSn(), DepositServiceTypeEnum.WALLET_RECHARGE.name())))) {
+                throw new ServiceException(ResultCode.PARAMS_ERROR, "充值余额入账失败");
+            }
         }
     }
 
@@ -135,14 +154,17 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge> i
     @Override
     public void rechargeOrderCancel(String sn) {
         Recharge recharge = this.getOne(new QueryWrapper<Recharge>().eq("recharge_sn", sn));
-        if (recharge != null) {
+        if (recharge != null && !PayStatusEnum.PAID.name().equals(recharge.getPayStatus())) {
             recharge.setPayStatus(PayStatusEnum.CANCEL.name());
-            this.updateById(recharge);
+            // 取消不得覆盖并发到账后的PAID状态，否则后续通知可能再次入账。
+            this.update(recharge, new LambdaUpdateWrapper<Recharge>()
+                    .eq(Recharge::getId, recharge.getId())
+                    .ne(Recharge::getPayStatus, PayStatusEnum.PAID.name()));
         }
     }
 
     @Override
-    public Double getRecharge(Date[] dates, PaymentMethodEnum paymentMethodEnum) {
+    public BigDecimal getRecharge(Date[] dates, PaymentMethodEnum paymentMethodEnum) {
         LambdaQueryWrapper<Recharge> queryWrapper = new LambdaQueryWrapper<Recharge>();
         queryWrapper.eq(Recharge::getPayStatus, PayStatusEnum.PAID.name());
         queryWrapper.between(Recharge::getPayTime, dates[0], dates[1]);

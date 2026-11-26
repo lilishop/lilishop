@@ -165,7 +165,7 @@ public class PickupCardServiceImpl implements PickupCardService {
             record.setMemberId(memberId);
             record.setCredentialId(card.getId());
             record.setCardNo(card.getCardNo());
-            record.setDeductAmount(BigDecimal.valueOf(order.getGoodsPrice()).setScale(2, RoundingMode.HALF_UP));
+            record.setDeductAmount(order.getGoodsPrice().setScale(2, RoundingMode.HALF_UP));
             record.setChangeAmount(BigDecimal.ZERO);
             record.setBalanceAfter(BigDecimal.ZERO);
             record.setFlowType("DECREASE");
@@ -275,7 +275,7 @@ public class PickupCardServiceImpl implements PickupCardService {
         if (trade.getCheckedSkuList().size() != dto.getSkuIds().size()) throw error("部分商品已失效，请刷新后重试");
         for (CartSkuVO item : trade.getSkuList()) {
             item.setPromotionMap(new HashMap<>());
-            double price = BigDecimal.valueOf(item.getGoodsSku().getPrice()).setScale(2, RoundingMode.HALF_UP).doubleValue();
+            BigDecimal price = item.getGoodsSku().getPrice() == null ? BigDecimal.ZERO : item.getGoodsSku().getPrice().setScale(2, RoundingMode.HALF_UP);
             item.setPurchasePrice(price);
             item.setUtilPrice(price);
             item.setSubTotal(price);
@@ -289,7 +289,7 @@ public class PickupCardServiceImpl implements PickupCardService {
         freightRender.render(trade);
         if (trade.getNotSupportFreight() != null && !trade.getNotSupportFreight().isEmpty())
             throw error("收货地址不在所选商品配送范围内");
-        trade.getSkuList().forEach(item -> item.getPriceDetailDTO().setFreightPrice(0D));
+        trade.getSkuList().forEach(item -> item.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.ZERO));
         priceRender.render(trade);
         return trade;
     }

@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.service;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.order.trade.entity.vo.RechargeQueryVO;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
@@ -23,7 +25,7 @@ public interface RechargeService extends IService<Recharge> {
      * @param price 价格
      * @return 预存款充值记录
      */
-    Recharge recharge(Double price);
+    Recharge recharge(BigDecimal price);
 
     /**
      * 查询充值订单列表
@@ -52,7 +54,7 @@ public interface RechargeService extends IService<Recharge> {
      * @param paymentMethod 支付方式
      * @param price         实际支付金额
      */
-    void paySuccess(String sn, String receivableNo, String paymentMethod, Double price);
+    void paySuccess(String sn, String receivableNo, String paymentMethod, BigDecimal price);
 
     /**
      * 根据充值订单号查询充值信息
@@ -74,5 +76,5 @@ public interface RechargeService extends IService<Recharge> {
      *
      * @return
      */
-    Double getRecharge(Date[] dates, PaymentMethodEnum paymentMethodEnum);
+    BigDecimal getRecharge(Date[] dates, PaymentMethodEnum paymentMethodEnum);
 }

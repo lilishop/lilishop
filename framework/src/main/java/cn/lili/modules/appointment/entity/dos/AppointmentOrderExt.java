@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -39,5 +40,6 @@ public class AppointmentOrderExt extends BaseEntity {
     private String formAnswerJson;
     private String cancelPolicySnapshot;
     private Boolean workOrderVisibleSnapshot;
-    private Double refundedAmount;
+    @Schema(description = "累计已退实付金额，单位元")
+    private BigDecimal refundedAmount;
 }

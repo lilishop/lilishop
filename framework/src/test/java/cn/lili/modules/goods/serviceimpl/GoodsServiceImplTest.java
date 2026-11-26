@@ -1,5 +1,6 @@
 package cn.lili.modules.goods.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.cache.Cache;
 import cn.lili.modules.goods.support.GoodsStoreMarketSupport;
 import cn.lili.modules.goods.support.GoodsSkuStatusSupport;
@@ -407,7 +408,7 @@ class GoodsServiceImplTest {
     private GoodsOperationDTO validDto() {
         GoodsOperationDTO dto = new GoodsOperationDTO();
         dto.setGoodsName("测试商品");
-        dto.setPrice(99D);
+        dto.setPrice(new BigDecimal("99"));
         dto.setSalesModel(GoodsSalesModeEnum.RETAIL.name());
         dto.setGoodsType(GoodsTypeEnum.VIRTUAL_GOODS.name());
         dto.setTemplateId("0");

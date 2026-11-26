@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.service;
 
+import java.math.BigDecimal;
+
 import cn.lili.modules.live.entity.vos.LiveRoomVO;
 import cn.lili.modules.member.entity.dto.MemberAddressDTO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -161,9 +163,9 @@ public interface OrderService extends IService<Order> {
      * @param orderSn       订单编号
      * @param paymentMethod 支付方法
      * @param receivableNo  第三方流水
-     * @param price         实际支付金额（若非空则严格校验是否与应付金额一致）
+     * @param price         实际支付金额，单位元；非空时按原HALF_UP两位小数口径核验应付金额，空值保留内部免金额校验入口
      */
-    void payOrder(String orderSn, String paymentMethod, String receivableNo, Double price);
+    void payOrder(String orderSn, String paymentMethod, String receivableNo, BigDecimal price);
 
     /**
      * 重复支付订单原路自动退款
@@ -377,7 +379,7 @@ public interface OrderService extends IService<Order> {
      * @param orderSn 订单sn
      * @return 金额
      */
-    Double getPaymentTotal(String orderSn);
+    BigDecimal getPaymentTotal(String orderSn);
 
     /**
      * 查询订单支付记录

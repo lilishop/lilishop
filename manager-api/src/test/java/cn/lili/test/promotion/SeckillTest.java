@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,8 +73,8 @@ class SeckillTest {
         SeckillApplyVO seckillApplyVO = new SeckillApplyVO();
         seckillApplyVO.setGoodsName("Apple iPhone 12");
         seckillApplyVO.setSkuId("1387977574860193792");
-        seckillApplyVO.setOriginalPrice(4000D);
-        seckillApplyVO.setPrice(3600D);
+        seckillApplyVO.setOriginalPrice(new BigDecimal("4000"));
+        seckillApplyVO.setPrice(new BigDecimal("3600"));
         seckillApplyVO.setPromotionApplyStatus(PromotionsApplyStatusEnum.APPLY.name());
         seckillApplyVO.setQuantity(1);
         seckillApplyVO.setSalesNum(0);
@@ -85,8 +86,8 @@ class SeckillTest {
         seckillApplyVO = new SeckillApplyVO();
         seckillApplyVO.setGoodsName("Apple iPhone 12");
         seckillApplyVO.setSkuId("1387977574864388096");
-        seckillApplyVO.setOriginalPrice(4000D);
-        seckillApplyVO.setPrice(3600D);
+        seckillApplyVO.setOriginalPrice(new BigDecimal("4000"));
+        seckillApplyVO.setPrice(new BigDecimal("3600"));
         seckillApplyVO.setPromotionApplyStatus(PromotionsApplyStatusEnum.APPLY.name());
         seckillApplyVO.setQuantity(1);
         seckillApplyVO.setSalesNum(0);

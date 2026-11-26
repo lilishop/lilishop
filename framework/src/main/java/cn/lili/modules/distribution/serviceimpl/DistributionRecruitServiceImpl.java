@@ -370,7 +370,7 @@ public class DistributionRecruitServiceImpl implements DistributionRecruitServic
                 .eq(Order::getMemberId, memberId)
                 .eq(Order::getPayStatus, PayStatusEnum.PAID.name()));
         BigDecimal selfPurchaseAmount = paidOrders.stream()
-                .map(item -> item.getFlowPrice() == null ? BigDecimal.ZERO : BigDecimal.valueOf(item.getFlowPrice()))
+                .map(item -> item.getFlowPrice() == null ? BigDecimal.ZERO : item.getFlowPrice())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         progress.setCurrentSelfPurchaseAmount(selfPurchaseAmount);
         progress.setCurrentConsumeCount(paidOrders.size());

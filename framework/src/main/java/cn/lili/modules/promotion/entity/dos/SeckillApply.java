@@ -4,6 +4,7 @@ import cn.lili.modules.promotion.entity.enums.PromotionsApplyStatusEnum;
 import cn.lili.mybatis.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -49,10 +50,10 @@ public class SeckillApply extends BaseEntity {
     @Schema(description = "商家名称")
     private String storeName;
 
-    @Schema(description = "价格")
+    @Schema(description = "价格（元）")
     @NotNull(message = "价格参数不能为空")
     @Min(value = 0, message = "价格参数不能小于0")
-    private Double price;
+    private BigDecimal price;
 
     @Schema(description = "促销数量")
     @NotNull(message = "促销数量参数不能为空")
@@ -71,8 +72,8 @@ public class SeckillApply extends BaseEntity {
     @Schema(description = "已售数量")
     private Integer salesNum;
 
-    @Schema(description = "商品原始价格")
-    private Double originalPrice;
+    @Schema(description = "商品原始价格（元）")
+    private BigDecimal originalPrice;
 
     @Schema(description = "SKU编码")
     @TableField(exist = false)

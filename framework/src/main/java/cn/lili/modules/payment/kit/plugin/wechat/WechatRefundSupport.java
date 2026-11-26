@@ -46,6 +46,7 @@ public class WechatRefundSupport {
     /**
      * 发起微信退款申请
      * 将退款金额转换为分（单位：分），组装退款单号与异步通知地址，调用微信 V3 退款接口；若渠道返回关闭或异常状态则阻断并记录异常。
+     * 沿用退款金额HALF_UP到分的规则，使用精确long转换，溢出时阻断而不发送错误金额。
      *
      * @param refundLog   退款日志实体
      * @param notifyUrl   退款异步通知 URL
@@ -54,10 +55,10 @@ public class WechatRefundSupport {
     public void refund(RefundLog refundLog, String notifyUrl) {
         try {
             AmountReq amount = new AmountReq();
-            amount.setRefund(CurrencyUtil.getFenLong(refundLog.getTotalAmount()));
-            Long payTotal = refundLog.getPayPrice() != null && refundLog.getPayPrice() > 0
-                    ? CurrencyUtil.getFenLong(refundLog.getPayPrice())
-                    : CurrencyUtil.getFenLong(orderService.getPaymentTotal(refundLog.getOrderSn()));
+            amount.setRefund(CurrencyUtil.toFenExact(refundLog.getTotalAmount().setScale(2, java.math.RoundingMode.HALF_UP)));
+            Long payTotal = refundLog.getPayPrice() != null && refundLog.getPayPrice().signum() > 0
+                    ? CurrencyUtil.toFenExact(refundLog.getPayPrice().setScale(2, java.math.RoundingMode.HALF_UP))
+                    : CurrencyUtil.toFenExact(orderService.getPaymentTotal(refundLog.getOrderSn()).setScale(2, java.math.RoundingMode.HALF_UP));
             amount.setTotal(payTotal);
             amount.setCurrency("CNY");
 

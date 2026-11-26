@@ -1,5 +1,6 @@
 package cn.lili.modules.search.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.dto.GoodsSkuDTO;
@@ -88,7 +89,7 @@ final class GoodsSearchTestFixtures {
         sku.setGoodsName(goodsName);
         sku.setMarketEnable(GoodsStatusEnum.UPPER.name());
         sku.setAuthFlag(GoodsAuthEnum.PASS.name());
-        sku.setPrice(99D);
+        sku.setPrice(new BigDecimal("99"));
         sku.setStoreId("store-1");
         sku.setStoreName("测试店铺");
         sku.setCategoryPath("cat-1");
@@ -113,7 +114,7 @@ final class GoodsSearchTestFixtures {
         sku.setGoodsName(goodsName);
         sku.setMarketEnable(GoodsStatusEnum.UPPER.name());
         sku.setAuthFlag(GoodsAuthEnum.PASS.name());
-        sku.setPrice(99D);
+        sku.setPrice(new BigDecimal("99"));
         sku.setStoreId("store-1");
         sku.setStoreName("测试店铺");
         sku.setCategoryPath("cat-1");
@@ -139,9 +140,9 @@ final class GoodsSearchTestFixtures {
         fullDiscount.setScopeId("sku-1");
         fullDiscount.setStartTime(new Date(System.currentTimeMillis() - 1000));
         fullDiscount.setEndTime(new Date(System.currentTimeMillis() + 3600_000));
-        fullDiscount.setFullMoney(100D);
+        fullDiscount.setFullMoney(new java.math.BigDecimal("100"));
         fullDiscount.setFullMinusFlag(true);
-        fullDiscount.setFullMinus(10D);
+        fullDiscount.setFullMinus(new java.math.BigDecimal("10"));
         return Map.of(PromotionTypeEnum.FULL_DISCOUNT.name() + "-" + promotionId, fullDiscount);
     }
 }

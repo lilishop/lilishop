@@ -99,9 +99,8 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
             if (dto == null) {
                 continue;
             }
-            double discount = CurrencyUtil.add(
-                    dto.getDiscountPrice() == null ? 0D : dto.getDiscountPrice(),
-                    dto.getCouponPrice() == null ? 0D : dto.getCouponPrice());
+            // 统计接口仍返回Double，快照内的优惠合计在十进制计算后转入旧统计口径。
+            double discount = CurrencyUtil.addMoney(dto.getDiscountPrice(), dto.getCouponPrice()).doubleValue();
             if (RefundStatusEnum.NO_REFUND.name().equals(item.getIsRefund())) {
                 total = CurrencyUtil.add(total, discount);
             } else if (item.getNum() != null && item.getNum() > 0 && item.getReturnGoodsNumber() != null) {

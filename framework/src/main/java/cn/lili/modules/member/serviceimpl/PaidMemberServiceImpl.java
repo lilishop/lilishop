@@ -295,11 +295,11 @@ public class PaidMemberServiceImpl implements PaidMemberService {
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void paid(String sn, Double amount, String method, String transaction) {
+    public void paid(String sn, BigDecimal amount, String method, String transaction) {
         if (method == null || !List.of("WECHAT", "ALIPAY", "WALLET").contains(method))
             throw error("不支持的会员支付方式");
         PaidMemberOrder order = orders.selectOne(new LambdaQueryWrapper<PaidMemberOrder>().eq(PaidMemberOrder::getSn, sn).last("FOR UPDATE"));
-        if (order == null || amount == null || !Double.isFinite(amount) || order.getAmount().compareTo(BigDecimal.valueOf(amount)) != 0)
+        if (order == null || amount == null || order.getAmount().compareTo(amount) != 0)
             throw error("会员支付金额与订单不一致");
         if ("PAID".equals(order.getStatus())) return;
         Member member = members.getOne(new LambdaQueryWrapper<Member>().eq(Member::getId, order.getMemberId()).last("FOR UPDATE"));
@@ -376,7 +376,7 @@ public class PaidMemberServiceImpl implements PaidMemberService {
             BigDecimal discount = discount(config, sku);
             if (discount == null || discount.compareTo(BigDecimal.TEN) >= 0 || Boolean.TRUE.equals(sku.getPromotionFlag()) || !"UPPER".equals(sku.getMarketEnable()) || !"PASS".equals(sku.getAuthFlag()))
                 continue;
-            result.put(sku.getId(), Map.of("price", PaidMemberRules.price(BigDecimal.valueOf(sku.getPrice()), discount), "discount", discount, "eligible", active != null,
+            result.put(sku.getId(), Map.of("price", PaidMemberRules.price(sku.getPrice(), discount), "discount", discount, "eligible", active != null,
                     "label", Objects.toString(displayConfig.getPriceLabel(), "")));
         }
         return result;

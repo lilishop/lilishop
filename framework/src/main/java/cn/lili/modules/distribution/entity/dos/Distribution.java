@@ -33,10 +33,10 @@ public class Distribution extends BaseEntity {
         this.memberId = memberId;
         this.memberName = memberName;
         this.distributionOrderCount = 0;
-        this.rebateTotal = 0D;
-        this.canRebate = 0D;
-        this.commissionFrozen = 0D;
-        this.distributionOrderPrice = 0D;
+        this.rebateTotal = BigDecimal.ZERO;
+        this.canRebate = BigDecimal.ZERO;
+        this.commissionFrozen = BigDecimal.ZERO;
+        this.distributionOrderPrice = BigDecimal.ZERO;
         this.distributionStatus = DistributionStatusEnum.APPLY.name();
     }
 
@@ -46,14 +46,14 @@ public class Distribution extends BaseEntity {
     @Schema(description = "客户名称")
     private String memberName;
 
-    @Schema(description = "分销总额")
-    private Double rebateTotal = 0D;
+    @Schema(description = "分销总额，单位元")
+    private BigDecimal rebateTotal = BigDecimal.ZERO;
 
-    @Schema(description = "可提现金额")
-    private Double canRebate = 0D;
+    @Schema(description = "可提现金额，单位元")
+    private BigDecimal canRebate = BigDecimal.ZERO;
 
-    @Schema(description = "冻结金额")
-    private Double commissionFrozen = 0D;
+    @Schema(description = "冻结金额，单位元")
+    private BigDecimal commissionFrozen = BigDecimal.ZERO;
 
     @Schema(description = "分销订单数")
     private Integer distributionOrderCount;
@@ -64,8 +64,8 @@ public class Distribution extends BaseEntity {
     @Schema(description = "分销员状态", requiredMode = Schema.RequiredMode.REQUIRED)
     private String distributionStatus;
 
-    @Schema(description = "分销订单金额")
-    private Double distributionOrderPrice;
+    @Schema(description = "分销订单金额，单位元")
+    private BigDecimal distributionOrderPrice = BigDecimal.ZERO;
 
     @Schema(description = "分销等级值（1-5，对应等级配置中的等级值）")
     private String gradeId;

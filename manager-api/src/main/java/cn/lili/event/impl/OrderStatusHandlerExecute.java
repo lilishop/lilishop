@@ -46,10 +46,10 @@ public class OrderStatusHandlerExecute implements TradeEvent, AfterSaleStatusCha
         // 提货卡在兑换事务内已支付，消费重试不得重复支付。
         if (tradeDTO.getPickupCardId() != null) return;
         // 应付现金为 0 时自动推进为已支付（优惠券/积分/礼品卡等抵扣后无需走收银台）
-        if (tradeDTO.getPriceDetailDTO().getFlowPrice() <= 0) {
+        if (tradeDTO.getPriceDetailDTO().getFlowPrice().signum() <= 0) {
             String paymentMethod = PaymentMethodEnum.BANK_TRANSFER.name();
-            Double giftCardPrice = tradeDTO.getPriceDetailDTO().getGiftCardPrice();
-            if (giftCardPrice != null && giftCardPrice > 0) {
+            java.math.BigDecimal giftCardPrice = tradeDTO.getPriceDetailDTO().getGiftCardPrice();
+            if (giftCardPrice != null && giftCardPrice.signum() > 0) {
                 paymentMethod = PaymentMethodEnum.NOT_ACTUALLY_PAID.name();
             }
             tradeService.payTrade(tradeDTO.getSn(), paymentMethod, "-1");
@@ -68,7 +68,7 @@ public class OrderStatusHandlerExecute implements TradeEvent, AfterSaleStatusCha
             } else {
                 orderItem.setIsRefund(RefundStatusEnum.PART_REFUND.name());
             }
-            orderItem.setRefundPrice(CurrencyUtil.add(afterSale.getActualRefundPrice(), orderItem.getRefundPrice()));
+            orderItem.setRefundPrice(CurrencyUtil.addMoney(afterSale.getActualRefundPrice(), orderItem.getRefundPrice()));
             orderItemService.updateByAfterSale(orderItem);
 
             //循环订单货物，判断是否已经全部售后

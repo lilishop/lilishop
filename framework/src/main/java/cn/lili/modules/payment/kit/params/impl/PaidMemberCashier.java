@@ -35,7 +35,7 @@ public class PaidMemberCashier implements CashierExecute {
         if (!"UNPAID".equals(order.getStatus()) || !order.getPayDeadline().after(new java.util.Date()))
             throw new ServiceException(ResultCode.PARAMS_ERROR, "会员订单已支付、取消或超时");
         CashierParam result = new CashierParam();
-        result.setPrice(order.getAmount().doubleValue()); result.setTitle("付费会员开通/续费");
+        result.setPrice(order.getAmount()); result.setTitle("付费会员开通/续费");
         result.setDetail(service.snapshot(order).getName()); result.setOrderSns(order.getSn()); result.setCreateTime(order.getCreateTime());
         result.setAutoCancel(order.getPayDeadline().getTime());
         return result;
@@ -72,8 +72,8 @@ public class PaidMemberCashier implements CashierExecute {
             if (paymentMethodEnum != null) {
                 RefundLog refundLog = RefundLog.builder()
                         .isRefund(false)
-                        .totalAmount(order.getAmount().doubleValue())
-                        .payPrice(order.getAmount().doubleValue())
+                        .totalAmount(order.getAmount())
+                        .payPrice(order.getAmount())
                         .memberId(order.getMemberId())
                         .paymentName(params.getPaymentMethod())
                         .afterSaleNo("DUP_PAY_" + SnowFlake.getIdStr())

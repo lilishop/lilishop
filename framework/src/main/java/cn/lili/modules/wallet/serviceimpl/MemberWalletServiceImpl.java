@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.serviceimpl;
 
+import java.math.BigDecimal;
+
 
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
@@ -104,6 +106,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean increaseWithdrawal(MemberWalletUpdateDTO memberWalletUpdateDTO) {
+        validateWalletChange(memberWalletUpdateDTO);
         //检测客户预存款信息是否存在，如果不存在则新建
         MemberWallet memberWallet = this.checkMemberWallet(memberWalletUpdateDTO.getMemberId());
         //冻结金额原子退回余额，冻结不足时影响行数为 0
@@ -121,10 +124,14 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean increase(MemberWalletUpdateDTO memberWalletUpdateDTO) {
+        validateWalletChange(memberWalletUpdateDTO);
         //检测客户预存款信息是否存在，如果不存在则新建
         MemberWallet memberWallet = this.checkMemberWallet(memberWalletUpdateDTO.getMemberId());
         //余额原子增加
-        this.baseMapper.increaseWallet(memberWalletUpdateDTO.getMemberId(), memberWalletUpdateDTO.getMoney());
+        int rows = this.baseMapper.increaseWallet(memberWalletUpdateDTO.getMemberId(), memberWalletUpdateDTO.getMoney());
+        if (rows == 0) {
+            throw new ServiceException(ResultCode.WALLET_NOT_EXIT_ERROR);
+        }
         //新增预存款日志
         WalletLog walletLog = new WalletLog(memberWallet.getMemberName(), memberWalletUpdateDTO);
         walletLogService.save(walletLog);
@@ -136,6 +143,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean reduce(MemberWalletUpdateDTO memberWalletUpdateDTO) {
+        validateWalletChange(memberWalletUpdateDTO);
         //检测客户预存款信息是否存在，如果不存在则新建
         MemberWallet memberWallet = this.checkMemberWallet(memberWalletUpdateDTO.getMemberId());
         //余额原子扣减，影响行数为 0 说明余额不足
@@ -154,6 +162,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean reduceWithdrawal(MemberWalletUpdateDTO memberWalletUpdateDTO) {
+        validateWalletChange(memberWalletUpdateDTO);
         //检测客户预存款信息是否存在，如果不存在则新建
         MemberWallet memberWallet = this.checkMemberWallet(memberWalletUpdateDTO.getMemberId());
         //余额原子转入冻结，影响行数为 0 说明余额不足
@@ -172,6 +181,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean reduceFrozen(MemberWalletUpdateDTO memberWalletUpdateDTO) {
+        validateWalletChange(memberWalletUpdateDTO);
         //检测客户预存款信息是否存在，如果不存在则新建
         MemberWallet memberWallet = this.checkMemberWallet(memberWalletUpdateDTO.getMemberId());
         //冻结金额原子扣减，影响行数为 0 说明冻结金额不足
@@ -186,9 +196,25 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
     }
 
     /**
+     * 钱包变动只接受正数且可精确表示到分的金额，避免负数反向扣款或数据库隐式舍入。
+     * @param change 钱包变动参数，金额单位元
+     * @throws ServiceException 金额为空、非正数或存在分以下余数
+     */
+    private void validateWalletChange(MemberWalletUpdateDTO change) {
+        if (change == null || change.getMoney() == null || change.getMoney().signum() <= 0) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "钱包变动金额必须为正数");
+        }
+        try {
+            change.setMoney(cn.lili.common.utils.CurrencyUtil.requireMoney(change.getMoney()));
+        } catch (ArithmeticException e) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "钱包变动金额最多支持两位小数");
+        }
+    }
+
+    /**
      * 发送余额变动消息（投递队列，由编排器异步分发站内信/短信/微信渠道）
      */
-    private void notifyWalletChange(String memberId, Double money, boolean isReduce) {
+    private void notifyWalletChange(String memberId, BigDecimal money, boolean isReduce) {
         if (StringUtils.isEmpty(memberId) || money == null) {
             return;
         }
@@ -197,7 +223,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
             noticeMessageDTO.setMemberId(memberId);
             noticeMessageDTO.setNoticeMessageNodeEnum(NoticeMessageNodeEnum.WALLET_CHANGE);
             Map<String, String> params = new HashMap<>(8);
-            String amountStr = String.format("%.2f", Math.abs(money));
+            String amountStr = String.format("%.2f", money.abs());
             params.put("income", isReduce ? "0.00" : amountStr);
             params.put("expenditure", isReduce ? amountStr : "0.00");
             params.put("change_amount", (isReduce ? "-" : "+") + amountStr);
@@ -286,8 +312,8 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
         memberWallet = new MemberWallet();
         memberWallet.setMemberId(memberId);
         memberWallet.setMemberName(memberName);
-        memberWallet.setMemberWallet(0D);
-        memberWallet.setMemberFrozenWallet(0D);
+        memberWallet.setMemberWallet(BigDecimal.ZERO);
+        memberWallet.setMemberFrozenWallet(BigDecimal.ZERO);
         this.save(memberWallet);
         return memberWallet;
     }
@@ -302,16 +328,21 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean applyWithdrawal(Double price, String realName, String connectNumber) {
+    public Boolean applyWithdrawal(BigDecimal price, String realName, String connectNumber) {
 
-        if (price == null || price <= 0 || price > 1000000) {
+        if (price == null || price.signum() <= 0 || price.compareTo(BigDecimal.valueOf(1000000)) > 0) {
+            throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_AMOUNT_ERROR);
+        }
+        try {
+            price = cn.lili.common.utils.CurrencyUtil.requireMoney(price);
+        } catch (ArithmeticException e) {
             throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_AMOUNT_ERROR);
         }
         AuthUser authUser = UserContext.getCurrentUser();
 
         //校验金额是否满足提现，因为是从余额扣减，所以校验的是余额
         MemberWalletVO memberWalletVO = this.getMemberWallet(authUser.getId());
-        if (memberWalletVO.getMemberWallet() < price) {
+        if (memberWalletVO.getMemberWallet().compareTo(price) < 0) {
             throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_INSUFFICIENT);
         }
         //获取提现设置
@@ -319,7 +350,7 @@ public class MemberWalletServiceImpl extends ServiceImpl<MemberWalletMapper, Mem
         WithdrawalSetting withdrawalSetting = new Gson().fromJson(setting.getSettingValue(), WithdrawalSetting.class);
 
         //判断金额是否小于最低提现金额
-        if (price < withdrawalSetting.getMinPrice()) {
+        if (withdrawalSetting.getMinPrice() != null && price.compareTo(withdrawalSetting.getMinPrice()) < 0) {
             throw new ServiceException(ResultCode.WALLET_APPLY_MIN_PRICE_ERROR.message());
         }
 

@@ -102,7 +102,7 @@ class PaidMemberServiceTest {
         var order=unpaid();order.setConfigSnapshot(JSONUtil.toJsonStr(oldConfig));when(orders.selectOne(any())).thenReturn(order);
         config.setPriceLabel("https://example.com/member-label.png");
         var setting=new Setting();setting.setId(SettingEnum.PAID_MEMBER_SETTING.name());setting.setSettingValue(JSONUtil.toJsonStr(config));when(settings.get(SettingEnum.PAID_MEMBER_SETTING.name())).thenReturn(setting);
-        var sku=new GoodsSku();sku.setId("sku");sku.setStoreId("self");sku.setSalesModel("RETAIL");sku.setGoodsType("PHYSICAL_GOODS");sku.setMarketEnable("UPPER");sku.setAuthFlag("PASS");sku.setPrice(100D);
+        var sku=new GoodsSku();sku.setId("sku");sku.setStoreId("self");sku.setSalesModel("RETAIL");sku.setGoodsType("PHYSICAL_GOODS");sku.setMarketEnable("UPPER");sku.setAuthFlag("PASS");sku.setPrice(new BigDecimal("100"));
         when(skus.listByIds(anyCollection())).thenReturn(List.of(sku));var store=new Store();store.setSelfOperated(true);when(stores.getById("self")).thenReturn(store);
         var quote=(Map<?,?>)service.quotes("member",List.of("sku")).get("sku");
         assertThat(quote.get("price").toString()).isEqualTo("88.00");
@@ -181,9 +181,9 @@ class PaidMemberServiceTest {
     @Test void renewalStartsAtPreviousEndAndDuplicateCallbackCannotExtendAgain(){
         var order=unpaid();var prior=unpaid();prior.setEndTime(new Date(System.currentTimeMillis()+86400000));
         when(orders.selectOne(any())).thenReturn(order,prior,order);
-        service.paid(order.getSn(),99D,"WECHAT","transaction");Date end=order.getEndTime();
+        service.paid(order.getSn(),new BigDecimal("99"),"WECHAT","transaction");Date end=order.getEndTime();
         assertThat(order.getStartTime()).isEqualTo(prior.getEndTime());assertThat(service.isActive(order)).isFalse();
-        service.paid(order.getSn(),99D,"WECHAT","transaction");assertThat(order.getEndTime()).isEqualTo(end);verify(orders,times(1)).updateById(order);
+        service.paid(order.getSn(),new BigDecimal("99"),"WECHAT","transaction");assertThat(order.getEndTime()).isEqualTo(end);verify(orders,times(1)).updateById(order);
         var event=org.mockito.ArgumentCaptor.forClass(PaidMemberActivatedEvent.class);
         verify(events,times(1)).publishEvent(event.capture());
         assertThat(event.getValue().getOrderId()).isEqualTo(order.getId());
@@ -193,8 +193,8 @@ class PaidMemberServiceTest {
      */
     @Test void wrongAmountAndUnsupportedChannelCannotActivate(){
         var order=unpaid();when(orders.selectOne(any())).thenReturn(order);
-        assertThatThrownBy(()->service.paid(order.getSn(),98D,"WECHAT","transaction")).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(()->service.paid(order.getSn(),99D,"NOT_ACTUALLY_PAID","transaction")).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(()->service.paid(order.getSn(),new BigDecimal("98"),"WECHAT","transaction")).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(()->service.paid(order.getSn(),new BigDecimal("99"),"NOT_ACTUALLY_PAID","transaction")).isInstanceOf(RuntimeException.class);
         assertThat(order.getStatus()).isEqualTo("UNPAID");verify(orders,never()).updateById(any(PaidMemberOrder.class));
     }
     /**

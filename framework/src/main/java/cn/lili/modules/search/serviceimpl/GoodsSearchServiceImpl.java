@@ -34,6 +34,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -445,7 +446,7 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
         if (skuPromotionQueries == null || index == null) {
             return;
         }
-        Double promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(index.getId(),
+        BigDecimal promotionPrice = skuPromotionQueries.getValidPromotionsGoodsPrice(index.getId(),
                 Arrays.asList(PromotionTypeEnum.SECKILL.name(), PromotionTypeEnum.PINTUAN.name(), PromotionTypeEnum.SINGLE_REDUCTION.name()));
         if (promotionPrice != null) {
             index.setPromotionPrice(promotionPrice);

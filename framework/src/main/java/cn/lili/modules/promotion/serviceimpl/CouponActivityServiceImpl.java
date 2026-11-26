@@ -33,6 +33,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.extra.qrcode.QrCodeUtil;
 import cn.hutool.extra.qrcode.QrConfig;
 import cn.lili.modules.promotion.entity.vos.CouponActivityVO;
+import java.math.BigDecimal;
 import cn.lili.modules.promotion.mapper.CouponActivityMapper;
 import cn.lili.modules.promotion.service.*;
 import cn.lili.modules.promotion.tools.PromotionTools;
@@ -75,30 +76,18 @@ public class CouponActivityServiceImpl extends AbstractPromotionsServiceImpl<Cou
     private MemberCouponService memberCouponService;
     @Autowired
     private CouponActivityItemService couponActivityItemService;
-
-
     @Autowired
     private MemberCouponSignService memberCouponSignService;
-
     @Autowired
     private MemberService memberService;
     @Autowired
     private SettingService settingService;
-
     @Autowired
     private WechatMpCodeUtil wechatMpCodeUtil;
-
-
     @Autowired
     private Cache<List<CouponActivityVO>> cache;
-    /**
-     * 延时任务
-     */
     @Autowired
     private TimeTrigger timeTrigger;
-    /**
-     * RocketMQ
-     */
     @Autowired
     private RocketmqCustomProperties rocketmqCustomProperties;
 
@@ -499,11 +488,11 @@ public class CouponActivityServiceImpl extends AbstractPromotionsServiceImpl<Cou
         couponPackageVO.setCouponItems(itemList);
 
         // 汇总礼包宣传总面额：遍历子券面额与发放张数乘积
-        double totalAmount = 0.0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
         if (itemList != null && !itemList.isEmpty()) {
             for (CouponActivityItemVO item : itemList) {
                 if (item.getPrice() != null && item.getNum() != null) {
-                    totalAmount += item.getPrice() * item.getNum();
+                    totalAmount = totalAmount.add(item.getPrice().multiply(BigDecimal.valueOf(item.getNum())));
                 }
             }
         }

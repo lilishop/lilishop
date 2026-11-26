@@ -38,6 +38,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 /**
@@ -186,11 +187,12 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
      * 获取客户优惠券列表
      *
      * @param param  查询参数
+     * @param totalPrice 消费门槛判定总价（元）
      * @param pageVo 分页参数
      * @return 客户优惠券列表
      */
     @Override
-    public IPage<MemberCoupon> getMemberCouponsByCanUse(MemberCouponSearchParams param, Double totalPrice, PageVO pageVo) {
+    public IPage<MemberCoupon> getMemberCouponsByCanUse(MemberCouponSearchParams param, BigDecimal totalPrice, PageVO pageVo) {
         LambdaQueryWrapper<MemberCoupon> queryWrapper = new LambdaQueryWrapper<>();
         List<String> storeIds = new ArrayList<>(Arrays.asList(param.getStoreId().split(",")));
         storeIds.add(PromotionTools.PLATFORM_ID);
@@ -210,10 +212,11 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
      *
      * @param memberId  客户Id
      * @param couponIds 优惠券id列表
+     * @param totalPrice 当前商品金额合计，单位元，十进制参数直接用于数据库门槛比较
      * @return 客户优惠券列表
      */
     @Override
-    public List<MemberCoupon> getCurrentGoodsCanUse(String memberId, List<String> couponIds, Double totalPrice) {
+    public List<MemberCoupon> getCurrentGoodsCanUse(String memberId, List<String> couponIds, BigDecimal totalPrice) {
         LambdaQueryWrapper<MemberCoupon> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(MemberCoupon::getMemberId, memberId);
         queryWrapper.eq(MemberCoupon::getMemberCouponStatus, MemberCouponStatusEnum.NEW.name());

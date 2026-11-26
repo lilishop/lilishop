@@ -15,6 +15,7 @@ import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.util.ArrayList;
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +36,8 @@ public class OrderSimpleVO {
     @Schema(description = "提货卡凭据 ID，从原兑换流水批量查询，非订单表字段；买家取消时据此提示权益不恢复")
     private String pickupCardId;
 
-    @Schema(description = "总价格")
-    private Double flowPrice;
+    @Schema(description = "订单实付总金额，单位元，读取订单成交金额，不重新计算优惠")
+    private BigDecimal flowPrice;
 
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

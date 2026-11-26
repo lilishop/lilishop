@@ -10,6 +10,7 @@ import cn.lili.modules.distribution.entity.vos.DistributionGoodsVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -87,7 +88,7 @@ public interface DistributionGoodsService extends IService<DistributionGoods> {
      * @param storeId    店铺 ID
      * @return 分销商品
      */
-    DistributionGoods checked(String skuId, Double commission, String storeId);
+    DistributionGoods checked(String skuId, BigDecimal commission, String storeId);
 
     /**
      * 商家批量将 SKU 加入分销商品池并设置佣金。
@@ -105,7 +106,7 @@ public interface DistributionGoodsService extends IService<DistributionGoods> {
      * @param commission        佣金金额
      * @return 分销商品
      */
-    DistributionGoods updateCommission(DistributionGoods distributionGoods, Double commission);
+    DistributionGoods updateCommission(DistributionGoods distributionGoods, BigDecimal commission);
 
     /**
      * 平台审核分销商品（通过/拒绝）。

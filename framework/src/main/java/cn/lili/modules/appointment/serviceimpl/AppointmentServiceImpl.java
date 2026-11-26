@@ -45,6 +45,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+
 import java.util.*;
 
 /**
@@ -201,7 +203,7 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentGoodsExtMappe
         }
         PriceDetailDTO priceDetail = tradeDTO.getPriceDetailDTO();
         if (priceDetail != null) {
-            priceDetail.setFreightPrice(0D);
+            priceDetail.setFreightPrice(java.math.BigDecimal.ZERO);
         }
     }
 
@@ -482,18 +484,18 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentGoodsExtMappe
     }
 
     @Override
-    public double getRemainingRefundableAmount(String orderSn) {
+    public BigDecimal getRemainingRefundableAmount(String orderSn) {
         return appointmentAfterSaleSupport.getRemainingRefundableAmount(orderSn);
     }
 
     @Override
-    public void validateBuyerAfterSaleAmount(String orderSn, double applyAmount) {
+    public void validateBuyerAfterSaleAmount(String orderSn, BigDecimal applyAmount) {
         appointmentAfterSaleSupport.validateBuyerAfterSaleAmount(orderSn, applyAmount);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void onRefundSuccess(String orderSn, double refundAmount) {
+    public void onRefundSuccess(String orderSn, BigDecimal refundAmount) {
         appointmentAfterSaleSupport.onRefundSuccess(orderSn, refundAmount);
     }
 

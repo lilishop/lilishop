@@ -1,5 +1,7 @@
 package cn.lili.modules.payment.kit.plugin.alipay;
 
+import java.math.BigDecimal;
+
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.context.ThreadContextHolder;
@@ -91,7 +93,7 @@ public class AliPayPlugin implements Payment {
         AlipayTradeWapPayModel payModel = new AlipayTradeWapPayModel();
         payModel.setBody(cashierParam.getTitle());
         payModel.setSubject(cashierParam.getDetail());
-        payModel.setTotalAmount(cashierParam.getPrice() + "");
+        payModel.setTotalAmount(cashierParam.getPrice().toPlainString());
         //3分钟超时
         payModel.setTimeoutExpress("3m");
         payModel.setOutTradeNo(outTradeNo);
@@ -138,7 +140,7 @@ public class AliPayPlugin implements Payment {
 
             payModel.setBody(cashierParam.getTitle());
             payModel.setSubject(cashierParam.getDetail());
-            payModel.setTotalAmount(cashierParam.getPrice() + "");
+            payModel.setTotalAmount(cashierParam.getPrice().toPlainString());
 
             //3分钟超时
             payModel.setTimeoutExpress("3m");
@@ -175,7 +177,7 @@ public class AliPayPlugin implements Payment {
 
             payModel.setBody(cashierParam.getTitle());
             payModel.setSubject(cashierParam.getDetail());
-            payModel.setTotalAmount(cashierParam.getPrice() + "");
+            payModel.setTotalAmount(cashierParam.getPrice().toPlainString());
 
             //回传数据（替换 Hutool 的 URLEncoder 为 JDK 的 java.net.URLEncoder）
             payModel.setPassbackParams(java.net.URLEncoder.encode(BeanUtil.formatKeyValuePair(payParam), "UTF-8"));
@@ -205,7 +207,7 @@ public class AliPayPlugin implements Payment {
         } else {
             throw new ServiceException(ResultCode.ALIPAY_PARAMS_EXCEPTION);
         }
-        model.setRefundAmount(refundLog.getTotalAmount() + "");
+        model.setRefundAmount(refundLog.getTotalAmount().toPlainString());
         model.setRefundReason(refundLog.getRefundReason());
         model.setOutRequestNo(refundLog.getOutOrderNo());
         //交互退款
@@ -285,7 +287,7 @@ public class AliPayPlugin implements Payment {
         payeeInfo.setName(memberWithdrawApply.getRealName());
         model.setPayeeInfo(payeeInfo);
 
-        model.setTransAmount(memberWithdrawApply.getApplyMoney().toString());
+        model.setTransAmount(memberWithdrawApply.getApplyMoney().toPlainString());
         model.setProductCode("TRANS_ACCOUNT_NO_PWD");
         model.setOrderTitle("用户提现");
         //交互退款
@@ -380,7 +382,7 @@ public class AliPayPlugin implements Payment {
             PayParam payParam = BeanUtil.formatKeyValuePair(payParamJson, new PayParam());
 
             String tradeNo = map.get("trade_no");
-            Double totalAmount = Double.parseDouble(map.get("total_amount"));
+            BigDecimal totalAmount = new BigDecimal(map.get("total_amount"));
             PaymentSuccessParams paymentSuccessParams =
                     new PaymentSuccessParams(PaymentMethodEnum.ALIPAY.name(), tradeNo, totalAmount, payParam);
 
@@ -438,10 +440,10 @@ public class AliPayPlugin implements Payment {
                 String tradeStatus = response.getTradeStatus();
                 boolean isPaid = "TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus);
                 boolean isClosed = "TRADE_CLOSED".equals(tradeStatus);
-                Double totalAmount = null;
+                BigDecimal totalAmount = null;
                 if (StringUtils.isNotEmpty(response.getTotalAmount())) {
                     try {
-                        totalAmount = Double.parseDouble(response.getTotalAmount());
+                        totalAmount = new BigDecimal(response.getTotalAmount());
                     } catch (NumberFormatException ignored) {
                     }
                 }

@@ -23,6 +23,7 @@ import java.util.List;
 
 /**
  * 购物车礼品卡抵扣渲染步骤（试算抵扣并将优惠分摊到SKU价格明细）
+ * 礼品卡试算、商品基数、现金金额及分摊快照全程使用十进制。
  *
  * @author Bulbasaur
  * @since 2026-05-22
@@ -52,9 +53,9 @@ public class GiftCardRender implements CartRenderStep {
         // 没有已选礼品卡时，统一清空礼品卡相关金额与明细，避免脏数据。
         if (CollUtil.isEmpty(selectedIds)) {
             tradeDTO.setGiftCardDeductTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            tradeDTO.setCashPayTotal(BigDecimal.valueOf(tradeDTO.getPriceDetailDTO().getFlowPrice()).setScale(2, RoundingMode.HALF_UP));
+            tradeDTO.setCashPayTotal(tradeDTO.getPriceDetailDTO().getFlowPrice().setScale(2, RoundingMode.HALF_UP));
             tradeDTO.setGiftCardDeductItems(new ArrayList<>());
-            tradeDTO.getPriceDetailDTO().setGiftCardPrice(0D);
+            tradeDTO.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
             return;
         }
         // 基于“已勾选SKU当前金额”做礼品卡试算（此时尚未执行CART_PRICE汇总）。
@@ -64,7 +65,7 @@ public class GiftCardRender implements CartRenderStep {
             tradeDTO.setGiftCardDeductTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
             tradeDTO.setCashPayTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
             tradeDTO.setGiftCardDeductItems(new ArrayList<>());
-            tradeDTO.getPriceDetailDTO().setGiftCardPrice(0D);
+            tradeDTO.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
             return;
         }
         // 调用促销域礼品卡试算，得到本次总抵扣、现金差额和逐卡明细。
@@ -76,7 +77,7 @@ public class GiftCardRender implements CartRenderStep {
         tradeDTO.setGiftCardDeductTotal(preview.getGiftCardDeductAmount());
         tradeDTO.setCashPayTotal(preview.getCashPayAmount());
         tradeDTO.setGiftCardDeductItems(preview.getDeductItems());
-        tradeDTO.getPriceDetailDTO().setGiftCardPrice(preview.getGiftCardDeductAmount().doubleValue());
+        tradeDTO.getPriceDetailDTO().setGiftCardPrice(preview.getGiftCardDeductAmount());
         // 将交易级礼品卡抵扣按SKU金额比例分摊，保证订单项层面的金额可追踪。
         allocateGiftCardToSku(tradeDTO, preview.getGiftCardDeductAmount());
     }
@@ -93,18 +94,18 @@ public class GiftCardRender implements CartRenderStep {
                     continue;
                 }
                 orderAmount = orderAmount.add(
-                        BigDecimal.valueOf(sku.getPriceDetailDTO().getFlowPrice()).setScale(2, RoundingMode.HALF_UP)
+                        sku.getPriceDetailDTO().getFlowPrice().setScale(2, RoundingMode.HALF_UP)
                 ).setScale(2, RoundingMode.HALF_UP);
             }
             return orderAmount;
         }
-        return BigDecimal.valueOf(tradeDTO.getPriceDetailDTO().getFlowPrice()).setScale(2, RoundingMode.HALF_UP);
+        return tradeDTO.getPriceDetailDTO().getFlowPrice().setScale(2, RoundingMode.HALF_UP);
     }
 
     private void clearSkuGiftCardPrice(TradeDTO tradeDTO) {
         for (CartSkuVO sku : tradeDTO.getCheckedSkuList()) {
             if (sku.getPriceDetailDTO() != null) {
-                sku.getPriceDetailDTO().setGiftCardPrice(0D);
+                sku.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
             }
         }
     }
@@ -122,7 +123,7 @@ public class GiftCardRender implements CartRenderStep {
         }
         BigDecimal goodsTotal = BigDecimal.ZERO;
         for (CartSkuVO sku : checkedSkus) {
-            goodsTotal = goodsTotal.add(BigDecimal.valueOf(sku.getPriceDetailDTO().getGoodsPrice()).setScale(2, RoundingMode.HALF_UP));
+            goodsTotal = goodsTotal.add(sku.getPriceDetailDTO().getGoodsPrice().setScale(2, RoundingMode.HALF_UP));
         }
         if (goodsTotal.compareTo(BigDecimal.ZERO) <= 0) {
             return;
@@ -134,7 +135,7 @@ public class GiftCardRender implements CartRenderStep {
             if (detailDTO == null) {
                 continue;
             }
-            BigDecimal skuGoods = BigDecimal.valueOf(detailDTO.getGoodsPrice()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal skuGoods = detailDTO.getGoodsPrice().setScale(2, RoundingMode.HALF_UP);
             BigDecimal skuGiftCard;
             if (i == checkedSkus.size() - 1) {
                 skuGiftCard = totalGiftCard.subtract(assigned).setScale(2, RoundingMode.HALF_UP);
@@ -146,11 +147,12 @@ public class GiftCardRender implements CartRenderStep {
             if (skuGiftCard.compareTo(BigDecimal.ZERO) < 0) {
                 throw new ServiceException(ResultCode.PARAMS_ERROR, "礼品卡分摊金额异常");
             }
-            double remainFlow = CurrencyUtil.sub(detailDTO.getFlowPrice(), detailDTO.getGiftCardPrice());
-            if (skuGiftCard.doubleValue() > remainFlow) {
-                skuGiftCard = BigDecimal.valueOf(remainFlow).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal remainFlow = CurrencyUtil.scaleMoney(detailDTO.getFlowPrice()
+                    .subtract(detailDTO.getGiftCardPrice()), RoundingMode.HALF_UP);
+            if (skuGiftCard.compareTo(remainFlow) > 0) {
+                skuGiftCard = remainFlow;
             }
-            detailDTO.setGiftCardPrice(skuGiftCard.doubleValue());
+            detailDTO.setGiftCardPrice(skuGiftCard);
         }
     }
 }

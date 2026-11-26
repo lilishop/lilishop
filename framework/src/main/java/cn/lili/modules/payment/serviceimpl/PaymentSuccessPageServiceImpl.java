@@ -113,7 +113,7 @@ public class PaymentSuccessPageServiceImpl implements PaymentSuccessPageService 
         if (!Boolean.TRUE.equals(config.getPromotionEnabled())
                 || config.getStartTime() == null || config.getEndTime() == null || now < config.getStartTime() || now >= config.getEndTime()) return result;
 
-        Set<String> refundOrders = items.stream().filter(item -> !"NO_REFUND".equals(item.getIsRefund()) || item.getRefundPrice() > 0)
+        Set<String> refundOrders = items.stream().filter(item -> !"NO_REFUND".equals(item.getIsRefund()) || item.getRefundPrice().signum() > 0)
                 .map(OrderItem::getOrderSn).collect(Collectors.toSet());
         // 正在申请退款尚未写回订单项退款标记时，也不能继续参与推广。
         try {
@@ -152,13 +152,13 @@ public class PaymentSuccessPageServiceImpl implements PaymentSuccessPageService 
     }
 
     /**
-     * 读取订单已存实付，空值、负数和非有限数显示为0；不重算优惠或变更账务口径。
+     * 读取订单已存实付，空值和负数显示为0；不重算优惠或变更账务口径。
      * @param order 已支付订单
      * @return 元单位非负实付金额
      */
     private BigDecimal amount(Order order) {
-        Double price = order.getFlowPrice();
-        return price == null || !Double.isFinite(price) || price < 0 ? BigDecimal.ZERO : BigDecimal.valueOf(price);
+        BigDecimal price = order.getFlowPrice();
+        return price == null || price.signum() < 0 ? BigDecimal.ZERO : price;
     }
 
     /**
@@ -173,7 +173,7 @@ public class PaymentSuccessPageServiceImpl implements PaymentSuccessPageService 
         PaymentSuccessViewVO result = new PaymentSuccessViewVO();
         if ("PAID".equals(recharge.getPayStatus())) {
             result.setStatus("PAID");
-            result.setAmount(BigDecimal.valueOf(recharge.getRechargeMoney()));
+            result.setAmount(recharge.getRechargeMoney());
             result.setPaymentMethod(recharge.getRechargeWay());
         } else if ("CANCEL".equals(recharge.getPayStatus())) result.setStatus("CLOSED");
         return result;

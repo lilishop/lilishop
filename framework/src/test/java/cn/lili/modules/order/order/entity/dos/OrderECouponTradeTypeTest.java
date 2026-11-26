@@ -1,5 +1,6 @@
 package cn.lili.modules.order.order.entity.dos;
 
+import java.math.BigDecimal;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -58,7 +59,7 @@ class OrderECouponTradeTypeTest {
         cartSkuVO.setPromotionMap(promotionMap);
         CartVO cartVO = new CartVO(cartSkuVO);
         cartVO.setSkuList(List.of(cartSkuVO));
-        cartVO.getPriceDetailDTO().setFreightPrice(5D);
+        cartVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(5D));
         tradeDTO.setSkuList(List.of(cartSkuVO));
         tradeDTO.setCartList(List.of(cartVO));
 
@@ -82,7 +83,7 @@ class OrderECouponTradeTypeTest {
         CartVO cartVO = new CartVO(cartSkuVO);
         cartVO.setSkuList(List.of(cartSkuVO));
         cartVO.setDeliveryMethod(DeliveryMethodEnum.LOGISTICS.name());
-        cartVO.getPriceDetailDTO().setFreightPrice(8D);
+        cartVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(8D));
         tradeDTO.setSkuList(List.of(cartSkuVO));
         tradeDTO.setCartList(List.of(cartVO));
         return cartVO;
@@ -98,14 +99,14 @@ class OrderECouponTradeTypeTest {
         GoodsSku goodsSku = new GoodsSku();
         goodsSku.setId("sku-ecoupon");
         goodsSku.setGoodsType(GoodsTypeEnum.E_COUPON.name());
-        goodsSku.setPrice(99D);
+        goodsSku.setPrice(new BigDecimal("99"));
         goodsSku.setGoodsName("测试卡密");
         goodsSku.setCategoryPath("1,2,3");
         CartSkuVO cartSkuVO = new CartSkuVO(goodsSku);
         cartSkuVO.setNum(num);
         cartSkuVO.setChecked(true);
-        cartSkuVO.setPurchasePrice(99D);
-        cartSkuVO.setSubTotal(99D * num);
+        cartSkuVO.setPurchasePrice(new BigDecimal("99"));
+        cartSkuVO.setSubTotal(new BigDecimal(99 * num));
         return cartSkuVO;
     }
 }

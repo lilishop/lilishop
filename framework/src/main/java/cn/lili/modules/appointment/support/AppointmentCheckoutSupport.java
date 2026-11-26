@@ -28,6 +28,8 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.support.OrderLifecycleSupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
+
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -335,7 +337,7 @@ public class AppointmentCheckoutSupport {
         ext.setFormAnswerJson(buildFormAnswerJson(checkout, goodsExt, quantity));
         ext.setCancelPolicySnapshot(buildCancelPolicySnapshot(goodsExt));
         ext.setWorkOrderVisibleSnapshot(storeConfig == null || !Boolean.FALSE.equals(storeConfig.getWorkOrderVisible()));
-        ext.setRefundedAmount(0D);
+        ext.setRefundedAmount(BigDecimal.ZERO);
         ext.setDeleteFlag(false);
         orderExtMapper.insert(ext);
     }

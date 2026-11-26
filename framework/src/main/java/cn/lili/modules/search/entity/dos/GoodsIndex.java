@@ -12,6 +12,7 @@ import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -76,14 +77,14 @@ public class GoodsIndex implements Serializable {
     @Schema(title = "店铺分类名称")
     private String storeCategoryNamePath;
 
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 
-    @Schema(description = "划线价(市场价,取SKU成本价字段)")
-    private Double marketPrice;
+    @Schema(description = "划线价(市场价,取SKU成本价字段)（元）")
+    private BigDecimal marketPrice;
 
-    @Schema(description = "促销价")
-    private Double promotionPrice;
+    @Schema(description = "促销价（元）")
+    private BigDecimal promotionPrice;
 
     @Schema(description = "积分商品需要使用的积分")
     private Integer point;

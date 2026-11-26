@@ -85,7 +85,8 @@ public class CommissionRender implements CartRenderStep {
                     if (kanjiaPromotions.isPresent()) {
                         KanjiaActivityGoods kanjiaActivityGoods = JSON.parseObject(JSON.toJSONString(kanjiaPromotions.get().getValue()) , KanjiaActivityGoods.class);
 
-                        priceDetailDTO.setSettlementPrice(CurrencyUtil.add(kanjiaActivityGoods.getSettlementPrice(),priceDetailDTO.getBillPrice()));
+                        priceDetailDTO.setSettlementPrice(CurrencyUtil.addMoney(
+                                kanjiaActivityGoods.getSettlementPrice(), priceDetailDTO.getBillPrice()));
                     }
                 }
             }

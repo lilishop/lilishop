@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 秒杀活动商品视图对象
@@ -40,8 +41,8 @@ public class SeckillGoodsVO implements Serializable {
     @Schema(description = "商家id")
     private String storeId;
 
-    @Schema(description = "价格")
-    private Double price;
+    @Schema(description = "价格（元）")
+    private BigDecimal price;
 
     @Schema(description = "促销数量")
     private Integer quantity;
@@ -49,7 +50,7 @@ public class SeckillGoodsVO implements Serializable {
     @Schema(description = "已售数量")
     private Integer salesNum;
 
-    @Schema(description = "商品原始价格")
-    private Double originalPrice;
+    @Schema(description = "商品原始价格（元）")
+    private BigDecimal originalPrice;
 
 }

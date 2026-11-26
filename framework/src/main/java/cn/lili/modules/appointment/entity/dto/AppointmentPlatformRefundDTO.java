@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 平台预约退款参数
@@ -26,8 +27,8 @@ public class AppointmentPlatformRefundDTO implements Serializable {
 
     @NotNull
     @Positive
-    @Schema(description = "退款金额")
-    private Double refundAmount;
+    @Schema(description = "退款金额，单位元")
+    private BigDecimal refundAmount;
 
     @NotBlank
     @Schema(description = "退款原因")

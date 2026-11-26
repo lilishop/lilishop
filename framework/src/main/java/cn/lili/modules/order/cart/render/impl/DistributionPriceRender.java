@@ -95,7 +95,9 @@ public class DistributionPriceRender implements CartRenderStep {
         for (CartSkuVO cartSkuVO : tradeDTO.getCheckedSkuList()) {
             if (cartSkuVO.getDistributionGoods() != null) {
                 // 行佣金 = 单品固定佣金 × 购买数量
-                cartSkuVO.getPriceDetailDTO().setDistributionCommission(CurrencyUtil.mul(cartSkuVO.getNum(), cartSkuVO.getDistributionGoods().getCommission()));
+                cartSkuVO.getPriceDetailDTO().setDistributionCommission(CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(
+                        java.math.BigDecimal.valueOf(cartSkuVO.getNum()),
+                        cartSkuVO.getDistributionGoods().getCommission()), java.math.RoundingMode.HALF_UP));
             }
         }
 

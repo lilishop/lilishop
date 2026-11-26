@@ -164,14 +164,14 @@ class DistributionRewardServiceImplPaymentRewardsTest {
 
         assertThat(storedOrders).hasSize(1);
         DistributionOrder stored = storedOrders.get(0);
-        assertThat(stored.getDirectCommission()).isEqualTo(2.0D);
-        assertThat(stored.getInviteCommission()).isEqualTo(4.0D);
+        assertThat(stored.getDirectCommission()).isEqualByComparingTo("2.00");
+        assertThat(stored.getInviteCommission()).isEqualByComparingTo("4.00");
         assertThat(stored.getSelfPurchase()).isFalse();
         assertThat(stored.getPerformanceDistributorId()).isEqualTo(DIRECT_ID);
         assertThat(stored.getPaymentTime()).isEqualTo(PAYMENT_TIME);
         assertThat(stored.getCommissionPool()).isEqualByComparingTo("20.00");
-        assertThat(BigDecimal.valueOf(direct.getCommissionFrozen())).isEqualByComparingTo("2.00");
-        assertThat(BigDecimal.valueOf(invite.getCommissionFrozen())).isEqualByComparingTo("4.00");
+        assertThat(direct.getCommissionFrozen()).isEqualByComparingTo("2.00");
+        assertThat(invite.getCommissionFrozen()).isEqualByComparingTo("4.00");
 
         assertThat(walletLogs).hasSize(2);
         assertThat(walletLogs).allMatch(log ->
@@ -201,8 +201,8 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         assertThat(stored.getDistributionId()).isEqualTo(DIRECT_ID);
         assertThat(stored.getPerformanceDistributorId()).isEqualTo(DIRECT_ID);
         assertThat(stored.getSelfPurchase()).isTrue();
-        assertThat(stored.getDirectCommission()).isEqualTo(2.0D);
-        assertThat(stored.getInviteCommission()).isEqualTo(4.0D);
+        assertThat(stored.getDirectCommission()).isEqualByComparingTo("2.00");
+        assertThat(stored.getInviteCommission()).isEqualByComparingTo("4.00");
     }
 
     /**
@@ -223,8 +223,8 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         DistributionOrder stored = storedOrders.get(0);
         assertThat(stored.getDistributionId()).isEqualTo(DIRECT_ID);
         assertThat(stored.getSelfPurchase()).isFalse();
-        assertThat(stored.getDirectCommission()).isEqualTo(2.0D);
-        assertThat(stored.getInviteCommission()).isEqualTo(4.0D);
+        assertThat(stored.getDirectCommission()).isEqualByComparingTo("2.00");
+        assertThat(stored.getInviteCommission()).isEqualByComparingTo("4.00");
     }
 
     /**
@@ -241,8 +241,8 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         verify(distributionOrderMapper, times(1)).insert(any(DistributionOrder.class));
         assertThat(storedOrders).hasSize(1);
         assertThat(walletLogs).hasSize(2);
-        assertThat(BigDecimal.valueOf(direct.getCommissionFrozen())).isEqualByComparingTo("2.00");
-        assertThat(BigDecimal.valueOf(invite.getCommissionFrozen())).isEqualByComparingTo("4.00");
+        assertThat(direct.getCommissionFrozen()).isEqualByComparingTo("2.00");
+        assertThat(invite.getCommissionFrozen()).isEqualByComparingTo("4.00");
     }
 
     /**
@@ -257,7 +257,7 @@ class DistributionRewardServiceImplPaymentRewardsTest {
 
         verify(distributionOrderMapper, never()).insert(any(DistributionOrder.class));
         verify(walletLogMapper, never()).insert(any(DistributionWalletLog.class));
-        assertThat(direct.getCommissionFrozen()).isEqualTo(0D);
+        assertThat(direct.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
         verify(distributionGradeService, never()).refreshGrade(anyString());
     }
 
@@ -288,10 +288,10 @@ class DistributionRewardServiceImplPaymentRewardsTest {
 
         DistributionOrder stored = storedOrders.get(0);
         assertThat(stored.getSettleTime()).isNotNull();
-        assertThat(direct.getCommissionFrozen()).isZero();
-        assertThat(invite.getCommissionFrozen()).isZero();
-        assertThat(direct.getCanRebate()).isEqualTo(2D);
-        assertThat(invite.getCanRebate()).isEqualTo(4D);
+        assertThat(direct.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(invite.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(direct.getCanRebate()).isEqualByComparingTo("2.00");
+        assertThat(invite.getCanRebate()).isEqualByComparingTo("4.00");
         verify(distributionOrderMapper).updateById(stored);
     }
 
@@ -306,10 +306,10 @@ class DistributionRewardServiceImplPaymentRewardsTest {
 
         DistributionOrder stored = storedOrders.get(0);
         assertThat(stored.getDistributionOrderStatus()).isEqualTo(DistributionOrderStatusEnum.REFUND.name());
-        assertThat(stored.getSellBackRebate()).isEqualTo(2D);
-        assertThat(stored.getInviteSellBackRebate()).isEqualTo(4D);
-        assertThat(direct.getCommissionFrozen()).isZero();
-        assertThat(invite.getCommissionFrozen()).isZero();
+        assertThat(stored.getSellBackRebate()).isEqualByComparingTo("2.00");
+        assertThat(stored.getInviteSellBackRebate()).isEqualByComparingTo("4.00");
+        assertThat(direct.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(invite.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(walletLogs).hasSize(4);
         verify(distributionOrderMapper).updateById(stored);
     }
@@ -324,7 +324,7 @@ class DistributionRewardServiceImplPaymentRewardsTest {
 
         DistributionGoods goods = new DistributionGoods();
         goods.setSkuId("SKU1");
-        goods.setCommission(10D);
+        goods.setCommission(new BigDecimal("10.00"));
         goods.setAuthStatus(DistributionGoodsAuthEnum.PASS.name());
         when(distributionGoodsService.distributionGoods(anyList())).thenReturn(List.of(goods));
 
@@ -388,7 +388,7 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         item.setGoodsId("G1");
         item.setGoodsName("goods");
         item.setNum(2);
-        item.setFlowPrice(100D);
+        item.setFlowPrice(java.math.BigDecimal.valueOf(100D));
         return item;
     }
 
@@ -402,9 +402,9 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         distribution.setDistributionStatus(DistributionStatusEnum.PASS.name());
         distribution.setGradeId("1");
         distribution.setParentDistributionId(parentId);
-        distribution.setCommissionFrozen(0D);
-        distribution.setRebateTotal(0D);
-        distribution.setCanRebate(0D);
+        distribution.setCommissionFrozen(BigDecimal.ZERO);
+        distribution.setRebateTotal(BigDecimal.ZERO);
+        distribution.setCanRebate(BigDecimal.ZERO);
         distribution.setValidSalesAmount(BigDecimal.ZERO);
         return distribution;
     }

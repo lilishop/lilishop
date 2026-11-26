@@ -1,5 +1,7 @@
 package cn.lili.controller.manager.order;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.ResultMessage;
@@ -94,7 +96,7 @@ public class AfterSaleManagerController {
     public ResultMessage<AfterSale> review(@NotNull(message = "请选择售后单") @PathVariable String afterSaleSn,
                                            @NotNull(message = "请审核") String serviceStatus,
                                            String remark,
-                                           @Min(value = 0, message = "实际退款金额不能小于0") Double actualRefundPrice) {
+                                           @Min(value = 0, message = "实际退款金额不能小于0") BigDecimal actualRefundPrice) {
 
         return ResultUtil.data(afterSaleService.review(afterSaleSn, serviceStatus, remark,actualRefundPrice));
     }

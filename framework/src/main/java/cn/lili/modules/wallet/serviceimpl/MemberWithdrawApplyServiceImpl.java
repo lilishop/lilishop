@@ -76,7 +76,7 @@ public class MemberWithdrawApplyServiceImpl extends ServiceImpl<MemberWithdrawAp
         //获取账户余额
         MemberWalletVO memberWalletVO = memberWalletService.getMemberWallet(memberWithdrawApply.getMemberId());
         //校验金额是否满足提现，因为是从冻结金额扣减，所以校验的是冻结金额
-        if (memberWalletVO.getMemberFrozenWallet() < memberWithdrawApply.getApplyMoney()) {
+        if (memberWalletVO.getMemberFrozenWallet().compareTo(memberWithdrawApply.getApplyMoney()) < 0) {
             throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_FROZEN_AMOUNT_INSUFFICIENT);
         }
         //如果审核通过 则微信直接提现，反之则记录审核状态

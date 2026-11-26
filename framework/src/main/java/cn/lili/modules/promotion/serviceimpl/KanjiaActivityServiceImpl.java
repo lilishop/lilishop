@@ -193,17 +193,17 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
                 kanjiaActivityDTO.setKanjiaActivityGoodsId(kanjiaActivity.getKanjiaActivityGoodsId());
                 kanjiaActivityDTO.setKanjiaActivityId(kanjiaActivityId);
                 //获取砍价金额
-                Double price = this.getKanjiaPrice(kanJiaActivityGoods, kanjiaActivity.getSurplusPrice());
+                BigDecimal price = this.getKanjiaPrice(kanJiaActivityGoods, kanjiaActivity.getSurplusPrice());
                 kanjiaActivityDTO.setKanjiaPrice(price);
                 //计算剩余金额
-                kanjiaActivityDTO.setSurplusPrice(CurrencyUtil.sub(kanjiaActivity.getSurplusPrice(), price));
+                kanjiaActivityDTO.setSurplusPrice(CurrencyUtil.subMoney(kanjiaActivity.getSurplusPrice(), price));
                 kanjiaActivityDTO.setKanjiaMemberId(member.getId());
                 kanjiaActivityDTO.setKanjiaMemberName(member.getUsername());
                 kanjiaActivityDTO.setKanjiaMemberFace(member.getFace());
                 KanjiaActivityLog kanjiaActivityLog = kanjiaActivityLogService.addKanJiaActivityLog(kanjiaActivityDTO);
 
                 //如果可砍金额为0的话说明活动成功了
-                if (Double.doubleToLongBits(kanjiaActivityDTO.getSurplusPrice()) == Double.doubleToLongBits(0D)) {
+                if (kanjiaActivityDTO.getSurplusPrice() != null && kanjiaActivityDTO.getSurplusPrice().compareTo(BigDecimal.ZERO) == 0) {
                     kanjiaActivity.setStatus(KanJiaStatusEnum.SUCCESS.name());
                 }
                 kanjiaActivity.setSurplusPrice(kanjiaActivityLog.getSurplusPrice());
@@ -251,25 +251,26 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
      * @param surplusPrice        剩余可砍金额
      * @return 砍一刀价格
      */
-    private Double getKanjiaPrice(KanjiaActivityGoods kanjiaActivityGoods, Double surplusPrice) {
+    private BigDecimal getKanjiaPrice(KanjiaActivityGoods kanjiaActivityGoods, BigDecimal surplusPrice) {
 
-        //如果剩余砍价金额小于最低砍价金额则返回0
-        if (kanjiaActivityGoods.getLowestPrice() > surplusPrice) {
-            return surplusPrice;
+        //如果剩余砍价金额小于最低砍价金额则返回剩余金额
+        if (surplusPrice == null || kanjiaActivityGoods.getLowestPrice().compareTo(surplusPrice) > 0) {
+            return surplusPrice != null ? surplusPrice : BigDecimal.ZERO;
         }
 
         //如果金额相等则直接返回
-        if (kanjiaActivityGoods.getLowestPrice().equals(kanjiaActivityGoods.getHighestPrice())) {
+        if (kanjiaActivityGoods.getLowestPrice().compareTo(kanjiaActivityGoods.getHighestPrice()) == 0) {
             return kanjiaActivityGoods.getLowestPrice();
         }
         //获取随机砍价金额
-        BigDecimal bigDecimal = RandomUtil.randomBigDecimal(Convert.toBigDecimal(kanjiaActivityGoods.getLowestPrice()),
-                Convert.toBigDecimal(kanjiaActivityGoods.getHighestPrice()));
+        BigDecimal bigDecimal = RandomUtil.randomBigDecimal(kanjiaActivityGoods.getLowestPrice(),
+                kanjiaActivityGoods.getHighestPrice());
 
-        if (bigDecimal.setScale(2, RoundingMode.UP).doubleValue() > surplusPrice) {
+        BigDecimal scaled = bigDecimal.setScale(2, RoundingMode.UP);
+        if (scaled.compareTo(surplusPrice) > 0) {
             return surplusPrice;
         }
-        return bigDecimal.setScale(2, RoundingMode.UP).doubleValue();
+        return scaled;
 
     }
 

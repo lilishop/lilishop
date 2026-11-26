@@ -221,7 +221,7 @@ class OrderServiceImplECouponCasTest {
         order.setOrderStatus(OrderStatusEnum.PAID.name());
         order.setPayStatus(PayStatusEnum.PAID.name());
         order.setMemberId("m1");
-        order.setFlowPrice(10D);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(10D));
         order.setPaymentMethod("WALLET");
         return order;
     }

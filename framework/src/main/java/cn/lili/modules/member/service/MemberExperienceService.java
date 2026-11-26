@@ -7,6 +7,7 @@ import cn.lili.modules.member.entity.vo.ExperienceRuleProgressListVO;
 import cn.lili.modules.member.entity.vo.ExperienceRuleProgressVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -36,7 +37,7 @@ public interface MemberExperienceService {
      * @param bizId    业务ID
      * @param content  备注
      */
-    void grantExperienceByAmount(String memberId, ExperienceRuleEnum ruleEnum, Double amount, String bizId, String content);
+    void grantExperienceByAmount(String memberId, ExperienceRuleEnum ruleEnum, BigDecimal amount, String bizId, String content);
 
     /**
      * 刷新客户等级

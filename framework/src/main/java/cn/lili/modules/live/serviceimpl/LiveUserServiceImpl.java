@@ -104,7 +104,10 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
     @Override
     public void addAmount(Order order) {
         LiveUser liveUser = queryLiveUserDetail(order.getLiveRoomId(), order.getMemberId());
-        liveUser.setAmount(liveUser.getAmount() == null ? order.getFlowPrice() : liveUser.getAmount() + order.getFlowPrice());
+        // 订单金额使用十进制相加，写入尚未迁移的直播累计金额字段时转换，并保留原空值。
+        java.math.BigDecimal amount = liveUser.getAmount() == null ? order.getFlowPrice()
+                : java.math.BigDecimal.valueOf(liveUser.getAmount()).add(order.getFlowPrice());
+        liveUser.setAmount(amount == null ? null : amount.doubleValue());
         updateUser(liveUser);
     }
 

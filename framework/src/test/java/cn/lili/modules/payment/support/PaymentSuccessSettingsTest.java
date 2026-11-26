@@ -1,5 +1,6 @@
 package cn.lili.modules.payment.support;
 
+import java.math.BigDecimal;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -320,5 +321,5 @@ class PaymentSuccessSettingsTest {
     }
 
     /** 构建有效SKU数据，成本价不参与返回摘要。 */
-    private GoodsSkuDTO sku(String id,String goodsId){var sku=new GoodsSkuDTO();sku.setId(id);sku.setGoodsId(goodsId);sku.setMarketEnable("UPPER");sku.setAuthFlag("PASS");sku.setQuantity(1);sku.setPrice(39d);return sku;}
+    private GoodsSkuDTO sku(String id,String goodsId){var sku=new GoodsSkuDTO();sku.setId(id);sku.setGoodsId(goodsId);sku.setMarketEnable("UPPER");sku.setAuthFlag("PASS");sku.setQuantity(1);sku.setPrice(new BigDecimal("39"));return sku;}
 }

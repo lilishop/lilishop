@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import java.math.BigDecimal;
 import java.util.Date;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -56,7 +57,7 @@ class PointsCouponServiceImplTest {
         activity.setPoints(100L); activity.setTotal(10); activity.setExchanged(0); activity.setMemberLimit(2); activity.setEnabled(true);
         activity.setStartTime(new Date(System.currentTimeMillis() - 10000)); activity.setEndTime(new Date(System.currentTimeMillis() + 86400000));
         coupon = new Coupon(); coupon.setId("coupon"); coupon.setCouponName("满100减10"); coupon.setStoreId("0"); coupon.setGetType("ACTIVITY");
-        coupon.setRangeDayType("DYNAMICTIME"); coupon.setEffectiveDays(7); coupon.setPrice(10D); coupon.setConsumeThreshold(100D);
+        coupon.setRangeDayType("DYNAMICTIME"); coupon.setEffectiveDays(7); coupon.setPrice(new BigDecimal("10")); coupon.setConsumeThreshold(new BigDecimal("100"));
         when(members.lockPointMember("member")).thenReturn(member);
         when(activities.lockActivity("activity")).thenReturn(activity);
         when(activities.lockCoupon("coupon")).thenReturn(coupon);
@@ -79,7 +80,7 @@ class PointsCouponServiceImplTest {
         assertThat(activity.getExchanged()).isEqualTo(1);
         ArgumentCaptor<MemberCoupon> issued = ArgumentCaptor.forClass(MemberCoupon.class);
         verify(memberCoupons).save(issued.capture());
-        assertThat(issued.getValue().getPrice()).isEqualTo(10D);
+        assertThat(issued.getValue().getPrice()).isEqualByComparingTo(new BigDecimal("10"));
         assertThat(issued.getValue().getMemberId()).isEqualTo("member");
         assertThat(issued.getValue().getEndTime()).isAfter(new Date());
         verify(receive).receiveCoupon("coupon", 1);

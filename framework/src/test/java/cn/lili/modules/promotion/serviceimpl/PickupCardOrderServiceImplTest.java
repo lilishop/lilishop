@@ -90,7 +90,7 @@ class PickupCardOrderServiceImplTest {
     void preservesDetailJsonContract() {
         Order order = new Order();
         order.setSn("order");
-        order.setGoodsPrice(123.45D);
+        order.setGoodsPrice(java.math.BigDecimal.valueOf(123.45D));
         order.setOrderType("NORMAL");
         order.setOrderStatus("PAID");
         order.setPayStatus("PAID");

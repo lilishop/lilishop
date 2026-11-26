@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.modules.member.entity.dos.Member;
@@ -378,14 +379,14 @@ class LotteryServiceTest {
      */
     @Test void goodsAwardCreatesClaimAndCommittedNotificationEvent() {
         reward.setType("GOODS"); reward.setSkuId("sku"); reward.setGoodsName("保温杯"); reward.setGoodsSpecs("红色");
-        GoodsSku sku = new GoodsSku(); sku.setId("sku"); sku.setGoodsId("goods"); sku.setStoreId("store"); sku.setStoreName("商家店铺"); sku.setPrice(18.20D);
+        GoodsSku sku = new GoodsSku(); sku.setId("sku"); sku.setGoodsId("goods"); sku.setStoreId("store"); sku.setStoreName("商家店铺"); sku.setPrice(new BigDecimal("18.20"));
         when(goods.reserve(eq("sku"), anyString())).thenReturn(sku);
         when(claims.insert(any(LotteryClaim.class))).thenReturn(1);
         LotteryRecord result = service.draw("activity", "member", "goods", 0L);
         assertThat(result.getClaim().getId()).isEqualTo(result.getId());
         assertThat(result.getClaim().getDeadline().toInstant()).isEqualTo(clock.instant().plus(Duration.ofDays(14)));
         assertThat(result.getClaim().getGoodsName()).isEqualTo("保温杯");
-        sku.setPrice(99D);
+        sku.setPrice(new BigDecimal("99"));
         assertThat(result.getClaim().getSettlementPrice()).isEqualByComparingTo("18.20");
         assertThat(result.getClaim().getStoreName()).isEqualTo("商家店铺");
         verify(events).publishEvent(any(LotteryClaimReadyEvent.class));
@@ -405,7 +406,7 @@ class LotteryServiceTest {
      */
     @Test void claimWriteFailureAbortsDraw() {
         reward.setType("GOODS"); reward.setSkuId("sku");
-        GoodsSku sku = new GoodsSku(); sku.setPrice(18.20D);
+        GoodsSku sku = new GoodsSku(); sku.setPrice(new BigDecimal("18.20"));
         when(goods.reserve(eq("sku"), anyString())).thenReturn(sku);
         assertThatThrownBy(() -> service.draw("activity", "member", "broken", 0L)).hasMessageContaining("领奖记录保存失败");
         verifyNoInteractions(events);

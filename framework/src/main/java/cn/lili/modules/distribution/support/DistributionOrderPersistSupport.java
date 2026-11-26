@@ -154,12 +154,12 @@ public class DistributionOrderPersistSupport {
         distributionOrder.setPaymentTime(paymentTime);
         distributionOrder.setCommissionPool(payload.commissionPool);
         distributionOrder.setDirectCommission(
-                payload.directCommission == null ? 0D : payload.directCommission.doubleValue());
+                payload.directCommission == null ? BigDecimal.ZERO : payload.directCommission);
         distributionOrder.setInviteCommission(
                 payload.inviteCommission == null || payload.inviteCommission.compareTo(BigDecimal.ZERO) <= 0
-                        ? null : payload.inviteCommission.doubleValue());
-        distributionOrder.setSellBackRebate(0D);
-        distributionOrder.setInviteSellBackRebate(0D);
+                        ? null : payload.inviteCommission);
+        distributionOrder.setSellBackRebate(BigDecimal.ZERO);
+        distributionOrder.setInviteSellBackRebate(BigDecimal.ZERO);
         distributionOrder.setStoreId(order.getStoreId());
         distributionOrder.setStoreName(order.getStoreName());
         distributionOrder.setOrderSn(order.getSn());

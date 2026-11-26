@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.cache.Cache;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -65,7 +66,7 @@ class PickupCardStockTest {
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
         sku.setGoodsId("goods");
-        sku.setPrice(10D);
+        sku.setPrice(new BigDecimal("10"));
         CartSkuVO item = new CartSkuVO(sku);
         item.setNum(1);
         trade = new TradeDTO();

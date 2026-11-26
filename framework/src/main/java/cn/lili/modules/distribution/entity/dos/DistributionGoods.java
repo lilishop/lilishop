@@ -21,6 +21,7 @@ import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
@@ -75,12 +76,12 @@ public class DistributionGoods extends BaseIdEntity {
     private String storeName;
 
     @NotNull(message = "佣金金额")
-    @Schema(description = "佣金金额", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Double commission = 0D;
+    @Schema(description = "佣金金额，单位元", requiredMode = Schema.RequiredMode.REQUIRED)
+    private BigDecimal commission = BigDecimal.ZERO;
 
     @Max(value = 99999999, message = "价格不能超过99999999")
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格，单位元")
+    private BigDecimal price;
 
     @Schema(description = "缩略图路径")
     private String thumbnail;
@@ -96,7 +97,7 @@ public class DistributionGoods extends BaseIdEntity {
     @TableField("auth_remark")
     private String authRemark;
 
-    public DistributionGoods(GoodsSku goodsSku, Double commission) {
+    public DistributionGoods(GoodsSku goodsSku, BigDecimal commission) {
         this.goodsId = goodsSku.getGoodsId();
         this.goodsName = goodsSku.getGoodsName();
         this.skuId = goodsSku.getId();

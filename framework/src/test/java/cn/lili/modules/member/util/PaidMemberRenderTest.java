@@ -43,9 +43,9 @@ class PaidMemberRenderTest {
      */
     @BeforeEach void setup(){
         ReflectionTestUtils.setField(render,"service",members);
-        var sku=new GoodsSku();sku.setId("sku");sku.setGoodsId("goods");sku.setPrice(100D);
-        item.setGoodsSku(sku);item.setChecked(true);item.setNum(2);item.setPurchasePrice(100D);item.setUtilPrice(100D);item.setSubTotal(200D);
-        var price=new PriceDetailDTO();price.setOriginalPrice(200D);price.setGoodsPrice(200D);item.setPriceDetailDTO(price);
+        var sku=new GoodsSku();sku.setId("sku");sku.setGoodsId("goods");sku.setPrice(new BigDecimal("100"));
+        item.setGoodsSku(sku);item.setChecked(true);item.setNum(2);item.setPurchasePrice(new BigDecimal("100"));item.setUtilPrice(new BigDecimal("100"));item.setSubTotal(new BigDecimal("200"));
+        var price=new PriceDetailDTO();price.setOriginalPrice(java.math.BigDecimal.valueOf(200D));price.setGoodsPrice(java.math.BigDecimal.valueOf(200D));item.setPriceDetailDTO(price);
         var cart=new CartVO();cart.setSkuList(List.of(item));trade.setCartList(List.of(cart));trade.setMemberId("member");trade.setCartTypeEnum(CartTypeEnum.CART);
         var order=new PaidMemberOrder();order.setId("paid-order");order.setConfigVersion("snapshot-version");when(members.active("member")).thenReturn(order);
         var config=new PaidMemberSetting();when(members.snapshot(order)).thenReturn(config);when(members.discount(config,sku)).thenReturn(new BigDecimal("8.8"));
@@ -62,8 +62,8 @@ class PaidMemberRenderTest {
     /**
      * 验证已有 70 元单品活动价时不叠加会员折扣。
      */
-    @Test void validMemberGetsUnitPriceAndPlatformSnapshot(){render.render(trade);assertThat(item.getPurchasePrice()).isEqualTo(88D);assertThat(item.getUtilPrice()).isEqualTo(88D);assertThat(item.getSubTotal()).isEqualTo(176D);var p=item.getPriceDetailDTO();assertThat(p.getPaidMemberSubsidy()).isEqualTo(24D);assertThat(p.getFlowPrice()).isEqualTo(176D);assertThat(p.getBillPrice()).isEqualTo(200D);}
-    @Test void expiredOrMissingMembershipKeepsOrdinaryPrice(){when(members.active("member")).thenReturn(null);render.render(trade);assertThat(item.getPurchasePrice()).isEqualTo(100D);assertThat(item.getPriceDetailDTO().getPaidMemberSubsidy()).isZero();}
-    @Test void dedicatedActivityOrdersNeverUseMemberDiscount(){trade.setCartTypeEnum(CartTypeEnum.PINTUAN);render.render(trade);assertThat(item.getPurchasePrice()).isEqualTo(100D);verify(members,never()).active(anyString());}
-    @Test void existingSingleItemPromotionIsNotStacked(){item.setPurchasePrice(70D);render.render(trade);assertThat(item.getPurchasePrice()).isEqualTo(70D);assertThat(item.getPriceDetailDTO().getPaidMemberSubsidy()).isZero();}
+    @Test void validMemberGetsUnitPriceAndPlatformSnapshot(){render.render(trade);assertThat(item.getPurchasePrice()).isEqualByComparingTo("88");assertThat(item.getUtilPrice()).isEqualByComparingTo("88");assertThat(item.getSubTotal()).isEqualByComparingTo("176");var p=item.getPriceDetailDTO();assertThat(p.getPaidMemberSubsidy()).isEqualByComparingTo("24");assertThat(p.getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(176D));assertThat(p.getBillPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(200D));}
+    @Test void expiredOrMissingMembershipKeepsOrdinaryPrice(){when(members.active("member")).thenReturn(null);render.render(trade);assertThat(item.getPurchasePrice()).isEqualByComparingTo("100");assertThat(item.getPriceDetailDTO().getPaidMemberSubsidy()).isZero();}
+    @Test void dedicatedActivityOrdersNeverUseMemberDiscount(){trade.setCartTypeEnum(CartTypeEnum.PINTUAN);render.render(trade);assertThat(item.getPurchasePrice()).isEqualByComparingTo("100");verify(members,never()).active(anyString());}
+    @Test void existingSingleItemPromotionIsNotStacked(){item.setPurchasePrice(new BigDecimal("70"));render.render(trade);assertThat(item.getPurchasePrice()).isEqualByComparingTo("70");assertThat(item.getPriceDetailDTO().getPaidMemberSubsidy()).isZero();}
 }

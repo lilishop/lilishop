@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson2.JSON;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.utils.BeanUtil;
+import java.math.BigDecimal;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.goods.entity.vo.CardKeyVO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -49,11 +50,11 @@ public class OrderItem extends BaseEntity {
     @Schema(description = "子订单编号")
     private String sn;
 
-    @Schema(description = "单价")
-    private Double unitPrice;
+    @Schema(description = "成交单价，单位元，对应li_order_item.unit_price")
+    private BigDecimal unitPrice;
 
-    @Schema(description = "小记")
-    private Double subTotal;
+    @Schema(description = "商品小计，单位元，沿用成交单价与数量的原口径")
+    private BigDecimal subTotal;
 
     @Schema(description = "商品ID")
     private String goodsId;
@@ -88,11 +89,11 @@ public class OrderItem extends BaseEntity {
     @Schema(description = "促销id")
     private String promotionId;
 
-    @Schema(description = "销售金额")
-    private Double goodsPrice;
+    @Schema(description = "商品售价依据，单位元，沿用原创建流程的商品售价赋值口径，对应li_order_item.goods_price")
+    private BigDecimal goodsPrice;
 
-    @Schema(description = "实际金额")
-    private Double flowPrice;
+    @Schema(description = "明细现金实付金额，单位元，礼品卡抵扣在priceDetail成交快照另记")
+    private BigDecimal flowPrice;
 
     /**
      * @see CommentStatusEnum
@@ -127,8 +128,8 @@ public class OrderItem extends BaseEntity {
     @Schema(description = "退款状态")
     private String isRefund;
 
-    @Schema(description = "退款金额")
-    private Double refundPrice;
+    @Schema(description = "已累计退款金额，单位元，对应li_order_item.refund_price，历史null读取为0")
+    private BigDecimal refundPrice;
 
     @Schema(description = "已发货数量")
     private Integer deliverNumber;
@@ -186,8 +187,8 @@ public class OrderItem extends BaseEntity {
     public OrderItem(CartSkuVO cartSkuVO, CartVO cartVO, TradeDTO tradeDTO) {
         String oldId = this.getId();
         BeanUtil.copyProperties(cartSkuVO.getGoodsSku(), this);
-        BeanUtil.copyProperties(cartSkuVO.getPriceDetailDTO(), this);
         BeanUtil.copyProperties(cartSkuVO, this);
+        applyPriceDetail(cartSkuVO.getPriceDetailDTO());
         this.setId(oldId);
         if (cartSkuVO.getPriceDetailDTO().getJoinPromotion() != null && !cartSkuVO.getPriceDetailDTO().getJoinPromotion().isEmpty()) {
             this.setPromotionType(CollUtil.join(cartSkuVO.getPriceDetailDTO().getJoinPromotion().stream().map(PromotionSkuVO::getPromotionType).collect(Collectors.toList()), ","));
@@ -196,7 +197,6 @@ public class OrderItem extends BaseEntity {
         this.setAfterSaleStatus(tradeDTO.getPickupCardId() == null ? OrderItemAfterSaleStatusEnum.NEW.name() : OrderItemAfterSaleStatusEnum.EXPIRED.name());
         this.setCommentStatus(CommentStatusEnum.NEW.name());
         this.setComplainStatus(OrderComplaintStatusEnum.NEW.name());
-        this.setPriceDetailDTO(cartSkuVO.getPriceDetailDTO());
         this.setOrderSn(cartVO.getSn());
         this.setTradeSn(tradeDTO.getSn());
         this.setImage(cartSkuVO.getGoodsSku().getThumbnail());
@@ -213,6 +213,18 @@ public class OrderItem extends BaseEntity {
 
     }
 
+    /**
+     * 新建商品明细时直接保存十进制成交金额和JSON快照。
+     * 单价及小计仍由购物车字段写入；原商品售价可由创建流程按原口径覆盖，不重算历史明细。
+     *
+     * @param priceDetail 服务端已计算的商品价格，金额单位元，不得为null
+     */
+    public void applyPriceDetail(PriceDetailDTO priceDetail) {
+        this.setGoodsPrice(priceDetail.getGoodsPrice());
+        this.setFlowPrice(priceDetail.getFlowPrice());
+        this.setPriceDetailDTO(priceDetail);
+    }
+
     public String getIsRefund() {
         if (isRefund == null) {
             return RefundStatusEnum.NO_REFUND.name();
@@ -220,9 +232,13 @@ public class OrderItem extends BaseEntity {
         return isRefund;
     }
 
-    public double getRefundPrice() {
+    /**
+     * 读取累计退款金额，旧记录的空值按零处理；保留历史负值，不在读取时修正账务数据。
+     * @return 累计退款金额，单位元
+     */
+    public BigDecimal getRefundPrice() {
         if (refundPrice == null) {
-            return 0;
+            return BigDecimal.ZERO;
         }
         return refundPrice;
     }

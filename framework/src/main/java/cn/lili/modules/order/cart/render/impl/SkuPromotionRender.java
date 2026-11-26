@@ -31,6 +31,8 @@ import com.alibaba.fastjson2.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -87,8 +89,11 @@ public class SkuPromotionRender implements CartRenderStep {
         tradeDTO.getCartList().forEach(
                 cartVO -> cartVO.getCheckedSkuList().forEach(cartSkuVO -> {
                     PriceDetailDTO priceDetailDTO = cartSkuVO.getPriceDetailDTO();
-                    priceDetailDTO.setGoodsPrice(CurrencyUtil.add(cartSkuVO.getSubTotal(), priceDetailDTO.getPaidMemberSubsidy()));
-                    priceDetailDTO.setDiscountPrice(CurrencyUtil.sub(priceDetailDTO.getOriginalPrice(), cartSkuVO.getSubTotal()));
+                    priceDetailDTO.setGoodsPrice(CurrencyUtil.scaleMoney(
+                            CurrencyUtil.scaleMoney(cartSkuVO.getSubTotal(), RoundingMode.HALF_UP)
+                                    .add(priceDetailDTO.getPaidMemberSubsidy()), RoundingMode.HALF_UP));
+                    priceDetailDTO.setDiscountPrice(CurrencyUtil.subMoney(priceDetailDTO.getOriginalPrice(),
+                            cartSkuVO.getSubTotal()));
                 })
         );
     }
@@ -119,7 +124,7 @@ public class SkuPromotionRender implements CartRenderStep {
                         //记录优惠由来
                         cartSkuVO.getPriceDetailDTO().setDiscountPriceItem(
                                 DiscountPriceItem.builder()
-                                        .discountPrice(CurrencyUtil.sub(cartSkuVO.getGoodsSku().getPrice(), cartSkuVO.getPurchasePrice()))
+                                        .discountPrice(unitDiscount(cartSkuVO))
                                         .promotionId(promotionSkuVO.getActivityId())
                                         .promotionTypeEnum(PromotionTypeEnum.POINTS_GOODS)
                                         .skuId(cartSkuVO.getGoodsSku().getId())
@@ -143,10 +148,12 @@ public class SkuPromotionRender implements CartRenderStep {
                         KanjiaActivityVO kanjiaActivityVO = kanjiaActivityService.getKanjiaActivityVO(kanjiaActivitySearchParams);
                         //可以砍价金额购买，则处理信息
                         if (Boolean.TRUE.equals(kanjiaActivityVO.getPass())) {
+                            BigDecimal kanjiaPrice = kanjiaActivityVO.getPurchasePrice() == null ? BigDecimal.ZERO
+                                    : kanjiaActivityVO.getPurchasePrice();
                             cartSkuVO.setKanjiaId(kanjiaActivityVO.getId());
-                            cartSkuVO.setPurchasePrice(kanjiaActivityVO.getPurchasePrice());
-                            cartSkuVO.setSubTotal(kanjiaActivityVO.getPurchasePrice());
-                            cartSkuVO.getPriceDetailDTO().setGoodsPrice(kanjiaActivityVO.getPurchasePrice());
+                            cartSkuVO.setPurchasePrice(kanjiaPrice);
+                            cartSkuVO.setSubTotal(kanjiaPrice);
+                            cartSkuVO.getPriceDetailDTO().setGoodsPrice(kanjiaPrice);
                         }
                         PromotionSkuVO promotionSkuVO = new PromotionSkuVO(PromotionTypeEnum.KANJIA.name(), cartSkuVO.getKanjiaId());
                         cartSkuVO.getPriceDetailDTO().getJoinPromotion().add(promotionSkuVO);
@@ -154,7 +161,7 @@ public class SkuPromotionRender implements CartRenderStep {
                         //记录优惠由来
                         cartSkuVO.getPriceDetailDTO().setDiscountPriceItem(
                                 DiscountPriceItem.builder()
-                                        .discountPrice(CurrencyUtil.sub(cartSkuVO.getGoodsSku().getPrice(), cartSkuVO.getPurchasePrice()))
+                                        .discountPrice(unitDiscount(cartSkuVO))
                                         .promotionId(promotionSkuVO.getActivityId())
                                         .promotionTypeEnum(PromotionTypeEnum.KANJIA)
                                         .skuId(cartSkuVO.getGoodsSku().getId())
@@ -173,7 +180,7 @@ public class SkuPromotionRender implements CartRenderStep {
                         //记录优惠由来
                         cartSkuVO.getPriceDetailDTO().setDiscountPriceItem(
                                 DiscountPriceItem.builder()
-                                        .discountPrice(CurrencyUtil.sub(cartSkuVO.getGoodsSku().getPrice(), cartSkuVO.getPurchasePrice()))
+                                        .discountPrice(unitDiscount(cartSkuVO))
                                         .promotionId(promotionSkuVO.getActivityId())
                                         .promotionTypeEnum(PromotionTypeEnum.PINTUAN)
                                         .skuId(cartSkuVO.getGoodsSku().getId())
@@ -208,9 +215,12 @@ public class SkuPromotionRender implements CartRenderStep {
                                 promotionsObj = JSON.parseObject(JSON.toJSONString(v));
                             }
                             PromotionSkuVO promotionSkuVO = new PromotionSkuVO(entry.getKey().split("-")[0], promotionsObj.getString("id"));
-                            cartSkuVO.setSubTotal(CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum()));
+                            cartSkuVO.setSubTotal(cartSkuVO.getPurchasePrice() == null ? BigDecimal.ZERO
+                                    : CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(cartSkuVO.getPurchasePrice(), BigDecimal.valueOf(cartSkuVO.getNum())), RoundingMode.HALF_UP));
                             // subTotal 已是会员实付小计，补回平台补贴保留结算基数，避免再次扣减会员优惠。
-                            cartSkuVO.getPriceDetailDTO().setGoodsPrice(CurrencyUtil.add(cartSkuVO.getSubTotal(), cartSkuVO.getPriceDetailDTO().getPaidMemberSubsidy()));
+                            cartSkuVO.getPriceDetailDTO().setGoodsPrice(CurrencyUtil.scaleMoney(
+                                    CurrencyUtil.scaleMoney(cartSkuVO.getSubTotal(), RoundingMode.HALF_UP)
+                                            .add(cartSkuVO.getPriceDetailDTO().getPaidMemberSubsidy()), RoundingMode.HALF_UP));
 
                             cartSkuVO.getPriceDetailDTO().getJoinPromotion().add(promotionSkuVO);
 
@@ -220,7 +230,7 @@ public class SkuPromotionRender implements CartRenderStep {
                                     cartSkuVO.getPriceDetailDTO().setDiscountPriceDetail(new ArrayList<>());
                                 }
                                 DiscountPriceItem item = DiscountPriceItem.builder()
-                                        .discountPrice(CurrencyUtil.sub(cartSkuVO.getGoodsSku().getPrice(), cartSkuVO.getPurchasePrice()))
+                                        .discountPrice(unitDiscount(cartSkuVO))
                                         .promotionId(promotionSkuVO.getActivityId())
                                         .promotionTypeEnum(type)
                                         .skuId(cartSkuVO.getGoodsSku().getId())
@@ -258,20 +268,25 @@ public class SkuPromotionRender implements CartRenderStep {
                 if (activity == null || sku.getNum() == null || sku.getNum() <= 0) {
                     continue;
                 }
-                Double unitPrice = CurrencyUtil.sub(sku.getGoodsSku().getPrice(), activity.getFullMinus());
+                BigDecimal unitPrice = CurrencyUtil.scaleMoney(CurrencyUtil.subDecimal(
+                        sku.getGoodsSku().getPrice(), activity.getFullMinus()), RoundingMode.HALF_UP);
                 // 防御异常重叠旧数据：更低的其他单品活动价仍优先，不将其替换为较高立减价。
-                if (sku.getPurchasePrice() != null && sku.getPurchasePrice() < unitPrice) {
+                if (sku.getPurchasePrice() != null && sku.getPurchasePrice().compareTo(unitPrice) < 0) {
                     continue;
                 }
                 PriceDetailDTO price = sku.getPriceDetailDTO();
-                double original = CurrencyUtil.mul(sku.getGoodsSku().getPrice(), sku.getNum());
-                double reduction = CurrencyUtil.mul(activity.getFullMinus(), sku.getNum());
+                BigDecimal quantity = BigDecimal.valueOf(sku.getNum());
+                BigDecimal original = CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(
+                        sku.getGoodsSku().getPrice(), quantity), RoundingMode.HALF_UP);
+                // 单品立减金额按原口径乘购买件数后落位到分，快照直接保留十进制结果。
+                BigDecimal reduction = CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(
+                        activity.getFullMinus(), quantity), RoundingMode.HALF_UP);
                 sku.setPurchasePrice(unitPrice);
                 sku.setUtilPrice(unitPrice);
-                sku.setSubTotal(CurrencyUtil.mul(unitPrice, sku.getNum()));
+                sku.setSubTotal(CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(unitPrice, quantity), RoundingMode.HALF_UP));
                 price.setOriginalPrice(original);
                 price.setGoodsPrice(original);
-                price.setPaidMemberSubsidy(0D);
+                price.setPaidMemberSubsidy(BigDecimal.ZERO);
                 price.setDiscountPrice(reduction);
                 price.getDiscountPriceDetail().removeIf(item -> item.getPromotionTypeEnum() == PromotionTypeEnum.SINGLE_REDUCTION
                         || item.getPromotionTypeEnum() == PromotionTypeEnum.PAID_MEMBER);
@@ -283,6 +298,18 @@ public class SkuPromotionRender implements CartRenderStep {
                 price.getJoinPromotion().add(new PromotionSkuVO(PromotionTypeEnum.SINGLE_REDUCTION.name(), activity.getId()));
             }
         }
+    }
+
+    /**
+     * 按原口径计算单件原价与成交价的差额，HALF_UP保留两位后直接写入十进制优惠快照。
+     * 商品价格仍为Double，此处只在读取边界转换，不恢复上游已经丢失的精度。
+     *
+     * @param sku 已确定商品原价和成交单价的购物车商品
+     * @return 单件减免金额，单位元，保留原有负差额语义
+     */
+    private BigDecimal unitDiscount(CartSkuVO sku) {
+        return CurrencyUtil.scaleMoney(CurrencyUtil.subDecimal(sku.getGoodsSku().getPrice(),
+                sku.getPurchasePrice()), RoundingMode.HALF_UP);
     }
 
     /**

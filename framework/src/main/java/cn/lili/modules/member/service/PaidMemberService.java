@@ -128,7 +128,7 @@ public interface PaidMemberService {
      * @param transaction 渠道交易流水号
      * @throws ServiceException 金额或渠道不匹配、客户不存在
      */
-    void paid(String sn, Double amount, String method, String transaction);
+    void paid(String sn, BigDecimal amount, String method, String transaction);
 
     /**
      * 分页查询会员购买记录；累计节省金额由会员中心按客户统计，不分摊到开通或续费订单。

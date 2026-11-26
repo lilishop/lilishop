@@ -40,6 +40,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -118,7 +119,7 @@ public class AppointmentAfterSaleSupport {
         if (OrderStatusEnum.CANCELLED.name().equals(order.getOrderStatus())) {
             return false;
         }
-        return !isServiceComplete(orderSn) && getRemainingRefundableAmount(orderSn) > 0;
+        return !isServiceComplete(orderSn) && getRemainingRefundableAmount(orderSn).compareTo(BigDecimal.ZERO) > 0;
     }
 
     /**
@@ -127,14 +128,14 @@ public class AppointmentAfterSaleSupport {
      * @param orderSn 订单编号
      * @return 剩余可退金额
      */
-    public double getRemainingRefundableAmount(String orderSn) {
+    public BigDecimal getRemainingRefundableAmount(String orderSn) {
         Order order = getOrderBySn(orderSn);
-        if (order == null) {
-            return 0D;
+        if (order == null || order.getFlowPrice() == null) {
+            return BigDecimal.ZERO;
         }
         AppointmentOrderExt ext = getOrderExt(orderSn);
-        double refunded = ext == null || ext.getRefundedAmount() == null ? 0D : ext.getRefundedAmount();
-        return Math.max(0D, CurrencyUtil.sub(order.getFlowPrice(), refunded));
+        BigDecimal refunded = ext == null || ext.getRefundedAmount() == null ? BigDecimal.ZERO : ext.getRefundedAmount();
+        return CurrencyUtil.subMoney(order.getFlowPrice(), refunded).max(BigDecimal.ZERO);
     }
 
     /**
@@ -143,14 +144,14 @@ public class AppointmentAfterSaleSupport {
      * @param orderSn     订单编号
      * @param applyAmount 申请退款金额
      */
-    public void validateBuyerAfterSaleAmount(String orderSn, double applyAmount) {
-        if (applyAmount <= 0) {
+    public void validateBuyerAfterSaleAmount(String orderSn, BigDecimal applyAmount) {
+        if (applyAmount == null || applyAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ServiceException(ResultCode.APPOINTMENT_REFUND_AMOUNT_INVALID);
         }
         if (!canApplyBuyerAfterSale(orderSn)) {
             throw new ServiceException(ResultCode.APPOINTMENT_AFTER_SALE_SERVICE_COMPLETE);
         }
-        if (applyAmount > getRemainingRefundableAmount(orderSn)) {
+        if (applyAmount.compareTo(getRemainingRefundableAmount(orderSn)) > 0) {
             throw new ServiceException(ResultCode.APPOINTMENT_REFUND_AMOUNT_INVALID);
         }
     }
@@ -162,8 +163,8 @@ public class AppointmentAfterSaleSupport {
      * @param refundAmount 本次退款金额
      */
     @Transactional(rollbackFor = Exception.class)
-    public void onRefundSuccess(String orderSn, double refundAmount) {
-        if (refundAmount <= 0) {
+    public void onRefundSuccess(String orderSn, BigDecimal refundAmount) {
+        if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
             return;
         }
         Order order = orderMapper.selectForUpdateBySn(orderSn);
@@ -174,11 +175,11 @@ public class AppointmentAfterSaleSupport {
         if (ext == null) {
             return;
         }
-        double refunded = ext.getRefundedAmount() == null ? 0D : ext.getRefundedAmount();
-        double newRefunded = CurrencyUtil.add(refunded, refundAmount);
+        BigDecimal refunded = ext.getRefundedAmount() == null ? BigDecimal.ZERO : ext.getRefundedAmount();
+        BigDecimal newRefunded = CurrencyUtil.addMoney(refunded, refundAmount);
         ext.setRefundedAmount(newRefunded);
         orderExtMapper.updateById(ext);
-        if (newRefunded < order.getFlowPrice() - 0.001D) {
+        if (order.getFlowPrice() == null || newRefunded.compareTo(order.getFlowPrice()) < 0) {
             return;
         }
         closeAppointmentAfterFullRefund(order, ext);
@@ -374,8 +375,8 @@ public class AppointmentAfterSaleSupport {
     /**
      * 校验退款金额是否超出可退上限
      */
-    public void validateRefundAmount(String orderSn, double amount) {
-        if (amount <= 0 || amount > getRemainingRefundableAmount(orderSn)) {
+    public void validateRefundAmount(String orderSn, BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0 || amount.compareTo(getRemainingRefundableAmount(orderSn)) > 0) {
             throw new ServiceException(ResultCode.APPOINTMENT_REFUND_AMOUNT_INVALID);
         }
     }
@@ -383,7 +384,7 @@ public class AppointmentAfterSaleSupport {
     /**
      * 调起原支付渠道退款
      */
-    public void refundChannel(Order order, double amount, String reason) {
+    public void refundChannel(Order order, BigDecimal amount, String reason) {
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
                 .totalAmount(amount)

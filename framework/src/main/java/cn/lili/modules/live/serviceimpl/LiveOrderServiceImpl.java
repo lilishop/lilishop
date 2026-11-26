@@ -69,11 +69,10 @@ public class LiveOrderServiceImpl implements LiveOrderService {
                     // 统计数量
                     .count();
 
+            // 订单金额先按十进制汇总，仅在旧统计VO边界转换。
             double totalAmount = orderList.stream()
-                    // 转换为 DoubleStream，避免拆装箱
-                    .mapToDouble(Order::getFlowPrice)
-                    // 求和
-                    .sum();
+                    .map(Order::getFlowPrice)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add).doubleValue();
 
             orderStatisticsVO.setTotalAmount(totalAmount);
             orderStatisticsVO.setSalesVolume(orderList.size());

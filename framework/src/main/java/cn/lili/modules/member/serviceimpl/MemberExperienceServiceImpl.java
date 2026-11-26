@@ -66,7 +66,7 @@ public class MemberExperienceServiceImpl implements MemberExperienceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void grantExperienceByAmount(String memberId, ExperienceRuleEnum ruleEnum, Double amount, String bizId, String content) {
+    public void grantExperienceByAmount(String memberId, ExperienceRuleEnum ruleEnum, BigDecimal amount, String bizId, String content) {
         this.grant(memberId, ruleEnum, amount, bizId, content);
     }
 
@@ -190,7 +190,7 @@ public class MemberExperienceServiceImpl implements MemberExperienceService {
      * @param content  写入经验流水的变更说明
      * @throws ServiceException 客户不存在
      */
-    private void grant(String memberId, ExperienceRuleEnum ruleEnum, Double amount, String bizId, String content) {
+    private void grant(String memberId, ExperienceRuleEnum ruleEnum, BigDecimal amount, String bizId, String content) {
         if (memberId == null || ruleEnum == null) {
             return;
         }
@@ -326,16 +326,16 @@ public class MemberExperienceServiceImpl implements MemberExperienceService {
      * @param ruleItem 已读取的规则配置
      * @return 本次应增加的经验值，奖励未配置或非正数时为0
      */
-    private long calcVariableExperience(ExperienceRuleEnum ruleEnum, Double amount, ExperienceSetting.ExperienceRuleItem ruleItem) {
+    private long calcVariableExperience(ExperienceRuleEnum ruleEnum, BigDecimal amount, ExperienceSetting.ExperienceRuleItem ruleItem) {
         if (ruleEnum == ExperienceRuleEnum.CONSUME) {
-            if (amount == null || amount <= 0) {
+            if (amount == null || amount.signum() <= 0) {
                 return 0L;
             }
             if (ruleItem.getValue() == null || ruleItem.getValue() <= 0) {
                 return 0L;
             }
             // 消费经验值规则：每 1 元赠送 value 点经验值，按金额向下取整后计算
-            long floorAmount = BigDecimal.valueOf(amount).setScale(0, RoundingMode.DOWN).longValue();
+            long floorAmount = amount.setScale(0, RoundingMode.DOWN).longValue();
             return floorAmount * ruleItem.getValue();
         }
         if (ruleItem.getValue() == null || ruleItem.getValue() <= 0) {

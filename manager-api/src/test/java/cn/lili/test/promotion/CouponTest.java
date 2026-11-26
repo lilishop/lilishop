@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,7 +52,7 @@ class CouponTest {
         couponVO.setStoreName("小米自营旗舰店");
         couponVO.setPublishNum(1000);
         couponVO.setCouponLimitNum(0);
-        couponVO.setConsumeThreshold(500D);
+        couponVO.setConsumeThreshold(new BigDecimal("500"));
 //       couponVO.setPrice(200D);
         couponVO.setCouponDiscount(0.1D);
 
@@ -68,7 +69,7 @@ class CouponTest {
         List<PromotionGoods> promotionGoodsList = new ArrayList<>();
 //       GoodsSku sku121 = goodsSkuService.getGoodsSkuByIdFromCache("121");
         PromotionGoods promotionGoods = new PromotionGoods();
-        promotionGoods.setPrice(0.0);
+        promotionGoods.setPrice(BigDecimal.ZERO);
         promotionGoods.setLimitNum(0);
         promotionGoods.setNum(1000);
         promotionGoods.setStartTime(couponVO.getStartTime());
@@ -112,7 +113,7 @@ class CouponTest {
         couponVO.setPublishNum(1000);
         couponVO.setCouponLimitNum(0);
         couponVO.setCouponDiscount(10D);
-        couponVO.setPrice(0D);
+        couponVO.setPrice(BigDecimal.ZERO);
 
         couponVO.setScopeType(PromotionsScopeTypeEnum.PORTION_GOODS.name());
         couponVO.setScopeId("134,133");
@@ -129,7 +130,7 @@ class CouponTest {
         PromotionGoods promotionGoods = new PromotionGoods();
         promotionGoods.setSkuId("134");
         promotionGoods.setGoodsName("联想(Lenovo)YOGA S740商务办公本 英特尔酷睿i5 14英寸超轻薄笔记本电脑(i5 16G 512G 独显 雷电3 WiFi6)灰");
-        promotionGoods.setPrice(20000d);
+        promotionGoods.setPrice(new BigDecimal("20000"));
         promotionGoods.setStoreId("132");
         promotionGoods.setStoreName("联想自营旗舰店");
         promotionGoods.setLimitNum(0);
@@ -144,7 +145,7 @@ class CouponTest {
         promotionGoods = new PromotionGoods();
         promotionGoods.setSkuId("133");
         promotionGoods.setGoodsName("联想(Lenovo)小新Pro13s“锦绣前程”故宫文创版13.3英寸轻薄笔记本电脑(I5 16G 512G 2.5K 100%sRGB)");
-        promotionGoods.setPrice(100000d);
+        promotionGoods.setPrice(new BigDecimal("100000"));
         promotionGoods.setStoreId("132");
         promotionGoods.setStoreName("联想自营旗舰店");
         promotionGoods.setLimitNum(0);

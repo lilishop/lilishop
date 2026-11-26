@@ -14,6 +14,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -78,11 +79,11 @@ public class PromotionGoods extends BaseEntity {
     @Schema(description = "卖出的商品数量")
     private Integer num;
 
-    @Schema(description = "原价")
-    private Double originalPrice;
+    @Schema(description = "原价（元）")
+    private BigDecimal originalPrice;
 
-    @Schema(description = "促销价格")
-    private Double price;
+    @Schema(description = "促销价格（元）")
+    private BigDecimal price;
 
     @Schema(description = "兑换积分")
     private Long points;

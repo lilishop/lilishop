@@ -116,14 +116,14 @@ class WechatOrderSyncJournalTest {
         Page<OrderSimpleVO> source = page("A");
         source.setCurrent(3); source.setSize(20); source.setTotal(123);
         OrderSimpleVO original = source.getRecords().get(0);
-        original.setFlowPrice(88.0); original.setOrderType("NORMAL"); original.setOrderStatus("DELIVERED");
+        original.setFlowPrice(java.math.BigDecimal.valueOf(88.0)); original.setOrderType("NORMAL"); original.setOrderStatus("DELIVERED");
         original.setPayStatus("PAID"); original.setOrderPromotionType("NORMAL"); original.setDeliverStatus("DELIVERED");
         original.setGroupGoodsId("goods-1"); original.setGroupName("测试商品"); original.setGroupNum("2");
         IPage<WechatOrderVO> result = journal.fill(source);
         WechatOrderVO view = result.getRecords().get(0);
         assertNotSame(source, result); assertNotSame(original, view);
         assertEquals(3, result.getCurrent()); assertEquals(20, result.getSize()); assertEquals(123, result.getTotal());
-        assertEquals("A", view.getSn()); assertEquals(88.0, view.getFlowPrice());
+        assertEquals("A", view.getSn()); assertEquals(0, new java.math.BigDecimal("88.0").compareTo(view.getFlowPrice()));
         assertEquals("测试商品", view.getOrderItems().get(0).getName());
         assertEquals("UNCHECKED", view.getWechatSyncStatus());
         assertTrue(JSON.toJSONString(view).contains("wechatSyncStatus"));

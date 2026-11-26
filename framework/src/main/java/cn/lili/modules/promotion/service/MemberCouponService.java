@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -84,21 +85,21 @@ public interface MemberCouponService extends IService<MemberCoupon> {
      * 获取客户优惠券列表
      *
      * @param param      查询参数
-     * @param totalPrice 当前商品总价
+     * @param totalPrice 当前商品总价，单位元
      * @param pageVo     分页参数
      * @return 客户优惠券列表
      */
-    IPage<MemberCoupon> getMemberCouponsByCanUse(MemberCouponSearchParams param, Double totalPrice, PageVO pageVo);
+    IPage<MemberCoupon> getMemberCouponsByCanUse(MemberCouponSearchParams param, BigDecimal totalPrice, PageVO pageVo);
 
     /**
      * 获取当前客户当前商品可用的客户优惠券
      *
      * @param memberId   客户Id
      * @param couponIds  优惠券id列表
-     * @param totalPrice 当前商品总价
+     * @param totalPrice 当前商品总价，单位元，使用十进制参数与数据库消费门槛比较
      * @return 客户优惠券列表
      */
-    List<MemberCoupon> getCurrentGoodsCanUse(String memberId, List<String> couponIds, Double totalPrice);
+    List<MemberCoupon> getCurrentGoodsCanUse(String memberId, List<String> couponIds, BigDecimal totalPrice);
 
     /**
      * 获取当前客户全品类优惠券

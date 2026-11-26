@@ -65,7 +65,7 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         //支付订单数
         metrics.payOrderNum = orderStatisticsService.getPayOrderNum(dates);
         //新增充值金额
-        metrics.recharge = nullToZero(rechargeService.getRecharge(dates, null));
+        metrics.recharge = nullToZero(legacyRecharge(dates, null));
         //营业收入 = 营业收入不含充值 + 新增充值
         metrics.income = CurrencyUtil.add(metrics.incomeNoStoreValue, metrics.recharge);
         //使用储值本金：余额支付且扣除退款
@@ -75,6 +75,17 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
 
     private Double nullToZero(Double value) {
         return value == null ? 0D : value;
+    }
+
+    /**
+     * 充值汇总使用十进制查询，仅在尚未迁移的统计VO边界转换，保留无数据时的null。
+     * @param dates 统计时间范围
+     * @param method 支付方式，null表示全部
+     * @return 旧统计接口金额，单位元
+     */
+    private Double legacyRecharge(Date[] dates, PaymentMethodEnum method) {
+        java.math.BigDecimal amount = rechargeService.getRecharge(dates, method);
+        return amount == null ? null : amount.doubleValue();
     }
 
     private static class PeriodMetrics {
@@ -96,7 +107,7 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         sourceDataVO.setPayType(PaymentMethodEnum.WECHAT.paymentName());
 
         sourceDataVO.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WECHAT, null));
-        sourceDataVO.setRecharge(rechargeService.getRecharge(dates, PaymentMethodEnum.WECHAT));
+        sourceDataVO.setRecharge(legacyRecharge(dates, PaymentMethodEnum.WECHAT));
         sourceDataVO.setTotal(CurrencyUtil.add(sourceDataVO.getIncome(), sourceDataVO.getRecharge()));
         sourceDataVOList.add(sourceDataVO);
 
@@ -104,7 +115,7 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         SourceDataVO zhifubao = new SourceDataVO();
         zhifubao.setPayType(PaymentMethodEnum.ALIPAY.paymentName());
         zhifubao.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.ALIPAY, null));
-        zhifubao.setRecharge(rechargeService.getRecharge(dates, PaymentMethodEnum.ALIPAY));
+        zhifubao.setRecharge(legacyRecharge(dates, PaymentMethodEnum.ALIPAY));
         zhifubao.setTotal(CurrencyUtil.add(zhifubao.getIncome(), zhifubao.getRecharge()));
         sourceDataVOList.add(zhifubao);
 
@@ -112,7 +123,7 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         SourceDataVO bankTransfer = new SourceDataVO();
         bankTransfer.setPayType(PaymentMethodEnum.BANK_TRANSFER.paymentName());
         bankTransfer.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.BANK_TRANSFER, null));
-        bankTransfer.setRecharge(rechargeService.getRecharge(dates, PaymentMethodEnum.BANK_TRANSFER));
+        bankTransfer.setRecharge(legacyRecharge(dates, PaymentMethodEnum.BANK_TRANSFER));
         bankTransfer.setTotal(CurrencyUtil.add(bankTransfer.getIncome(), bankTransfer.getRecharge()));
         sourceDataVOList.add(bankTransfer);
 
@@ -120,7 +131,7 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         SourceDataVO wallet = new SourceDataVO();
         wallet.setPayType(PaymentMethodEnum.WALLET.paymentName());
         wallet.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WALLET, null));
-        wallet.setRecharge(rechargeService.getRecharge(dates, PaymentMethodEnum.WALLET));
+        wallet.setRecharge(legacyRecharge(dates, PaymentMethodEnum.WALLET));
         wallet.setTotal(CurrencyUtil.add(wallet.getIncome(), wallet.getRecharge()));
         sourceDataVOList.add(wallet);
         return sourceDataVOList;

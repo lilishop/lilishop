@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 客户优惠券查询通用类
@@ -64,8 +65,8 @@ public class MemberCouponSearchParams extends BasePromotionsSearchParams impleme
      */
     @Schema(description = "客户优惠券状态")
     private String memberCouponStatus;
-    @Schema(description = "消费门槛")
-    private Double consumeThreshold;
+    @Schema(description = "消费门槛（元）")
+    private BigDecimal consumeThreshold;
 
     @Schema(description = "领取来源直播间ID")
     private String liveRoomId;

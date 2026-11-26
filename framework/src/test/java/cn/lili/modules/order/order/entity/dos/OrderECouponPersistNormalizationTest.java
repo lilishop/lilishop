@@ -22,7 +22,7 @@ class OrderECouponPersistNormalizationTest {
         Order order = new Order();
         order.setOrderType(OrderTypeEnum.E_COUPON.name());
         order.setDeliveryMethod(DeliveryMethodEnum.LOGISTICS.name());
-        order.setFreightPrice(12D);
+        order.setFreightPrice(java.math.BigDecimal.valueOf(12D));
         order.setConsigneeName("张三");
         order.setConsigneeMobile("13800000000");
         order.setConsigneeAddressPath("省,市,区");

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -44,8 +45,8 @@ public class MemberShareBuyLogVO implements Serializable {
     @Schema(description = "订单编号")
     private String orderSn;
 
-    @Schema(description = "订单金额")
-    private Double orderAmount;
+    @Schema(description = "订单金额，单位元")
+    private BigDecimal orderAmount;
 
     @Schema(description = "奖励经验值")
     private Long rewardExperience;

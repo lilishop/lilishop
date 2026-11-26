@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -21,11 +22,11 @@ public class PointsCouponVO extends PointsCoupon {
     @Schema(description = "券类型：PRICE现金券、DISCOUNT折扣券")
     private String couponType;
     @Schema(description = "现金券抵扣金额，单位元")
-    private Double price;
+    private BigDecimal price;
     @Schema(description = "折扣券折数，例如8.5表示八五折")
     private Double couponDiscount;
     @Schema(description = "使用门槛金额，单位元，0表示无门槛")
-    private Double consumeThreshold;
+    private BigDecimal consumeThreshold;
     @Schema(description = "有效期类型：FIXEDTIME固定时间、DYNAMICTIME领取后生效")
     private String rangeDayType;
     @Schema(description = "领取后有效天数，含领取当日；仅动态有效期使用")

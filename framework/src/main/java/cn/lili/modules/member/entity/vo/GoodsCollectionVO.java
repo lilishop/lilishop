@@ -3,6 +3,8 @@ package cn.lili.modules.member.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 客户商品收藏VO
  *
@@ -27,8 +29,8 @@ public class GoodsCollectionVO {
     @Schema(description = "商品图片")
     private String image;
 
-    @Schema(description = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 
     @Schema(description = "已失效")
     private String marketEnable;

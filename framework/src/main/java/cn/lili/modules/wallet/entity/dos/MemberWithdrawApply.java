@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.entity.dos;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.security.sensitive.Sensitive;
 import cn.lili.common.security.sensitive.enums.SensitiveStrategy;
 import cn.lili.modules.wallet.entity.enums.WithdrawStatusEnum;
@@ -29,12 +31,9 @@ public class MemberWithdrawApply extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "申请提现金额")
-    private Double applyMoney;
+    @Schema(description = "申请提现金额，单位元")
+    private BigDecimal applyMoney;
 
-    /**
-     * @see WithdrawStatusEnum
-     */
     @Schema(description = "提现状态")
     private String applyStatus;
 
@@ -57,20 +56,11 @@ public class MemberWithdrawApply extends BaseEntity {
     @Schema(description = "sn")
     private String sn;
 
-    /**
-     * 支付宝提现时必填
-     */
     @Schema(description = "真实姓名")
     private String realName;
-    /**
-     * 支付宝登录账号
-     */
     @Schema(description = "第三方平台账号")
     private String connectNumber;
 
-    /**
-     * 支付宝登录账号
-     */
     @Schema(description = "第三方错误消息")
     private String errorMessage;
 

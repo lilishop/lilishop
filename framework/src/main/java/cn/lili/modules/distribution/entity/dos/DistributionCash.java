@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -40,8 +41,8 @@ public class DistributionCash extends BaseEntity {
     @Schema(description = "分销员名称")
     private String distributionName;
 
-    @Schema(description = "分销佣金")
-    private Double price;
+    @Schema(description = "分销佣金，单位元")
+    private BigDecimal price;
 
     @CreatedDate
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
@@ -64,7 +65,7 @@ public class DistributionCash extends BaseEntity {
     @Schema(description = "结算银行开户支行名称")
     private String settlementBankBranchName;
 
-    public DistributionCash(String sn, Double price, Distribution distribution) {
+    public DistributionCash(String sn, BigDecimal price, Distribution distribution) {
         this.sn = sn;
         this.distributionId = distribution.getId();
         this.price = price;

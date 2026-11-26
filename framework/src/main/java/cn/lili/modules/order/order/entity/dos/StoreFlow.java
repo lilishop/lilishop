@@ -1,5 +1,7 @@
 package cn.lili.modules.order.order.entity.dos;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
 import cn.lili.common.utils.BeanUtil;
@@ -99,37 +101,37 @@ public class StoreFlow extends BaseIdEntity {
     private String activitySettlementType = "NONE";
 
     @Schema(description = "活动商品结算金额，单位元，最多两位小数；积分和砍价取约定结算价，抽奖取中奖售价，退款为本次冲回金额；已包含于商家应结，不重复相加")
-    private Double activitySettlementPrice = 0D;
+    private BigDecimal activitySettlementPrice = BigDecimal.ZERO;
 
-    @Schema(description = "平台优惠券 使用金额")
-    private Double siteCouponPrice;
+    @Schema(description = "平台优惠券 使用金额，单位元")
+    private BigDecimal siteCouponPrice;
 
     @Schema(description = "站点优惠券补贴比例")
     private Double siteCouponPoint;
 
-    @Schema(description = "站点优惠券补贴金额")
-    private Double siteCouponCommission;
+    @Schema(description = "站点优惠券补贴金额，单位元")
+    private BigDecimal siteCouponCommission;
 
-    @Schema(description = "礼品卡平台补贴金额（抵扣金额，由平台承担）")
-    private Double giftCardSubsidyPrice;
-    @Schema(description = "平台承担的付费会员优惠金额，退款流水记录冲回金额")
-    private Double paidMemberSubsidyPrice;
-    public Double getPaidMemberSubsidyPrice() { return paidMemberSubsidyPrice == null ? 0D : paidMemberSubsidyPrice; }
+    @Schema(description = "礼品卡平台补贴金额（抵扣金额，由平台承担），单位元")
+    private BigDecimal giftCardSubsidyPrice;
+    @Schema(description = "平台承担的付费会员优惠金额，退款流水记录冲回金额，单位元")
+    private BigDecimal paidMemberSubsidyPrice;
+    public BigDecimal getPaidMemberSubsidyPrice() { return paidMemberSubsidyPrice == null ? BigDecimal.ZERO : paidMemberSubsidyPrice; }
 
-    @Schema(description = "单品分销返现支出")
-    private Double distributionRebate;
+    @Schema(description = "单品分销返现支出，单位元")
+    private BigDecimal distributionRebate;
 
-    @Schema(description = "平台收取交易佣金")
-    private Double commissionPrice;
+    @Schema(description = "平台收取交易佣金，单位元")
+    private BigDecimal commissionPrice;
 
-    @Schema(description = "流水金额（用户实际支付现金，已扣礼品卡）")
-    private Double finalPrice;
+    @Schema(description = "流水金额（用户实际支付现金，已扣礼品卡），单位元")
+    private BigDecimal finalPrice;
 
-    @Schema(description = "商家结算计费基数，含平台补贴；抽奖为中奖售卖价快照，用户实付为0")
-    private Double settlementBasePrice;
+    @Schema(description = "商家结算计费基数，含平台补贴；抽奖为中奖售卖价快照，用户实付为0，单位元")
+    private BigDecimal settlementBasePrice;
 
-    @Schema(description = "最终结算金额（商家入账）")
-    private Double billPrice;
+    @Schema(description = "最终结算金额（商家入账），单位元")
+    private BigDecimal billPrice;
 
     @Schema(description = "第三方交易流水号")
     private String transactionId;
@@ -195,16 +197,18 @@ public class StoreFlow extends BaseIdEntity {
         //平台优惠券 使用金额
         this.setSiteCouponPrice(priceDetailDTO.getSiteCouponPrice());
         //站点优惠券佣金（站点优惠券承担金额=优惠券金额 * (站点承担比例/100)）
-        this.setSiteCouponCommission(CurrencyUtil.mul(this.getSiteCouponPrice(), CurrencyUtil.div(this.getSiteCouponPoint(), 100)));
+        if (this.getSiteCouponPrice() != null && this.getSiteCouponPoint() != null) {
+            BigDecimal pointRatio = BigDecimal.valueOf(this.getSiteCouponPoint()).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            this.setSiteCouponCommission(CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(this.getSiteCouponPrice(), pointRatio), RoundingMode.HALF_UP));
+        } else {
+            this.setSiteCouponCommission(BigDecimal.ZERO);
+        }
 
-        /**
-         * @TODO 计算平台佣金
-         */
-        double giftCardSubsidy = priceDetailDTO.getGiftCardPrice();
+        BigDecimal giftCardSubsidy = priceDetailDTO.getGiftCardPrice() != null ? priceDetailDTO.getGiftCardPrice() : BigDecimal.ZERO;
         this.setGiftCardSubsidyPrice(giftCardSubsidy);
-        this.setPaidMemberSubsidyPrice(priceDetailDTO.getPaidMemberSubsidy());
+        this.setPaidMemberSubsidyPrice(priceDetailDTO.getPaidMemberSubsidy() != null ? priceDetailDTO.getPaidMemberSubsidy() : BigDecimal.ZERO);
         this.setFinalPrice(item.getPriceDetailDTO().getFlowPrice());
-        this.setSettlementBasePrice(CurrencyUtil.add(this.getFinalPrice(), giftCardSubsidy, this.getPaidMemberSubsidyPrice()));
+        this.setSettlementBasePrice(CurrencyUtil.addMoney(this.getFinalPrice(), giftCardSubsidy, this.getPaidMemberSubsidyPrice()));
         this.setCommissionPrice(item.getPriceDetailDTO().getPlatFormCommission());
         this.setDistributionRebate(item.getPriceDetailDTO().getDistributionCommission());
         this.setBillPrice(item.getPriceDetailDTO().getBillPrice());
@@ -212,7 +216,7 @@ public class StoreFlow extends BaseIdEntity {
         ActivitySettlementTypeEnum settlementType = ActivitySettlementTypeEnum.fromOrderPromotion(promotionType);
         this.setActivitySettlementType(settlementType.name());
         if (settlementType != ActivitySettlementTypeEnum.NONE) {
-            this.setActivitySettlementPrice(priceDetailDTO.getSettlementPrice());
+            this.setActivitySettlementPrice(priceDetailDTO.getSettlementPrice() != null ? priceDetailDTO.getSettlementPrice() : BigDecimal.ZERO);
         }
         //添加支付方式
         this.setPaymentName(order.getPaymentMethod());

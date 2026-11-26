@@ -354,8 +354,8 @@ public class DistributionMemberAdminSupport {
         vo.setValidCommissionAmount(distribution.getValidCommissionAmount());
         vo.setValidCustomerCount(distribution.getValidCustomerCount());
         vo.setInviteCount(distribution.getInviteCount());
-        vo.setCanRebate(distribution.getCanRebate() == null ? BigDecimal.ZERO : BigDecimal.valueOf(distribution.getCanRebate()));
-        vo.setCommissionFrozen(distribution.getCommissionFrozen() == null ? BigDecimal.ZERO : BigDecimal.valueOf(distribution.getCommissionFrozen()));
+        vo.setCanRebate(distribution.getCanRebate() == null ? BigDecimal.ZERO : distribution.getCanRebate());
+        vo.setCommissionFrozen(distribution.getCommissionFrozen() == null ? BigDecimal.ZERO : distribution.getCommissionFrozen());
         vo.setWithdrawalFrozen(distribution.getWithdrawalFrozen());
         vo.setWithdrawnTotal(distribution.getWithdrawnTotal());
         vo.setDistributionStatus(distribution.getDistributionStatus());

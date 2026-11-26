@@ -137,7 +137,7 @@ class AfterSaleServiceImplRefundValidationTest {
         AfterSale priorAfterSale = new AfterSale();
         priorAfterSale.setSn("A_PRIOR");
         priorAfterSale.setOrderItemSn("OI001");
-        priorAfterSale.setActualRefundPrice(300.0);
+        priorAfterSale.setActualRefundPrice(new java.math.BigDecimal("300.0"));
         priorAfterSale.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
         when(afterSaleMapper.selectList(any())).thenReturn(List.of(priorAfterSale));
 
@@ -156,7 +156,7 @@ class AfterSaleServiceImplRefundValidationTest {
         AfterSale priorAfterSale = new AfterSale();
         priorAfterSale.setSn("A_PRIOR");
         priorAfterSale.setOrderItemSn("OI001");
-        priorAfterSale.setActualRefundPrice(40.0);
+        priorAfterSale.setActualRefundPrice(new java.math.BigDecimal("40.0"));
         priorAfterSale.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
         when(afterSaleMapper.selectList(any())).thenReturn(List.of(priorAfterSale));
 
@@ -173,7 +173,7 @@ class AfterSaleServiceImplRefundValidationTest {
 
             AfterSaleDTO dto = afterSaleDto("OI001", 1);
             AfterSale created = afterSaleService.saveAfterSale(dto);
-            assertThat(created.getApplyRefundPrice()).isEqualTo(60.0);
+            assertThat(created.getApplyRefundPrice()).isEqualByComparingTo("60.0");
         }
     }
 
@@ -186,7 +186,7 @@ class AfterSaleServiceImplRefundValidationTest {
         current.setSn("A001");
         current.setOrderSn("O001");
         current.setOrderItemSn("OI001");
-        current.setFlowPrice(100.0);
+        current.setFlowPrice(new java.math.BigDecimal("100.0"));
         current.setServiceStatus(AfterSaleStatusEnum.APPLY.name());
 
         try (MockedStatic<OperationalJudgment> judgment = mockStatic(OperationalJudgment.class)) {
@@ -194,7 +194,7 @@ class AfterSaleServiceImplRefundValidationTest {
             when(afterSaleMapper.selectOne(any())).thenReturn(current);
 
             ServiceException ex = assertThrows(ServiceException.class,
-                    () -> afterSaleService.review("A001", AfterSaleStatusEnum.PASS.name(), "ok", -10.0));
+                    () -> afterSaleService.review("A001", AfterSaleStatusEnum.PASS.name(), "ok", new java.math.BigDecimal("-10.0")));
             assertThat(ex.getResultCode()).isEqualTo(ResultCode.AFTER_SALES_PRICE_ERROR);
         }
     }
@@ -208,7 +208,7 @@ class AfterSaleServiceImplRefundValidationTest {
         current.setSn("A002");
         current.setOrderSn("O001");
         current.setOrderItemSn("OI001");
-        current.setFlowPrice(100.0);
+        current.setFlowPrice(new java.math.BigDecimal("100.0"));
         current.setServiceStatus(AfterSaleStatusEnum.APPLY.name());
         current.setServiceType(AfterSaleTypeEnum.RETURN_MONEY.name());
         current.setRefundWay(AfterSaleRefundWayEnum.ORIGINAL.name());
@@ -217,7 +217,7 @@ class AfterSaleServiceImplRefundValidationTest {
         prior.setSn("A001");
         prior.setOrderSn("O001");
         prior.setOrderItemSn("OI001");
-        prior.setActualRefundPrice(60.0);
+        prior.setActualRefundPrice(new java.math.BigDecimal("60.0"));
         prior.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
 
         when(afterSaleMapper.selectList(any())).thenReturn(List.of(prior));
@@ -228,7 +228,7 @@ class AfterSaleServiceImplRefundValidationTest {
 
             Order order = new Order();
             order.setSn("O001");
-            order.setFlowPrice(100.0);
+            order.setFlowPrice(java.math.BigDecimal.valueOf(100.0));
             when(orderService.getBySn("O001")).thenReturn(order);
 
             OrderItem orderItem = new OrderItem();
@@ -240,10 +240,10 @@ class AfterSaleServiceImplRefundValidationTest {
             when(orderItemService.getOne(any())).thenReturn(orderItem);
 
             ServiceException ex = assertThrows(ServiceException.class,
-                    () -> afterSaleService.review("A002", AfterSaleStatusEnum.PASS.name(), "ok", 45.0));
+                    () -> afterSaleService.review("A002", AfterSaleStatusEnum.PASS.name(), "ok", new java.math.BigDecimal("45.0")));
             assertThat(ex.getResultCode()).isEqualTo(ResultCode.AFTER_SALES_PRICE_ERROR);
 
-            assertDoesNotThrow(() -> afterSaleService.review("A002", AfterSaleStatusEnum.PASS.name(), "ok", 40.0));
+            assertDoesNotThrow(() -> afterSaleService.review("A002", AfterSaleStatusEnum.PASS.name(), "ok", new java.math.BigDecimal("40.0")));
         }
     }
 
@@ -320,7 +320,7 @@ class AfterSaleServiceImplRefundValidationTest {
         orderItem.setAfterSaleStatus(returnGoodsNumber > 0 ? OrderItemAfterSaleStatusEnum.PART_AFTER_SALE.name() : OrderItemAfterSaleStatusEnum.NOT_APPLIED.name());
         orderItem.setNum(num);
         orderItem.setReturnGoodsNumber(returnGoodsNumber);
-        orderItem.setFlowPrice(flowPrice);
+        orderItem.setFlowPrice(java.math.BigDecimal.valueOf(flowPrice));
 
         Order order = new Order();
         order.setSn(orderSn);
@@ -329,7 +329,7 @@ class AfterSaleServiceImplRefundValidationTest {
         order.setOrderType(OrderTypeEnum.NORMAL.name());
         order.setOrderStatus(OrderStatusEnum.COMPLETED.name());
         order.setPayStatus(PayStatusEnum.PAID.name());
-        order.setFlowPrice(flowPrice);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(flowPrice));
         order.setMemberId("member-1");
 
         when(orderItemService.getBySn(orderItemSn)).thenReturn(orderItem);

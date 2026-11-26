@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.cache.Cache;
 import cn.lili.modules.store.mapper.StoreMapper;
 import cn.lili.modules.store.entity.dos.Store;
@@ -52,7 +53,7 @@ class LotteryGoodsSupportTest {
         ReflectionTestUtils.setField(support, "stores", stores);
         Store store = new Store(); store.setStoreDisable("OPEN"); store.setStoreName("商家店铺");
         when(stores.selectById("store")).thenReturn(store);
-        sku.setStoreId("store"); sku.setPrice(18.20D);
+        sku.setStoreId("store"); sku.setPrice(new BigDecimal("18.20"));
         sku.setMarketEnable("UPPER"); sku.setAuthFlag("PASS"); sku.setQuantity(2);
         when(skus.lockLotterySku("sku")).thenReturn(sku);
         when(redis.opsForValue()).thenReturn(mock(ValueOperations.class));
@@ -84,10 +85,10 @@ class LotteryGoodsSupportTest {
      */
     @Test
     void closedStoreAndInvalidPricesAreRejected() {
-        for (Double price : new Double[]{null, 0D, -1D, Double.NaN, Double.POSITIVE_INFINITY, 1.001D, 100000000D}) {
+        for (BigDecimal price : new BigDecimal[]{null, BigDecimal.ZERO, new BigDecimal("-1"), new BigDecimal("1.001"), new BigDecimal("100000000")}) {
             sku.setPrice(price); assertThat(support.reserve("sku", "record")).isNull();
         }
-        sku.setPrice(18.20D); when(stores.selectById("store")).thenReturn(null);
+        sku.setPrice(new BigDecimal("18.20")); when(stores.selectById("store")).thenReturn(null);
         assertThat(support.reserve("sku", "record")).isNull();
         verify(skus, never()).reduceStock(anyString(), anyInt());
     }

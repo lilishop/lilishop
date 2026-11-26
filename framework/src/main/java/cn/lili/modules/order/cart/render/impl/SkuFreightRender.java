@@ -154,7 +154,7 @@ public class SkuFreightRender implements CartRenderStep {
             //如果是最后一个 则将剩余运费直接赋值
             //PS: 循环中避免百分比累加不等于100%，所以最后一个运费不以比例计算，直接将剩余运费赋值
             if (index == cartSkuVOS.size()) {
-                cartSkuVO.getPriceDetailDTO().setFreightPrice(surplusFreightPrice);
+                cartSkuVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(surplusFreightPrice));
                 break;
             }
 
@@ -166,7 +166,7 @@ public class SkuFreightRender implements CartRenderStep {
             //剩余运费=总运费-当前循环的商品运费
             surplusFreightPrice = CurrencyUtil.sub(surplusFreightPrice, freightPrice);
 
-            cartSkuVO.getPriceDetailDTO().setFreightPrice(freightPrice);
+            cartSkuVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(freightPrice));
             index++;
         }
     }

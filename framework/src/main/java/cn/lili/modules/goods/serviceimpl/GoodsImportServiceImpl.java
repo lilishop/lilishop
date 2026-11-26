@@ -23,6 +23,8 @@ import org.apache.poi.hssf.usermodel.DVConstraint;
 import org.apache.poi.hssf.usermodel.HSSFDataValidation;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.*;
+
+import java.math.BigDecimal;
 import org.apache.poi.ss.util.CellRangeAddressList;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -212,8 +214,8 @@ public class GoodsImportServiceImpl implements GoodsImportService {
             goodsImportDTO.setImages(goodsGalleryList);
             goodsImportDTO.setGoodsGalleryList(goodsGalleryList);
 
-            goodsImportDTO.setCost(Convert.toDouble(objects.get(7)));
-            goodsImportDTO.setPrice(Convert.toDouble(objects.get(8)));
+            goodsImportDTO.setCost(Convert.toBigDecimal(objects.get(7), BigDecimal.ZERO));
+            goodsImportDTO.setPrice(Convert.toBigDecimal(objects.get(8), BigDecimal.ZERO));
             goodsImportDTO.setQuantity(Convert.toInt(objects.get(9)));
             goodsImportDTO.setWeight(Convert.toDouble(objects.get(10)));
             goodsImportDTO.setSn(objects.get(11).toString());

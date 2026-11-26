@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -39,6 +40,7 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -71,8 +73,8 @@ class SingleReductionTest {
         activity.setFreeFreightFlag(true);
         service(100).checkPromotions(activity);
         assertThat(activity.getTitle()).isEqualTo("每件立减20元");
-        assertThat(activity.getFullMinus()).isEqualTo(20);
-        assertThat(activity.getFullMoney()).isZero();
+        assertThat(activity.getFullMinus()).isEqualByComparingTo(BigDecimal.valueOf(20));
+        assertThat(activity.getFullMoney()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(activity.getCouponFlag()).isFalse();
         assertThat(activity.getGiftFlag()).isFalse();
         assertThat(activity.getPointFlag()).isFalse();
@@ -164,10 +166,10 @@ class SingleReductionTest {
     void derivesPriceFromCurrentSkuAndIgnoresInvalidDiscount() {
         FullDiscountVO activity = activity(20);
         GoodsSku goods = goods(100);
-        assertThat(SingleReductionSupport.price(goods, promotions(activity))).isEqualTo(80);
-        goods.setPrice(120D);
-        assertThat(SingleReductionSupport.price(goods, promotions(activity))).isEqualTo(100);
-        goods.setPrice(10D);
+        assertThat(SingleReductionSupport.price(goods, promotions(activity))).isEqualByComparingTo("80");
+        goods.setPrice(new BigDecimal("120"));
+        assertThat(SingleReductionSupport.price(goods, promotions(activity))).isEqualByComparingTo("100");
+        goods.setPrice(new BigDecimal("10"));
         assertThat(SingleReductionSupport.price(goods, promotions(activity))).isNull();
     }
 
@@ -199,7 +201,7 @@ class SingleReductionTest {
         activity.setScopeId("another-sku");
         assertThat(SingleReductionSupport.price(goods(100), promotions(activity))).isNull();
         activity.setScopeId("sku");
-        activity.setFullMinus(0.001);
+        activity.setFullMinus(new BigDecimal("0.001"));
         assertThat(SingleReductionSupport.price(goods(100), promotions(activity))).isNull();
         assertThat(SingleReductionSupport.price(goods(100), Map.of("SINGLE_REDUCTION-invalid", "bad-json"))).isNull();
     }
@@ -213,10 +215,10 @@ class SingleReductionTest {
             TradeDTO trade = trade(count, 100, activity(20));
             new SkuPromotionRender().render(trade);
             CartSkuVO sku = trade.getSkuList().get(0);
-            assertThat(sku.getPurchasePrice()).isEqualTo(80);
-            assertThat(sku.getPriceDetailDTO().getGoodsPrice()).isEqualTo(count * 100D);
-            assertThat(sku.getPriceDetailDTO().getDiscountPrice()).isEqualTo(count * 20D);
-            assertThat(sku.getPriceDetailDTO().getFlowPrice()).isEqualTo(count * 80D);
+            assertThat(sku.getPurchasePrice()).isEqualByComparingTo("80");
+            assertThat(sku.getPriceDetailDTO().getGoodsPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(count * 100D));
+            assertThat(sku.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(count * 20D));
+            assertThat(sku.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(count * 80D));
             assertThat(sku.getPriceDetailDTO().getDiscountPriceDetail()).hasSize(1);
         }
     }
@@ -231,8 +233,8 @@ class SingleReductionTest {
         new SkuPromotionRender().render(trade);
         new FullDiscountRender().render(trade);
         CartSkuVO sku = trade.getSkuList().get(0);
-        assertThat(sku.getPriceDetailDTO().getFlowPrice()).isEqualTo(150);
-        assertThat(sku.getPriceDetailDTO().getDiscountPrice()).isEqualTo(50);
+        assertThat(sku.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(150));
+        assertThat(sku.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(50));
         assertThat(sku.getPriceDetailDTO().getDiscountPriceDetail()).hasSize(2);
     }
 
@@ -245,7 +247,7 @@ class SingleReductionTest {
         addStoreActivity(trade, "FULL_MINUS", 180, 10);
         new SkuPromotionRender().render(trade);
         new FullDiscountRender().render(trade);
-        assertThat(trade.getSkuList().get(0).getPriceDetailDTO().getFlowPrice()).isEqualTo(160);
+        assertThat(trade.getSkuList().get(0).getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(160));
         assertThat(trade.getCartList().get(0).getPromotionNotice()).contains("还差20.0元");
     }
 
@@ -258,7 +260,7 @@ class SingleReductionTest {
         addStoreActivity(trade, "FULL_RATE", 100, 8);
         new SkuPromotionRender().render(trade);
         new FullDiscountRender().render(trade);
-        assertThat(trade.getSkuList().get(0).getPriceDetailDTO().getFlowPrice()).isEqualTo(128);
+        assertThat(trade.getSkuList().get(0).getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(128));
     }
 
     /**
@@ -280,7 +282,7 @@ class SingleReductionTest {
         FullDiscountVO activity = activity(20);
         TradeDTO trade = trade(2, 100, activity);
         new SkuPromotionRender().render(trade);
-        activity.setFullMinus(30D);
+        activity.setFullMinus(new BigDecimal("30"));
         var detail = trade.getSkuList().get(0).getPriceDetailDTO().getDiscountPriceDetail().get(0);
         assertThat(detail.getPromotionRule()).isEqualTo("每件立减20元");
         assertThat(detail.getPromotionName()).isEqualTo("单品立减");
@@ -314,12 +316,12 @@ class SingleReductionTest {
         PromotionGoods binding = new PromotionGoods();
         binding.setPromotionId("single");
         binding.setPromotionType("SINGLE_REDUCTION");
-        binding.setPrice(1D);
+        binding.setPrice(new BigDecimal("1"));
         when(bindings.selectList(any())).thenReturn(List.of(binding));
         when(activities.selectById("single")).thenReturn(activity(20));
         when(reads.getGoodsSkuByIdFromCache("sku")).thenReturn(goods(120));
         SkuPromotionQuerySupport queries = new SkuPromotionQuerySupport(bindings, null, null, activities, null, null, null, reads);
-        assertThat(queries.getValidPromotionsGoodsPrice("sku", List.of("SINGLE_REDUCTION"))).isEqualTo(100);
+        assertThat(queries.getValidPromotionsGoodsPrice("sku", List.of("SINGLE_REDUCTION"))).isEqualByComparingTo(new BigDecimal("100"));
         verify(bindings, never()).selectPromotionsGoodsPrice(any());
     }
 
@@ -330,11 +332,12 @@ class SingleReductionTest {
     void couponAllocationPreservesCentsAndCapsDiscount() {
         TradeDTO trade = trade(2, 100, activity(20));
         new SkuPromotionRender().render(trade);
-        PromotionPriceUtil.recountPrice(trade, Map.of("sku", 160D), 200D, PromotionTypeEnum.COUPON, "coupon");
+        PromotionPriceUtil.recountPrice(trade, Map.of("sku", new BigDecimal("160")), new BigDecimal("200"), PromotionTypeEnum.COUPON, "coupon");
         var price = trade.getSkuList().get(0).getPriceDetailDTO();
-        assertThat(price.getCouponPrice()).isEqualTo(160);
+        assertThat(price.getCouponPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(160));
         assertThat(price.getFlowPrice()).isZero();
-        assertThat(price.getDiscountPriceDetail().stream().mapToDouble(item -> item.getDiscountPrice()).sum()).isEqualTo(200);
+        assertThat(price.getDiscountPriceDetail().stream().map(item -> item.getDiscountPrice())
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)).isEqualByComparingTo("200");
     }
 
     /**
@@ -348,7 +351,7 @@ class SingleReductionTest {
         coupon.setStoreId("store");
         coupon.setPlatformFlag(false);
         coupon.setScopeType("ALL");
-        coupon.setConsumeThreshold(90D);
+        coupon.setConsumeThreshold(new BigDecimal("90"));
         ReflectionTestUtils.invokeMethod(new CouponRender(), "available", trade, coupon);
         assertThat(trade.getCanUseCoupons()).isEmpty();
         assertThat(trade.getCantUseCoupons()).hasSize(1);
@@ -363,7 +366,7 @@ class SingleReductionTest {
         CartSkuVO item = trade.getSkuList().get(0);
         item.setCartType(CartTypeEnum.CART);
         item.setPromotionMap(null);
-        item.setPurchasePrice(100D);
+        item.setPurchasePrice(new BigDecimal("100"));
         GoodsSku goods = item.getGoodsSku();
         goods.setAuthFlag("PASS");
         goods.setMarketEnable("UPPER");
@@ -374,7 +377,7 @@ class SingleReductionTest {
         PromotionGoodsService promotions = mock(PromotionGoodsService.class);
         when(promotions.getCurrentGoodsPromotion(goods, "CART")).thenAnswer(invocation -> {
             goods.setPromotionFlag(true);
-            goods.setPromotionPrice(80D);
+            goods.setPromotionPrice(new BigDecimal("80"));
             return new HashMap<>(promotions(activity(20)));
         });
         CheckDataRender render = new CheckDataRender();
@@ -382,7 +385,7 @@ class SingleReductionTest {
         ReflectionTestUtils.setField(render, "promotionGoodsService", promotions);
         ReflectionTestUtils.invokeMethod(render, "checkData", trade);
         verify(promotions).getCurrentGoodsPromotion(goods, "CART");
-        assertThat(item.getPurchasePrice()).isEqualTo(80);
+        assertThat(item.getPurchasePrice()).isEqualByComparingTo("80");
     }
 
     /**
@@ -394,7 +397,7 @@ class SingleReductionTest {
         activity.setEndTime(new Date(System.currentTimeMillis() - 1));
         GoodsSku goods = goods(100);
         goods.setPromotionFlag(true);
-        goods.setPromotionPrice(80D);
+        goods.setPromotionPrice(new BigDecimal("80"));
         GoodsIndex index = new GoodsIndex(goods);
         index.setPromotionMapJson(JSON.toJSONString(promotions(activity)));
         GoodsIndexService indices = mock(GoodsIndexService.class);
@@ -417,17 +420,20 @@ class SingleReductionTest {
         CartSkuVO second = new CartSkuVO(goods(120));
         second.getGoodsSku().setId("b");
         second.setNum(1);
-        second.setPurchasePrice(100D);
-        second.setSubTotal(100D);
-        second.getPriceDetailDTO().setOriginalPrice(120D);
+        second.setPurchasePrice(new BigDecimal("100"));
+        second.setSubTotal(new BigDecimal("100"));
+        second.getPriceDetailDTO().setOriginalPrice(java.math.BigDecimal.valueOf(120D));
         second.setPromotionMap(promotions(activity));
         List<CartSkuVO> items = List.of(trade.getSkuList().get(0), second);
         trade.setSkuList(items);
         trade.getCartList().get(0).setSkuList(items);
         new SkuPromotionRender().render(trade);
-        PromotionPriceUtil.recountPrice(trade, Map.of("sku", 80D, "b", 100D), 0.01D, PromotionTypeEnum.COUPON, "coupon");
-        assertThat(items.stream().mapToDouble(item -> item.getPriceDetailDTO().getCouponPrice()).sum()).isEqualTo(0.01);
-        assertThat(items.stream().mapToDouble(item -> item.getPriceDetailDTO().getFlowPrice()).sum()).isEqualTo(179.99);
+        PromotionPriceUtil.recountPrice(trade, Map.of("sku", new BigDecimal("80"), "b", new BigDecimal("100")),
+                new BigDecimal("0.01"), PromotionTypeEnum.COUPON, "coupon");
+        assertThat(items.stream().map(item -> item.getPriceDetailDTO().getCouponPrice())
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("0.01");
+        assertThat(items.stream().map(item -> item.getPriceDetailDTO().getFlowPrice())
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("179.99");
     }
 
     /**
@@ -437,12 +443,12 @@ class SingleReductionTest {
     void recordsPlatformCouponSeparately() {
         TradeDTO trade = trade(1, 100, activity(20));
         new SkuPromotionRender().render(trade);
-        PromotionPriceUtil.recountPrice(trade, Map.of("sku", 80D), 10D, PromotionTypeEnum.PLATFORM_COUPON, "platform");
+        PromotionPriceUtil.recountPrice(trade, Map.of("sku", new BigDecimal("80")), new BigDecimal("10"), PromotionTypeEnum.PLATFORM_COUPON, "platform");
         var price = trade.getSkuList().get(0).getPriceDetailDTO();
-        assertThat(price.getSiteCouponPrice()).isEqualTo(10);
-        assertThat(price.getCouponPrice()).isEqualTo(10);
-        assertThat(price.getDiscountPrice()).isEqualTo(20);
-        assertThat(price.getFlowPrice()).isEqualTo(70);
+        assertThat(price.getSiteCouponPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(10));
+        assertThat(price.getCouponPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(10));
+        assertThat(price.getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(20));
+        assertThat(price.getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(70));
     }
 
     /**
@@ -493,7 +499,8 @@ class SingleReductionTest {
         activity.setScopeId("sku");
         activity.setStartTime(new Date(System.currentTimeMillis() - 60000));
         activity.setEndTime(new Date(System.currentTimeMillis() + 60000));
-        activity.setFullMinus(amount);
+        BigDecimal minus = Double.isFinite(amount) ? BigDecimal.valueOf(amount) : null;
+        activity.setFullMinus(minus);
         activity.setTitle("每件立减20元");
         activity.setRuleList(new ArrayList<>(List.of(rule(amount))));
         return activity;
@@ -503,7 +510,8 @@ class SingleReductionTest {
      * 构造唯一的每件固定减额规则。
      */
     private FullDiscountRuleDTO rule(double amount) {
-        return FullDiscountRuleDTO.builder().fullMinus(amount).build();
+        BigDecimal minus = Double.isFinite(amount) ? BigDecimal.valueOf(amount) : null;
+        return FullDiscountRuleDTO.builder().fullMinus(minus).build();
     }
 
     /**
@@ -515,7 +523,7 @@ class SingleReductionTest {
         sku.setGoodsId("goods");
         sku.setGoodsName("真实商品");
         sku.setStoreId("store");
-        sku.setPrice(price);
+        sku.setPrice(BigDecimal.valueOf(price));
         return sku;
     }
 
@@ -532,11 +540,11 @@ class SingleReductionTest {
     private TradeDTO trade(int count, double price, FullDiscountVO activity) {
         CartSkuVO sku = new CartSkuVO(goods(price));
         sku.setNum(count);
-        sku.setPurchasePrice(price - activity.getFullMinus());
-        sku.setSubTotal(sku.getPurchasePrice() * count);
+        sku.setPurchasePrice(BigDecimal.valueOf(price).subtract(activity.getFullMinus()));
+        sku.setSubTotal(sku.getPurchasePrice().multiply(BigDecimal.valueOf(count)));
         sku.setStoreId("store");
         sku.setPromotionMap(new HashMap<>(promotions(activity)));
-        sku.getPriceDetailDTO().setOriginalPrice(price * count);
+        sku.getPriceDetailDTO().setOriginalPrice(java.math.BigDecimal.valueOf(price * count));
         CartVO cart = new CartVO();
         cart.setStoreId("store");
         cart.setSkuList(List.of(sku));
@@ -555,9 +563,9 @@ class SingleReductionTest {
         activity.setActivityType(type);
         FullDiscountRuleDTO rule = new FullDiscountRuleDTO();
         if (type.equals("FULL_COUNT_MINUS")) rule.setFullNum(threshold);
-        else rule.setFullMoney(threshold);
+        else rule.setFullMoney(BigDecimal.valueOf(threshold));
         if (type.equals("FULL_RATE")) rule.setFullRate(benefit);
-        else rule.setFullMinus(benefit);
+        else rule.setFullMinus(BigDecimal.valueOf(benefit));
         activity.setRuleList(new ArrayList<>(List.of(rule)));
         activity.setRulesJson(JSON.toJSONString(List.of(rule)));
         Map<String, Object> promotions = new HashMap<>(trade.getSkuList().get(0).getNotFilterPromotionMap());
@@ -596,8 +604,8 @@ class SingleReductionTest {
         applyVO.setSkuId("sku");
         applyVO.setTimeLine(10);
         applyVO.setQuantity(1);
-        applyVO.setPrice(50D);
-        applyVO.setOriginalPrice(100D);
+        applyVO.setPrice(new BigDecimal("50"));
+        applyVO.setOriginalPrice(new BigDecimal("100"));
         assertThrows(ServiceException.class, () -> seckillApplyService.addSeckillApply("seckill-1", "store", List.of(applyVO)));
 
         // 拼团绑定冲突拦截
@@ -625,10 +633,10 @@ class SingleReductionTest {
         KanjiaActivityGoodsDTO kanjiaDto = new KanjiaActivityGoodsDTO();
         kanjiaDto.setSkuId("sku");
         kanjiaDto.setStock(1);
-        kanjiaDto.setPurchasePrice(50D);
-        kanjiaDto.setSettlementPrice(50D);
-        kanjiaDto.setHighestPrice(10D);
-        kanjiaDto.setLowestPrice(5D);
+        kanjiaDto.setPurchasePrice(new BigDecimal("50"));
+        kanjiaDto.setSettlementPrice(new BigDecimal("50"));
+        kanjiaDto.setHighestPrice(new BigDecimal("10"));
+        kanjiaDto.setLowestPrice(new BigDecimal("5"));
         kanjiaOp.setPromotionGoodsList(List.of(kanjiaDto));
         assertThrows(ServiceException.class, () -> kanjiaService.add(kanjiaOp));
     }

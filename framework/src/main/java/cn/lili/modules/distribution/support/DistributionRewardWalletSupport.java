@@ -1,5 +1,6 @@
 package cn.lili.modules.distribution.support;
 
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.StringUtils;
 import cn.lili.modules.distribution.entity.dos.DistributionOrder;
 import cn.lili.modules.distribution.service.DistributionWalletAccountService;
@@ -76,13 +77,13 @@ public class DistributionRewardWalletSupport {
         if (directRemain.compareTo(BigDecimal.ZERO) > 0 && StringUtils.isNotEmpty(order.getDistributionId())) {
             walletAccountService.refundCommission(order.getDistributionId(), directRemain, order.getOrderItemSn(),
                     "order:refund:" + order.getOrderItemSn() + ":DIRECT:" + statusTag, "退款冲回佣金");
-            order.setSellBackRebate(defaultDouble(order.getDirectCommission()));
+            order.setSellBackRebate(defaultBigDecimal(order.getDirectCommission()));
         }
         BigDecimal inviteRemain = inviteRemain(order);
         if (inviteRemain.compareTo(BigDecimal.ZERO) > 0 && StringUtils.isNotEmpty(order.getInviteDistributionId())) {
             walletAccountService.refundCommission(order.getInviteDistributionId(), inviteRemain, order.getOrderItemSn(),
                     "order:refund:" + order.getOrderItemSn() + ":INVITE:" + statusTag, "退款冲回邀请奖励");
-            order.setInviteSellBackRebate(defaultDouble(order.getInviteCommission()));
+            order.setInviteSellBackRebate(defaultBigDecimal(order.getInviteCommission()));
         }
     }
 
@@ -109,8 +110,8 @@ public class DistributionRewardWalletSupport {
      * @return 剩余直推佣金
      */
     public BigDecimal directRemain(DistributionOrder order) {
-        return BigDecimal.valueOf(defaultDouble(order.getDirectCommission()))
-                .subtract(BigDecimal.valueOf(defaultDouble(order.getSellBackRebate())));
+        return CurrencyUtil.subMoney(defaultBigDecimal(order.getDirectCommission()),
+                defaultBigDecimal(order.getSellBackRebate()));
     }
 
     /**
@@ -120,8 +121,8 @@ public class DistributionRewardWalletSupport {
      * @return 剩余邀请佣金
      */
     public BigDecimal inviteRemain(DistributionOrder order) {
-        return BigDecimal.valueOf(defaultDouble(order.getInviteCommission()))
-                .subtract(BigDecimal.valueOf(defaultDouble(order.getInviteSellBackRebate())));
+        return CurrencyUtil.subMoney(defaultBigDecimal(order.getInviteCommission()),
+                defaultBigDecimal(order.getInviteSellBackRebate()));
     }
 
     private String freezeKey(String orderItemSn, String type, String distributionId) {
@@ -132,7 +133,7 @@ public class DistributionRewardWalletSupport {
         return "reward:settle:" + orderItemSn + ":" + type + ":" + distributionId;
     }
 
-    private double defaultDouble(Double value) {
-        return value == null ? 0D : value;
+    private BigDecimal defaultBigDecimal(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 }

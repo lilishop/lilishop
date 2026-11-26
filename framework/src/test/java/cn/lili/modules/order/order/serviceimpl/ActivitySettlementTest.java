@@ -1,5 +1,6 @@
 package cn.lili.modules.order.order.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.order.entity.dos.Order;
@@ -49,8 +50,8 @@ class ActivitySettlementTest {
                 StoreFlow flow = new StoreFlow(order, item, direction);
                 assertThat(flow.getOrderPromotionType()).isEqualTo(type + ",COUPON");
                 assertThat(flow.getActivitySettlementType()).isEqualTo(type);
-                assertThat(flow.getActivitySettlementPrice()).isEqualTo(10D);
-                assertThat(flow.getBillPrice()).isEqualTo(10D);
+                assertThat(flow.getActivitySettlementPrice()).isEqualByComparingTo("10");
+                assertThat(flow.getBillPrice()).isEqualByComparingTo("10");
             }
         }
     }
@@ -63,7 +64,7 @@ class ActivitySettlementTest {
         Order order = new Order(); order.setOrderPromotionType("NORMAL");
         StoreFlow flow = new StoreFlow(order, item(), FlowTypeEnum.PAY);
         assertThat(flow.getActivitySettlementType()).isEqualTo("NONE");
-        assertThat(flow.getActivitySettlementPrice()).isZero();
+        assertThat(flow.getActivitySettlementPrice()).isEqualByComparingTo("0");
     }
 
     /**
@@ -71,7 +72,7 @@ class ActivitySettlementTest {
      */
     @Test
     void partialRefundPreservesTypeAndTotalWithoutDoubleCountingBill() {
-        StoreFlow pay = payment(); pay.setActivitySettlementType("POINTS"); pay.setActivitySettlementPrice(10D);
+        StoreFlow pay = payment(); pay.setActivitySettlementType("POINTS"); pay.setActivitySettlementPrice(new BigDecimal("10"));
         doReturn(pay).when(service).getOne(any()); doReturn(0L).when(service).count(any());
         doReturn(true).when(service).save(any(StoreFlow.class)); doReturn(true).when(service).updateById(any(StoreFlow.class));
         when(mapper.getRefundNum("item")).thenReturn(0, 0, 1, 1, 2, 2);
@@ -79,8 +80,10 @@ class ActivitySettlementTest {
         ArgumentCaptor<StoreFlow> captured = ArgumentCaptor.forClass(StoreFlow.class);
         verify(service, times(3)).save(captured.capture());
         assertThat(captured.getAllValues()).extracting(StoreFlow::getActivitySettlementType).containsOnly("POINTS");
-        assertThat(captured.getAllValues()).extracting(StoreFlow::getActivitySettlementPrice).containsExactly(3.33D, 3.34D, 3.33D);
-        assertThat(captured.getAllValues()).extracting(StoreFlow::getBillPrice).containsExactly(1D, 1D, 1D);
+        assertThat(captured.getAllValues()).extracting(StoreFlow::getActivitySettlementPrice)
+                .containsExactly(new BigDecimal("3.33"), new BigDecimal("3.34"), new BigDecimal("3.33"));
+        assertThat(captured.getAllValues()).extracting(StoreFlow::getBillPrice)
+                .containsExactly(new BigDecimal("1.00"), new BigDecimal("1.00"), new BigDecimal("1.00"));
         assertThat(pay.getFullRefund()).isTrue();
     }
 
@@ -89,7 +92,7 @@ class ActivitySettlementTest {
      */
     @Test
     void lotteryRefundCannotCreateFinancialFlow() {
-        StoreFlow pay = payment(); pay.setActivitySettlementType("LOTTERY"); pay.setActivitySettlementPrice(10D);
+        StoreFlow pay = payment(); pay.setActivitySettlementType("LOTTERY"); pay.setActivitySettlementPrice(new BigDecimal("10"));
         doReturn(pay).when(service).getOne(any()); doReturn(0L).when(service).count(any());
         assertThatThrownBy(() -> service.refundOrder(refund("lottery"))).hasMessageContaining("不支持在线退款");
         verify(service, never()).save(any(StoreFlow.class)); verify(service, never()).updateById(any(StoreFlow.class));
@@ -111,7 +114,7 @@ class ActivitySettlementTest {
      * @return 含完整价格明细的商品项
      */
     private OrderItem item() {
-        PriceDetailDTO price = new PriceDetailDTO(); price.setGoodsPrice(20D); price.setSettlementPrice(10D);
+        PriceDetailDTO price = new PriceDetailDTO(); price.setGoodsPrice(java.math.BigDecimal.valueOf(20D)); price.setSettlementPrice(java.math.BigDecimal.valueOf(10D));
         OrderItem item = new OrderItem(); item.setPromotionType("POINTS,COUPON"); item.setNum(1); item.setPriceDetailDTO(price);
         return item;
     }
@@ -123,8 +126,8 @@ class ActivitySettlementTest {
      */
     private StoreFlow payment() {
         StoreFlow pay = new StoreFlow(); pay.setOrderItemSn("item"); pay.setNum(3); pay.setOrderPromotionType("POINTS,COUPON");
-        pay.setCommissionPrice(0D); pay.setDistributionRebate(0D); pay.setSiteCouponCommission(0D);
-        pay.setFinalPrice(3D); pay.setBillPrice(3D); pay.setProfitSharing("{}");
+        pay.setCommissionPrice(BigDecimal.ZERO); pay.setDistributionRebate(BigDecimal.ZERO); pay.setSiteCouponCommission(BigDecimal.ZERO);
+        pay.setFinalPrice(new BigDecimal("3")); pay.setBillPrice(new BigDecimal("3")); pay.setProfitSharing("{}");
         return pay;
     }
 
@@ -136,6 +139,6 @@ class ActivitySettlementTest {
      */
     private AfterSale refund(String sn) {
         AfterSale after = new AfterSale(); after.setSn(sn); after.setOrderItemSn("item");
-        after.setNum(1); after.setActualRefundPrice(1D); return after;
+        after.setNum(1); after.setActualRefundPrice(new java.math.BigDecimal("1")); return after;
     }
 }

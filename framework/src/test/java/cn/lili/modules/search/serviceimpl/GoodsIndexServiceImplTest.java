@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -63,7 +64,7 @@ class GoodsIndexServiceImplTest {
         var promotions = mock(SkuPromotionQuerySupport.class);
         when(category.getCategoryNamesByPath("cat-1")).thenReturn(List.of("食品", "零食"));
         when(promotions.getGoodsSkuPromotionMap("store-1", "sku-1")).thenReturn(fullDiscountPromotionMap("promo-1"));
-        when(promotions.getValidPromotionsGoodsPrice("sku-1", List.of("SECKILL", "PINTUAN"))).thenReturn(8.5D);
+        when(promotions.getValidPromotionsGoodsPrice("sku-1", List.of("SECKILL", "PINTUAN", "SINGLE_REDUCTION"))).thenReturn(new BigDecimal("8.5"));
         var service = new GoodsIndexServiceImpl();
         ReflectionTestUtils.setField(service, "categoryService", category);
         ReflectionTestUtils.setField(service, "skuPromotionQueries", promotions);
@@ -71,7 +72,7 @@ class GoodsIndexServiceImplTest {
         GoodsIndex result = service.buildGoodsIndex(sku("sku-1", "goods-1", "商品"));
 
         Assertions.assertEquals("食品,零食", result.getCategoryNamePath());
-        Assertions.assertEquals(8.5D, result.getPromotionPrice());
+        Assertions.assertEquals(new BigDecimal("8.5"), result.getPromotionPrice());
         Assertions.assertTrue(result.getPromotionMap().containsKey("FULL_DISCOUNT-promo-1"));
     }
 

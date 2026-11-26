@@ -105,11 +105,11 @@ public class DistributionRewardServiceImpl implements DistributionRewardService 
             if (distributionGoods == null
                     || !DistributionGoodsServiceImpl.isApproved(distributionGoods)
                     || distributionGoods.getCommission() == null
-                    || distributionGoods.getCommission() <= 0) {
+                    || distributionGoods.getCommission().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
             BigDecimal pool = DistributionCommissionCalculator.calculatePool(
-                    BigDecimal.valueOf(distributionGoods.getCommission()), orderItem.getNum());
+                    distributionGoods.getCommission(), orderItem.getNum());
             if (pool.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }

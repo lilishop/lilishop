@@ -1,5 +1,7 @@
 package cn.lili.modules.wallet.entity.dos;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.security.sensitive.Sensitive;
 import cn.lili.common.security.sensitive.enums.SensitiveStrategy;
 import cn.lili.modules.wallet.entity.dto.MemberWalletUpdateDTO;
@@ -42,12 +44,9 @@ public class WalletLog extends BaseIdEntity {
     @Sensitive(strategy = SensitiveStrategy.PHONE)
     private String memberName;
 
-    @Schema(description = "金额")
-    private Double money;
+    @Schema(description = "流水变动金额，单位元，收入为正、支出或冻结扣减为负")
+    private BigDecimal money;
 
-    /**
-     * @see DepositServiceTypeEnum
-     */
     @Schema(description = "业务类型")
     private String serviceType;
 
@@ -91,7 +90,7 @@ public class WalletLog extends BaseIdEntity {
     public WalletLog(String memberName, MemberWalletUpdateDTO memberWalletUpdateDTO, boolean isReduce) {
         this.setMemberId(memberWalletUpdateDTO.getMemberId());
         this.setMemberName(memberName);
-        this.setMoney(isReduce ? -memberWalletUpdateDTO.getMoney() : memberWalletUpdateDTO.getMoney());
+        this.setMoney(isReduce ? memberWalletUpdateDTO.getMoney().negate() : memberWalletUpdateDTO.getMoney());
         this.setDetail(memberWalletUpdateDTO.getDetail());
         this.setServiceType(memberWalletUpdateDTO.getServiceType());
     }

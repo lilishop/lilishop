@@ -227,12 +227,12 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
 
         List<OrderItem> orderItems=orderItemService.list(orderItemLambdaQueryWrapper);
-        Double freight=0D;
+        java.math.BigDecimal freight = java.math.BigDecimal.ZERO;
         for (OrderItem orderItem:orderItems){
             PriceDetailDTO priceDetailDTO=orderItem.getPriceDetailDTO();
-            freight=CurrencyUtil.add(freight,priceDetailDTO.getFreightPrice());
+            freight = CurrencyUtil.addMoney(freight, priceDetailDTO.getFreightPrice());
         }
-        return freight;
+        return freight.doubleValue();
     }
 
     @Override
@@ -244,12 +244,12 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
 
         List<OrderItem> orderItems=orderItemService.list(orderItemLambdaQueryWrapper);
-        Double distributionCommission=0D;
+        java.math.BigDecimal distributionCommission = java.math.BigDecimal.ZERO;
         for (OrderItem orderItem:orderItems){
             PriceDetailDTO priceDetailDTO=orderItem.getPriceDetailDTO();
-            distributionCommission=CurrencyUtil.add(distributionCommission,priceDetailDTO.getDistributionCommission());
+            distributionCommission = CurrencyUtil.addMoney(distributionCommission, priceDetailDTO.getDistributionCommission());
         }
-        return distributionCommission;
+        return distributionCommission.doubleValue();
     }
 
     @Override
@@ -291,9 +291,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
      * 计算订单项的优惠金额
      */
     private Double calculateItemDiscountPrice(PriceDetailDTO priceDetailDTO) {
-        Double discountPrice = priceDetailDTO.getDiscountPrice() != null ? priceDetailDTO.getDiscountPrice() : 0.0;
-        Double couponPrice = priceDetailDTO.getCouponPrice() != null ? priceDetailDTO.getCouponPrice() : 0.0;
-        return CurrencyUtil.add(discountPrice, couponPrice);
+        return CurrencyUtil.addMoney(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice()).doubleValue();
     }
 
     /**

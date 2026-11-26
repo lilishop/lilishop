@@ -1,5 +1,7 @@
 package cn.lili.modules.payment.kit.plugin.wechat;
 
+import java.math.BigDecimal;
+
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.StringUtils;
@@ -68,9 +70,9 @@ public class WechatOrderQuerySupport {
             boolean isPaid = Transaction.TradeStateEnum.SUCCESS.equals(tradeState);
             boolean isClosed = Transaction.TradeStateEnum.CLOSED.equals(tradeState)
                     || Transaction.TradeStateEnum.REVOKED.equals(tradeState);
-            Double totalAmount = null;
+            BigDecimal totalAmount = null;
             if (transaction.getAmount() != null && transaction.getAmount().getTotal() != null) {
-                totalAmount = CurrencyUtil.reversalFen(transaction.getAmount().getTotal());
+                totalAmount = CurrencyUtil.fromFen(transaction.getAmount().getTotal().longValue());
             }
 
             return PaymentQueryResult.builder()

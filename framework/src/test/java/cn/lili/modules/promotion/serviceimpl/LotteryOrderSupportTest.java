@@ -74,7 +74,7 @@ class LotteryOrderSupportTest {
         assertThat(order.getPromotionId()).isEqualTo("claim"); assertThat(order.getOrderPromotionType()).isEqualTo("LOTTERY");
         assertThat(order.getPayStatus()).isEqualTo("PAID"); assertThat(order.getOrderStatus()).isEqualTo("UNDELIVERED");
         assertThat(order.getFlowPrice()).isZero(); assertThat(order.getFreightPrice()).isZero();
-        assertThat(order.getGoodsPrice()).isEqualTo(18.20D); assertThat(order.getConsigneeDetail()).isEqualTo("冻结地址1号");
+        assertThat(order.getGoodsPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(18.20D)); assertThat(order.getConsigneeDetail()).isEqualTo("冻结地址1号");
         ArgumentCaptor<OrderItem> item = ArgumentCaptor.forClass(OrderItem.class); verify(items).insert(item.capture());
         assertThat(item.getValue().getNum()).isEqualTo(1); assertThat(item.getValue().getFlowPrice()).isZero();
         assertThat(item.getValue().getAfterSaleStatus()).isEqualTo("EXPIRED"); assertThat(item.getValue().getSpecs()).contains("红色");

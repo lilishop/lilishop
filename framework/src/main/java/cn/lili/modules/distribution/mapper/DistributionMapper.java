@@ -81,7 +81,7 @@ public interface DistributionMapper extends BaseMapper<Distribution> {
             + "distribution_order_price = (IFNULL(distribution_order_price, 0) - #{distributionOrderPrice}), "
             + "distribution_order_count = (IFNULL(distribution_order_count, 0) - 1) "
             + "WHERE id = #{distributionId}")
-    void subRebate(Double commissionFrozen, String distributionId, Double distributionOrderPrice);
+    void subRebate(BigDecimal commissionFrozen, String distributionId, BigDecimal distributionOrderPrice);
 
     /**
      * 增加冻结佣金与推广订单统计（下单冻结场景）。
@@ -91,7 +91,7 @@ public interface DistributionMapper extends BaseMapper<Distribution> {
             + "distribution_order_price = (IFNULL(distribution_order_price, 0) + #{distributionOrderPrice}), "
             + "distribution_order_count = (IFNULL(distribution_order_count, 0) + 1) "
             + "WHERE id = #{distributionId}")
-    void addRebate(Double commissionFrozen, String distributionId, Double distributionOrderPrice);
+    void addRebate(BigDecimal commissionFrozen, String distributionId, BigDecimal distributionOrderPrice);
 
     /**
      * 冻结佣金转可提现余额。
@@ -99,7 +99,7 @@ public interface DistributionMapper extends BaseMapper<Distribution> {
     @Update("UPDATE li_distribution SET commission_frozen = (IFNULL(commission_frozen, 0) - #{rebate}), "
             + "can_rebate = (IFNULL(can_rebate, 0) + #{rebate}) "
             + "WHERE id = #{distributionId}")
-    void addCanRebate(Double rebate, String distributionId);
+    void addCanRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 可提现余额转已提现金额。
@@ -107,14 +107,14 @@ public interface DistributionMapper extends BaseMapper<Distribution> {
     @Update("UPDATE li_distribution SET can_rebate = (IFNULL(can_rebate, 0) - #{rebate}), "
             + "cash_rebate = (IFNULL(cash_rebate, 0) + #{rebate}) "
             + "WHERE id = #{distributionId}")
-    void addCashRebate(Double rebate, String distributionId);
+    void addCashRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 扣减已提现金额（提现拒绝回退等场景）。
      */
     @Update("UPDATE li_distribution SET cash_rebate = (IFNULL(cash_rebate, 0) - #{rebate}) "
             + "WHERE id = #{distributionId}")
-    void subCashRebate(Double rebate, String distributionId);
+    void subCashRebate(BigDecimal rebate, String distributionId);
 
     /**
      * 按邀请关系重算累计邀请下级分销员数。

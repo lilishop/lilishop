@@ -22,6 +22,8 @@ import cn.lili.modules.search.service.GoodsSearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,13 +46,19 @@ public class CartCouponSupport {
 
     /**
      * 统计当前购物车内可使用的优惠券数量（包含指定商品券及全品类/店铺门槛券）。
+     * 保留现有全部商品金额统计范围，单价乘数量及累加使用十进制，不以浮点尾差判断消费门槛。
      *
      * @param tradeDTO 当前交易购物车上下文
      * @return 可使用的优惠券总数
      */
     public Long getCanUseCoupon(TradeDTO tradeDTO) {
         long count = 0L;
-        double totalPrice = tradeDTO.getSkuList().stream().mapToDouble(i -> i.getPurchasePrice() * i.getNum()).sum();
+        if (tradeDTO.getSkuList() == null || tradeDTO.getSkuList().isEmpty()) {
+            return count;
+        }
+        BigDecimal totalPrice = tradeDTO.getSkuList().stream()
+                .map(i -> CurrencyUtil.mulDecimal(i.getPurchasePrice() == null ? BigDecimal.ZERO : i.getPurchasePrice(), BigDecimal.valueOf(i.getNum())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (tradeDTO.getSkuList() != null && !tradeDTO.getSkuList().isEmpty()) {
             List<String> ids = tradeDTO.getSkuList().stream()
                     .filter(i -> Boolean.TRUE.equals(i.getChecked()))
@@ -82,7 +90,11 @@ public class CartCouponSupport {
             List<MemberCoupon> allScopeMemberCoupon = memberCouponService.getAllScopeMemberCoupon(tradeDTO.getMemberId(), storeIds);
             if (allScopeMemberCoupon != null && !allScopeMemberCoupon.isEmpty()) {
                 // 过滤满足消费门槛
-                count += allScopeMemberCoupon.stream().filter(i -> i.getConsumeThreshold() <= totalPrice).count();
+                count += allScopeMemberCoupon.stream()
+                        .filter(i -> {
+                            BigDecimal threshold = i.getConsumeThreshold() != null ? i.getConsumeThreshold() : BigDecimal.ZERO;
+                            return totalPrice.compareTo(threshold) >= 0;
+                        }).count();
             }
         }
         return count;
@@ -119,6 +131,7 @@ public class CartCouponSupport {
 
     /**
      * 校验优惠券门槛并将优惠券应用到对应平台或店铺槽位。
+     * 商品金额按原口径逐项保留两位再累加，比较及选券分摊基数全程使用十进制。
      *
      * @param tradeDTO     交易对象
      * @param memberCoupon 客户优惠券
@@ -129,8 +142,8 @@ public class CartCouponSupport {
         List<CartSkuVO> cartSkuVOS = checkCoupon(memberCoupon, tradeDTO);
 
         // 定义使用优惠券的商品金额映射
-        Map<String, Double> skuPrice = new HashMap<>(1);
-        double cartPrice = 0d;
+        Map<String, BigDecimal> skuPrice = new HashMap<>(1);
+        BigDecimal cartPrice = BigDecimal.ZERO;
 
         for (CartSkuVO cartSkuVO : cartSkuVOS) {
             if (Boolean.FALSE.equals(cartSkuVO.getChecked())) {
@@ -139,25 +152,30 @@ public class CartCouponSupport {
             // 使用优惠券时判断最新的sku价格，与后续渲染保持一致
             GoodsSku goodsSku = goodsSkuService.getGoodsSkuByIdFromCache(cartSkuVO.getGoodsSku().getId());
             if (SingleReductionSupport.hasDiscount(cartSkuVO.getPriceDetailDTO())) {
-                double amount = Math.max(0, CurrencyUtil.sub(cartSkuVO.getPriceDetailDTO().getGoodsPrice(),
-                        cartSkuVO.getPriceDetailDTO().getDiscountPrice()));
-                cartPrice = CurrencyUtil.add(cartPrice, amount);
+                BigDecimal amount = CurrencyUtil.scaleMoney(CurrencyUtil.subDecimal(
+                        cartSkuVO.getPriceDetailDTO().getGoodsPrice(),
+                        cartSkuVO.getPriceDetailDTO().getDiscountPrice()), RoundingMode.HALF_UP)
+                        .max(BigDecimal.ZERO);
+                cartPrice = cartPrice.add(amount);
                 skuPrice.put(cartSkuVO.getGoodsSku().getId(), amount);
             } else if (cartSkuVO.getPromotionMap() != null && !cartSkuVO.getPromotionMap().isEmpty()
                     && cartSkuVO.getPromotionMap().keySet().stream().anyMatch(
                     i -> i.contains(PromotionTypeEnum.PINTUAN.name()) || i.contains(PromotionTypeEnum.SECKILL.name()))) {
-                double amount = CurrencyUtil.mul(cartSkuVO.getPurchasePrice(), cartSkuVO.getNum());
-                cartPrice = CurrencyUtil.add(cartPrice, amount);
+                BigDecimal amount = CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(
+                        cartSkuVO.getPurchasePrice() == null ? BigDecimal.ZERO : cartSkuVO.getPurchasePrice(), BigDecimal.valueOf(cartSkuVO.getNum())), RoundingMode.HALF_UP);
+                cartPrice = cartPrice.add(amount);
                 skuPrice.put(cartSkuVO.getGoodsSku().getId(), amount);
             } else {
-                double amount = CurrencyUtil.mul(goodsSku.getPrice(), cartSkuVO.getNum());
-                cartPrice = CurrencyUtil.add(cartPrice, amount);
+                BigDecimal amount = CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(
+                        goodsSku.getPrice() == null ? BigDecimal.ZERO : goodsSku.getPrice(), BigDecimal.valueOf(cartSkuVO.getNum())), RoundingMode.HALF_UP);
+                cartPrice = cartPrice.add(amount);
                 skuPrice.put(cartSkuVO.getGoodsSku().getId(), amount);
             }
         }
 
         // 如果符合条件商品金额大于等于消费门槛则应用优惠券
-        if (cartPrice >= memberCoupon.getConsumeThreshold()) {
+        BigDecimal threshold = memberCoupon.getConsumeThreshold() != null ? memberCoupon.getConsumeThreshold() : BigDecimal.ZERO;
+        if (cartPrice.compareTo(threshold) >= 0) {
             if (Boolean.TRUE.equals(memberCoupon.getPlatformFlag())) {
                 tradeDTO.setPlatformCoupon(new MemberCouponDTO(skuPrice, memberCoupon));
             } else {

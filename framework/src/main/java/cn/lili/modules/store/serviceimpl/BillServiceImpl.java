@@ -1,5 +1,6 @@
 package cn.lili.modules.store.serviceimpl;
 
+import java.math.BigDecimal;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.lili.common.enums.ResultCode;
@@ -108,18 +109,18 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements Bi
         //店铺退款金额
         if (refundBill != null) {
             //退单金额
-            bill.setRefundPrice(refundBill.getRefundPrice() != null ? refundBill.getRefundPrice() : 0D);
+            bill.setRefundPrice(refundBill.getRefundPrice() != null ? refundBill.getRefundPrice() : BigDecimal.ZERO);
             //退单 平台服务费返还
-            bill.setRefundCommissionPrice(refundBill.getRefundCommissionPrice() != null ? refundBill.getRefundCommissionPrice() : 0D);
+            bill.setRefundCommissionPrice(refundBill.getRefundCommissionPrice() != null ? refundBill.getRefundCommissionPrice() : BigDecimal.ZERO);
             //退单 分销佣金返还
-            bill.setDistributionRefundCommission(refundBill.getDistributionRefundCommission() != null ? refundBill.getDistributionRefundCommission() : 0D);
+            bill.setDistributionRefundCommission(refundBill.getDistributionRefundCommission() != null ? refundBill.getDistributionRefundCommission() : BigDecimal.ZERO);
             //退单 平台优惠券补贴返还
-            bill.setSiteCouponRefundCommission(refundBill.getSiteCouponRefundCommission() != null ? refundBill.getSiteCouponRefundCommission() : 0D);
-            //退单 平台优惠券补贴返还
-            bill.setPointRefundSettlementPrice(refundBill.getPointRefundSettlementPrice() != null ? refundBill.getPointRefundSettlementPrice() : 0D);
+            bill.setSiteCouponRefundCommission(refundBill.getSiteCouponRefundCommission() != null ? refundBill.getSiteCouponRefundCommission() : BigDecimal.ZERO);
+            //退单 积分补贴返还
+            bill.setPointRefundSettlementPrice(refundBill.getPointRefundSettlementPrice() != null ? refundBill.getPointRefundSettlementPrice() : BigDecimal.ZERO);
             //退单 砍价补贴返还
-            bill.setKanjiaRefundSettlementPrice(refundBill.getKanjiaRefundSettlementPrice() != null ? refundBill.getKanjiaRefundSettlementPrice() : 0D);
-            bill.setGiftCardRefundSubsidy(refundBill.getGiftCardRefundSubsidy() != null ? refundBill.getGiftCardRefundSubsidy() : 0D);
+            bill.setKanjiaRefundSettlementPrice(refundBill.getKanjiaRefundSettlementPrice() != null ? refundBill.getKanjiaRefundSettlementPrice() : BigDecimal.ZERO);
+            bill.setGiftCardRefundSubsidy(refundBill.getGiftCardRefundSubsidy() != null ? refundBill.getGiftCardRefundSubsidy() : BigDecimal.ZERO);
 
         }
 
@@ -135,23 +136,25 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements Bi
 
         if (orderBill != null) {
             //结算周期内订单付款总金额
-            bill.setOrderPrice(orderBill.getOrderPrice() != null ? orderBill.getOrderPrice() : 0D);
+            bill.setOrderPrice(orderBill.getOrderPrice() != null ? orderBill.getOrderPrice() : BigDecimal.ZERO);
             //平台收取佣金
-            bill.setCommissionPrice(orderBill.getCommissionPrice() != null ? orderBill.getCommissionPrice() : 0D);
+            bill.setCommissionPrice(orderBill.getCommissionPrice() != null ? orderBill.getCommissionPrice() : BigDecimal.ZERO);
             //分销返现支出
-            bill.setDistributionCommission(orderBill.getDistributionCommission() != null ? orderBill.getDistributionCommission() : 0D);
+            bill.setDistributionCommission(orderBill.getDistributionCommission() != null ? orderBill.getDistributionCommission() : BigDecimal.ZERO);
             //平台优惠券补贴
-            bill.setSiteCouponCommission(orderBill.getSiteCouponCommission() != null ? orderBill.getSiteCouponCommission() : 0D);
+            bill.setSiteCouponCommission(orderBill.getSiteCouponCommission() != null ? orderBill.getSiteCouponCommission() : BigDecimal.ZERO);
             //积分商品结算价格
-            bill.setPointSettlementPrice(orderBill.getPointSettlementPrice() != null ? orderBill.getPointSettlementPrice() : 0D);
+            bill.setPointSettlementPrice(orderBill.getPointSettlementPrice() != null ? orderBill.getPointSettlementPrice() : BigDecimal.ZERO);
             //砍价商品结算价格
-            bill.setKanjiaSettlementPrice(orderBill.getKanjiaSettlementPrice() != null ? orderBill.getKanjiaSettlementPrice() : 0D);
-            bill.setGiftCardSubsidy(orderBill.getGiftCardSubsidy() != null ? orderBill.getGiftCardSubsidy() : 0D);
+            bill.setKanjiaSettlementPrice(orderBill.getKanjiaSettlementPrice() != null ? orderBill.getKanjiaSettlementPrice() : BigDecimal.ZERO);
+            bill.setGiftCardSubsidy(orderBill.getGiftCardSubsidy() != null ? orderBill.getGiftCardSubsidy() : BigDecimal.ZERO);
             // 抽奖商品按中奖时售价由平台全额承担，已包含在商家应结billPrice中，不再二次相加。
-            bill.setLotterySettlementPrice(orderBill.getLotterySettlementPrice() != null ? orderBill.getLotterySettlementPrice() : 0D);
+            bill.setLotterySettlementPrice(orderBill.getLotterySettlementPrice() != null ? orderBill.getLotterySettlementPrice() : BigDecimal.ZERO);
         }
         //最终结算金额=入款结算金额-退款结算金额
-        Double finalPrice = CurrencyUtil.sub(orderBill.getBillPrice(), refundBill.getBillPrice());
+        BigDecimal orderBillPrice = orderBill != null && orderBill.getBillPrice() != null ? orderBill.getBillPrice() : BigDecimal.ZERO;
+        BigDecimal refundBillPrice = refundBill != null && refundBill.getBillPrice() != null ? refundBill.getBillPrice() : BigDecimal.ZERO;
+        BigDecimal finalPrice = CurrencyUtil.subMoney(orderBillPrice, refundBillPrice);
         //店铺最终结算金额=最终结算金额
         bill.setBillPrice(finalPrice);
 

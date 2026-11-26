@@ -154,7 +154,7 @@ class PaymentSuccessPageServiceTest {
     /** 部分退款的订单整单退出推广，同时保留支付成功及历史实付。 */
     @Test void excludesPartiallyRefundedOrder() {
         paidOrder(order("one",128));
-        OrderItem item=new OrderItem(); item.setOrderSn("one"); item.setGoodsId("bought"); item.setIsRefund("PART_REFUND"); item.setRefundPrice(1d);
+        OrderItem item=new OrderItem(); item.setOrderSn("one"); item.setGoodsId("bought"); item.setIsRefund("PART_REFUND"); item.setRefundPrice(java.math.BigDecimal.valueOf(1d));
         when(items.selectList(any())).thenReturn(List.of(item));
         var result=service.view(query("one","ORDER"));
         assertThat(result.getStatus()).isEqualTo("PAID");
@@ -237,7 +237,7 @@ class PaymentSuccessPageServiceTest {
 
     /** 充值成功仅返回本人充值记录，不进入商品推荐和推广。 */
     @Test void rechargeIsIsolated() {
-        Recharge recharge=new Recharge();recharge.setMemberId("buyer-1");recharge.setPayStatus("PAID");recharge.setRechargeMoney(200d);
+        Recharge recharge=new Recharge();recharge.setMemberId("buyer-1");recharge.setPayStatus("PAID");recharge.setRechargeMoney(new java.math.BigDecimal("200"));
         when(recharges.selectOne(any())).thenReturn(recharge);
         var result=service.view(query("recharge","RECHARGE"));
         assertThat(result.getStatus()).isEqualTo("PAID");assertThat(result.getAmount()).isEqualByComparingTo("200");
@@ -245,7 +245,7 @@ class PaymentSuccessPageServiceTest {
     }
 
     /** 构建当前买家的普通已付款订单。 */
-    private Order order(String sn,double amount){Order order=new Order();order.setSn(sn);order.setMemberId("buyer-1");order.setOrderStatus("UNDELIVERED");order.setPayStatus("PAID");order.setOrderType("NORMAL");order.setOrderPromotionType("NORMAL");order.setFlowPrice(amount);order.setPaymentTime(new Date());order.setPaymentMethod("WECHAT");return order;}
+    private Order order(String sn,double amount){Order order=new Order();order.setSn(sn);order.setMemberId("buyer-1");order.setOrderStatus("UNDELIVERED");order.setPayStatus("PAID");order.setOrderType("NORMAL");order.setOrderPromotionType("NORMAL");order.setFlowPrice(java.math.BigDecimal.valueOf(amount));order.setPaymentTime(new Date());order.setPaymentMethod("WECHAT");return order;}
     /** 准备单订单查询。 */
     private void paidOrder(Order order){when(orders.getBySn(order.getSn())).thenReturn(order);paidDependencies();}
     /** 准备支付成功后的配置与空订单项，按需覆盖真实边界数据。 */

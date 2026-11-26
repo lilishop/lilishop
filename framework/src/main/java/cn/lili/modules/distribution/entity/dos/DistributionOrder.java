@@ -88,17 +88,17 @@ public class DistributionOrder extends BaseIdEntity {
     private Date settleTime;
 
     @TableField("rebate")
-    @Schema(description = "一级分销佣金")
-    private Double directCommission;
+    @Schema(description = "一级分销佣金，单位元")
+    private BigDecimal directCommission;
 
-    @Schema(description = "二级邀请佣金")
-    private Double inviteCommission;
+    @Schema(description = "二级邀请佣金，单位元")
+    private BigDecimal inviteCommission;
 
-    @Schema(description = "一级佣金退款冲回金额")
-    private Double sellBackRebate;
+    @Schema(description = "一级佣金退款冲回金额，单位元")
+    private BigDecimal sellBackRebate;
 
-    @Schema(description = "二级邀请佣金退款冲回金额")
-    private Double inviteSellBackRebate;
+    @Schema(description = "二级邀请佣金退款冲回金额，单位元")
+    private BigDecimal inviteSellBackRebate;
 
     @Schema(description = "店铺id")
     private String storeId;
@@ -149,6 +149,7 @@ public class DistributionOrder extends BaseIdEntity {
         image = storeFlow.getImage();
         num = storeFlow.getNum();
         refundNum = 0;
-        sellBackRebate = 0D;
+        sellBackRebate = BigDecimal.ZERO;
+        inviteSellBackRebate = BigDecimal.ZERO;
     }
 }

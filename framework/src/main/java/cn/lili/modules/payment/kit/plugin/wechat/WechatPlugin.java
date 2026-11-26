@@ -1,5 +1,7 @@
 package cn.lili.modules.payment.kit.plugin.wechat;
 
+import java.math.BigDecimal;
+
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.context.ThreadContextHolder;
@@ -416,7 +418,7 @@ public class WechatPlugin implements Payment {
 
         String payParamJson = java.net.URLDecoder.decode(transaction.getAttach(), StandardCharsets.UTF_8.name());
         PayParam payParam = new Gson().fromJson(payParamJson, PayParam.class);
-        Double totalAmount = CurrencyUtil.reversalFen(transaction.getAmount().getTotal());
+        BigDecimal totalAmount = CurrencyUtil.fromFen(transaction.getAmount().getTotal().longValue());
 
         PaymentSuccessParams paymentSuccessParams = new PaymentSuccessParams(
                 PaymentMethodEnum.WECHAT.name(),
@@ -458,7 +460,8 @@ public class WechatPlugin implements Payment {
      */
     private WechatPrepayContext buildPrepayContext(PayParam payParam) throws Exception {
         CashierParam cashierParam = cashierSupport.cashierParam(payParam);
-        Integer fen = CurrencyUtil.fen(cashierParam.getPrice());
+        // 渠道只接受整数分；禁止静默截断分以下金额或溢出微信Integer范围。
+        Integer fen = Math.toIntExact(CurrencyUtil.toFenExact(cashierParam.getPrice()));
         String outOrderNo = SnowFlake.getIdStr();
         String timeExpire = DateTimeZoneUtil.dateToTimeZone(System.currentTimeMillis() + 1000 * 60 * 3);
         String attach = java.net.URLEncoder.encode(JSONUtil.toJsonStr(payParam), StandardCharsets.UTF_8.name());

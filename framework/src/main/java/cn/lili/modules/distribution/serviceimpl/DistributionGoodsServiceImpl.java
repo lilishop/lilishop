@@ -5,6 +5,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -46,6 +47,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -176,7 +179,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
     }
 
     @Override
-    public DistributionGoods checked(String skuId, Double commission, String storeId) {
+    public DistributionGoods checked(String skuId, BigDecimal commission, String storeId) {
 
         //检查分销功能开关
         distributionService.checkDistributionSetting();
@@ -251,7 +254,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
     }
 
     @Override
-    public DistributionGoods updateCommission(DistributionGoods distributionGoods, Double commission) {
+    public DistributionGoods updateCommission(DistributionGoods distributionGoods, BigDecimal commission) {
         distributionGoods.setCommission(commission);
         this.updateById(distributionGoods);
         return distributionGoods;
@@ -307,7 +310,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
         String goodsName = CharSequenceUtil.blankToDefault(distributionGoods.getGoodsName(),
                 goodsSkuVO == null ? "" : goodsSkuVO.getGoodsName());
         // 分销商品未设价时，优先取促销价，否则取原价
-        Double price = distributionGoods.getPrice();
+        BigDecimal price = distributionGoods.getPrice();
         if (price == null && goodsSkuVO != null) {
             price = Boolean.TRUE.equals(goodsSkuVO.getPromotionFlag()) && goodsSkuVO.getPromotionPrice() != null
                     ? goodsSkuVO.getPromotionPrice()

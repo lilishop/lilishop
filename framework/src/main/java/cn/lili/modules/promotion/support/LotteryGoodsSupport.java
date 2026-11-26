@@ -111,9 +111,9 @@ public class LotteryGoodsSupport {
      * @param price SKU当前售卖价，单位元
      * @return 是否为大于0且不超过99999999元的两位小数金额
      */
-    private boolean validPrice(Double price) {
-        return price != null && Double.isFinite(price) && price > 0 && price <= 99999999D
-                && BigDecimal.valueOf(price).stripTrailingZeros().scale() <= 2;
+    private boolean validPrice(BigDecimal price) {
+        return price != null && price.compareTo(BigDecimal.ZERO) > 0 && price.compareTo(new BigDecimal("99999999")) <= 0
+                && price.stripTrailingZeros().scale() <= 2;
     }
 
     /**

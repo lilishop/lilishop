@@ -186,6 +186,7 @@ public class WalletPlugin implements Payment {
             if (UserContext.getCurrentUser() == null) {
                 throw new ServiceException(ResultCode.USER_NOT_LOGIN);
             }
+            // 扣款、支付成功通知及业务异常同额返还使用同一十进制应付金额。
             boolean result = memberWalletService.reduce(new MemberWalletUpdateDTO(
                             cashierParam.getPrice(),
                             UserContext.getCurrentUser().getId(),

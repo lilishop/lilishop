@@ -199,7 +199,7 @@ public class DistributionRewardContextSupport {
         if (distributionId == null) {
             return;
         }
-        BigDecimal itemSales = BigDecimal.valueOf(orderItem.getFlowPrice() == null ? 0D : orderItem.getFlowPrice());
+        BigDecimal itemSales = orderItem.getFlowPrice() == null ? BigDecimal.ZERO : orderItem.getFlowPrice();
         salesDelta.merge(distributionId, itemSales, BigDecimal::add);
         distributionIds.add(distributionId);
     }

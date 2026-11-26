@@ -3,6 +3,8 @@ package cn.lili.modules.payment.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 支付成功页安全商品摘要，仅返回买家展示所需字段，不暴露成本价与内部参数。
  *
@@ -19,10 +21,10 @@ public class PaymentSuccessGoodsVO {
     private String goodsName;
     @Schema(description = "商品缩略图地址")
     private String thumbnail;
-    @Schema(description = "商品当前售价，单位元，成交价格仍以下单服务端计算为准")
-    private Double price;
-    @Schema(description = "当前有效单品促销价，单位元，无活动时为空")
-    private Double promotionPrice;
+    @Schema(description = "商品当前售价（元），成交价格仍以下单服务端计算为准")
+    private BigDecimal price;
+    @Schema(description = "当前有效单品促销价（元），无活动时为空")
+    private BigDecimal promotionPrice;
     @Schema(description = "店铺名称")
     private String storeName;
     @Schema(description = "是否自营商品")

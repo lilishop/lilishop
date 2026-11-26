@@ -2,6 +2,7 @@ package cn.lili.modules.distribution.serviceimpl;
 
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.distribution.entity.dos.Distribution;
@@ -51,7 +52,7 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean cash(Double applyMoney) {
+    public Boolean cash(BigDecimal applyMoney) {
         distributionService.checkDistributionSetting();
         Distribution distribution = distributionService.getDistribution();
         // 仅已通过审核的分销员可申请提现：冻结钱包余额并创建提现单
@@ -59,10 +60,10 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
             if (distributionService.isRetreated(distribution.getMemberId())) {
                 throw new ServiceException(ResultCode.DISTRIBUTION_NOT_EXIST);
             }
-            BigDecimal amount = BigDecimal.valueOf(applyMoney);
+            CurrencyUtil.requireMoney(applyMoney);
             String sn = "D" + SnowFlake.getId();
             // 钱包侧预扣款（幂等键防重复提交）
-            walletAccountService.applyWithdraw(distribution.getId(), amount, sn,
+            walletAccountService.applyWithdraw(distribution.getId(), applyMoney, sn,
                     "withdraw:apply:" + sn, "分销提现申请");
             DistributionCash distributionCash = new DistributionCash(sn, applyMoney, distribution);
             return this.save(distributionCash);
@@ -111,7 +112,7 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
         if (distributorCash != null) {
             Distribution distribution = distributionService.getById(distributorCash.getDistributionId());
             if (distribution != null) {
-                BigDecimal amount = BigDecimal.valueOf(distributorCash.getPrice());
+                BigDecimal amount = distributorCash.getPrice();
                 String idempotentKey = "withdraw:audit:" + distributorCash.getSn() + ":" + result;
                 // 通过：确认扣款并记录打款时间；拒绝：解冻退回可提现余额
                 if (result.equals(WithdrawStatusEnum.VIA_AUDITING.name())) {

@@ -47,9 +47,9 @@ class MemberPriceRenderChainTest {
     /** 初始化校验、会员、单品、满减和汇总的真实渲染器。 */
     @BeforeEach void setup() {
         GoodsSku sku = new GoodsSku(); sku.setId("sku"); sku.setGoodsId("goods"); sku.setStoreId("store");
-        sku.setPrice(100D); sku.setQuantity(100); sku.setGoodsType("PHYSICAL_GOODS");
+        sku.setPrice(new BigDecimal("100")); sku.setQuantity(100); sku.setGoodsType("PHYSICAL_GOODS");
         sku.setAuthFlag("PASS"); sku.setMarketEnable("UPPER"); sku.setPromotionFlag(false);
-        item = new CartSkuVO(sku); item.setNum(2); item.setSubTotal(200D); item.setCartType(CartTypeEnum.CART);
+        item = new CartSkuVO(sku); item.setNum(2); item.setSubTotal(new BigDecimal("200")); item.setCartType(CartTypeEnum.CART);
         item.setPromotionMap(activity);
         CartVO cart = new CartVO(item); cart.setSkuList(List.of(item));
         trade = new TradeDTO(CartTypeEnum.CART); trade.setMemberId("member");
@@ -89,10 +89,10 @@ class MemberPriceRenderChainTest {
         assertThat(sequence.indexOf(RenderStepEnums.PAID_MEMBER)).isEqualTo(sequence.indexOf(RenderStepEnums.CHECK_DATA)+1);
         assertThat(sequence.indexOf(RenderStepEnums.SKU_PROMOTION)).isGreaterThan(sequence.indexOf(RenderStepEnums.PAID_MEMBER));
         ReflectionTestUtils.invokeMethod(builder,"renderCartBySteps",trade,steps);
-        assertThat(item.getPurchasePrice()).isEqualTo(88D);
-        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualTo(176D);
-        assertThat(trade.getPriceDetailDTO().getBillPrice()).isEqualTo(200D);
-        assertThat(trade.getPriceDetailDTO().getPaidMemberSubsidy()).isEqualTo(24D);
+        assertThat(item.getPurchasePrice()).isEqualByComparingTo("88");
+        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(176D));
+        assertThat(trade.getPriceDetailDTO().getBillPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(200D));
+        assertThat(trade.getPriceDetailDTO().getPaidMemberSubsidy()).isEqualByComparingTo("24");
         assertThat(item.getPriceDetailDTO().getDiscountPriceDetail()).hasSize(1);
     }
 
@@ -101,8 +101,8 @@ class MemberPriceRenderChainTest {
      * @param threshold 满减门槛，单位元
      */
     private void fullDiscount(double threshold) {
-        FullDiscount full = new FullDiscount(); full.setId("full"); full.setFullMoney(threshold);
-        full.setFullMinusFlag(true); full.setFullMinus(10D); full.setScopeType("ALL");
+        FullDiscount full = new FullDiscount(); full.setId("full"); full.setFullMoney(BigDecimal.valueOf(threshold));
+        full.setFullMinusFlag(true); full.setFullMinus(BigDecimal.valueOf(10D)); full.setScopeType("ALL");
         full.setGiftFlag(false); full.setPointFlag(false); full.setCouponFlag(false); full.setFreeFreightFlag(false);
         activity.put("FULL_DISCOUNT-full",full);
     }
@@ -111,17 +111,17 @@ class MemberPriceRenderChainTest {
     @Test void fullDiscountThresholdUsesMemberPrice() {
         fullDiscount(180D);
         ReflectionTestUtils.invokeMethod(builder,"renderCartBySteps",trade,RenderStepStatement.checkedRender);
-        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualTo(176D);
-        assertThat(item.getPriceDetailDTO().getDiscountPrice()).isEqualTo(24D);
+        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(176D));
+        assertThat(item.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(24D));
     }
 
     /** 会员价 176 元可再满 170 减 10，最终实付 166，平台仅承担原会员优惠 24。 */
     @Test void qualifyingFullDiscountStacksAfterMemberPriceWithoutLosingSubsidy() {
         fullDiscount(170D);
         ReflectionTestUtils.invokeMethod(builder,"renderCartBySteps",trade,RenderStepStatement.tradeRender);
-        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualTo(166D);
-        assertThat(trade.getPriceDetailDTO().getPaidMemberSubsidy()).isEqualTo(24D);
-        assertThat(trade.getPriceDetailDTO().getBillPrice()).isEqualTo(190D);
+        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(166D));
+        assertThat(trade.getPriceDetailDTO().getPaidMemberSubsidy()).isEqualByComparingTo("24");
+        assertThat(trade.getPriceDetailDTO().getBillPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(190D));
         assertThat(item.getPriceDetailDTO().getDiscountPriceDetail()).hasSize(2);
     }
 
@@ -129,7 +129,7 @@ class MemberPriceRenderChainTest {
     @Test void ordinaryCustomerKeepsRegularPrice() {
         when(members.active("member")).thenReturn(null);
         ReflectionTestUtils.invokeMethod(builder,"renderCartBySteps",trade,RenderStepStatement.checkedRender);
-        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualTo(200D);
+        assertThat(trade.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(200D));
         assertThat(trade.getPriceDetailDTO().getPaidMemberSubsidy()).isZero();
     }
 }

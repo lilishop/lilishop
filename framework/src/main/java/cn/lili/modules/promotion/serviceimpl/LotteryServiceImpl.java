@@ -464,7 +464,7 @@ public class LotteryServiceImpl implements LotteryService {
         claim.setActivityName(result.getActivityName()); claim.setPrizeName(result.getPrizeName());
         claim.setSkuId(sku.getId()); claim.setGoodsId(sku.getGoodsId()); claim.setStoreId(sku.getStoreId());
         claim.setStoreName(sku.getStoreName()); claim.setMemberName(member.getUsername());
-        claim.setSettlementPrice(java.math.BigDecimal.valueOf(sku.getPrice()).setScale(2, java.math.RoundingMode.UNNECESSARY));
+        claim.setSettlementPrice(sku.getPrice().setScale(2, java.math.RoundingMode.UNNECESSARY));
         claim.setGoodsName(prize.getGoodsName()); claim.setGoodsSpecs(prize.getGoodsSpecs()); claim.setGoodsImage(prize.getGoodsImage());
         claim.setStatus("PENDING_ADDRESS"); claim.setDeadline(Date.from(current.toInstant().plus(Duration.ofDays(14))));
         require(claims.insert(claim) == 1, "商品领奖记录保存失败");

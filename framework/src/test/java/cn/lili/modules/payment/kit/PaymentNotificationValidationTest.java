@@ -52,14 +52,14 @@ class PaymentNotificationValidationTest {
                 mock(ApplicationEventPublisher.class)));
         Order order = new Order();
         order.setSn("O1001");
-        order.setFlowPrice(100.0);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(100.0));
         order.setOrderStatus(OrderStatusEnum.UNPAID.name());
         order.setPayStatus(PayStatusEnum.UNPAID.name());
 
         doReturn(order).when(orderService).getBySn("O1001");
 
         // 尝试以 0.01 元完成 100 元订单入账
-        assertThatThrownBy(() -> orderService.payOrder("O1001", PaymentMethodEnum.WECHAT.name(), "wx_recv_1", 0.01))
+        assertThatThrownBy(() -> orderService.payOrder("O1001", PaymentMethodEnum.WECHAT.name(), "wx_recv_1", new java.math.BigDecimal("0.01")))
                 .isInstanceOf(ServiceException.class)
                 .hasMessage(ResultCode.PAY_INCONSISTENT_ERROR.message());
 
@@ -79,13 +79,13 @@ class PaymentNotificationValidationTest {
 
         Trade trade = new Trade();
         trade.setSn("T1001");
-        trade.setFlowPrice(299.0);
+        trade.setFlowPrice(java.math.BigDecimal.valueOf(299.0));
         trade.setPayStatus(PayStatusEnum.UNPAID.name());
 
         doReturn(trade).when(tradeService).getBySn("T1001");
 
         // 尝试以 1.00 元完成 299 元交易入账
-        assertThatThrownBy(() -> tradeService.payTrade("T1001", PaymentMethodEnum.ALIPAY.name(), "ali_recv_1", 1.0))
+        assertThatThrownBy(() -> tradeService.payTrade("T1001", PaymentMethodEnum.ALIPAY.name(), "ali_recv_1", new java.math.BigDecimal("1.0")))
                 .isInstanceOf(ServiceException.class)
                 .hasMessage(ResultCode.PAY_INCONSISTENT_ERROR.message());
 
@@ -104,13 +104,13 @@ class PaymentNotificationValidationTest {
 
         Recharge recharge = new Recharge();
         recharge.setRechargeSn("RC1001");
-        recharge.setRechargeMoney(500.0);
+        recharge.setRechargeMoney(new java.math.BigDecimal("500.0"));
         recharge.setPayStatus(PayStatusEnum.UNPAID.name());
 
         doReturn(recharge).when(rechargeService).getOne(any(QueryWrapper.class));
 
         // 尝试以 0.01 元充值 500 元
-        assertThatThrownBy(() -> rechargeService.paySuccess("RC1001", "recv_1", PaymentMethodEnum.WECHAT.name(), 0.01))
+        assertThatThrownBy(() -> rechargeService.paySuccess("RC1001", "recv_1", PaymentMethodEnum.WECHAT.name(), new java.math.BigDecimal("0.01")))
                 .isInstanceOf(ServiceException.class)
                 .hasMessage(ResultCode.PAY_INCONSISTENT_ERROR.message());
 

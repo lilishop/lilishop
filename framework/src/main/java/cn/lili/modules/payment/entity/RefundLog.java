@@ -1,5 +1,7 @@
 package cn.lili.modules.payment.entity;
 
+import java.math.BigDecimal;
+
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.mybatis.BaseIdEntity;
 import com.baomidou.mybatisplus.annotation.FieldFill;
@@ -37,18 +39,15 @@ public class RefundLog extends BaseIdEntity {
     @Schema(description = "订单编号")
     private String orderSn;
 
-    @Schema(description = "金额")
-    private Double totalAmount;
+    @Schema(description = "本次渠道现金退款金额，单位元；礼品卡余额返还另记，不重复退现金")
+    private BigDecimal totalAmount;
 
-    @Schema(description = "改笔交易支付金额")
-    private Double payPrice;
+    @Schema(description = "退款请求支付金额依据，单位元，来源沿用各创建路径；微信在空值或非正值时按订单或交易补取")
+    private BigDecimal payPrice;
 
     @Schema(description = "是否已退款")
     private Boolean isRefund;
 
-    /**
-     * @see PaymentMethodEnum
-     */
     @Schema(description = "退款方式")
     private String paymentName;
 

@@ -1,5 +1,6 @@
 package cn.lili.modules.promotion.serviceimpl;
 
+import java.math.BigDecimal;
 import com.alibaba.fastjson2.JSON;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.exception.ServiceException;
@@ -44,8 +45,8 @@ class FullCountMinusTest {
     void validatesAndPersistsCountRules() {
         FullDiscountVO activity = activity(tier(2, 10), tier(3, 20));
         validate(activity);
-        assertThat(activity.getFullMoney()).isZero();
-        assertThat(activity.getFullMinus()).isEqualTo(10);
+        assertThat(activity.getFullMoney()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(activity.getFullMinus()).isEqualByComparingTo(BigDecimal.valueOf(10));
         assertThat(activity.getTitle()).contains("满2件减10元", "满3件减20元");
         FullDiscountVO restored = new FullDiscountVO(JSON.parseObject(JSON.toJSONString(activity), FullDiscountVO.class));
         assertThat(restored.notice()).contains("满2件减10元", "满3件减20元");
@@ -191,12 +192,12 @@ class FullCountMinusTest {
         FullDiscountVO activity = activity(tier(2, 100));
         CartSkuVO a = sku("a", 1, 10, activity);
         CartSkuVO b = sku("b", 1, 20, activity);
-        a.getPriceDetailDTO().setPaidMemberSubsidy(5D);
-        a.getPriceDetailDTO().setDiscountPrice(5D);
+        a.getPriceDetailDTO().setPaidMemberSubsidy(new java.math.BigDecimal("5"));
+        a.getPriceDetailDTO().setDiscountPrice(java.math.BigDecimal.valueOf(5D));
         render(a, b);
-        assertThat(a.getPriceDetailDTO().getDiscountPrice()).isEqualTo(10);
-        assertThat(a.getPriceDetailDTO().getDiscountPriceDetail().get(0).getDiscountPrice()).isEqualTo(5);
-        assertThat(b.getPriceDetailDTO().getDiscountPrice()).isEqualTo(20);
+        assertThat(a.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(10));
+        assertThat(a.getPriceDetailDTO().getDiscountPriceDetail().get(0).getDiscountPrice()).isEqualByComparingTo("5");
+        assertThat(b.getPriceDetailDTO().getDiscountPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(20));
         assertThat(discount(a, b)).isEqualTo(30);
     }
 
@@ -222,8 +223,8 @@ class FullCountMinusTest {
     @Test
     void preservesAmountBasedPromotion() {
         FullDiscountRuleDTO rule = new FullDiscountRuleDTO();
-        rule.setFullMoney(100D);
-        rule.setFullMinus(20D);
+        rule.setFullMoney(new BigDecimal("100"));
+        rule.setFullMinus(new BigDecimal("20"));
         FullDiscountVO activity = activity(rule);
         activity.setActivityType("FULL_MINUS");
         CartSkuVO a = sku("a", 2, 200, activity);
@@ -268,7 +269,7 @@ class FullCountMinusTest {
      */
     @Test
     void preservesAmountRatePromotion() {
-        FullDiscountRuleDTO rule = FullDiscountRuleDTO.builder().fullMoney(100D).fullRate(8D).build();
+        FullDiscountRuleDTO rule = FullDiscountRuleDTO.builder().fullMoney(new BigDecimal("100")).fullRate(8D).build();
         FullDiscountVO activity = activity(rule);
         activity.setActivityType("FULL_RATE");
         CartSkuVO item = sku("a", 2, 200, activity);
@@ -288,7 +289,8 @@ class FullCountMinusTest {
      * 构造件数阶梯，金额单位为元。
      */
     private FullDiscountRuleDTO tier(double count, double amount) {
-        return FullDiscountRuleDTO.builder().fullNum(count).fullMinus(amount).build();
+        BigDecimal minus = Double.isFinite(amount) ? BigDecimal.valueOf(amount) : null;
+        return FullDiscountRuleDTO.builder().fullNum(count).fullMinus(minus).build();
     }
 
     /**
@@ -314,10 +316,10 @@ class FullCountMinusTest {
         GoodsSku goods = new GoodsSku();
         goods.setId(id);
         goods.setGoodsId("goods-" + id);
-        goods.setPrice(total / count);
+        goods.setPrice(BigDecimal.valueOf(total / count));
         CartSkuVO sku = new CartSkuVO(goods);
         sku.setNum(count);
-        sku.getPriceDetailDTO().setGoodsPrice(total);
+        sku.getPriceDetailDTO().setGoodsPrice(java.math.BigDecimal.valueOf(total));
         if (activity != null) {
             sku.setPromotionMap(Map.of(PromotionTypeEnum.FULL_DISCOUNT.name() + "-" + activity.getId(), activity));
         }
@@ -341,6 +343,7 @@ class FullCountMinusTest {
      * 汇总商品优惠金额，用于核对分摊守恒。
      */
     private double discount(CartSkuVO... skus) {
-        return java.util.Arrays.stream(skus).mapToDouble(s -> s.getPriceDetailDTO().getDiscountPrice()).sum();
+        return java.util.Arrays.stream(skus).map(s -> s.getPriceDetailDTO().getDiscountPrice())
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add).doubleValue();
     }
 }

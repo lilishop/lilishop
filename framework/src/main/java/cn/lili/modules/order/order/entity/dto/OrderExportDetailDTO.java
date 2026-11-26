@@ -7,6 +7,8 @@ import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 订单导出DTO
  *
@@ -26,20 +28,20 @@ public class OrderExportDetailDTO {
     private Integer num;
     @Schema(description = "商品ID")
     private String goodsId;
-    @Schema(description = "商品单价")
-    private Double unitPrice;
-    @Schema(description = "订单应付金额")
-    private Double flowPrice;
-    @Schema(description = "运费")
-    private Double freightPrice;
-    @Schema(description = "优惠总金额")
-    private Double discountPrice;
-    @Schema(description = "平台")
-    private Double siteMarketingCost;
-    @Schema(description = "商家优惠")
-    private Double storeMarketingCost;
-    @Schema(description = "商家改价")
-    private Double updatePrice;
+    @Schema(description = "商品单价（元）")
+    private BigDecimal unitPrice;
+    @Schema(description = "订单应付金额（元）")
+    private BigDecimal flowPrice;
+    @Schema(description = "运费（元）")
+    private BigDecimal freightPrice;
+    @Schema(description = "优惠总金额（元）")
+    private BigDecimal discountPrice;
+    @Schema(description = "平台优惠（元）")
+    private BigDecimal siteMarketingCost;
+    @Schema(description = "商家优惠（元）")
+    private BigDecimal storeMarketingCost;
+    @Schema(description = "商家改价（元）")
+    private BigDecimal updatePrice;
     @Schema(description = "支付方式")
     private String paymentMethod;
     @Schema(description = "收件人")

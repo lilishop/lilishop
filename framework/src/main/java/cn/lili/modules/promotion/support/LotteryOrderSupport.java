@@ -66,10 +66,12 @@ public class LotteryOrderSupport {
         }
         require(claim.getSettlementPrice() != null && claim.getSettlementPrice().signum() > 0, "奖品缺少中奖售价，不能生成订单");
         Date now = new Date();
-        double retailPrice = claim.getSettlementPrice().doubleValue();
+        java.math.BigDecimal retailAmount = claim.getSettlementPrice();
+        // 订单、交易、明细及价格快照均直接保留中奖时的十进制成交依据。
+
         PriceDetailDTO price = new PriceDetailDTO();
-        price.setGoodsPrice(retailPrice); price.setDiscountPrice(retailPrice);
-        price.setSettlementPrice(retailPrice);
+        price.setGoodsPrice(retailAmount); price.setDiscountPrice(retailAmount);
+        price.setSettlementPrice(retailAmount);
         String detail = JSON.toJSONString(price);
         Order order = new Order();
         order.setId(claim.getId()); order.setSn("LO" + claim.getId()); order.setTradeSn("LT" + claim.getId());
@@ -81,15 +83,15 @@ public class LotteryOrderSupport {
         order.setConsigneeName(claim.getReceiverName()); order.setConsigneeMobile(claim.getReceiverMobile());
         order.setConsigneeAddressPath(claim.getAddressPath()); order.setConsigneeAddressIdPath(claim.getAddressIdPath());
         order.setConsigneeDetail(claim.getAddressDetail()); order.setGoodsNum(1);
-        order.setFlowPrice(0D); order.setGoodsPrice(retailPrice); order.setFreightPrice(0D);
-        order.setDiscountPrice(retailPrice); order.setUpdatePrice(0D); order.setWeight(0D);
+        order.setFlowPrice(java.math.BigDecimal.ZERO); order.setGoodsPrice(retailAmount); order.setFreightPrice(java.math.BigDecimal.ZERO);
+        order.setDiscountPrice(retailAmount); order.setUpdatePrice(java.math.BigDecimal.ZERO); order.setWeight(0D);
         order.setNeedReceipt(false); order.setCanReturn(false); order.setClientType(Objects.requireNonNullElse(client, ClientTypeEnum.UNKNOWN).name());
         order.setRemark("抽奖奖品：" + claim.getActivityName()); order.setPriceDetail(detail);
         Trade trade = new Trade();
         trade.setId(claim.getId()); trade.setSn(order.getTradeSn());
         trade.setMemberId(claim.getMemberId()); trade.setMemberName(claim.getMemberName());
         trade.setPaymentMethod(order.getPaymentMethod()); trade.setPayStatus("PAID");
-        trade.setFlowPrice(0D); trade.setGoodsPrice(retailPrice); trade.setFreightPrice(0D); trade.setDiscountPrice(retailPrice);
+        trade.setFlowPrice(java.math.BigDecimal.ZERO); trade.setGoodsPrice(retailAmount); trade.setFreightPrice(java.math.BigDecimal.ZERO); trade.setDiscountPrice(retailAmount);
         trade.setDeliveryMethod("LOGISTICS"); trade.setConsigneeName(claim.getReceiverName());
         trade.setConsigneeMobile(claim.getReceiverMobile()); trade.setConsigneeAddressPath(claim.getAddressPath());
         trade.setConsigneeAddressIdPath(claim.getAddressIdPath());
@@ -98,8 +100,8 @@ public class LotteryOrderSupport {
         item.setGoodsId(claim.getGoodsId()); item.setSkuId(claim.getSkuId());
         item.setGoodsName(claim.getGoodsName()); item.setImage(claim.getGoodsImage());
         item.setSpecs(JSON.toJSONString(Map.of("规格", Objects.requireNonNullElse(claim.getGoodsSpecs(), "默认规格"))));
-        item.setNum(1); item.setDeliverNumber(0); item.setReturnGoodsNumber(0); item.setRefundPrice(0D); item.setIsRefund("NO_REFUND");
-        item.setGoodsPrice(retailPrice); item.setUnitPrice(0D); item.setSubTotal(0D); item.setFlowPrice(0D);
+        item.setNum(1); item.setDeliverNumber(0); item.setReturnGoodsNumber(0); item.setRefundPrice(java.math.BigDecimal.ZERO); item.setIsRefund("NO_REFUND");
+        item.setGoodsPrice(retailAmount); item.setUnitPrice(java.math.BigDecimal.ZERO); item.setSubTotal(java.math.BigDecimal.ZERO); item.setFlowPrice(java.math.BigDecimal.ZERO);
         item.setPromotionType("LOTTERY"); item.setPromotionId(claim.getId());
         item.setAfterSaleStatus("EXPIRED"); item.setCommentStatus("NEW"); item.setComplainStatus("EXPIRED");
         item.setPriceDetail(detail);

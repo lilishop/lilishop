@@ -59,7 +59,7 @@ class DistributionBuyerControllerGetDistributionTest {
 
         verify(distributionService, never()).updateById(any(Distribution.class));
         assertThat(message.getResult()).isSameAs(pass);
-        assertThat(message.getResult().getCanRebate()).isEqualTo(88.5D);
+        assertThat(message.getResult().getCanRebate()).isEqualByComparingTo("88.50");
     }
 
     /**
@@ -82,18 +82,18 @@ class DistributionBuyerControllerGetDistributionTest {
         assertThat(view.getId()).isEqualTo("D1");
         assertThat(view.getMemberId()).isEqualTo("M1");
         assertThat(view.getDistributionStatus()).isEqualTo(DistributionStatusEnum.RETREAT.name());
-        assertThat(view.getCanRebate()).isEqualTo(0D);
-        assertThat(view.getCommissionFrozen()).isEqualTo(0D);
-        assertThat(view.getRebateTotal()).isEqualTo(0D);
+        assertThat(view.getCanRebate()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(view.getCommissionFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(view.getRebateTotal()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getWithdrawalFrozen()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getWithdrawnTotal()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getDistributionOrderCount()).isZero();
-        assertThat(view.getDistributionOrderPrice()).isEqualTo(0D);
+        assertThat(view.getDistributionOrderPrice()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getValidSalesAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getValidCommissionAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.getValidCustomerCount()).isZero();
         assertThat(view.getInviteCount()).isZero();
-        assertThat(retreated.getCanRebate()).isEqualTo(88.5D);
+        assertThat(retreated.getCanRebate()).isEqualByComparingTo("88.50");
     }
 
     /**
@@ -107,13 +107,13 @@ class DistributionBuyerControllerGetDistributionTest {
         distribution.setId("D1");
         distribution.setMemberId("M1");
         distribution.setDistributionStatus(status.name());
-        distribution.setCanRebate(88.5D);
-        distribution.setCommissionFrozen(15D);
-        distribution.setRebateTotal(200D);
+        distribution.setCanRebate(new BigDecimal("88.50"));
+        distribution.setCommissionFrozen(new BigDecimal("15.00"));
+        distribution.setRebateTotal(new BigDecimal("200.00"));
         distribution.setWithdrawalFrozen(new BigDecimal("3.20"));
         distribution.setWithdrawnTotal(new BigDecimal("12.30"));
         distribution.setDistributionOrderCount(9);
-        distribution.setDistributionOrderPrice(500D);
+        distribution.setDistributionOrderPrice(new BigDecimal("500.00"));
         distribution.setValidSalesAmount(new BigDecimal("1000.00"));
         distribution.setValidCommissionAmount(new BigDecimal("80.00"));
         distribution.setValidCustomerCount(4);

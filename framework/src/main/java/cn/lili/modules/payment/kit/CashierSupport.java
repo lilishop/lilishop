@@ -252,7 +252,7 @@ public class CashierSupport {
                 continue;
             }
             //如果订单不需要付款，则抛出异常，直接返回
-            if (cashierParam.getPrice() <= 0) {
+            if (cashierParam.getPrice().signum() <= 0) {
                 throw new ServiceException(ResultCode.PAY_UN_WANTED);
             }
             cashierParam.setSupport(support(payParam.getClientType()));

@@ -25,6 +25,7 @@ import org.redisson.api.RedissonClient;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,15 +94,15 @@ class KanjiaActivityServiceImplHelpTest {
         activity.setId("act_1");
         activity.setKanjiaActivityGoodsId("goods_1");
         activity.setStatus(PromotionsStatusEnum.START.name());
-        activity.setSurplusPrice(100.0);
+        activity.setSurplusPrice(new BigDecimal("100.00"));
         return activity;
     }
 
     private KanjiaActivityGoods mockGoods() {
         KanjiaActivityGoods goods = new KanjiaActivityGoods();
         goods.setId("goods_1");
-        goods.setLowestPrice(10.0);
-        goods.setHighestPrice(10.0);
+        goods.setLowestPrice(new BigDecimal("10.00"));
+        goods.setHighestPrice(new BigDecimal("10.00"));
         return goods;
     }
 
@@ -119,13 +120,13 @@ class KanjiaActivityServiceImplHelpTest {
 
             KanjiaActivityLog createdLog = new KanjiaActivityLog();
             createdLog.setId("1");
-            createdLog.setSurplusPrice(90.0);
+            createdLog.setSurplusPrice(new BigDecimal("90.00"));
             when(kanjiaActivityLogService.addKanJiaActivityLog(any(KanjiaActivityDTO.class))).thenReturn(createdLog);
 
             KanjiaActivityLog result = kanjiaActivityService.helpKanJia("act_1");
 
             assertThat(result).isNotNull();
-            assertThat(result.getSurplusPrice()).isEqualTo(90.0);
+            assertThat(result.getSurplusPrice()).isEqualByComparingTo(new BigDecimal("90.00"));
             verify(rLock).unlock();
         }
     }

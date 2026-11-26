@@ -33,7 +33,7 @@ class TradeServiceImplTest {
     @BeforeEach
     void setUp() {
         trade.setSn("trade");
-        trade.setFlowPrice(100D);
+        trade.setFlowPrice(java.math.BigDecimal.valueOf(100D));
         trade.setPayStatus(PayStatusEnum.UNPAID.name());
         ReflectionTestUtils.setField(service, "orderService", orders);
         doReturn(trade).when(service).getBySn("trade");
@@ -44,7 +44,7 @@ class TradeServiceImplTest {
     @Test
     void missingTradeDoesNotAttemptOrderPayment() {
         doReturn(null).when(service).getBySn("trade");
-        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", 100D))
+        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100")))
                 .isInstanceOf(ServiceException.class);
         verifyNoInteractions(orders);
         verify(service, never()).saveOrUpdate(any(Trade.class));
@@ -53,7 +53,7 @@ class TradeServiceImplTest {
     /** 验证金额按两位小数四舍五入后不一致时拒绝入账，不修改交易支付状态。 */
     @Test
     void inconsistentRoundedAmountDoesNotWritePayment() {
-        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", 100.005D))
+        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100.005")))
                 .isInstanceOfSatisfying(ServiceException.class,
                         error -> assertThat(error.getResultCode()).isEqualTo(ResultCode.PAY_INCONSISTENT_ERROR));
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.UNPAID.name());
@@ -66,17 +66,17 @@ class TradeServiceImplTest {
     void paysOrdersWithTheirOwnAmountsBeforeSavingTrade() {
         Order first = new Order();
         first.setSn("first");
-        first.setFlowPrice(30D);
+        first.setFlowPrice(java.math.BigDecimal.valueOf(30D));
         Order second = new Order();
         second.setSn("second");
-        second.setFlowPrice(70D);
+        second.setFlowPrice(java.math.BigDecimal.valueOf(70D));
         when(orders.list(org.mockito.ArgumentMatchers.<Wrapper<Order>>any())).thenReturn(List.of(first, second));
 
-        service.payTrade("trade", "WECHAT", "receipt", 100.004D);
+        service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100.004"));
 
         var sequence = inOrder(orders, service);
-        sequence.verify(orders).payOrder("first", "WECHAT", "receipt", 30D);
-        sequence.verify(orders).payOrder("second", "WECHAT", "receipt", 70D);
+        sequence.verify(orders).payOrder("first", "WECHAT", "receipt", first.getFlowPrice());
+        sequence.verify(orders).payOrder("second", "WECHAT", "receipt", second.getFlowPrice());
         sequence.verify(service).saveOrUpdate(trade);
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.PAID.name());
     }
@@ -86,13 +86,30 @@ class TradeServiceImplTest {
     void orderPaymentFailurePropagatesWithoutSavingPaidTrade() {
         Order order = new Order();
         order.setSn("order");
-        order.setFlowPrice(100D);
+        order.setFlowPrice(java.math.BigDecimal.valueOf(100D));
         when(orders.list(org.mockito.ArgumentMatchers.<Wrapper<Order>>any())).thenReturn(List.of(order));
         RuntimeException failure = new IllegalStateException("订单支付失败");
-        doThrow(failure).when(orders).payOrder("order", "WECHAT", "receipt", 100D);
+        doThrow(failure).when(orders).payOrder("order", "WECHAT", "receipt", order.getFlowPrice());
 
-        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", 100D)).isSameAs(failure);
+        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100"))).isSameAs(failure);
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.UNPAID.name());
         verify(service, never()).saveOrUpdate(any(Trade.class));
+    }
+
+    /** 验证纯十进制回调及子单入账不丢失分位，仅作为计算精度样本，不代表数据库金额上限。 */
+    @Test
+    void paysExactCentsBeyondFloatingPointPrecision() {
+        java.math.BigDecimal amount = new java.math.BigDecimal("90071992547409.91");
+        trade.setFlowPrice(amount);
+        Order order = new Order();
+        order.setSn("exact-order");
+        order.setFlowPrice(amount);
+        when(orders.list(org.mockito.ArgumentMatchers.<Wrapper<Order>>any())).thenReturn(List.of(order));
+        assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", amount.subtract(new java.math.BigDecimal("0.01"))))
+                .isInstanceOf(ServiceException.class);
+        verifyNoInteractions(orders);
+        service.payTrade("trade", "WECHAT", "receipt", amount);
+        verify(orders).payOrder("exact-order", "WECHAT", "receipt", amount);
+        assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.PAID.name());
     }
 }

@@ -96,7 +96,7 @@ public class PickupCardRuleServiceImpl implements PickupCardRuleService {
     public boolean isValidSku(GoodsSku sku) {
         return sku != null && !Boolean.TRUE.equals(sku.getDeleteFlag()) && "PASS".equals(sku.getAuthFlag())
                 && "UPPER".equals(sku.getMarketEnable()) && GoodsTypeEnum.PHYSICAL_GOODS.name().equals(sku.getGoodsType())
-                && sku.getPrice() != null && Double.isFinite(sku.getPrice()) && sku.getPrice() >= 0;
+                && sku.getPrice() != null && sku.getPrice().compareTo(BigDecimal.ZERO) >= 0;
     }
 
     /**

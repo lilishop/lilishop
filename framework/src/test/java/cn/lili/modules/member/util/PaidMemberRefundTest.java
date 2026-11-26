@@ -1,5 +1,6 @@
 package cn.lili.modules.member.util;
 
+import java.math.BigDecimal;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.order.entity.dos.StoreFlow;
@@ -28,23 +29,23 @@ class PaidMemberRefundTest {
         ReflectionTestUtils.setField(service,"baseMapper",mapper);
         ReflectionTestUtils.setField(service,"refundLogService",mock(RefundLogService.class));
         StoreFlow pay=new StoreFlow();pay.setOrderItemSn("item");pay.setNum(3);
-        pay.setPaidMemberSubsidyPrice(0.01);
-        pay.setCommissionPrice(0D);pay.setDistributionRebate(0D);pay.setSiteCouponCommission(0D);
-        pay.setFinalPrice(3D);pay.setBillPrice(3.01);pay.setProfitSharing("{}");
+        pay.setPaidMemberSubsidyPrice(new BigDecimal("0.01"));
+        pay.setCommissionPrice(BigDecimal.ZERO);pay.setDistributionRebate(BigDecimal.ZERO);pay.setSiteCouponCommission(BigDecimal.ZERO);
+        pay.setFinalPrice(new BigDecimal("3"));pay.setBillPrice(new BigDecimal("3.01"));pay.setProfitSharing("{}");
         doReturn(pay).when(service).getOne(any());doReturn(0L).when(service).count(any());
         doReturn(true).when(service).save(any(StoreFlow.class));doReturn(true).when(service).updateById(any(StoreFlow.class));
         when(mapper.getRefundNum("item")).thenReturn(0,0,1,1,2,2);
         try(var snow=mockStatic(SnowFlake.class)) {
             snow.when(()->SnowFlake.createStr("SF")).thenReturn("refund-flow");
             for(int i=0;i<3;i++) {
-                AfterSale after=new AfterSale();after.setSn("after-"+i);after.setOrderItemSn("item");after.setNum(1);after.setActualRefundPrice(1D);
+                AfterSale after=new AfterSale();after.setSn("after-"+i);after.setOrderItemSn("item");after.setNum(1);after.setActualRefundPrice(new java.math.BigDecimal("1"));
                 service.refundOrder(after);
             }
         }
         var flows=org.mockito.ArgumentCaptor.forClass(StoreFlow.class);
         verify(service,times(3)).save(flows.capture());
-        assertThat(flows.getAllValues()).extracting(StoreFlow::getPaidMemberSubsidyPrice).containsExactly(0D,0.01,0D);
-        assertThat(flows.getAllValues()).extracting(StoreFlow::getBillPrice).containsExactly(1D,1.01,1D);
+        assertThat(flows.getAllValues()).extracting(f -> f.getPaidMemberSubsidyPrice().stripTrailingZeros().toPlainString()).containsExactly("0", "0.01", "0");
+        assertThat(flows.getAllValues()).extracting(f -> f.getBillPrice().stripTrailingZeros().toPlainString()).containsExactly("1", "1.01", "1");
         assertThat(pay.getFullRefund()).isTrue();
     }
     /**
