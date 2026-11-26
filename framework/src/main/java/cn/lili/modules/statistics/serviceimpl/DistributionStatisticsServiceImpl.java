@@ -14,6 +14,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -106,7 +107,7 @@ public class DistributionStatisticsServiceImpl implements DistributionStatistics
         return v == null ? 0L : v;
     }
 
-    private Double nullToZero(Double v) {
-        return v == null ? 0D : v;
+    private BigDecimal nullToZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 }

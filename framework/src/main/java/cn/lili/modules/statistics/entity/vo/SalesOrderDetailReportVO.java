@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -40,14 +41,14 @@ public class SalesOrderDetailReportVO {
     @Schema(description = "成交数量")
     private Integer num;
 
-    @Schema(description = "成交金额")
-    private Double transactionAmount;
+    @Schema(description = "成交金额（元）")
+    private BigDecimal transactionAmount;
 
-    @Schema(description = "售价金额")
-    private Double salePriceAmount;
+    @Schema(description = "售价金额（元）")
+    private BigDecimal salePriceAmount;
 
-    @Schema(description = "优惠金额")
-    private Double discountAmount;
+    @Schema(description = "优惠金额（元）")
+    private BigDecimal discountAmount;
 
     @Schema(description = "收款明细")
     private String paymentDetail;
@@ -61,7 +62,6 @@ public class SalesOrderDetailReportVO {
     @Schema(description = "支付方式编码")
     private String paymentName;
 
-    @Schema(description = "平台优惠券金额")
-    private Double siteCouponPrice;
-
+    @Schema(description = "平台优惠券金额（元）")
+    private BigDecimal siteCouponPrice;
 }

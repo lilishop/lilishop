@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -21,8 +22,8 @@ public class DataTrendVO {
     @Schema(description = "日期")
     private Date date;
 
-    @Schema(description = "营业额/付款金额")
-    private Double turnover = 0D;
+    @Schema(description = "营业额/付款金额（元）")
+    private BigDecimal turnover = BigDecimal.ZERO;
 
     @Schema(description = "订单数")
     private Long orderNum = 0L;

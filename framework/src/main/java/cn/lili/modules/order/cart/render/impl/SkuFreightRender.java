@@ -17,6 +17,8 @@ import cn.lili.modules.store.service.FreightTemplateService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -121,7 +123,7 @@ public class SkuFreightRender implements CartRenderStep {
                         ).sum();
 
                         //计算运费
-                        Double countFreight = countFreight(count, freightTemplateChildDTO);
+                        BigDecimal countFreight = countFreight(count, freightTemplateChildDTO);
 
                         //写入SKU运费
                         resetFreightPrice(FreightTemplateEnum.valueOf(freightTemplateChildDTO.getPricingMethod()), count, countFreight, currentCartSkus);
@@ -136,17 +138,18 @@ public class SkuFreightRender implements CartRenderStep {
 
 
     /**
-     * sku运费写入
+     * sku运费写入，按计费基数占比分摊，最后一项承接剩余运费确保分摊之和严格等于总运费。
      *
      * @param freightTemplateEnum 运费计算模式
      * @param count               计费基数总数
-     * @param countFreight        总运费
+     * @param countFreight        总运费（元）
      * @param cartSkuVOS          与运费相关的购物车商品
      */
-    private void resetFreightPrice(FreightTemplateEnum freightTemplateEnum, Double count, Double countFreight, List<CartSkuVO> cartSkuVOS) {
+    private void resetFreightPrice(FreightTemplateEnum freightTemplateEnum, Double count, BigDecimal countFreight, List<CartSkuVO> cartSkuVOS) {
 
+        BigDecimal totalFreight = countFreight != null ? countFreight : BigDecimal.ZERO;
         //剩余运费 默认等于总运费
-        Double surplusFreightPrice = countFreight;
+        BigDecimal surplusFreightPrice = totalFreight;
 
         //当前下标
         int index = 1;
@@ -154,19 +157,22 @@ public class SkuFreightRender implements CartRenderStep {
             //如果是最后一个 则将剩余运费直接赋值
             //PS: 循环中避免百分比累加不等于100%，所以最后一个运费不以比例计算，直接将剩余运费赋值
             if (index == cartSkuVOS.size()) {
-                cartSkuVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(surplusFreightPrice));
+                cartSkuVO.getPriceDetailDTO().setFreightPrice(surplusFreightPrice);
                 break;
             }
 
-            Double freightPrice = freightTemplateEnum == FreightTemplateEnum.NUM ?
-                    CurrencyUtil.mul(countFreight, CurrencyUtil.div(cartSkuVO.getNum(), count)) :
-                    CurrencyUtil.mul(countFreight,
-                            CurrencyUtil.div(CurrencyUtil.mul(cartSkuVO.getNum(), cartSkuVO.getGoodsSku().getWeight()), count));
+            BigDecimal itemBase = freightTemplateEnum == FreightTemplateEnum.NUM
+                    ? BigDecimal.valueOf(cartSkuVO.getNum())
+                    : BigDecimal.valueOf(cartSkuVO.getNum()).multiply(BigDecimal.valueOf(cartSkuVO.getGoodsSku().getWeight()));
+            BigDecimal ratio = count != null && count > 0
+                    ? itemBase.divide(BigDecimal.valueOf(count), 6, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            BigDecimal freightPrice = CurrencyUtil.mulDecimal(totalFreight, ratio).setScale(2, RoundingMode.HALF_UP);
 
             //剩余运费=总运费-当前循环的商品运费
-            surplusFreightPrice = CurrencyUtil.sub(surplusFreightPrice, freightPrice);
+            surplusFreightPrice = CurrencyUtil.subDecimal(surplusFreightPrice, freightPrice);
 
-            cartSkuVO.getPriceDetailDTO().setFreightPrice(java.math.BigDecimal.valueOf(freightPrice));
+            cartSkuVO.getPriceDetailDTO().setFreightPrice(freightPrice);
             index++;
         }
     }
@@ -200,33 +206,34 @@ public class SkuFreightRender implements CartRenderStep {
 
 
     /**
-     * 计算运费
+     * 计算运费（元），首重/首件内取首费，超出部分向上取整续重/续件单位后按十进制累加续费。
      *
      * @param count    重量/件
      * @param template 计算模版
-     * @return 运费
+     * @return 运费（元）
      */
-    private Double countFreight(Double count, FreightTemplateChildDTO template) {
+    private BigDecimal countFreight(Double count, FreightTemplateChildDTO template) {
         try {
-            Double finalFreight = template.getFirstPrice();
+            BigDecimal finalFreight = template.getFirstPrice() != null ? template.getFirstPrice() : BigDecimal.ZERO;
             //不满首重 / 首件
             if (template.getFirstCompany() >= count) {
                 return finalFreight;
             }
             //如果续重/续件，费用不为空，则返回
-            if (template.getContinuedCompany() == 0 || template.getContinuedPrice() == 0) {
+            if (template.getContinuedCompany() == null || template.getContinuedCompany() == 0
+                    || template.getContinuedPrice() == null || template.getContinuedPrice().compareTo(BigDecimal.ZERO) == 0) {
                 return finalFreight;
             }
 
             //计算 续重 / 续件 价格
-            Double continuedCount = count - template.getFirstCompany();
-            return CurrencyUtil.add(finalFreight,
-                    CurrencyUtil.mul(Math.ceil(continuedCount / template.getContinuedCompany()), template.getContinuedPrice()));
+            double continuedCount = count - template.getFirstCompany();
+            long continuedUnits = (long) Math.ceil(continuedCount / template.getContinuedCompany());
+            BigDecimal continuedAmount = CurrencyUtil.mulDecimal(template.getContinuedPrice(), BigDecimal.valueOf(continuedUnits))
+                    .setScale(2, RoundingMode.HALF_UP);
+            return CurrencyUtil.addMoney(finalFreight, continuedAmount);
         } catch (Exception e) {
-            return 0D;
+            return BigDecimal.ZERO;
         }
-
-
     }
 
 

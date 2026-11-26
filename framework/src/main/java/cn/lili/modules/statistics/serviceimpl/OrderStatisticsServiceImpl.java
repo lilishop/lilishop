@@ -35,6 +35,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import java.util.*;
 
 /**
@@ -128,10 +131,10 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
 
 
     @Override
-    public Double getDiscountPrice(Date[] dates) {
+    public BigDecimal getDiscountPrice(Date[] dates) {
         // 参数校验
         if (dates == null || dates.length < 2) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         
         // 构建查询条件：按时间范围过滤，排除全部退款的订单项
@@ -143,10 +146,10 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         List<OrderItem> orderItems = orderItemService.list(queryWrapper);
         
         if (orderItems.isEmpty()) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         
-        Double totalDiscountPrice = 0.0;
+        BigDecimal totalDiscountPrice = BigDecimal.ZERO;
         
         for (OrderItem orderItem : orderItems) {
             PriceDetailDTO priceDetailDTO = orderItem.getPriceDetailDTO();
@@ -154,16 +157,16 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
                 continue;
             }
             
-            Double itemDiscountPrice = calculateItemDiscountPrice(priceDetailDTO);
+            BigDecimal itemDiscountPrice = calculateItemDiscountPrice(priceDetailDTO);
             
             if (RefundStatusEnum.NO_REFUND.name().equals(orderItem.getIsRefund())) {
                 // 未退款：计算全部优惠金额
-                totalDiscountPrice = CurrencyUtil.add(totalDiscountPrice, itemDiscountPrice);
+                totalDiscountPrice = CurrencyUtil.addMoney(totalDiscountPrice, itemDiscountPrice);
             } else {
                 // 部分退款：按比例计算剩余优惠金额
-                Double remainingDiscountPrice = calculateRemainingDiscountPrice(
+                BigDecimal remainingDiscountPrice = calculateRemainingDiscountPrice(
                         itemDiscountPrice, orderItem.getNum(), orderItem.getReturnGoodsNumber());
-                totalDiscountPrice = CurrencyUtil.add(totalDiscountPrice, remainingDiscountPrice);
+                totalDiscountPrice = CurrencyUtil.addMoney(totalDiscountPrice, remainingDiscountPrice);
             }
         }
         
@@ -183,7 +186,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     }
 
     @Override
-    public Double getPayOrderPrice(Date[] dates, PaymentMethodEnum paymentMethodEnum, DeliveryMethodEnum deliveryMethodEnum) {
+    public BigDecimal getPayOrderPrice(Date[] dates, PaymentMethodEnum paymentMethodEnum, DeliveryMethodEnum deliveryMethodEnum) {
 
         //查看付款金额
         QueryWrapper queryWrapper = Wrappers.query();
@@ -207,7 +210,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     }
 
     @Override
-    public Double getGoodsPrice(Date[] dates) {
+    public BigDecimal getGoodsPrice(Date[] dates) {
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
         orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
@@ -218,7 +221,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     }
 
     @Override
-    public Double getFreight(Date[] dates) {
+    public BigDecimal getFreight(Date[] dates) {
 
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
         orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
@@ -227,16 +230,16 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
 
         List<OrderItem> orderItems=orderItemService.list(orderItemLambdaQueryWrapper);
-        java.math.BigDecimal freight = java.math.BigDecimal.ZERO;
+        BigDecimal freight = BigDecimal.ZERO;
         for (OrderItem orderItem:orderItems){
             PriceDetailDTO priceDetailDTO=orderItem.getPriceDetailDTO();
             freight = CurrencyUtil.addMoney(freight, priceDetailDTO.getFreightPrice());
         }
-        return freight.doubleValue();
+        return freight;
     }
 
     @Override
-    public Double getDistribution(Date[] dates) {
+    public BigDecimal getDistribution(Date[] dates) {
         LambdaQueryWrapper<OrderItem> orderItemLambdaQueryWrapper=new LambdaQueryWrapper<>();
         orderItemLambdaQueryWrapper.apply("COALESCE(promotion_type, '') <> {0}", "LOTTERY");
 
@@ -244,12 +247,12 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
         orderItemLambdaQueryWrapper.ne(OrderItem::getIsRefund,RefundStatusEnum.ALL_REFUND.name());
 
         List<OrderItem> orderItems=orderItemService.list(orderItemLambdaQueryWrapper);
-        java.math.BigDecimal distributionCommission = java.math.BigDecimal.ZERO;
+        BigDecimal distributionCommission = BigDecimal.ZERO;
         for (OrderItem orderItem:orderItems){
             PriceDetailDTO priceDetailDTO=orderItem.getPriceDetailDTO();
             distributionCommission = CurrencyUtil.addMoney(distributionCommission, priceDetailDTO.getDistributionCommission());
         }
-        return distributionCommission.doubleValue();
+        return distributionCommission;
     }
 
     @Override
@@ -264,7 +267,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     }
 
     @Override
-    public Double getRefundPrice(Date[] dates) {
+    public BigDecimal getRefundPrice(Date[] dates) {
 
         QueryWrapper queryWrapper = Wrappers.query();
 
@@ -288,28 +291,28 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
     }
 
     /**
-     * 计算订单项的优惠金额
+     * 计算订单项的优惠金额（元）
      */
-    private Double calculateItemDiscountPrice(PriceDetailDTO priceDetailDTO) {
-        return CurrencyUtil.addMoney(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice()).doubleValue();
+    private BigDecimal calculateItemDiscountPrice(PriceDetailDTO priceDetailDTO) {
+        return CurrencyUtil.addMoney(priceDetailDTO.getDiscountPrice(), priceDetailDTO.getCouponPrice());
     }
 
     /**
-     * 计算部分退款后的剩余优惠金额
+     * 计算部分退款后的剩余优惠金额（元）
      */
-    private Double calculateRemainingDiscountPrice(Double totalDiscountPrice, Integer totalNum, Integer returnNum) {
+    private BigDecimal calculateRemainingDiscountPrice(BigDecimal totalDiscountPrice, Integer totalNum, Integer returnNum) {
         if (totalNum == null || totalNum <= 0 || returnNum == null || returnNum < 0) {
             return totalDiscountPrice;
         }
         
-        Integer remainingNum = totalNum - returnNum;
+        int remainingNum = totalNum - returnNum;
         if (remainingNum <= 0) {
-            return 0.0;
+            return BigDecimal.ZERO;
         }
         
         // 按剩余数量比例计算优惠金额
-        Double ratio = CurrencyUtil.div(remainingNum.doubleValue(), totalNum.doubleValue(), 4);
-        return CurrencyUtil.mul(totalDiscountPrice, ratio);
+        BigDecimal ratio = CurrencyUtil.divDecimal(BigDecimal.valueOf(remainingNum), BigDecimal.valueOf(totalNum), 4, RoundingMode.HALF_UP);
+        return CurrencyUtil.mulDecimal(totalDiscountPrice, ratio).setScale(2, RoundingMode.HALF_UP);
     }
 
 
@@ -343,7 +346,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
             //如果数据不存在，则进行数据填充
             if (item == null) {
                 item = new OrderStatisticsDataVO();
-                item.setPrice(0d);
+                item.setPrice(BigDecimal.ZERO);
                 item.setCreateTime(calendar.getTime());
             }
             result.add(item);
@@ -440,7 +443,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
                 continue;
             }
             Long num = row.get("order_num") == null ? 0L : Long.valueOf(row.get("order_num").toString());
-            Double price = row.get("price") == null ? 0D : Double.valueOf(row.get("price").toString());
+            BigDecimal price = row.get("price") == null ? BigDecimal.ZERO : new BigDecimal(row.get("price").toString());
             if (order) {
                 vo.setOrderNum(num);
                 vo.setOrderAmount(price);
@@ -463,7 +466,7 @@ public class OrderStatisticsServiceImpl extends ServiceImpl<OrderStatisticsMappe
                 continue;
             }
             vo.setRefundOrderNum(row.get("order_num") == null ? 0L : Long.valueOf(row.get("order_num").toString()));
-            vo.setRefundOrderPrice(row.get("price") == null ? 0D : Double.valueOf(row.get("price").toString()));
+            vo.setRefundOrderPrice(row.get("price") == null ? BigDecimal.ZERO : new BigDecimal(row.get("price").toString()));
         }
     }
 

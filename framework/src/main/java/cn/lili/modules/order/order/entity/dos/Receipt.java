@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;    
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.math.BigDecimal;
+
 
 /**
  * 发票
@@ -63,8 +65,8 @@ public class Receipt extends BaseEntity {
     @Schema(description = "发票内容")
     private String receiptContent;
 
-    @Schema(description = "发票金额")
-    private Double receiptPrice;
+    @Schema(description = "发票金额（元）")
+    private BigDecimal receiptPrice;
 
     @Schema(description = "客户ID")
     private String memberId;

@@ -3,6 +3,7 @@ package cn.lili.modules.order.order.entity.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
 
 /**
  * 发票子内容
@@ -25,9 +26,9 @@ public class ReceiptDTO {
     @Schema(description = "数量")
     private Integer num;
 
-    @Schema(description = "单价")
-    private Double goodPrice;
+    @Schema(description = "单价（元）")
+    private BigDecimal goodPrice;
 
-    @Schema(description = "小计")
-    private Double subtotal;
+    @Schema(description = "小计（元）")
+    private BigDecimal subtotal;
 }

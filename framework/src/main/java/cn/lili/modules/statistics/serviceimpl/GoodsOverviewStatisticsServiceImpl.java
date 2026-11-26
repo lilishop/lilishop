@@ -19,6 +19,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -74,14 +77,14 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
         m.refundAmount = nullToZero(orderStatisticsMapper.sumGoodsRefundAmount(refundQw));
         m.refundNum = nullToZero(orderStatisticsMapper.sumGoodsRefundNum(refundQw));
 
-        m.netSalesAmount = CurrencyUtil.sub(m.salesAmount, m.refundAmount);
+        m.netSalesAmount = CurrencyUtil.subDecimal(m.salesAmount, m.refundAmount);
         m.netSalesNum = m.salesNum - m.refundNum;
         m.discountAmount = calcDiscount(dates, storeId);
-        m.salePriceAmount = CurrencyUtil.add(m.netSalesAmount, m.discountAmount);
+        m.salePriceAmount = CurrencyUtil.addMoney(m.netSalesAmount, m.discountAmount);
         return m;
     }
 
-    private Double calcDiscount(Date[] dates, String storeId) {
+    private BigDecimal calcDiscount(Date[] dates, String storeId) {
         // 按下单项关联已支付订单，按支付时间统计优惠（扣除全部退款项）
         QueryWrapper<OrderItem> qw = Wrappers.query();
         if (StringUtils.isNotEmpty(storeId)) {
@@ -93,20 +96,21 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
         }
         qw.ne("is_refund", RefundStatusEnum.ALL_REFUND.name());
         List<OrderItem> items = orderItemService.list(qw);
-        double total = 0D;
+        BigDecimal total = BigDecimal.ZERO;
         for (OrderItem item : items) {
             PriceDetailDTO dto = item.getPriceDetailDTO();
             if (dto == null) {
                 continue;
             }
             // 统计接口仍返回Double，快照内的优惠合计在十进制计算后转入旧统计口径。
-            double discount = CurrencyUtil.addMoney(dto.getDiscountPrice(), dto.getCouponPrice()).doubleValue();
+            BigDecimal discount = CurrencyUtil.addMoney(dto.getDiscountPrice(), dto.getCouponPrice());
             if (RefundStatusEnum.NO_REFUND.name().equals(item.getIsRefund())) {
-                total = CurrencyUtil.add(total, discount);
+                total = CurrencyUtil.addMoney(total, discount);
             } else if (item.getNum() != null && item.getNum() > 0 && item.getReturnGoodsNumber() != null) {
                 int remain = item.getNum() - item.getReturnGoodsNumber();
                 if (remain > 0) {
-                    total = CurrencyUtil.add(total, CurrencyUtil.mul(discount, CurrencyUtil.div(remain, item.getNum(), 4)));
+                    BigDecimal ratio = CurrencyUtil.divDecimal(BigDecimal.valueOf(remain), BigDecimal.valueOf(item.getNum()), 4, RoundingMode.HALF_UP);
+                    total = CurrencyUtil.addMoney(total, CurrencyUtil.mulDecimal(discount, ratio).setScale(2, RoundingMode.HALF_UP));
                 }
             }
         }
@@ -143,18 +147,23 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
         refundQw.eq(StringUtils.isNotEmpty(statisticsQueryParam.getStoreId()), "store_id", statisticsQueryParam.getStoreId());
         refundQw.groupBy("sku_id");
         List<GoodsRankVO> refunds = orderStatisticsMapper.rankRefundBySku(refundQw);
-        Map<String, Double> refundMap = new HashMap<>();
+        Map<String, BigDecimal> refundMap = new HashMap<>();
         if (refunds != null) {
             for (GoodsRankVO r : refunds) {
-                refundMap.put(r.getSkuId(), r.getAmount() == null ? 0D : r.getAmount());
+                refundMap.put(r.getSkuId(), r.getAmount() == null ? BigDecimal.ZERO : r.getAmount());
             }
         }
         if (sales != null) {
             for (GoodsRankVO s : sales) {
-                double refund = refundMap.getOrDefault(s.getSkuId(), 0D);
-                s.setAmount(CurrencyUtil.sub(s.getAmount() == null ? 0D : s.getAmount(), refund));
+                BigDecimal refund = refundMap.getOrDefault(s.getSkuId(), BigDecimal.ZERO);
+                BigDecimal saleAmount = s.getAmount() == null ? BigDecimal.ZERO : s.getAmount();
+                s.setAmount(CurrencyUtil.subDecimal(saleAmount, refund));
             }
-            sales.sort((a, b) -> Double.compare(b.getAmount() == null ? 0D : b.getAmount(), a.getAmount() == null ? 0D : a.getAmount()));
+            sales.sort((a, b) -> {
+                BigDecimal bAmt = b.getAmount() == null ? BigDecimal.ZERO : b.getAmount();
+                BigDecimal aAmt = a.getAmount() == null ? BigDecimal.ZERO : a.getAmount();
+                return bAmt.compareTo(aAmt);
+            });
             if (sales.size() > 10) {
                 sales = sales.subList(0, 10);
             }
@@ -173,8 +182,8 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
         }
     }
 
-    private Double nullToZero(Double v) {
-        return v == null ? 0D : v;
+    private BigDecimal nullToZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     private Long nullToZero(Long v) {
@@ -182,11 +191,11 @@ public class GoodsOverviewStatisticsServiceImpl implements GoodsOverviewStatisti
     }
 
     private static class PeriodMetrics {
-        Double salesAmount;
-        Double refundAmount;
-        Double netSalesAmount;
-        Double discountAmount;
-        Double salePriceAmount;
+        BigDecimal salesAmount;
+        BigDecimal refundAmount;
+        BigDecimal netSalesAmount;
+        BigDecimal discountAmount;
+        BigDecimal salePriceAmount;
         Long salesNum;
         Long refundNum;
         Long netSalesNum;

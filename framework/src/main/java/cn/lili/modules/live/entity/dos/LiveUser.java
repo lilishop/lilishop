@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @EqualsAndHashCode(callSuper = false)
 @NoArgsConstructor
@@ -34,7 +36,7 @@ public class LiveUser extends BaseEntity {
     @Schema(title = "用户腾讯云Sig")
     private String userSig;
 
-    @Schema(title = "消费金额")
-    private Double amount;
+    @Schema(description = "消费金额（元）")
+    private BigDecimal amount;
 
 }

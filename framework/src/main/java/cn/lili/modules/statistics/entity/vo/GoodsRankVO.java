@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 商品SKU排行数据
  *
@@ -18,6 +20,6 @@ public class GoodsRankVO {
     private String skuId;
     @Schema(description = "商品SKU名称")
     private String skuName;
-    @Schema(description = "金额(退款金额或净销售额)")
-    private Double amount;
+    @Schema(description = "金额(退款金额或净销售额)（元）")
+    private BigDecimal amount;
 }

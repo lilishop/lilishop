@@ -28,6 +28,8 @@ import cn.lili.modules.system.service.SettingService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 
 /**
@@ -92,7 +94,7 @@ public class LiveOperateServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom
             newLiveUser.setUserName(currentUser.getNickName());
             newLiveUser.setUserFace(currentUser.getFace());
             newLiveUser.setUserSig(generateUserSig(currentUser.getId()));
-            newLiveUser.setAmount(0D);
+            newLiveUser.setAmount(BigDecimal.ZERO);
             newLiveUser.setWatchTime("00:00");
             newLiveUser.setMuteFlag(false);
             liveUser = liveUserService.getOrCreate(newLiveUser);

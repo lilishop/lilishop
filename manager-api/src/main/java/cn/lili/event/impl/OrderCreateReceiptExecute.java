@@ -48,7 +48,7 @@ public class OrderCreateReceiptExecute implements TradeEvent {
                 receipt.setStoreName(orderVO.getStoreName());
                 receipt.setOrderSn(orderVO.getSn());
                 receipt.setReceiptDetail(JSONUtil.toJsonStr(orderVO.getOrderItems()));
-                receipt.setReceiptPrice(orderVO.getFlowPrice() == null ? null : orderVO.getFlowPrice().doubleValue());
+                receipt.setReceiptPrice(orderVO.getFlowPrice());
                 receipt.setReceiptStatus(0);
                 receipts.add(receipt);
             }

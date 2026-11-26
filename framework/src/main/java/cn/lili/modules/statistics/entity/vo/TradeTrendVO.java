@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -24,18 +25,18 @@ public class TradeTrendVO {
     @Schema(description = "下单笔数")
     private Long orderNum = 0L;
 
-    @Schema(description = "下单金额")
-    private Double orderAmount = 0D;
+    @Schema(description = "下单金额（元）")
+    private BigDecimal orderAmount = BigDecimal.ZERO;
 
     @Schema(description = "付款订单数")
     private Long paymentOrderNum = 0L;
 
-    @Schema(description = "付款金额")
-    private Double paymentAmount = 0D;
+    @Schema(description = "付款金额（元）")
+    private BigDecimal paymentAmount = BigDecimal.ZERO;
 
     @Schema(description = "退款笔数")
     private Long refundOrderNum = 0L;
 
-    @Schema(description = "退款金额")
-    private Double refundOrderPrice = 0D;
+    @Schema(description = "退款金额（元）")
+    private BigDecimal refundOrderPrice = BigDecimal.ZERO;
 }

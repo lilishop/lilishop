@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 @Data
 @EqualsAndHashCode(callSuper = false)
 @TableName("li_wx_channel_goods")
@@ -36,11 +38,11 @@ public class WxChannelGoods extends BaseEntity {
     @Schema(description = "店铺名称")
     private String storeName;
 
-    @Schema(description = "销售价")
-    private Double costPrice;
+    @Schema(description = "销售价（元）")
+    private BigDecimal costPrice;
 
-    @Schema(description = "视频号销售价")
-    private Double channelPrice;
+    @Schema(description = "视频号销售价（元）")
+    private BigDecimal channelPrice;
 
     @Schema(description = "库存")
     private Integer stock;

@@ -8,6 +8,7 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.OperationalJudgment;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dto.GoodsSkuStockDTO;
@@ -32,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -68,7 +71,7 @@ public class DamageReportServiceImpl extends ServiceImpl<DamageReportMapper, Dam
         report.setRemark(dto.getRemark());
         report.setEvidence(dto.getEvidence());
         int totalQty = 0;
-        double totalAmount = 0D;
+        BigDecimal totalAmount = BigDecimal.ZERO;
         this.save(report);
         List<DamageReportItem> items = new ArrayList<>();
         if (dto.getItems() != null) {
@@ -78,12 +81,14 @@ public class DamageReportServiceImpl extends ServiceImpl<DamageReportMapper, Dam
                 item.setGoodsId(it.getGoodsId());
                 item.setSkuId(it.getSkuId());
                 item.setGoodsName(resolveGoodsName(it.getGoodsName(), it.getSkuId()));
-                item.setQuantity(it.getQuantity());
-                item.setUnitPrice(it.getUnitPrice());
-                double amount = NumberUtil.mul(Convert.toDouble(it.getUnitPrice()), Convert.toDouble(it.getQuantity()));
+                int quantity = it.getQuantity() != null ? it.getQuantity() : 0;
+                item.setQuantity(quantity);
+                BigDecimal unitPrice = it.getUnitPrice() != null ? it.getUnitPrice() : BigDecimal.ZERO;
+                item.setUnitPrice(unitPrice);
+                BigDecimal amount = CurrencyUtil.mulDecimal(unitPrice, BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);
                 item.setAmount(amount);
-                totalQty += Convert.toInt(it.getQuantity());
-                totalAmount = NumberUtil.add(totalAmount, amount);
+                totalQty += quantity;
+                totalAmount = CurrencyUtil.addMoney(totalAmount, amount);
                 items.add(item);
             }
             damageReportItemService.saveBatch(items);

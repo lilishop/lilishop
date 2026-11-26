@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -75,8 +76,8 @@ public class MarketingStatisticsServiceImpl implements MarketingStatisticsServic
         vo.setCouponUsedNum(used);
 
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
-        Double discount = orderStatisticsService.getDiscountPrice(dates);
-        vo.setDiscountAmount(discount == null ? 0D : discount);
+        BigDecimal discount = orderStatisticsService.getDiscountPrice(dates);
+        vo.setDiscountAmount(discount == null ? BigDecimal.ZERO : discount);
         return vo;
     }
 

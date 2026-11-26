@@ -29,6 +29,7 @@ import org.apache.ibatis.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -166,7 +167,7 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
         Map<String, Object> order = getOrderMap(queryWrapper);
         //赋予订单数和流水金额
         orderOverviewVO.setOrderNum(order != null && order.containsKey("num") ? Long.parseLong(order.get("num").toString()) : 0L);
-        orderOverviewVO.setOrderAmount(order != null && order.containsKey("price") ? Double.parseDouble(order.get("price").toString()) : 0L);
+        orderOverviewVO.setOrderAmount(order != null && order.get("price") != null ? new BigDecimal(order.get("price").toString()) : BigDecimal.ZERO);
 
         //查询下单人数
         queryWrapper = Wrappers.query();
@@ -217,7 +218,7 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
         Map payment = this.getMap(queryWrapper);
 
         orderOverviewVO.setPaymentOrderNum(payment != null && payment.containsKey("num") ? Long.parseLong(payment.get("num").toString()) : 0L);
-        orderOverviewVO.setPaymentAmount(payment != null && payment.containsKey("price") ? Double.parseDouble(payment.get("price").toString()) : 0D);
+        orderOverviewVO.setPaymentAmount(payment != null && payment.get("price") != null ? new BigDecimal(payment.get("price").toString()) : BigDecimal.ZERO);
 
         //如果有店铺id传入，则查询店铺
         if (StringUtils.isNotEmpty(statisticsQueryParam.getStoreId())) {
@@ -248,8 +249,7 @@ public class StoreFlowStatisticsServiceImpl extends ServiceImpl<StoreFlowStatist
         Map payment = this.getMap(queryWrapper);
 
         orderOverviewVO.setRefundOrderNum(payment != null && payment.containsKey("num") ? Long.parseLong(payment.get("num").toString()) : 0L);
-        orderOverviewVO.setRefundOrderPrice(payment != null && payment.containsKey("price") ? Double.parseDouble(payment.get("price").toString()) :
-                0D);
+        orderOverviewVO.setRefundOrderPrice(payment != null && payment.get("price") != null ? new BigDecimal(payment.get("price").toString()) : BigDecimal.ZERO);
     }
 
 

@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 微信小程序直播商品DTO
  *
@@ -30,11 +32,11 @@ public class GoodsInfo {
     @Schema(description = "价格类型")
     private Integer priceType;
 
-    @Schema(description = "价格")
-    private Double price;
+    @Schema(description = "价格（元）")
+    private BigDecimal price;
 
-    @Schema(description = "价格2")
-    private Double price2;
+    @Schema(description = "价格2（元）")
+    private BigDecimal price2;
 
     @Schema(description = "商品详情页的小程序路径")
     private String url;

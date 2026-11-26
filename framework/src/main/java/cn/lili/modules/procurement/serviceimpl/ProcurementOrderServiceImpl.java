@@ -28,6 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -69,26 +71,31 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
 
         List<ProcurementOrderItem> items = new ArrayList<>();
         int totalQuantity = 0;
-        double totalAmount = 0d;
+        BigDecimal totalAmount = BigDecimal.ZERO;
         for (ProcurementOrderCreateDTO.Item i : dto.getItems()) {
             ProcurementOrderItem item = new ProcurementOrderItem();
             item.setGoodsId(i.getGoodsId());
             item.setSkuId(i.getSkuId());
             item.setGoodsName(i.getGoodsName());
             item.setRetailPrice(i.getRetailPrice());
-            item.setQuantity(i.getQuantity());
-            item.setTaxRate(i.getTaxRate());
-            item.setUnitPriceWithTax(i.getUnitPriceWithTax());
-            double unitWithoutTax = CurrencyUtil.div(i.getUnitPriceWithTax(), (1 + i.getTaxRate() / 100.0));
+            int quantity = i.getQuantity() != null ? i.getQuantity() : 0;
+            item.setQuantity(quantity);
+            int taxRate = i.getTaxRate() != null ? i.getTaxRate() : 0;
+            item.setTaxRate(taxRate);
+            BigDecimal unitPriceWithTax = i.getUnitPriceWithTax() != null ? i.getUnitPriceWithTax() : BigDecimal.ZERO;
+            item.setUnitPriceWithTax(unitPriceWithTax);
+            BigDecimal taxDivisor = BigDecimal.ONE.add(BigDecimal.valueOf(taxRate).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP));
+            BigDecimal unitWithoutTax = CurrencyUtil.divDecimal(unitPriceWithTax, taxDivisor, 2, RoundingMode.HALF_UP);
             item.setUnitPriceWithoutTax(unitWithoutTax);
-            double subtotalWithTax = CurrencyUtil.mul(i.getUnitPriceWithTax(), i.getQuantity());
-            double subtotalWithoutTax = CurrencyUtil.mul(unitWithoutTax, i.getQuantity());
+            BigDecimal qty = BigDecimal.valueOf(quantity);
+            BigDecimal subtotalWithTax = CurrencyUtil.mulDecimal(unitPriceWithTax, qty).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal subtotalWithoutTax = CurrencyUtil.mulDecimal(unitWithoutTax, qty).setScale(2, RoundingMode.HALF_UP);
             item.setSubtotalWithTax(subtotalWithTax);
             item.setSubtotalWithoutTax(subtotalWithoutTax);
             item.setReceivedQuantity(0);
             items.add(item);
-            totalQuantity += i.getQuantity();
-            totalAmount = CurrencyUtil.add(totalAmount, subtotalWithTax);
+            totalQuantity += quantity;
+            totalAmount = CurrencyUtil.addMoney(totalAmount, subtotalWithTax);
         }
         order.setTotalQuantity(totalQuantity);
         order.setTotalAmount(totalAmount);

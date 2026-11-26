@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 店铺首页数据
  *
@@ -16,8 +18,8 @@ public class StoreIndexStatisticsVO {
     private Long goodsNum;
     @Schema(description = "订单总数量")
     private Integer orderNum;
-    @Schema(description = "订单总额")
-    private Double orderPrice;
+    @Schema(description = "订单总额（元）")
+    private BigDecimal orderPrice;
     @Schema(description = "访客数UV")
     private Integer storeUV;
 
@@ -54,6 +56,4 @@ public class StoreIndexStatisticsVO {
 
     @Schema(description = "警告库存")
     private Long alertQuantityNum;
-
-
 }

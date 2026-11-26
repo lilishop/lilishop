@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -25,10 +26,10 @@ public interface DistributionStatisticsMapper {
     Long countDistributionOrder(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(rebate),0) FROM li_distribution_order ${ew.customSqlSegment}")
-    Double sumRebate(@Param(Constants.WRAPPER) Wrapper queryWrapper);
+    BigDecimal sumRebate(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(price),0) FROM li_distribution_cash ${ew.customSqlSegment}")
-    Double sumCash(@Param(Constants.WRAPPER) Wrapper queryWrapper);
+    BigDecimal sumCash(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT distribution_id AS id, MAX(distribution_name) AS name, COALESCE(SUM(rebate),0) AS amount, COUNT(0) AS num " +
             "FROM li_distribution_order ${ew.customSqlSegment}")

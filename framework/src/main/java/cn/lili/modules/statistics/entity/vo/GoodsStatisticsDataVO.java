@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 商品统计VO
  *
@@ -24,6 +26,6 @@ public class GoodsStatisticsDataVO {
     @Schema(description = "销售数量")
     private String num;
 
-    @Schema(description = "销售金额")
-    private Double price;
+    @Schema(description = "销售金额（元）")
+    private BigDecimal price;
 }

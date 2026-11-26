@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 营销概况统计数据
  *
@@ -35,6 +37,6 @@ public class MarketingOverviewVO {
     private Long couponReceivedNum = 0L;
     @Schema(description = "优惠券核销量")
     private Long couponUsedNum = 0L;
-    @Schema(description = "活动优惠总额")
-    private Double discountAmount = 0D;
+    @Schema(description = "活动优惠总额（元）")
+    private BigDecimal discountAmount = BigDecimal.ZERO;
 }

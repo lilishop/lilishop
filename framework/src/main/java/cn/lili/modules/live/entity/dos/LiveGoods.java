@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @EqualsAndHashCode(callSuper = false)
 @NoArgsConstructor
@@ -26,8 +28,8 @@ public class LiveGoods extends BaseEntity {
     @Schema(title = "库存数量")
     private String stock;
 
-    @Schema(title = "商品价格")
-    private Double price;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal price;
 
     @Schema(title = "商品图片")
     private String thumbnail;
@@ -41,8 +43,8 @@ public class LiveGoods extends BaseEntity {
     @Schema(title = "店铺名称")
     private String storeName;
 
-    @Schema(title = "原价")
-    private Double originPrice;
+    @Schema(description = "原价（元）")
+    private BigDecimal originPrice;
 
     @Schema(title = "直播流ID")
     private String liveRoomId;

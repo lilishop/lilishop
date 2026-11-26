@@ -2,6 +2,7 @@ package cn.lili.modules.live.serviceimpl;
 
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.modules.live.entity.dos.LiveUser;
 import cn.lili.modules.live.entity.dto.LiveUserSearchDTO;
 import cn.lili.modules.live.mapper.LiveUserMapper;
@@ -104,10 +105,9 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
     @Override
     public void addAmount(Order order) {
         LiveUser liveUser = queryLiveUserDetail(order.getLiveRoomId(), order.getMemberId());
-        // 订单金额使用十进制相加，写入尚未迁移的直播累计金额字段时转换，并保留原空值。
         java.math.BigDecimal amount = liveUser.getAmount() == null ? order.getFlowPrice()
-                : java.math.BigDecimal.valueOf(liveUser.getAmount()).add(order.getFlowPrice());
-        liveUser.setAmount(amount == null ? null : amount.doubleValue());
+                : CurrencyUtil.addMoney(liveUser.getAmount(), order.getFlowPrice());
+        liveUser.setAmount(amount);
         updateUser(liveUser);
     }
 

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -29,8 +30,8 @@ public class ProcurementOrder extends BaseEntity {
     @Schema(description = "店铺名称")
     private String storeName;
 
-    @Schema(description = "采购总金额")
-    private Double totalAmount;
+    @Schema(description = "采购总金额（元）")
+    private BigDecimal totalAmount;
 
     @Schema(description = "采购总数量")
     private Integer totalQuantity;

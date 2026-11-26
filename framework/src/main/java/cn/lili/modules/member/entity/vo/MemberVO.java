@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -56,8 +57,8 @@ public class MemberVO implements Serializable {
     @Schema(description = "积分数量")
     private Long point;
 
-    @Schema(description = "客户预存款")
-    private Double memberWallet;
+    @Schema(description = "客户预存款（元）")
+    private BigDecimal memberWallet;
 
     @Schema(description = "积分总数量")
     private Long totalPoint;

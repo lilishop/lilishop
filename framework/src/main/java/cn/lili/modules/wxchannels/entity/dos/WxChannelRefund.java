@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 @Data
 @EqualsAndHashCode(callSuper = false)
 @TableName("li_wx_channel_refund")
@@ -24,8 +26,8 @@ public class WxChannelRefund extends BaseEntity {
     @Schema(description = "客户昵称")
     private String memberNickName;
 
-    @Schema(description = "退款金额")
-    private Double amount;
+    @Schema(description = "退款金额（元）")
+    private BigDecimal amount;
 
     @Schema(description = "退单状态")
     private String status;

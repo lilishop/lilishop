@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -30,7 +31,7 @@ public interface MemberOverviewStatisticsMapper {
     Long countPayOrder(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(flow_price),0) FROM li_order ${ew.customSqlSegment}")
-    Double sumPayAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
+    BigDecimal sumPayAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COUNT(DISTINCT member_id) FROM li_recharge ${ew.customSqlSegment}")
     Long countRechargeMember(@Param(Constants.WRAPPER) Wrapper queryWrapper);

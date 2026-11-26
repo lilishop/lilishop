@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -22,8 +23,8 @@ public class OrderStatisticsDataVO {
     @Schema(description = "购买人")
     private String memberName;
 
-    @Schema(description = "订单金额")
-    private Double price;
+    @Schema(description = "订单金额（元）")
+    private BigDecimal price;
 
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

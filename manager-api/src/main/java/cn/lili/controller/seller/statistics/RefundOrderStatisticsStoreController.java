@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+
 
 /**
  * 店铺端,退款统计接口
@@ -47,7 +49,7 @@ public class RefundOrderStatisticsStoreController {
     public ResultMessage<Object> getPrice(StatisticsQueryParam statisticsQueryParam) {
         String storeId = UserContext.requireCurrentStoreId();
         statisticsQueryParam.setStoreId(storeId);
-        Double price = refundOrderStatisticsService.getRefundOrderStatisticsPrice(statisticsQueryParam);
+        BigDecimal price = refundOrderStatisticsService.getRefundOrderStatisticsPrice(statisticsQueryParam);
         return ResultUtil.data(price);
     }
 }

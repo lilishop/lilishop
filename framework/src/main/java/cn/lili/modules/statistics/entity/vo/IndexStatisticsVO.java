@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 首页统计内容
  *
@@ -21,9 +23,6 @@ public class IndexStatisticsVO {
     @Schema(description = "店铺总数量")
     private Long storeNum;
 
-    /**
-     * 流量概括
-     */
     @Schema(description = "今日访问数UV")
     private Integer todayUV;
     @Schema(description = "昨日访问数UV")
@@ -33,13 +32,10 @@ public class IndexStatisticsVO {
     @Schema(description = "三十日访问数UV")
     private Integer lastThirtyUV;
 
-    /**
-     * 今日信息概括
-     */
     @Schema(description = "今日订单数")
     private Long todayOrderNum;
-    @Schema(description = "今日下单金额")
-    private Double todayOrderPrice;
+    @Schema(description = "今日下单金额（元）")
+    private BigDecimal todayOrderPrice;
     @Schema(description = "今日新增客户数量")
     private Long todayMemberNum;
     @Schema(description = "今日新增商品数量")

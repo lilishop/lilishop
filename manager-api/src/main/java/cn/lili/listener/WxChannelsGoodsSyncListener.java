@@ -109,8 +109,8 @@ public class WxChannelsGoodsSyncListener {
             cg.setCategoryName(categoryName);
             cg.setStoreId(goods.getStoreId());
             cg.setStoreName(goods.getStoreName());
-            cg.setCostPrice(sku.getCost() != null ? sku.getCost().doubleValue() : null);
-            cg.setChannelPrice(sku.getPrice() != null ? sku.getPrice().doubleValue() : null);
+            cg.setCostPrice(sku.getCost());
+            cg.setChannelPrice(sku.getPrice());
             cg.setStock(sku.getQuantity());
             String status = statusFor(goods, sku);
             cg.setStatus(status);

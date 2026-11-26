@@ -20,6 +20,8 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -79,7 +81,7 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         orderQw.eq(StringUtils.isNotEmpty(storeId), "store_id", storeId);
         m.payMemberNum = nullToZero(memberOverviewStatisticsMapper.countPayMember(orderQw));
         m.payOrderNum = nullToZero(memberOverviewStatisticsMapper.countPayOrder(orderQw));
-        m.payAmount = round2(nullToZero(memberOverviewStatisticsMapper.sumPayAmount(orderQw)));
+        m.payAmount = nullToZero(memberOverviewStatisticsMapper.sumPayAmount(orderQw)).setScale(2, RoundingMode.HALF_UP);
 
         QueryWrapper rechargeQw = Wrappers.query();
         rechargeQw.eq("pay_status", PayStatusEnum.PAID.name());
@@ -87,9 +89,9 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         m.rechargeMemberNum = nullToZero(memberOverviewStatisticsMapper.countRechargeMember(rechargeQw));
 
         if (m.payMemberNum > 0) {
-            m.customerPrice = round2(CurrencyUtil.div(m.payAmount, m.payMemberNum));
+            m.customerPrice = CurrencyUtil.divDecimal(m.payAmount, BigDecimal.valueOf(m.payMemberNum), 2, RoundingMode.HALF_UP);
         } else {
-            m.customerPrice = 0D;
+            m.customerPrice = BigDecimal.ZERO;
         }
         return m;
     }
@@ -217,8 +219,8 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         return v == null ? 0L : v;
     }
 
-    private Double nullToZero(Double v) {
-        return v == null ? 0D : v;
+    private BigDecimal nullToZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     private static class PeriodMetrics {
@@ -226,8 +228,8 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         Long newMemberNum;
         Long payMemberNum;
         Long rechargeMemberNum;
-        Double payAmount;
+        BigDecimal payAmount;
         Long payOrderNum;
-        Double customerPrice;
+        BigDecimal customerPrice;
     }
 }

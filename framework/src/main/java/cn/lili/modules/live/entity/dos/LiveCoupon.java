@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * @author chc
  * @since 2022/6/2114:46
@@ -20,8 +22,8 @@ public class LiveCoupon extends BaseEntity {
     @Schema(title = "优惠券ID")
     private String couponId;
 
-    @Schema(title = "优惠券金额")
-    private Double couponPrice;
+    @Schema(description = "优惠券金额（元）")
+    private BigDecimal couponPrice;
 
     @Schema(title = "优惠券名称")
     private String couponName;

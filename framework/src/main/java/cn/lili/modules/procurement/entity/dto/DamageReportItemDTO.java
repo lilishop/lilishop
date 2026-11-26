@@ -3,6 +3,8 @@ package cn.lili.modules.procurement.entity.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 /**
  * 报损单创建的明细项请求对象
@@ -18,6 +20,6 @@ public class DamageReportItemDTO {
     private String goodsName;
     @Schema(description = "报损数量")
     private Integer quantity;
-    @Schema(description = "单价")
-    private Double unitPrice;
+    @Schema(description = "单价（元）")
+    private BigDecimal unitPrice;
 }

@@ -11,6 +11,7 @@ import lombok.EqualsAndHashCode;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -42,8 +43,8 @@ public class ProcurementOrderItem extends BaseIdEntity {
     @Schema(description = "商品名称")
     private String goodsName;
 
-    @Schema(description = "零售价")
-    private Double retailPrice;
+    @Schema(description = "零售价（元）")
+    private BigDecimal retailPrice;
 
     @Schema(description = "采购数量")
     private Integer quantity;
@@ -51,17 +52,17 @@ public class ProcurementOrderItem extends BaseIdEntity {
     @Schema(description = "税率(百分比整数)")
     private Integer taxRate;
 
-    @Schema(description = "含税单价")
-    private Double unitPriceWithTax;
+    @Schema(description = "含税单价（元）")
+    private BigDecimal unitPriceWithTax;
 
-    @Schema(description = "不含税单价")
-    private Double unitPriceWithoutTax;
+    @Schema(description = "不含税单价（元）")
+    private BigDecimal unitPriceWithoutTax;
 
-    @Schema(description = "不含税小计")
-    private Double subtotalWithoutTax;
+    @Schema(description = "不含税小计（元）")
+    private BigDecimal subtotalWithoutTax;
 
-    @Schema(description = "含税小计")
-    private Double subtotalWithTax;
+    @Schema(description = "含税小计（元）")
+    private BigDecimal subtotalWithTax;
 
     @Schema(description = "已入库数量")
     private Integer receivedQuantity;

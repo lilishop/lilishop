@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -81,7 +82,7 @@ public interface SalesReportMapper extends BaseMapper<StoreFlow> {
     @Select("SELECT COALESCE(SUM(CASE WHEN flow_type='PAY' THEN final_price ELSE 0 END),0)" +
             " - COALESCE(SUM(CASE WHEN flow_type='REFUND' THEN final_price ELSE 0 END),0)" +
             " FROM li_store_flow ${ew.customSqlSegment}")
-    Double sumOperatingIncome(@Param(Constants.WRAPPER) Wrapper<StorePerformanceReportVO> queryWrapper);
+    BigDecimal sumOperatingIncome(@Param(Constants.WRAPPER) Wrapper<StorePerformanceReportVO> queryWrapper);
 
     /**
      * 店铺下单笔数统计
@@ -119,7 +120,7 @@ public interface SalesReportMapper extends BaseMapper<StoreFlow> {
      */
     @Select("SELECT COALESCE(SUM(CASE WHEN flow_type='PAY' THEN final_price ELSE 0 END),0)" +
             " FROM li_store_flow ${ew.customSqlSegment}")
-    Double sumSalesAmount(@Param(Constants.WRAPPER) Wrapper<GoodsSalesRangeVO> queryWrapper);
+    BigDecimal sumSalesAmount(@Param(Constants.WRAPPER) Wrapper<GoodsSalesRangeVO> queryWrapper);
 
     /**
      * 汇总商品销售数量
@@ -159,7 +160,7 @@ public interface SalesReportMapper extends BaseMapper<StoreFlow> {
     @Select("SELECT COALESCE(SUM(CASE WHEN flow_type='PAY' THEN final_price ELSE 0 END),0)" +
             " - COALESCE(SUM(CASE WHEN flow_type='REFUND' THEN final_price ELSE 0 END),0)" +
             " FROM li_store_flow ${ew.customSqlSegment}")
-    Double sumGoodsNetSalesAmount(@Param(Constants.WRAPPER) Wrapper<GoodsSalesSummaryReportVO> queryWrapper);
+    BigDecimal sumGoodsNetSalesAmount(@Param(Constants.WRAPPER) Wrapper<GoodsSalesSummaryReportVO> queryWrapper);
 
     /**
      * 销售订单明细报表(分页)

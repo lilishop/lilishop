@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 退款统计VO
  *
@@ -27,6 +29,6 @@ public class RefundOrderStatisticsDataVO {
     @Schema(description = "规格内容")
     private String specs;
 
-    @Schema(description = "实际退款金额")
-    private Double finalPrice;
+    @Schema(description = "实际退款金额（元）")
+    private BigDecimal finalPrice;
 }

@@ -3,6 +3,7 @@ package cn.lili.modules.procurement.entity.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -23,14 +24,32 @@ public class ProcurementOrderCreateDTO {
     @Schema(description = "商品明细")
     private List<Item> items;
 
+    /**
+     * 采购单创建商品明细项
+     * @author Bulbasaur
+     * @since 2025-12-18
+     */
     @Data
     public static class Item {
+        @Schema(description = "商品ID")
         private String goodsId;
+
+        @Schema(description = "SKU ID")
         private String skuId;
+
+        @Schema(description = "商品名称")
         private String goodsName;
-        private Double retailPrice;
+
+        @Schema(description = "零售价（元）")
+        private BigDecimal retailPrice;
+
+        @Schema(description = "采购数量")
         private Integer quantity;
+
+        @Schema(description = "税率(百分比整数)")
         private Integer taxRate;
-        private Double unitPriceWithTax;
+
+        @Schema(description = "含税单价（元）")
+        private BigDecimal unitPriceWithTax;
     }
 }

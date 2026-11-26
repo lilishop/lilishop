@@ -7,6 +7,8 @@ import cn.lili.modules.statistics.entity.vo.RefundOrderStatisticsDataVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
+
 /**
  * 退款订单统计业务层
  *
@@ -31,5 +33,5 @@ public interface RefundOrderStatisticsService extends IService<StoreFlow> {
      * @param statisticsQueryParam 查询参数
      * @return 退款统计金额
      */
-    Double getRefundOrderStatisticsPrice(StatisticsQueryParam statisticsQueryParam);
+    BigDecimal getRefundOrderStatisticsPrice(StatisticsQueryParam statisticsQueryParam);
 }

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -68,8 +69,8 @@ public class OrderComplaint extends BaseEntity {
     @Schema(description = "sku主键")
     private String skuId;
 
-    @Schema(description = "商品价格")
-    private Double goodsPrice;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal goodsPrice;
 
     @Schema(description = "商品图片")
     private String goodsImage;
@@ -77,11 +78,11 @@ public class OrderComplaint extends BaseEntity {
     @Schema(description = "购买的商品数量")
     private Integer num;
 
-    @Schema(description = "运费")
-    private Double freightPrice;
+    @Schema(description = "运费（元）")
+    private BigDecimal freightPrice;
 
-    @Schema(description = "订单金额")
-    private Double orderPrice;
+    @Schema(description = "订单金额（元）")
+    private BigDecimal orderPrice;
 
     @Schema(description = "物流单号")
     private String logisticsNo;

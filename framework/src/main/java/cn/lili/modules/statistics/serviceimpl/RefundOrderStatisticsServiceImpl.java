@@ -17,6 +17,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.Map;
+
 /**
  * 退款订单统计业务层实现
  *
@@ -33,11 +36,15 @@ public class RefundOrderStatisticsServiceImpl extends ServiceImpl<RefundOrderSta
     }
 
     @Override
-    public Double getRefundOrderStatisticsPrice(StatisticsQueryParam statisticsQueryParam) {
+    public BigDecimal getRefundOrderStatisticsPrice(StatisticsQueryParam statisticsQueryParam) {
 
         QueryWrapper queryWrapper = getQueryWrapper(statisticsQueryParam);
         queryWrapper.select("SUM(final_price) AS price");
-        return Double.parseDouble(this.getMap(queryWrapper).get("price").toString());
+        Map<String, Object> result = this.getMap(queryWrapper);
+        if (result == null || result.get("price") == null) {
+            return BigDecimal.ZERO;
+        }
+        return new BigDecimal(result.get("price").toString());
     }
 
 

@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -73,16 +74,16 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
      * 查询已付款未全部退款的订单金额
      */
     @Select("SELECT COALESCE(SUM( oi.flow_price )- SUM( oi.refund_price ), 0) FROM li_order_item oi INNER JOIN li_order o ON o.sn=oi.order_sn ${ew.customSqlSegment} ")
-    Double getPayOrderPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
+    BigDecimal getPayOrderPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
     
     /**
      * 查询商品价格
      */
     @Select("SELECT COALESCE(SUM(goods_price), 0) FROM (SELECT * FROM li_order_item WHERE COALESCE(promotion_type,'') <> 'LOTTERY') stats_items ${ew.customSqlSegment} ")
-    Double getGoodsPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
+    BigDecimal getGoodsPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
     
     @Select("SELECT COALESCE(SUM( oi.refund_price ), 0) FROM li_order_item oi INNER JOIN li_order o ON o.sn=oi.order_sn ${ew.customSqlSegment} ")
-    Double getRefundPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
+    BigDecimal getRefundPrice(@Param(Constants.WRAPPER) Wrapper<OrderItem> queryWrapper);
 
     @Select("SELECT DATE_FORMAT(create_time,'%Y-%m-%d') AS create_time, COUNT(0) AS order_num, COALESCE(SUM(flow_price),0) AS price " +
             "FROM (SELECT * FROM li_order WHERE COALESCE(order_promotion_type,'') <> 'LOTTERY') stats_orders ${ew.customSqlSegment}")
@@ -97,13 +98,13 @@ public interface OrderStatisticsMapper extends BaseMapper<Order> {
     List<Map<String, Object>> groupRefundByDay(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(oi.flow_price),0) FROM li_order_item oi INNER JOIN li_order o ON o.sn=oi.order_sn ${ew.customSqlSegment}")
-    Double sumGoodsSalesAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
+    BigDecimal sumGoodsSalesAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(oi.num),0) FROM li_order_item oi INNER JOIN li_order o ON o.sn=oi.order_sn ${ew.customSqlSegment}")
     Long sumGoodsSalesNum(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(actual_refund_price),0) FROM li_after_sale ${ew.customSqlSegment}")
-    Double sumGoodsRefundAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
+    BigDecimal sumGoodsRefundAmount(@Param(Constants.WRAPPER) Wrapper queryWrapper);
 
     @Select("SELECT COALESCE(SUM(num),0) FROM li_after_sale ${ew.customSqlSegment}")
     Long sumGoodsRefundNum(@Param(Constants.WRAPPER) Wrapper queryWrapper);

@@ -12,6 +12,7 @@ import cn.lili.modules.statistics.entity.vo.TradeTrendVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -51,9 +52,9 @@ public interface OrderStatisticsService extends IService<Order> {
     /**
      * 获取所有优惠金额去除退款金额
      * @param dates
-     * @return
+     * @return 优惠金额（元）
      */
-    Double getDiscountPrice(Date[] dates);
+    BigDecimal getDiscountPrice(Date[] dates);
 
     /**
      * 图表统计
@@ -88,28 +89,28 @@ public interface OrderStatisticsService extends IService<Order> {
      * @param deliveryMethodEnum 配送方式
      * @return 付款订单金额
      */
-    Double getPayOrderPrice(Date[] dates, PaymentMethodEnum paymentMethodEnum, DeliveryMethodEnum deliveryMethodEnum);
+    BigDecimal getPayOrderPrice(Date[] dates, PaymentMethodEnum paymentMethodEnum, DeliveryMethodEnum deliveryMethodEnum);
 
     /**
      * 获取商品价格
      * @param dates 时间
      * @return
      */
-    Double getGoodsPrice(Date[] dates);
+    BigDecimal getGoodsPrice(Date[] dates);
 
     /**
      * 获取运费
      * @param dates 时间
      * @return
      */
-    Double getFreight(Date[] dates);
+    BigDecimal getFreight(Date[] dates);
 
     /**
      * 获取分销返佣
      * @param dates
      * @return
      */
-    Double getDistribution(Date[] dates);
+    BigDecimal getDistribution(Date[] dates);
 
     /**
      * 获取退款订单数
@@ -123,7 +124,7 @@ public interface OrderStatisticsService extends IService<Order> {
      * @param dates
      * @return
      */
-    Double getRefundPrice(Date[] dates);
+    BigDecimal getRefundPrice(Date[] dates);
 
     /**
      * 获取退款率

@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * 子订单VO
  *
@@ -38,8 +40,8 @@ public class OrderItemVO {
     @Schema(description = "规格")
     private String specs;
 
-    @Schema(description = "商品名称")
-    private Double goodsPrice;
+    @Schema(description = "商品价格（元）")
+    private BigDecimal goodsPrice;
 
     /**
      * @see OrderItemAfterSaleStatusEnum
@@ -88,7 +90,7 @@ public class OrderItemVO {
         this.name = name;
     }
 
-    public void setGoodsPrice(Double goodsPrice) {
+    public void setGoodsPrice(BigDecimal goodsPrice) {
         this.goodsPrice = goodsPrice;
     }
 

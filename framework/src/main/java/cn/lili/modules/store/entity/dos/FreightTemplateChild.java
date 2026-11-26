@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 
 /**
  * 运费模板子配置
@@ -27,14 +28,14 @@ public class FreightTemplateChild extends BaseEntity {
     @Schema(description = "首重/首件")
     private Double firstCompany;
 
-    @Schema(description = "运费")
-    private Double firstPrice;
+    @Schema(description = "首重/首件运费（元）")
+    private BigDecimal firstPrice;
 
     @Schema(description = "续重/续件")
     private Double continuedCompany;
 
-    @Schema(description = "续费")
-    private Double continuedPrice;
+    @Schema(description = "续重/续件续费（元）")
+    private BigDecimal continuedPrice;
 
     @Schema(description = "地址，示例参数：上海,江苏,浙江")
     private String area;

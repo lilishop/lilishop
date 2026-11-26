@@ -3,6 +3,8 @@ package cn.lili.modules.statistics.entity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * 商品同比环比报表
  *
@@ -28,32 +30,32 @@ public class GoodsComparisonReportVO {
     @Schema(description = "店铺名称")
     private String storeName;
 
-    @Schema(description = "商品销售金额")
-    private Double salesAmount;
+    @Schema(description = "商品销售金额（元）")
+    private BigDecimal salesAmount;
 
-    @Schema(description = "商品销售总金额")
-    private Double totalSalesAmount;
+    @Schema(description = "商品销售总金额（元）")
+    private BigDecimal totalSalesAmount;
 
     @Schema(description = "销售金额占比")
     private Double amountPercent;
 
-    @Schema(description = "环比(上期销售额)")
-    private Double momAmount;
+    @Schema(description = "环比(上期销售额)（元）")
+    private BigDecimal momAmount;
 
     @Schema(description = "环比率")
     private String momRate;
 
-    @Schema(description = "环比差额")
-    private Double momDiff;
+    @Schema(description = "环比差额（元）")
+    private BigDecimal momDiff;
 
-    @Schema(description = "同比(去年同期销售额)")
-    private Double yoyAmount;
+    @Schema(description = "同比(去年同期销售额)（元）")
+    private BigDecimal yoyAmount;
 
     @Schema(description = "同比率")
     private String yoyRate;
 
-    @Schema(description = "同比差额")
-    private Double yoyDiff;
+    @Schema(description = "同比差额（元）")
+    private BigDecimal yoyDiff;
 
     @Schema(description = "商品销售数")
     private Long salesNum;

@@ -7,6 +7,8 @@ import org.hibernate.validator.constraints.Length;
 
 import jakarta.validation.constraints.*;
 
+import java.math.BigDecimal;
+
 /**
  * 店铺-公司信息
  *
@@ -47,8 +49,8 @@ public class StoreCompanyDTO {
     private Integer employeeNum;
 
     @Min(1)
-    @Schema(description = "注册资金")
-    private Double registeredCapital;
+    @Schema(description = "注册资金（万元）")
+    private BigDecimal registeredCapital;
 
     @Length(min = 2, max = 20)
     @NotBlank(message = "联系人姓名为空")

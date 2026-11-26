@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 @Data
 @EqualsAndHashCode(callSuper = false)
 @TableName("li_damage_report_item")
@@ -31,9 +33,9 @@ public class DamageReportItem extends BaseEntity {
     @Schema(description = "报损数量")
     private Integer quantity;
 
-    @Schema(description = "单价")
-    private Double unitPrice;
+    @Schema(description = "单价（元）")
+    private BigDecimal unitPrice;
 
-    @Schema(description = "金额")
-    private Double amount;
+    @Schema(description = "金额（元）")
+    private BigDecimal amount;
 }

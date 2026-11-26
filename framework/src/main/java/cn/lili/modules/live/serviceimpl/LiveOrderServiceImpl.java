@@ -1,6 +1,7 @@
 package cn.lili.modules.live.serviceimpl;
 
 import cn.lili.cache.Cache;
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.modules.live.entity.vos.LiveOrderStatisticsVO;
 import cn.lili.modules.live.service.LiveOperateService;
 import cn.lili.modules.live.service.LiveOrderService;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.List;
 
@@ -69,10 +72,9 @@ public class LiveOrderServiceImpl implements LiveOrderService {
                     // 统计数量
                     .count();
 
-            // 订单金额先按十进制汇总，仅在旧统计VO边界转换。
-            double totalAmount = orderList.stream()
+            BigDecimal totalAmount = orderList.stream()
                     .map(Order::getFlowPrice)
-                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add).doubleValue();
+                    .reduce(BigDecimal.ZERO, CurrencyUtil::addMoney);
 
             orderStatisticsVO.setTotalAmount(totalAmount);
             orderStatisticsVO.setSalesVolume(orderList.size());
@@ -85,15 +87,11 @@ public class LiveOrderServiceImpl implements LiveOrderService {
                 orderStatisticsVO.setConversionRate(0D);
             }
 
-            if (totalAmount > 0) {
-                // 2. 注意这里的强制类型转换 (double)，否则两个整数相除会丢失小数部分！
-                double rawValue = ((double) totalAmount / orderList.size()) * 100;
-
-                // 3. 经典四舍五入保留两位小数算法：乘 100 -> 四舍五入取整 -> 除 100.0
-                double roundedValue = Math.round(rawValue * 100) / 100.0;
-                orderStatisticsVO.setAverageOrderValue(roundedValue);
+            if (totalAmount.signum() > 0 && !orderList.isEmpty()) {
+                BigDecimal averageOrderValue = CurrencyUtil.divDecimal(totalAmount, BigDecimal.valueOf(orderList.size()), 2, RoundingMode.HALF_UP);
+                orderStatisticsVO.setAverageOrderValue(averageOrderValue);
             } else {
-                orderStatisticsVO.setAverageOrderValue(0D);
+                orderStatisticsVO.setAverageOrderValue(BigDecimal.ZERO);
             }
         }
 

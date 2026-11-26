@@ -1,5 +1,6 @@
 package cn.lili.modules.statistics.serviceimpl;
 
+import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.StringUtils;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.finance.export.FinanceExportHelper;
@@ -26,6 +27,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -61,7 +64,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         boolean byDay = Boolean.TRUE.equals(param.getGroupByDay());
 
         QueryWrapper<StorePerformanceReportVO> totalQw = buildStoreFlowWrapper(param, currentDates);
-        double totalOperatingIncome = nullSafeDouble(this.baseMapper.sumOperatingIncome(totalQw));
+        BigDecimal totalOperatingIncome = nullSafeDecimal(this.baseMapper.sumOperatingIncome(totalQw));
 
         QueryWrapper<StorePerformanceReportVO> qw = buildStoreFlowWrapper(param, currentDates);
         IPage<StorePerformanceReportVO> currentPage;
@@ -112,7 +115,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         String reportTime = formatReportTime(currentDates, param);
 
         QueryWrapper<GoodsSalesRangeVO> totalQw = buildGoodsRangeWrapper(param, currentDates);
-        double totalSalesAmount = nullSafeDouble(this.baseMapper.sumSalesAmount(totalQw));
+        BigDecimal totalSalesAmount = nullSafeDecimal(this.baseMapper.sumSalesAmount(totalQw));
         long totalSalesNum = nullSafeLong(this.baseMapper.sumSalesNum(totalQw));
 
         QueryWrapper<GoodsSalesRangeVO> currentQw = buildGoodsRangeWrapper(param, currentDates);
@@ -150,7 +153,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     public IPage<GoodsSalesSummaryReportVO> goodsSalesSummary(SalesReportQueryParam param, PageVO pageVO) {
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<GoodsSalesSummaryReportVO> baseQw = buildGoodsSummaryWrapper(param, dates);
-        double totalNetAmount = nullSafeDouble(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
+        BigDecimal totalNetAmount = nullSafeDecimal(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
 
         QueryWrapper<GoodsSalesSummaryReportVO> qw = buildGoodsSummaryWrapper(param, dates);
         applyGoodsSummarySort(qw, param);
@@ -220,7 +223,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     public void exportGoodsSalesSummary(HttpServletResponse response, SalesReportQueryParam param) {
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<GoodsSalesSummaryReportVO> baseQw = buildGoodsSummaryWrapper(param, dates);
-        double totalNetAmount = nullSafeDouble(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
+        BigDecimal totalNetAmount = nullSafeDecimal(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
 
         QueryWrapper<GoodsSalesSummaryReportVO> qw = buildGoodsSummaryWrapper(param, dates);
         applyGoodsSummarySort(qw, param);
@@ -250,15 +253,15 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     private void enrichStorePerformanceRow(StorePerformanceReportVO row,
                                            StorePerformanceReportVO mom,
                                            StorePerformanceReportVO yoy,
-                                           double totalOperatingIncome,
+                                           BigDecimal totalOperatingIncome,
                                            long orderCount,
                                            long uvNum) {
-        double payAmount = nullSafeDouble(row.getPayAmount());
-        double refundAmount = nullSafeDouble(row.getRefundAmount());
-        double discountAmount = nullSafeDouble(row.getDiscountAmount());
+        BigDecimal payAmount = nullSafeDecimal(row.getPayAmount());
+        BigDecimal refundAmount = nullSafeDecimal(row.getRefundAmount());
+        BigDecimal discountAmount = nullSafeDecimal(row.getDiscountAmount());
         long payOrderCount = nullSafeLong(row.getPayOrderCount());
-        double turnover = payAmount + discountAmount;
-        double operatingIncome = payAmount - refundAmount;
+        BigDecimal turnover = CurrencyUtil.addMoney(payAmount, discountAmount);
+        BigDecimal operatingIncome = CurrencyUtil.subDecimal(payAmount, refundAmount);
 
         row.setPayAmount(payAmount);
         row.setRefundAmount(refundAmount);
@@ -269,22 +272,24 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         row.setDiscountRate(calcPercent(discountAmount, turnover));
         row.setOperatingIncome(operatingIncome);
         row.setOperatingIncomePercent(calcPercent(operatingIncome, totalOperatingIncome));
-        row.setAvgOrderPrice(payOrderCount == 0 ? 0D : payAmount / payOrderCount);
+        row.setAvgOrderPrice(payOrderCount == 0
+                ? BigDecimal.ZERO
+                : CurrencyUtil.divDecimal(payAmount, BigDecimal.valueOf(payOrderCount), 2, RoundingMode.HALF_UP));
         row.setOrderConversionRate(formatConversionRate(orderCount, uvNum));
         row.setPayConversionRate(formatConversionRate(payOrderCount, orderCount));
 
-        double momIncome = mom == null ? 0D : calcOperatingIncome(mom);
-        double yoyIncome = yoy == null ? 0D : calcOperatingIncome(yoy);
+        BigDecimal momIncome = mom == null ? BigDecimal.ZERO : calcOperatingIncome(mom);
+        BigDecimal yoyIncome = yoy == null ? BigDecimal.ZERO : calcOperatingIncome(yoy);
         OverViewMetricVO momMetric = OverViewMetricVO.of(operatingIncome, momIncome);
         OverViewMetricVO yoyMetric = OverViewMetricVO.of(operatingIncome, yoyIncome);
-        row.setMomDiff(operatingIncome - momIncome);
+        row.setMomDiff(CurrencyUtil.subDecimal(operatingIncome, momIncome));
         row.setMomRate(momMetric.getRate());
-        row.setYoyDiff(operatingIncome - yoyIncome);
+        row.setYoyDiff(CurrencyUtil.subDecimal(operatingIncome, yoyIncome));
         row.setYoyRate(yoyMetric.getRate());
     }
 
-    private double calcOperatingIncome(StorePerformanceReportVO row) {
-        return nullSafeDouble(row.getPayAmount()) - nullSafeDouble(row.getRefundAmount());
+    private BigDecimal calcOperatingIncome(StorePerformanceReportVO row) {
+        return CurrencyUtil.subDecimal(nullSafeDecimal(row.getPayAmount()), nullSafeDecimal(row.getRefundAmount()));
     }
 
     private Map<String, StorePerformanceReportVO> loadStorePerformanceMap(SalesReportQueryParam param,
@@ -368,7 +373,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
                                                             Map<String, GoodsSalesRangeVO> momMap,
                                                             Map<String, GoodsSalesRangeVO> yoyMap,
                                                             String reportTime,
-                                                            double totalSalesAmount,
+                                                            BigDecimal totalSalesAmount,
                                                             long totalSalesNum) {
         GoodsComparisonReportVO vo = new GoodsComparisonReportVO();
         vo.setGoodsId(current.getGoodsId());
@@ -376,7 +381,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         vo.setStoreId(current.getStoreId());
         vo.setReportTime(reportTime);
 
-        double curAmount = nullSafeDouble(current.getSalesAmount());
+        BigDecimal curAmount = nullSafeDecimal(current.getSalesAmount());
         long curNum = nullSafeLong(current.getSalesNum());
         vo.setSalesAmount(curAmount);
         vo.setTotalSalesAmount(totalSalesAmount);
@@ -385,18 +390,18 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         vo.setSalesNumPercent(calcPercent(curNum, totalSalesNum));
 
         GoodsSalesRangeVO mom = momMap.get(goodsStoreKey(current));
-        double momAmount = mom == null ? 0D : nullSafeDouble(mom.getSalesAmount());
+        BigDecimal momAmount = mom == null ? BigDecimal.ZERO : nullSafeDecimal(mom.getSalesAmount());
         OverViewMetricVO amountMom = OverViewMetricVO.of(curAmount, momAmount);
         vo.setMomAmount(momAmount);
         vo.setMomRate(amountMom.getRate());
-        vo.setMomDiff(curAmount - momAmount);
+        vo.setMomDiff(CurrencyUtil.subDecimal(curAmount, momAmount));
 
         GoodsSalesRangeVO yoy = yoyMap.get(goodsStoreKey(current));
-        double yoyAmount = yoy == null ? 0D : nullSafeDouble(yoy.getSalesAmount());
+        BigDecimal yoyAmount = yoy == null ? BigDecimal.ZERO : nullSafeDecimal(yoy.getSalesAmount());
         OverViewMetricVO amountYoy = OverViewMetricVO.of(curAmount, yoyAmount);
         vo.setYoyAmount(yoyAmount);
         vo.setYoyRate(amountYoy.getRate());
-        vo.setYoyDiff(curAmount - yoyAmount);
+        vo.setYoyDiff(CurrencyUtil.subDecimal(curAmount, yoyAmount));
         return vo;
     }
 
@@ -484,8 +489,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return start + " ~ " + end;
     }
 
-    private double calcPercent(double part, double total) {
-        return total == 0D ? 0D : part / total * 100;
+    private double calcPercent(BigDecimal part, BigDecimal total) {
+        if (total == null || total.compareTo(BigDecimal.ZERO) == 0) {
+            return 0D;
+        }
+        return CurrencyUtil.divDecimal(
+                CurrencyUtil.mulDecimal(nullSafeDecimal(part), BigDecimal.valueOf(100)),
+                total, 4, RoundingMode.HALF_UP).doubleValue();
     }
 
     private double calcPercent(long part, long total) {
@@ -539,13 +549,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     }
 
     private void fillOrderDetailMetrics(SalesOrderDetailReportVO row) {
-        double transactionAmount = nullSafeDouble(row.getTransactionAmount());
-        double siteCoupon = nullSafeDouble(row.getSiteCouponPrice());
-        double discountAmount = siteCoupon;
+        BigDecimal transactionAmount = nullSafeDecimal(row.getTransactionAmount());
+        BigDecimal siteCoupon = nullSafeDecimal(row.getSiteCouponPrice());
+        BigDecimal discountAmount = siteCoupon;
 
         row.setTransactionAmount(transactionAmount);
         row.setDiscountAmount(discountAmount);
-        row.setSalePriceAmount(transactionAmount + discountAmount);
+        row.setSalePriceAmount(CurrencyUtil.addMoney(transactionAmount, discountAmount));
         row.setOrderRefundSn(buildOrderRefundSn(row.getOrderSn(), row.getRefundSn()));
         row.setFlowTypeName(formatFlowType(row.getFlowType()));
         row.setPaymentDetail(formatPaymentDetail(row.getPaymentName()));
@@ -582,10 +592,10 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         };
     }
 
-    private String buildDiscountDetail(double siteCoupon) {
+    private String buildDiscountDetail(BigDecimal siteCoupon) {
         List<String> parts = new ArrayList<>();
-        if (siteCoupon > 0D) {
-            parts.add("平台券:" + siteCoupon);
+        if (siteCoupon != null && siteCoupon.compareTo(BigDecimal.ZERO) > 0) {
+            parts.add("平台券:" + siteCoupon.toPlainString());
         }
         return String.join(";", parts);
     }
@@ -612,13 +622,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
-    private void fillGoodsSummaryMetrics(GoodsSalesSummaryReportVO row, double totalNetAmount) {
+    private void fillGoodsSummaryMetrics(GoodsSalesSummaryReportVO row, BigDecimal totalNetAmount) {
         long salesNum = nullSafeLong(row.getSalesNum());
-        double salesAmount = nullSafeDouble(row.getSalesAmount());
+        BigDecimal salesAmount = nullSafeDecimal(row.getSalesAmount());
         long refundNum = nullSafeLong(row.getRefundNum());
-        double refundAmount = nullSafeDouble(row.getRefundAmount());
-        double discountAmount = nullSafeDouble(row.getDiscountAmount());
-        double netAmount = salesAmount - refundAmount;
+        BigDecimal refundAmount = nullSafeDecimal(row.getRefundAmount());
+        BigDecimal discountAmount = nullSafeDecimal(row.getDiscountAmount());
+        BigDecimal netAmount = CurrencyUtil.subDecimal(salesAmount, refundAmount);
 
         row.setSalesNum(salesNum);
         row.setSalesAmount(salesAmount);
@@ -628,8 +638,10 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         row.setNetNum(Math.max(0L, salesNum - refundNum));
         row.setNetAmount(netAmount);
         row.setNetAmountPercent(calcPercent(netAmount, totalNetAmount));
-        row.setAvgPrice(salesNum == 0 ? 0D : salesAmount / salesNum);
-        row.setSalePriceAmount(salesAmount + discountAmount);
+        row.setAvgPrice(salesNum == 0
+                ? BigDecimal.ZERO
+                : CurrencyUtil.divDecimal(salesAmount, BigDecimal.valueOf(salesNum), 2, RoundingMode.HALF_UP));
+        row.setSalePriceAmount(CurrencyUtil.addMoney(salesAmount, discountAmount));
     }
 
     private void fillStoreName(List<StorePerformanceReportVO> list) {
@@ -692,8 +704,8 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
-    private double nullSafeDouble(Double value) {
-        return value == null ? 0D : value;
+    private BigDecimal nullSafeDecimal(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     private long nullSafeLong(Long value) {

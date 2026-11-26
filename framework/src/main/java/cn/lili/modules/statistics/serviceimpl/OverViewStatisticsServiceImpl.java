@@ -16,6 +16,8 @@ import cn.lili.modules.wallet.service.RechargeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -61,41 +63,30 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         //优惠金额
         metrics.discount = nullToZero(orderStatisticsService.getDiscountPrice(dates));
         //营业额 = 营业收入不含充值 + 优惠金额
-        metrics.turnover = CurrencyUtil.add(metrics.incomeNoStoreValue, metrics.discount);
+        metrics.turnover = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.discount);
         //支付订单数
         metrics.payOrderNum = orderStatisticsService.getPayOrderNum(dates);
         //新增充值金额
-        metrics.recharge = nullToZero(legacyRecharge(dates, null));
+        metrics.recharge = nullToZero(rechargeService.getRecharge(dates, null));
         //营业收入 = 营业收入不含充值 + 新增充值
-        metrics.income = CurrencyUtil.add(metrics.incomeNoStoreValue, metrics.recharge);
+        metrics.income = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.recharge);
         //使用储值本金：余额支付且扣除退款
         metrics.rechargeUse = nullToZero(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WALLET, null));
         return metrics;
     }
 
-    private Double nullToZero(Double value) {
-        return value == null ? 0D : value;
-    }
-
-    /**
-     * 充值汇总使用十进制查询，仅在尚未迁移的统计VO边界转换，保留无数据时的null。
-     * @param dates 统计时间范围
-     * @param method 支付方式，null表示全部
-     * @return 旧统计接口金额，单位元
-     */
-    private Double legacyRecharge(Date[] dates, PaymentMethodEnum method) {
-        java.math.BigDecimal amount = rechargeService.getRecharge(dates, method);
-        return amount == null ? null : amount.doubleValue();
+    private BigDecimal nullToZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     private static class PeriodMetrics {
-        Double income;
-        Double turnover;
-        Double discount;
-        Double incomeNoStoreValue;
+        BigDecimal income;
+        BigDecimal turnover;
+        BigDecimal discount;
+        BigDecimal incomeNoStoreValue;
         Long payOrderNum;
-        Double recharge;
-        Double rechargeUse;
+        BigDecimal recharge;
+        BigDecimal rechargeUse;
     }
 
     @Override
@@ -103,38 +94,32 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
         List<SourceDataVO> sourceDataVOList = new ArrayList<>();
         //微信
-        SourceDataVO sourceDataVO = new SourceDataVO();
-        sourceDataVO.setPayType(PaymentMethodEnum.WECHAT.paymentName());
-
-        sourceDataVO.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WECHAT, null));
-        sourceDataVO.setRecharge(legacyRecharge(dates, PaymentMethodEnum.WECHAT));
-        sourceDataVO.setTotal(CurrencyUtil.add(sourceDataVO.getIncome(), sourceDataVO.getRecharge()));
-        sourceDataVOList.add(sourceDataVO);
-
+        sourceDataVOList.add(buildSourceDataVO(dates, PaymentMethodEnum.WECHAT));
         //支付宝
-        SourceDataVO zhifubao = new SourceDataVO();
-        zhifubao.setPayType(PaymentMethodEnum.ALIPAY.paymentName());
-        zhifubao.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.ALIPAY, null));
-        zhifubao.setRecharge(legacyRecharge(dates, PaymentMethodEnum.ALIPAY));
-        zhifubao.setTotal(CurrencyUtil.add(zhifubao.getIncome(), zhifubao.getRecharge()));
-        sourceDataVOList.add(zhifubao);
-
+        sourceDataVOList.add(buildSourceDataVO(dates, PaymentMethodEnum.ALIPAY));
         //线下支付
-        SourceDataVO bankTransfer = new SourceDataVO();
-        bankTransfer.setPayType(PaymentMethodEnum.BANK_TRANSFER.paymentName());
-        bankTransfer.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.BANK_TRANSFER, null));
-        bankTransfer.setRecharge(legacyRecharge(dates, PaymentMethodEnum.BANK_TRANSFER));
-        bankTransfer.setTotal(CurrencyUtil.add(bankTransfer.getIncome(), bankTransfer.getRecharge()));
-        sourceDataVOList.add(bankTransfer);
-
+        sourceDataVOList.add(buildSourceDataVO(dates, PaymentMethodEnum.BANK_TRANSFER));
         //余额
-        SourceDataVO wallet = new SourceDataVO();
-        wallet.setPayType(PaymentMethodEnum.WALLET.paymentName());
-        wallet.setIncome(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WALLET, null));
-        wallet.setRecharge(legacyRecharge(dates, PaymentMethodEnum.WALLET));
-        wallet.setTotal(CurrencyUtil.add(wallet.getIncome(), wallet.getRecharge()));
-        sourceDataVOList.add(wallet);
+        sourceDataVOList.add(buildSourceDataVO(dates, PaymentMethodEnum.WALLET));
         return sourceDataVOList;
+    }
+
+    /**
+     * 按支付方式构建收款构成项，使用十进制累加营业收入与新增储值金额。
+     *
+     * @param dates  统计时间范围
+     * @param method 支付方式枚举
+     * @return 收款构成视图对象
+     */
+    private SourceDataVO buildSourceDataVO(Date[] dates, PaymentMethodEnum method) {
+        SourceDataVO vo = new SourceDataVO();
+        vo.setPayType(method.paymentName());
+        BigDecimal income = nullToZero(orderStatisticsService.getPayOrderPrice(dates, method, null));
+        BigDecimal recharge = nullToZero(rechargeService.getRecharge(dates, method));
+        vo.setIncome(income);
+        vo.setRecharge(recharge);
+        vo.setTotal(CurrencyUtil.addMoney(income, recharge));
+        return vo;
     }
 
     @Override
@@ -143,40 +128,49 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         BusinessCompositionDataVO businessCompositionDataVO = new BusinessCompositionDataVO();
         //-----订单分类构成-----
 
-        businessCompositionDataVO.setStoreSelf(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.SELF_PICK_UP));
-        businessCompositionDataVO.setExpress(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.LOGISTICS));
-        businessCompositionDataVO.setOnline(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.VIRTUAL));
+        businessCompositionDataVO.setStoreSelf(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.SELF_PICK_UP)));
+        businessCompositionDataVO.setExpress(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.LOGISTICS)));
+        businessCompositionDataVO.setOnline(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.VIRTUAL)));
 
         //-----营业收入-----
         //商品销售
-        businessCompositionDataVO.setIncome(orderStatisticsService.getGoodsPrice(dates));
+        BigDecimal income = nullToZero(orderStatisticsService.getGoodsPrice(dates));
+        businessCompositionDataVO.setIncome(income);
         //运费
-        businessCompositionDataVO.setFreight(orderStatisticsService.getFreight(dates));
+        BigDecimal freight = nullToZero(orderStatisticsService.getFreight(dates));
+        businessCompositionDataVO.setFreight(freight);
         //商品返现（分销返佣）
-        businessCompositionDataVO.setIncomeBack(orderStatisticsService.getDistribution(dates));
+        BigDecimal incomeBack = nullToZero(orderStatisticsService.getDistribution(dates));
+        businessCompositionDataVO.setIncomeBack(incomeBack);
         //商品销售+费用构成
         businessCompositionDataVO.setIncomeComposition(
-                CurrencyUtil.sub(CurrencyUtil.add(businessCompositionDataVO.getIncome(), businessCompositionDataVO.getFreight()),
-                        businessCompositionDataVO.getIncomeBack()));
+                CurrencyUtil.subDecimal(CurrencyUtil.addMoney(income, freight), incomeBack));
 
         //-----退款统计-----
         //退款订单笔数
         businessCompositionDataVO.setRefundOrderNum(orderStatisticsService.getRefundNum(dates));
         //退款金额
-        businessCompositionDataVO.setRefund(orderStatisticsService.getRefundPrice(dates));
+        businessCompositionDataVO.setRefund(nullToZero(orderStatisticsService.getRefundPrice(dates)));
         //退款率
         businessCompositionDataVO.setRefundRate(orderStatisticsService.getRefundRate(dates));
 
         //-----消费指标-----
         //支付金额
         OrderOverviewVO overview = orderStatisticsService.overview(statisticsQueryParam);
-        businessCompositionDataVO.setPay(overview.getPaymentAmount());
+        BigDecimal payAmount = overview.getPaymentAmount();
+        businessCompositionDataVO.setPay(payAmount);
         //折后笔单价
-        businessCompositionDataVO.setPrice(CurrencyUtil.div(overview.getPaymentAmount(), overview.getPaymentOrderNum()));
+        long paymentOrderNum = overview.getPaymentOrderNum() != null ? overview.getPaymentOrderNum() : 0L;
+        businessCompositionDataVO.setPrice(paymentOrderNum > 0
+                ? CurrencyUtil.divDecimal(payAmount, BigDecimal.valueOf(paymentOrderNum), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
         //支付人数
         businessCompositionDataVO.setPayNum(overview.getPaymentsNum());
         //折后客单价
-        businessCompositionDataVO.setPriceNum(CurrencyUtil.div(overview.getPaymentAmount(), overview.getPaymentsNum()));
+        long paymentsNum = overview.getPaymentsNum() != null ? overview.getPaymentsNum() : 0L;
+        businessCompositionDataVO.setPriceNum(paymentsNum > 0
+                ? CurrencyUtil.divDecimal(payAmount, BigDecimal.valueOf(paymentsNum), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
 
         return businessCompositionDataVO;
     }

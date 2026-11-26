@@ -18,6 +18,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -107,8 +108,8 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         }
     }
 
-    private double opt(Double v) {
-        return v == null ? 0d : v;
+    private double opt(BigDecimal v) {
+        return v == null ? 0d : v.doubleValue();
     }
 
     private LambdaQueryWrapper<WxChannelOrder> rangeWrapper(DateRange range) {
@@ -125,20 +126,20 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         return wrapper;
     }
 
-    private Double sum(List<WxChannelOrder> src, String scene) {
+    private BigDecimal sum(List<WxChannelOrder> src, String scene) {
         if (src == null || src.isEmpty()) {
-            return 0d;
+            return BigDecimal.ZERO;
         }
         return src.stream().filter(o -> CharSequenceUtil.isEmpty(scene) || CharSequenceUtil.equals(scene, o.getScene()))
-                .map(WxChannelOrder::getAmount).filter(Objects::nonNull).mapToDouble(Double::doubleValue).sum();
+                .map(WxChannelOrder::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private Double sumRefund(List<WxChannelRefund> src, String scene) {
+    private BigDecimal sumRefund(List<WxChannelRefund> src, String scene) {
         if (src == null || src.isEmpty()) {
-            return 0d;
+            return BigDecimal.ZERO;
         }
         return src.stream().filter(o -> CharSequenceUtil.isEmpty(scene) || CharSequenceUtil.equals(scene, o.getScene()))
-                .map(WxChannelRefund::getAmount).filter(Objects::nonNull).mapToDouble(Double::doubleValue).sum();
+                .map(WxChannelRefund::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private String dayKey(WxChannelOrder o) {

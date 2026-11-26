@@ -35,6 +35,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -84,8 +86,8 @@ public class ProcurementInboundServiceImpl extends ServiceImpl<ProcurementInboun
         int expected = orderItems.stream().mapToInt(ProcurementOrderItem::getQuantity).sum();
         int confirmedAlready = orderItems.stream().mapToInt(i -> i.getReceivedQuantity() == null ? 0 : i.getReceivedQuantity()).sum();
         int confirmedThis = 0;
-        double totalCost = 0d;
-        double totalRetail = 0d;
+        BigDecimal totalCost = BigDecimal.ZERO;
+        BigDecimal totalRetail = BigDecimal.ZERO;
 
         List<ProcurementInboundItem> inboundItems = new ArrayList<>();
         List<GoodsSkuStockDTO> stockDTOS = new ArrayList<>();
@@ -112,8 +114,12 @@ public class ProcurementInboundServiceImpl extends ServiceImpl<ProcurementInboun
             orderItemService.updateById(matched);
 
             confirmedThis += i.getInboundQuantity();
-            totalCost = CurrencyUtil.add(totalCost, CurrencyUtil.mul(matched.getUnitPriceWithTax(), i.getInboundQuantity()));
-            totalRetail = CurrencyUtil.add(totalRetail, CurrencyUtil.mul(matched.getRetailPrice(), i.getInboundQuantity()));
+            BigDecimal unitPriceWithTax = matched.getUnitPriceWithTax() != null ? matched.getUnitPriceWithTax() : BigDecimal.ZERO;
+            BigDecimal retailPrice = matched.getRetailPrice() != null ? matched.getRetailPrice() : BigDecimal.ZERO;
+            int inQty = i.getInboundQuantity() != null ? i.getInboundQuantity() : 0;
+            BigDecimal qty = BigDecimal.valueOf(inQty);
+            totalCost = CurrencyUtil.addMoney(totalCost, CurrencyUtil.mulDecimal(unitPriceWithTax, qty).setScale(2, RoundingMode.HALF_UP));
+            totalRetail = CurrencyUtil.addMoney(totalRetail, CurrencyUtil.mulDecimal(retailPrice, qty).setScale(2, RoundingMode.HALF_UP));
 
             GoodsSkuStockDTO stockDTO = new GoodsSkuStockDTO();
             String goodsId = CharSequenceUtil.isNotEmpty(matched.getGoodsId()) ? matched.getGoodsId() : i.getGoodsId();

@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 @Data
@@ -46,8 +47,8 @@ public class DamageReport extends BaseEntity {
     @Schema(description = "报损总数量")
     private Integer totalQuantity;
 
-    @Schema(description = "报损总金额")
-    private Double totalAmount;
+    @Schema(description = "报损总金额（元）")
+    private BigDecimal totalAmount;
 
     @Schema(description = "制单人ID")
     private String makerId;

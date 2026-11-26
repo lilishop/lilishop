@@ -31,6 +31,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -121,7 +122,7 @@ public class IndexStatisticsServiceImpl implements IndexStatisticsService {
         //今日下单数
         indexStatisticsVO.setTodayOrderNum(map.get("num") == null ? 0L : Long.parseLong(map.get("num").toString()));
         //今日下单金额
-        indexStatisticsVO.setTodayOrderPrice(map.get("price") == null ? 0D : Double.parseDouble(map.get("price").toString()));
+        indexStatisticsVO.setTodayOrderPrice(map.get("price") == null ? BigDecimal.ZERO : new BigDecimal(map.get("price").toString()));
 
         //今日新增客户数量
         indexStatisticsVO.setTodayMemberNum(memberStatisticsService.todayMemberNum());
@@ -169,7 +170,7 @@ public class IndexStatisticsServiceImpl implements IndexStatisticsService {
         //订单总数量、订单总金额
         Map<String, Object> map = storeFlowStatisticsService.getOrderStatisticsPrice();
         storeIndexStatisticsVO.setOrderNum(Convert.toInt(map.get("num").toString()));
-        storeIndexStatisticsVO.setOrderPrice(map.get("price") != null ? Double.parseDouble(map.get("price").toString()) : 0.0);
+        storeIndexStatisticsVO.setOrderPrice(map.get("price") != null ? new BigDecimal(map.get("price").toString()) : BigDecimal.ZERO);
         storeIndexStatisticsVO.setAlertQuantityNum(goodsStatisticsService.alertQuantityNum());
         //访问量
         StatisticsQueryParam queryParam = new StatisticsQueryParam();

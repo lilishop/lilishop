@@ -202,7 +202,7 @@ public class OrderSimpleVO {
             orderItemVO.setCommentStatus(groupCommentStatus.split(",")[i]);
         }
         if (CharSequenceUtil.isNotEmpty(groupGoodsPrice) && groupGoodsPrice.split(",").length == groupGoodsId.split(",").length) {
-            orderItemVO.setGoodsPrice(Double.parseDouble(groupGoodsPrice.split(",")[i]));
+            orderItemVO.setGoodsPrice(new BigDecimal(groupGoodsPrice.split(",")[i]));
         }
         if (CharSequenceUtil.isNotEmpty(groupIsRefund) && groupIsRefund.split(",").length == groupGoodsId.split(",").length) {
             orderItemVO.setIsRefund(groupIsRefund.split(",")[i]);

@@ -10,6 +10,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
+
 /**
  * 店铺修改DTO
  *
@@ -59,8 +61,8 @@ public class StoreEditDTO {
     private Integer employeeNum;
 
     @Min(value = 1, message = "注册资金,至少一位")
-    @Schema(description = "注册资金")
-    private Double registeredCapital;
+    @Schema(description = "注册资金（万元）")
+    private BigDecimal registeredCapital;
 
     @NotBlank(message = "联系人姓名为空")
     @Length(min = 2, max = 20, message = "联系人长度为：2-20位字符")

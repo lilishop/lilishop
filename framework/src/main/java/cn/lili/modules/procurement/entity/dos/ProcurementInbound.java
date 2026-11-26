@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /**
@@ -38,11 +39,11 @@ public class ProcurementInbound extends BaseEntity {
     @Schema(description = "待确认入库量")
     private Integer pendingQuantity;
 
-    @Schema(description = "合计入库成本")
-    private Double totalCost;
+    @Schema(description = "合计入库成本（元）")
+    private BigDecimal totalCost;
 
-    @Schema(description = "合计零售金额")
-    private Double totalRetailAmount;
+    @Schema(description = "合计零售金额（元）")
+    private BigDecimal totalRetailAmount;
 
     @Schema(description = "入库时间")
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
