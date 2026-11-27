@@ -2,6 +2,7 @@ package cn.lili.modules.order.order.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -14,10 +15,12 @@ import lombok.Data;
 public class OrderComplaintDTO {
 
     @NotBlank
+    @Size(max = 255)
     @Schema(description = "投诉主题")
     private String complainTopic;
 
     @NotBlank
+    @Size(max = 255)
     @Schema(description = "投诉内容")
     private String content;
 
@@ -25,14 +28,7 @@ public class OrderComplaintDTO {
     private String images;
 
     @NotBlank
-    @Schema(description = "订单号")
-    private String orderSn;
-
-    @NotBlank
-    @Schema(description = "商品id")
-    private String goodsId;
-
-    @NotBlank
-    @Schema(description = "sku主键")
-    private String skuId;
+    @Size(max = 64)
+    @Schema(description = "关联li_after_sale.sn，仅允许投诉当前买家被商家拒绝或终止的售后单")
+    private String afterSaleSn;
 }

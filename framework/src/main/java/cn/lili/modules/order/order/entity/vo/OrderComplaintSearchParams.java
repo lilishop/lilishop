@@ -25,6 +25,12 @@ public class OrderComplaintSearchParams {
     @Schema(description = "订单号")
     private String orderSn;
 
+    @Schema(description = "精确匹配li_after_sale.sn，历史订单投诉无售后单号")
+    private String afterSaleSn;
+
+    @Schema(description = "true仅查未结束投诉，排除CANCEL已撤销和COMPLETE已完成；默认查询全部")
+    private Boolean activeOnly;
+
     @Schema(description = "客户id")
     private String memberId;
 
@@ -37,8 +43,15 @@ public class OrderComplaintSearchParams {
     @Schema(description = "商家名称")
     private String storeName;
 
+    /** 构建按用户、店铺、订单及精确售后单号隔离的投诉查询条件，可仅查询未结束投诉。 */
     public LambdaQueryWrapper<OrderComplaint> lambdaQueryWrapper() {
         LambdaQueryWrapper<OrderComplaint> queryWrapper = new LambdaQueryWrapper<>();
+        if (CharSequenceUtil.isNotBlank(afterSaleSn)) {
+            queryWrapper.eq(OrderComplaint::getAfterSaleSn, afterSaleSn);
+        }
+        if (Boolean.TRUE.equals(activeOnly)) {
+            queryWrapper.notIn(OrderComplaint::getComplainStatus, ComplaintStatusEnum.CANCEL.name(), ComplaintStatusEnum.COMPLETE.name());
+        }
         if (CharSequenceUtil.isNotEmpty(status)) {
             queryWrapper.eq(OrderComplaint::getComplainStatus, status);
         }

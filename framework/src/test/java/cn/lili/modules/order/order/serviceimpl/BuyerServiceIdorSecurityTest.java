@@ -183,24 +183,17 @@ class BuyerServiceIdorSecurityTest {
         verify(memberMessageService, never()).removeById(any(MemberMessage.class));
     }
 
+    /** 售后单归属校验必须在服务层拒绝其他买家。 */
     @Test
-    void addOrderComplainOtherOrderThrowsAuthorityError() {
-        Order otherOrder = new Order();
-        otherOrder.setSn(ORDER_SN);
-        otherOrder.setMemberId(OTHER_BUYER_ID);
-
-        OrderDetailVO orderDetailVO = new OrderDetailVO();
-        orderDetailVO.setOrder(new OrderInfoVO(otherOrder, null));
-        orderDetailVO.setOrderItems(Collections.emptyList());
-
-        when(orderService.queryDetail(ORDER_SN)).thenReturn(orderDetailVO);
-
+    void addOrderComplainOtherAfterSaleThrowsAuthorityError() {
+        cn.lili.modules.order.aftersale.mapper.AfterSaleMapper mapper = mock(cn.lili.modules.order.aftersale.mapper.AfterSaleMapper.class);
+        ReflectionTestUtils.setField(orderComplaintService, "afterSaleMapper", mapper);
+        cn.lili.modules.order.aftersale.entity.dos.AfterSale afterSale = new cn.lili.modules.order.aftersale.entity.dos.AfterSale();
+        afterSale.setMemberId(OTHER_BUYER_ID);
+        when(mapper.selectOne(any())).thenReturn(afterSale);
         OrderComplaintDTO dto = new OrderComplaintDTO();
-        dto.setOrderSn(ORDER_SN);
-        dto.setSkuId("sku-1");
-
-        ServiceException ex = assertThrows(ServiceException.class,
-                () -> orderComplaintService.addOrderComplain(dto));
+        dto.setAfterSaleSn("AS-1");
+        ServiceException ex = assertThrows(ServiceException.class, () -> orderComplaintService.addOrderComplain(dto));
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.USER_AUTHORITY_ERROR);
         verify(orderComplaintService, never()).save(any(OrderComplaint.class));
     }

@@ -322,6 +322,10 @@ public enum ResultCode {
     COMPLAINT_APPEAL_CONTENT_ERROR(33105, "商家申诉时，申诉内容不能为空"),
     COMPLAINT_CANCEL_ERROR(33106, "申诉已完成，不需要进行取消申诉操作"),
     COMPLAINT_ORDER_STATUS_ERROR(33107, "当前订单状态不允许发起投诉"),
+    COMPLAINT_AFTER_SALE_EMPTY(33108, "请从有效的售后详情发起投诉"),
+    COMPLAINT_AFTER_SALE_STATUS_ERROR(33109, "仅支持投诉商家拒绝或终止的售后单"),
+    COMPLAINT_AFTER_SALE_DUPLICATE(33110, "该售后单已有处理中的投诉，请查看投诉详情"),
+    COMPLAINT_STATUS_CHANGED(33111, "投诉状态已变化或不允许此操作，请刷新后重试"),
 
 
     /**

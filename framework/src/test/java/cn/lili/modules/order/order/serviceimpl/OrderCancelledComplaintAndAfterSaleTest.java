@@ -37,7 +37,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 /**
- * 已取消订单投诉与售后申请前置校验单元测试
+ * 投诉售后关联与已取消订单售后申请前置校验单元测试
  *
  * @author Bulbasaur
  * @since 2026-11-11
@@ -89,72 +89,12 @@ class OrderCancelledComplaintAndAfterSaleTest {
         }
     }
 
-    /**
-     * 验证已取消订单发起交易投诉时被拒绝
-     */
+    /** 新投诉必须提供售后单号，旧订单入口不能绕过售后限制。 */
     @Test
-    @DisplayName("已取消订单发起投诉应抛出COMPLAINT_ORDER_STATUS_ERROR")
-    void testCancelledOrderCannotComplain() {
-        String orderSn = "O123456789";
-        String skuId = "SKU001";
-
-        Order order = new Order();
-        order.setSn(orderSn);
-        order.setMemberId("member_1");
-        order.setOrderStatus(OrderStatusEnum.CANCELLED.name());
-        order.setPayStatus(PayStatusEnum.PAID.name());
-
-        OrderItem orderItem = new OrderItem();
-        orderItem.setOrderSn(orderSn);
-        orderItem.setSkuId(skuId);
-        orderItem.setComplainStatus(OrderComplaintStatusEnum.EXPIRED.name());
-
-        OrderDetailVO orderDetailVO = new OrderDetailVO();
-        orderDetailVO.setOrder(order);
-        orderDetailVO.setOrderItems(Collections.singletonList(orderItem));
-
-        when(orderService.queryDetail(orderSn)).thenReturn(orderDetailVO);
-
-        OrderComplaintDTO complaintDTO = new OrderComplaintDTO();
-        complaintDTO.setOrderSn(orderSn);
-        complaintDTO.setSkuId(skuId);
-
-        ServiceException ex = assertThrows(ServiceException.class, () -> orderComplaintService.addOrderComplain(complaintDTO));
-        assertThat(ex.getResultCode()).isEqualTo(ResultCode.COMPLAINT_ORDER_STATUS_ERROR);
-    }
-
-    /**
-     * 验证未付款订单发起交易投诉时被拒绝
-     */
-    @Test
-    @DisplayName("未付款订单发起投诉应抛出COMPLAINT_ORDER_STATUS_ERROR")
-    void testUnpaidOrderCannotComplain() {
-        String orderSn = "O123456788";
-        String skuId = "SKU002";
-
-        Order order = new Order();
-        order.setSn(orderSn);
-        order.setMemberId("member_1");
-        order.setOrderStatus(OrderStatusEnum.UNPAID.name());
-        order.setPayStatus(PayStatusEnum.UNPAID.name());
-
-        OrderItem orderItem = new OrderItem();
-        orderItem.setOrderSn(orderSn);
-        orderItem.setSkuId(skuId);
-        orderItem.setComplainStatus(OrderComplaintStatusEnum.NEW.name());
-
-        OrderDetailVO orderDetailVO = new OrderDetailVO();
-        orderDetailVO.setOrder(order);
-        orderDetailVO.setOrderItems(Collections.singletonList(orderItem));
-
-        when(orderService.queryDetail(orderSn)).thenReturn(orderDetailVO);
-
-        OrderComplaintDTO complaintDTO = new OrderComplaintDTO();
-        complaintDTO.setOrderSn(orderSn);
-        complaintDTO.setSkuId(skuId);
-
-        ServiceException ex = assertThrows(ServiceException.class, () -> orderComplaintService.addOrderComplain(complaintDTO));
-        assertThat(ex.getResultCode()).isEqualTo(ResultCode.COMPLAINT_ORDER_STATUS_ERROR);
+    void complaintRequiresAfterSale() {
+        ServiceException ex = assertThrows(ServiceException.class,
+                () -> orderComplaintService.addOrderComplain(new OrderComplaintDTO()));
+        assertThat(ex.getResultCode()).isEqualTo(ResultCode.COMPLAINT_AFTER_SALE_EMPTY);
     }
 
     /**

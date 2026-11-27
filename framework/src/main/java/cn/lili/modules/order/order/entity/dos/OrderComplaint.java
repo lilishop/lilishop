@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 
 /**
- * 订单交易投诉
+ * 售后交易投诉及发起时处理快照，兼容无售后关联的历史订单投诉。
  *
  * @author paulG
  * @since 2020/12/4
@@ -56,6 +56,21 @@ public class OrderComplaint extends BaseEntity {
     @Schema(description = "订单号")
     private String orderSn;
 
+    @Schema(description = "关联li_after_sale.sn；历史订单投诉为空，不追溯匹配售后")
+    private String afterSaleSn;
+
+    @Schema(description = "关联li_order_item.sn，由售后单确定；历史订单投诉为空")
+    private String orderItemSn;
+
+    @Schema(description = "发起时售后状态快照：REFUSE商家拒绝、SELLER_TERMINATION商家终止；历史投诉为空")
+    private String afterSaleStatus;
+
+    @Schema(description = "发起时商家审核或终止意见快照；后续售后操作不覆盖")
+    private String afterSaleRemark;
+
+    @Schema(description = "发起时售后申请退款金额快照，单位元；仅供争议处理，不作为退款指令")
+    private BigDecimal applyRefundPrice;
+
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
     @Schema(description = "下单时间")
     private Date orderTime;
@@ -75,7 +90,7 @@ public class OrderComplaint extends BaseEntity {
     @Schema(description = "商品图片")
     private String goodsImage;
 
-    @Schema(description = "购买的商品数量")
+    @Schema(description = "新售后投诉为本次售后申请数量；历史订单投诉保持原购买数量口径")
     private Integer num;
 
     @Schema(description = "运费（元）")

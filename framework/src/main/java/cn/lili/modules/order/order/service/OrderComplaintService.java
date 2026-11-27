@@ -44,7 +44,8 @@ public interface OrderComplaintService extends IService<OrderComplaint> {
     OrderComplaint getOrderComplainByStoreId(String storeId);
 
     /**
-     * 添加交易投诉
+     * 为当前买家被商家拒绝或终止的售后添加投诉，同一售后同时最多一笔未结束投诉。
+     * 历史订单投诉继续保留；投诉处理及裁决不直接修改售后或触发退款。
      *
      * @param orderComplaintDTO 交易投诉信息
      * @return 添加结果

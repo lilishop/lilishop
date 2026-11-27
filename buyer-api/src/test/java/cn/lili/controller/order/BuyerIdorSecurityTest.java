@@ -190,37 +190,26 @@ class BuyerIdorSecurityTest {
         verify(memberMessageService).editStatus(MessageStatusEnum.ALREADY_READY.name(), MESSAGE_ID);
     }
 
+    /** 服务层售后归属校验失败时，控制器应保留权限异常。 */
     @Test
-    void addComplaintOtherOrderThrowsAuthorityError() {
-        Order otherOrder = new Order();
-        otherOrder.setSn(ORDER_SN);
-        otherOrder.setMemberId(OTHER_BUYER_ID);
-        when(orderService.getBySn(ORDER_SN)).thenReturn(otherOrder);
-
+    void addComplaintOtherAfterSaleThrowsAuthorityError() {
+        when(orderComplaintService.addOrderComplain(any())).thenThrow(new ServiceException(ResultCode.USER_AUTHORITY_ERROR));
         OrderComplaintDTO dto = new OrderComplaintDTO();
-        dto.setOrderSn(ORDER_SN);
-        dto.setSkuId("sku-1");
-
-        ServiceException ex = assertThrows(ServiceException.class,
-                () -> orderComplaintBuyerController.add(dto));
+        dto.setAfterSaleSn("AS-other");
+        ServiceException ex = assertThrows(ServiceException.class, () -> orderComplaintBuyerController.add(dto));
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.USER_AUTHORITY_ERROR);
-        verify(orderComplaintService, never()).addOrderComplain(any());
+        verify(orderService, never()).getBySn(any());
     }
 
+    /** 新入口按售后提交，不再通过订单号做控制器前置查询。 */
     @Test
-    void addComplaintOwnOrderSuccess() {
-        Order ownOrder = new Order();
-        ownOrder.setSn(ORDER_SN);
-        ownOrder.setMemberId(BUYER_ID);
-        when(orderService.getBySn(ORDER_SN)).thenReturn(ownOrder);
+    void addComplaintOwnAfterSaleSuccess() {
         when(orderComplaintService.addOrderComplain(any())).thenReturn(new OrderComplaint());
-
         OrderComplaintDTO dto = new OrderComplaintDTO();
-        dto.setOrderSn(ORDER_SN);
-        dto.setSkuId("sku-1");
-
+        dto.setAfterSaleSn("AS-own");
         orderComplaintBuyerController.add(dto);
         verify(orderComplaintService).addOrderComplain(dto);
+        verify(orderService, never()).getBySn(any());
     }
 
     @Test
