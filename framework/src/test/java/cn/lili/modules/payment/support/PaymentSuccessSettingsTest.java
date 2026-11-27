@@ -222,7 +222,7 @@ class PaymentSuccessSettingsTest {
         verifyNoInteractions(stores);
     }
 
-    /** 自动选品使用参数化IN匹配任一家所选店铺，店铺编号不能进入SQL文本。 */
+    /** 自动选品使用参数化IN匹配任一家所选店铺，店铺编号不能进入SQL文本，且SPU去重必须使用非关联子查询避免无goods_id索引时超时。 */
     @Test void automaticRecommendationMatchesAnySelectedStoreWithBoundParameters() {
         var config = new PaymentSuccessSetting();
         config.setStoreIds(List.of("one", "two' OR 1=1 --"));
@@ -230,7 +230,11 @@ class PaymentSuccessSettingsTest {
         support.recommend(config, Set.of());
         verify(skus).queryByParams(any(), argThat(query -> {
             var wrapper = (QueryWrapper<GoodsSkuDTO>) query;
-            assertThat(wrapper.getSqlSegment()).contains("gs.store_id IN").doesNotContain("two' OR 1=1 --");
+            assertThat(wrapper.getSqlSegment())
+                    .contains("gs.store_id IN")
+                    .contains("GROUP BY candidate.goods_id")
+                    .doesNotContain("candidate.goods_id = gs.goods_id")
+                    .doesNotContain("two' OR 1=1 --");
             assertThat(wrapper.getParamNameValuePairs().values()).contains("one", "two' OR 1=1 --");
             return true;
         }));

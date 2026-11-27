@@ -187,9 +187,9 @@ public class PaymentSuccessSettings {
             if (CharSequenceUtil.isNotBlank(config.getCategoryId())) query.apply("FIND_IN_SET({0}, gs.category_path) > 0", config.getCategoryId());
             List<String> stores = storeIds(config);
             if (!stores.isEmpty()) query.in("gs.store_id", stores);
-            // 同一SPU只保留一个有效SKU；过滤条件置于子查询中，避免最低SKU售罄后整件商品消失。
-            query.apply("gs.id = (SELECT MIN(candidate.id) FROM li_goods_sku candidate WHERE candidate.goods_id = gs.goods_id "
-                    + "AND candidate.market_enable = 'UPPER' AND candidate.auth_flag = 'PASS' AND candidate.delete_flag = 0 AND candidate.quantity > 0)");
+            // 同一SPU只保留一个有效SKU；使用非关联子查询按goods_id聚合MIN(id)，避免li_goods_sku缺少goods_id索引时退化为O(N²)全表扫描超时。
+            query.apply("gs.id IN (SELECT MIN(candidate.id) FROM li_goods_sku candidate WHERE candidate.market_enable = 'UPPER' "
+                    + "AND candidate.auth_flag = 'PASS' AND candidate.delete_flag = 0 AND candidate.quantity > 0 GROUP BY candidate.goods_id)");
             if ("SALES".equals(config.getGoodsSort())) query.orderByDesc("IFNULL(gs.buy_count,0) + IFNULL(gs.virtual_sales,0)");
             else query.orderByDesc("g.create_time");
             query.orderByDesc("gs.id");
