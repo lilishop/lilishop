@@ -18,10 +18,12 @@ import com.wechat.pay.java.service.refund.RefundService;
 import com.wechat.pay.java.service.refund.model.AmountReq;
 import com.wechat.pay.java.service.refund.model.CreateRequest;
 import com.wechat.pay.java.service.refund.model.Refund;
+import com.wechat.pay.java.service.refund.model.RefundNotification;
 import com.wechat.pay.java.service.refund.model.Status;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -102,7 +104,8 @@ public class WechatRefundSupport {
 
     /**
      * 处理微信退款异步通知
-     * 校验微信支付签名、解密退款通知报文，并幂等更新退款日志退款状态
+     * 校验微信支付签名、按微信 V3 通知模型 {@link RefundNotification} 解密退款通知报文（通知字段为 refund_status，非同步响应的 status），
+     * 并幂等推进退款日志状态。
      *
      * @param request 包含微信退款通知请求头的 HTTP 请求
      */
@@ -119,21 +122,75 @@ public class WechatRefundSupport {
         NotificationParser parser = new NotificationParser(config);
 
         try {
-            Refund refund = parser.parse(requestParam, Refund.class);
-            RefundLog refundLog = refundLogService.getOne(new LambdaQueryWrapper<RefundLog>()
-                    .eq(RefundLog::getPaymentReceivableNo, refund.getTransactionId()));
-            if (refundLog != null) {
-                if (refund.getStatus() != null && Status.SUCCESS.equals(refund.getStatus())) {
-                    refundLog.setIsRefund(true);
-                    refundLog.setReceivableNo(refund.getRefundId());
-                } else {
-                    refundLog.setIsRefund(false);
-                    refundLog.setErrorMessage("微信退款异步通知非成功状态: " + refund.getStatus());
-                }
-                refundLogService.saveOrUpdate(refundLog);
-            }
+            RefundNotification notification = parser.parse(requestParam, RefundNotification.class);
+            applyRefundNotification(notification);
         } catch (Exception e) {
             log.error("微信退款异步通知处理失败", e);
         }
+    }
+
+    /**
+     * 将微信退款异步通知状态应用到退款日志。
+     * 优先按商户退款单号（outOrderNo）精准匹配，其次按微信退款单号（receivableNo），最后兼容按原支付流水号匹配，
+     * 避免同笔订单多笔部分退款时按 transactionId 查出多条；已成功的退款日志不再被乱序或重复的非成功通知回退。
+     *
+     * @param notification 微信 V3 退款异步通知对象
+     */
+    void applyRefundNotification(RefundNotification notification) {
+        if (notification == null) {
+            return;
+        }
+        RefundLog refundLog = findRefundLog(notification);
+        if (refundLog == null) {
+            log.warn("微信退款异步通知未匹配到退款日志，outRefundNo={}, refundId={}, transactionId={}",
+                    notification.getOutRefundNo(), notification.getRefundId(), notification.getTransactionId());
+            return;
+        }
+        if (Boolean.TRUE.equals(refundLog.getIsRefund())) {
+            return;
+        }
+        Status refundStatus = notification.getRefundStatus();
+        if (Status.SUCCESS.equals(refundStatus)) {
+            refundLog.setIsRefund(true);
+            if (StringUtils.hasText(notification.getRefundId())) {
+                refundLog.setReceivableNo(notification.getRefundId());
+            }
+            refundLog.setErrorMessage(null);
+        } else {
+            refundLog.setIsRefund(false);
+            refundLog.setErrorMessage("微信退款异步通知非成功状态: " + refundStatus);
+        }
+        refundLogService.saveOrUpdate(refundLog);
+    }
+
+    /**
+     * 按 outRefundNo -> refundId -> transactionId 顺序查找对应的退款日志。
+     *
+     * @param notification 微信 V3 退款异步通知对象
+     * @return 匹配到的退款日志，未找到返回 null
+     */
+    private RefundLog findRefundLog(RefundNotification notification) {
+        if (StringUtils.hasText(notification.getOutRefundNo())) {
+            RefundLog byOutRefundNo = refundLogService.getOne(new LambdaQueryWrapper<RefundLog>()
+                    .eq(RefundLog::getOutOrderNo, notification.getOutRefundNo())
+                    .last("LIMIT 1"));
+            if (byOutRefundNo != null) {
+                return byOutRefundNo;
+            }
+        }
+        if (StringUtils.hasText(notification.getRefundId())) {
+            RefundLog byRefundId = refundLogService.getOne(new LambdaQueryWrapper<RefundLog>()
+                    .eq(RefundLog::getReceivableNo, notification.getRefundId())
+                    .last("LIMIT 1"));
+            if (byRefundId != null) {
+                return byRefundId;
+            }
+        }
+        if (StringUtils.hasText(notification.getTransactionId())) {
+            return refundLogService.getOne(new LambdaQueryWrapper<RefundLog>()
+                    .eq(RefundLog::getPaymentReceivableNo, notification.getTransactionId())
+                    .last("LIMIT 1"));
+        }
+        return null;
     }
 }
