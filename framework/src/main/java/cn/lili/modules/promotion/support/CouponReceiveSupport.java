@@ -38,6 +38,13 @@ public class CouponReceiveSupport {
     }
 
     /**
+     * 沿用券Mapper的当前行锁，所有领取入口在资格计数前串行化同券领取。
+     * @param couponId 券模板主键
+     * @return 未删除的当前券模板
+     */
+    public Coupon lockCoupon(String couponId) { return mapper.lockCoupon(couponId); }
+
+    /**
      * 校验券存在且领取数量为正后，原子增加已领数量，发行量为零时不限量。
      * 有限发行时由原SQL保证已领数量加本次领取数量不超过发行量，更新失败抛出库存不足异常。
      * 沿用调用方事务；会员领券时与会员券记录写入共同提交或回滚。

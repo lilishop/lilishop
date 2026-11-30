@@ -388,5 +388,21 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
         throw new ServiceException(ResultCode.USER_CONNECT_ERROR);
     }
 
+    /**
+     * 判断指定用户是否已绑定对应类型的联合登录账号
+     *
+     * @param userId    用户ID
+     * @param unionType 联合登录类型
+     * @return 是否已绑定
+     */
+    @Override
+    public boolean isBound(String userId, String unionType) {
+        if (StrUtil.isBlank(userId) || StrUtil.isBlank(unionType)) {
+            return false;
+        }
+        return count(new LambdaQueryWrapper<Connect>()
+                .eq(Connect::getUserId, userId)
+                .eq(Connect::getUnionType, unionType)) > 0;
+    }
 
 }

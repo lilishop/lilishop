@@ -72,9 +72,6 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentGoodsExtMappe
     private GoodsSkuService goodsSkuService;
 
     @Autowired
-    private GoodsService goodsService;
-
-    @Autowired
     private StoreService storeService;
 
     @Autowired

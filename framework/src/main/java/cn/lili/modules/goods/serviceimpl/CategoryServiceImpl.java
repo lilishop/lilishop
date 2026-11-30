@@ -67,11 +67,6 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
     private ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * rocketMq
-     */
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    /**
      * rocketMq配置
      */
     @Autowired

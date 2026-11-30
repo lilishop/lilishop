@@ -105,4 +105,13 @@ public interface ConnectService extends IService<Connect> {
      * @param type 平台类型
      */
     void loginBindUser(String userId, String unionId, String type);
+
+    /**
+     * 判断指定用户是否已绑定对应类型的联合登录账号
+     *
+     * @param userId    用户ID
+     * @param unionType 联合登录类型
+     * @return 是否已绑定
+     */
+    boolean isBound(String userId, String unionType);
 }
