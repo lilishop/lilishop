@@ -22,6 +22,14 @@ import java.util.List;
 public interface MemberMapper extends BaseMapper<Member> {
 
     /**
+     * 与客户列表复用同别名、同筛选的计数，关联条件不能因计数省略。
+     * @param queryWrapper 服务端参数化筛选
+     * @return 命中人数
+     */
+    @Select("SELECT COUNT(*) FROM li_member m ${ew.customSqlSegment}")
+    long countMatching(@Param(Constants.WRAPPER) Wrapper<Member> queryWrapper);
+
+    /**
      * 积分变动前读取并锁定会员行，锁随调用方事务释放，避免并发积分变动覆盖余额。
      *
      * @param id li_member主键

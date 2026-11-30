@@ -26,8 +26,6 @@ public class LiveUserBuyerController {
 
     private final LiveOperateService liveOperateService;
 
-    private final LiveUserService liveUserService;
-
     @Operation(summary = "观看的同时注册用户")
     @PostMapping(value = "/view")
     public ResultMessage<LiveUser> viewUser(@RequestParam String liveRoomId) {

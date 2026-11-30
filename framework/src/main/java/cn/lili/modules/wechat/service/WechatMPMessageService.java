@@ -6,6 +6,8 @@ import cn.lili.modules.wechat.entity.dos.WechatMPMessage;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.List;
+
 /**
  * 微信小程序消息订阅 业务层
  * @author Chopper
@@ -26,4 +28,11 @@ public interface WechatMPMessageService extends IService<WechatMPMessage> {
      * @return 分页结果
      */
     IPage<WechatMPMessage> getByPage(WechatMPMessage entity, SearchVO searchVO, PageVO pageVO);
+
+    /**
+     * 查询所有已启用的小程序消息订阅模版
+     *
+     * @return 已启用的小程序消息订阅模版列表
+     */
+    List<WechatMPMessage> listEnabled();
 }

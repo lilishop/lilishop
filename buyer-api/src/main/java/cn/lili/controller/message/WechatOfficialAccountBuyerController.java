@@ -5,7 +5,6 @@ import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.ResultMessage;
-import cn.lili.modules.connect.entity.Connect;
 import cn.lili.modules.connect.entity.enums.SourceEnum;
 import cn.lili.modules.connect.service.ConnectService;
 import cn.lili.modules.system.entity.dos.Setting;
@@ -13,7 +12,6 @@ import cn.lili.modules.system.entity.dto.WechatOfficialAccountSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.entity.vo.WechatOfficialAccountSettingVO;
 import cn.lili.modules.system.service.SettingService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,12 +51,8 @@ public class WechatOfficialAccountBuyerController {
         vo.setArticleUrl(enabled ? oaSetting.getArticleUrl() : null);
 
         AuthUser authUser = UserContext.getCurrentUser();
-        boolean bound = false;
-        if (authUser != null) {
-            bound = connectService.count(new LambdaQueryWrapper<Connect>()
-                    .eq(Connect::getUserId, authUser.getId())
-                    .eq(Connect::getUnionType, SourceEnum.WECHAT_OFFIACCOUNT_OPEN_ID.name())) > 0;
-        }
+        boolean bound = authUser != null
+                && connectService.isBound(authUser.getId(), SourceEnum.WECHAT_OFFIACCOUNT_OPEN_ID.name());
         vo.setBound(bound);
         return ResultUtil.data(vo);
     }

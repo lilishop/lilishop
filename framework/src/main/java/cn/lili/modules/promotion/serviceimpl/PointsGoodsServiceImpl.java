@@ -48,17 +48,6 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
     @Autowired
     private GoodsSkuService goodsSkuService;
 
-    /**
-     * rocketMq配置
-     */
-    @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
-
-    /**
-     * rocketMq
-     */
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
 
 
     @Override

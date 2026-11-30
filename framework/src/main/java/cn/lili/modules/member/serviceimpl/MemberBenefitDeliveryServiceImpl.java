@@ -3,6 +3,7 @@ package cn.lili.modules.member.serviceimpl;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.vo.PageVO;
 import cn.lili.modules.member.entity.dos.*;
 import cn.lili.modules.member.mapper.MemberBenefitDeliveryMapper;
 import cn.lili.modules.member.mapper.MemberBenefitMapper;
@@ -11,7 +12,9 @@ import cn.lili.modules.member.mapper.PaidMemberOrderMapper;
 import cn.lili.modules.member.service.MemberBenefitDeliveryService;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.member.util.MemberBenefitRules;
+import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,6 +179,23 @@ public class MemberBenefitDeliveryServiceImpl extends ServiceImpl<MemberBenefitD
     public void retry(MemberBenefitDelivery record, BiConsumer<Member, MemberBenefit> grant) {
         if (!execute(record.getId(), grant))
             throw new ServiceException(ResultCode.PARAMS_ERROR, "补发失败，请查看发放记录中的原因");
+    }
+
+    /**
+     * 分页查询逐项权益发放明细，按创建时间倒序返回。
+     *
+     * @param memberId 客户ID，为空时不限
+     * @param status   发放状态，为空时不限
+     * @param page     分页参数
+     * @return 权益发放明细分页结果
+     */
+    @Override
+    public IPage<MemberBenefitDelivery> pageDeliveries(String memberId, String status, PageVO page) {
+        LambdaQueryWrapper<MemberBenefitDelivery> query = new LambdaQueryWrapper<MemberBenefitDelivery>()
+                .eq(memberId != null && !memberId.isBlank(), MemberBenefitDelivery::getMemberId, memberId)
+                .eq(status != null && !status.isBlank(), MemberBenefitDelivery::getStatus, status)
+                .orderByDesc(MemberBenefitDelivery::getCreateTime);
+        return page(PageUtil.initPage(page), query);
     }
 
     /**

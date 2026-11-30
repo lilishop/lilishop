@@ -14,6 +14,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author paulG
@@ -27,6 +28,10 @@ public class MemberVO implements Serializable {
 
     @Schema(description = "唯一标识", hidden = true)
     private String id;
+
+    @Schema(description = "后台客户列表的人工标签名称，停用标签仍保留展示")
+    private List<String> tagNames;
+
 
     @Schema(description = "客户用户名")
     @Sensitive(strategy = SensitiveStrategy.PHONE)

@@ -8,7 +8,6 @@ import cn.lili.modules.member.entity.dos.MemberGroup;
 import cn.lili.modules.member.entity.dos.MemberGroupUser;
 import cn.lili.modules.member.service.MemberGroupService;
 import cn.lili.modules.member.service.MemberGroupUserService;
-import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,8 +39,8 @@ public class MemberGroupManagerController {
     @Operation(description = "获取客户分组分页")
     @Parameter(name = "page", description = "分页参数")
     @GetMapping("/getByPage")
-    public ResultMessage<IPage<MemberGroup>> getByPage(PageVO page) {
-        return ResultUtil.data(memberGroupService.page(PageUtil.initPage(page)));
+    public ResultMessage<IPage<MemberGroup>> getByPage(PageVO page, @RequestParam(required = false) String groupName) {
+        return ResultUtil.data(memberGroupService.pageByName(page, groupName));
     }
 
     @Operation(description = "添加客户分组")
@@ -58,7 +57,8 @@ public class MemberGroupManagerController {
     @Parameter(name = "id", description = "客户分组ID", required = true)
     @Parameter(name = "memberGroup", description = "客户分组")
     @PutMapping("/update/{id}")
-    public ResultMessage<Object> update(@PathVariable String id, MemberGroup memberGroup) {
+    public ResultMessage<Object> update(@PathVariable String id, @Validated MemberGroup memberGroup) {
+        memberGroup.setId(id);
         if (memberGroupService.updateById(memberGroup)) {
             return ResultUtil.success(ResultCode.SUCCESS);
         }
@@ -69,10 +69,6 @@ public class MemberGroupManagerController {
     @Parameter(name = "id", description = "客户分组ID", required = true)
     @DeleteMapping("/delete/{id}")
     public ResultMessage<Object> delete(@PathVariable String id) {
-        long count = memberGroupUserService.countByGroupId(id);
-        if (count > 0) {
-            return ResultUtil.error(ResultCode.ERROR.code(), "请移除分组下的用户后再删除");
-        }
         if (memberGroupService.removeById(id)) {
             return ResultUtil.success(ResultCode.SUCCESS);
         }

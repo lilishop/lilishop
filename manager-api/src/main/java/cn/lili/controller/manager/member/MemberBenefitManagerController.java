@@ -5,12 +5,12 @@ import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.member.entity.dos.MemberBenefit;
+import cn.lili.modules.member.entity.dos.MemberBenefitDelivery;
 import cn.lili.modules.member.entity.vo.EnumValueVO;
 import cn.lili.modules.member.entity.vo.MemberBenefitDetailVO;
 import cn.lili.modules.member.entity.vo.MemberBenefitGrantRecordVO;
 import cn.lili.modules.member.service.MemberBenefitService;
 import cn.lili.modules.member.service.MemberBenefitDeliveryService;
-import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,13 +39,9 @@ public class MemberBenefitManagerController {
 
     @GetMapping("/deliveries")
     @Operation(description = "逐项权益发放明细")
-    public ResultMessage<?> deliveries(@RequestParam(required = false) String memberId,
+    public ResultMessage<IPage<MemberBenefitDelivery>> deliveries(@RequestParam(required = false) String memberId,
             @RequestParam(required = false) String status, PageVO page) {
-        var query = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<cn.lili.modules.member.entity.dos.MemberBenefitDelivery>()
-            .eq(memberId != null && !memberId.isBlank(), cn.lili.modules.member.entity.dos.MemberBenefitDelivery::getMemberId, memberId)
-            .eq(status != null && !status.isBlank(), cn.lili.modules.member.entity.dos.MemberBenefitDelivery::getStatus, status)
-            .orderByDesc(cn.lili.modules.member.entity.dos.MemberBenefitDelivery::getCreateTime);
-        return ResultUtil.data(memberBenefitDeliveryService.page(PageUtil.initPage(page), query));
+        return ResultUtil.data(memberBenefitDeliveryService.pageDeliveries(memberId, status, page));
     }
 
     @PostMapping("/deliveries/{id}/retry")

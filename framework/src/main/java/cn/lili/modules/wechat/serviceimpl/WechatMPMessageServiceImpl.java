@@ -18,6 +18,7 @@ import cn.lili.mybatis.util.PageUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.AllArgsConstructor;
@@ -257,6 +258,16 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
         ));
 
         return msg;
+    }
+
+    /**
+     * 查询所有已启用的小程序消息订阅模版
+     *
+     * @return 已启用的小程序消息订阅模版列表
+     */
+    @Override
+    public List<WechatMPMessage> listEnabled() {
+        return list(new LambdaQueryWrapper<WechatMPMessage>().eq(WechatMPMessage::getEnable, true));
     }
 }
 

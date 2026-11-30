@@ -20,6 +20,15 @@ import java.util.List;
 public interface MemberCouponService extends IService<MemberCoupon> {
 
     /**
+     * 运营任务发放一张券并返回会员券，供任务明细与发放权益在调用方事务内共同提交。
+     * @param couponId 平台优惠券ID
+     * @param memberId 已校验有效客户ID
+     * @param memberName 客户昵称
+     * @return 本次新增会员券
+     */
+    MemberCoupon grantClassificationCoupon(String couponId, String memberId, String memberName);
+
+    /**
      * 检查该客户领取优惠券的可领取数量
      *
      * @param couponId 优惠券编号

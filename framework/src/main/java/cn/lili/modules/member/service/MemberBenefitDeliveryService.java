@@ -1,10 +1,12 @@
 package cn.lili.modules.member.service;
 
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.vo.PageVO;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.entity.dos.MemberBenefit;
 import cn.lili.modules.member.entity.dos.MemberBenefitDelivery;
 import cn.lili.modules.member.entity.dos.PaidMemberOrder;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -50,4 +52,14 @@ public interface MemberBenefitDeliveryService extends IService<MemberBenefitDeli
      * @throws ServiceException 本次执行失败，原因已尝试写入发放明细
      */
     void retry(MemberBenefitDelivery record, BiConsumer<Member, MemberBenefit> grant);
+
+    /**
+     * 分页查询逐项权益发放明细，按创建时间倒序返回。
+     *
+     * @param memberId 客户ID，为空时不限
+     * @param status   发放状态，为空时不限
+     * @param page     分页参数
+     * @return 权益发放明细分页结果
+     */
+    IPage<MemberBenefitDelivery> pageDeliveries(String memberId, String status, PageVO page);
 }

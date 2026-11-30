@@ -19,6 +19,15 @@ public class MemberSearchVO {
     @Schema(description = "客户分组ID")
     private String groupId;
 
+    @Schema(description = "li_member_tag标签ID")
+    private String tagId;
+
+    @Schema(description = "li_member_audience_snapshot已成功名单ID")
+    private String snapshotId;
+
+    @Schema(description = "客户分类高级筛选规则JSON，后端白名单校验")
+    private String classificationRule;
+
     @Schema(description = "用户名")
     private String username;
 

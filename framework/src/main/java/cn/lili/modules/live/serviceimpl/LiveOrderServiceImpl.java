@@ -31,10 +31,6 @@ public class LiveOrderServiceImpl implements LiveOrderService {
 
     private final OrderService orderService;
 
-    private final Cache cache;
-
-    private final LiveRoomService liveRoomService;
-
     private final LiveOperateService liveOperateService;
 
     @Override

@@ -35,8 +35,6 @@ public class LiveRoomManagerController {
 
     private final LiveRoomService liveRoomService;
 
-    private final LivePollingDataCacheService livePollingDataCacheService;
-
     @Operation(summary = "分页获取直播间列表")
     @GetMapping("/page")
     public ResultMessage<IPage<LiveRoom>> getByPage(LiveRoomSearchDTO liveRoomSearchDTO) {

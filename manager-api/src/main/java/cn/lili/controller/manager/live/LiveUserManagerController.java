@@ -26,8 +26,6 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class LiveUserManagerController {
 
-    private final LiveOperateService liveOperateService;
-
     private final LiveUserService liveUserService;
 
     @Operation(summary = "直播用户列表")

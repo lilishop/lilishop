@@ -45,9 +45,6 @@ public class SystemLogAspect {
     @Autowired
     private SystemLogService systemLogService;
 
-    @Autowired
-    private HttpServletRequest request;
-
 //    @Autowired
 //    private IpHelper ipHelper;
 

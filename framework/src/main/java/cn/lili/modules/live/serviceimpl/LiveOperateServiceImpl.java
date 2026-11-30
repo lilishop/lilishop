@@ -50,9 +50,6 @@ public class LiveOperateServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom
     private LiveUserService liveUserService;
 
     @Autowired
-    private OrderService orderService;
-
-    @Autowired
     private MqttUtil mqttUtil;
 
     @Autowired

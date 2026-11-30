@@ -3,6 +3,7 @@ package cn.lili.modules.member.service;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
+import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.member.entity.dos.MemberBenefit;
 import cn.lili.modules.member.entity.dos.PaidMemberOrder;
 import cn.lili.modules.system.entity.dto.PaidMemberSetting;
@@ -195,4 +196,31 @@ public interface PaidMemberService {
      * @return 是否允许使用该来源订单发放此权益
      */
     boolean isBenefitEligible(String memberId, String orderId, String benefitId);
+
+    /**
+     * 批量查询店铺或 SKU 回显资源。
+     *
+     * @param type 资源类型（STORE 店铺，其余按 SKU）
+     * @param ids  主键列表（最多 2000 条）
+     * @return 资源列表
+     */
+    List<?> resources(String type, List<String> ids);
+
+    /**
+     * 按店铺范围分页查询可参与付费会员折扣的零售实物 SKU。
+     *
+     * @param storeScope 店铺范围（SELF / CUSTOM）
+     * @param storeIds   自定义商家 ID 列表
+     * @param params     商品查询分页参数
+     * @return SKU 分页数据
+     */
+    IPage<GoodsSku> discountSkus(String storeScope, List<String> storeIds, GoodsSearchParams params);
+
+    /**
+     * 批量按 SKU 主键或编码导入校验并组装展示信息。
+     *
+     * @param codes SKU 主键或编码（1~200 条）
+     * @return 组装后的 SKU 展示列表
+     */
+    List<Map<String, Object>> importSkus(List<String> codes);
 }

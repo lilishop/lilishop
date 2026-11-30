@@ -52,6 +52,24 @@ import java.util.*;
 @CacheConfig(cacheNames = "{MemberCoupon}")
 public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, MemberCoupon> implements MemberCouponService {
 
+    /**
+     * 复用原领取规则与原子库存；运营任务已锁定客户及券模板，本次券ID随任务明细保存。
+     * @param couponId 平台优惠券ID
+     * @param memberId 客户ID
+     * @param memberName 客户昵称
+     * @return 新增会员券
+     */
+    @Override
+    @CacheEvict(key = "#memberId")
+    @Transactional(rollbackFor = Exception.class)
+    public MemberCoupon grantClassificationCoupon(String couponId, String memberId, String memberName) {
+        Coupon coupon = couponReceive.lockCoupon(couponId);
+        if (coupon == null || !PromotionTools.PLATFORM_ID.equals(coupon.getStoreId())) {
+            throw new ServiceException(ResultCode.COUPON_NOT_EXIST);
+        }
+        return receiverCoupon(couponId, memberId, memberName, coupon, null, null);
+    }
+
     @Autowired
     private CouponReceiveSupport couponReceive;
     @Autowired
@@ -61,11 +79,10 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
 
     @Override
     public void checkCouponLimit(String couponId, String memberId) {
-        Coupon coupon = couponReceive.getById(couponId);
-        LambdaQueryWrapper<MemberCoupon> queryWrapper = new LambdaQueryWrapper<MemberCoupon>()
-                .eq(MemberCoupon::getCouponId, couponId)
-                .eq(MemberCoupon::getMemberId, memberId);
-        long haveCoupons = this.count(queryWrapper);
+        // 券行锁与当前领取记录读取共用领取事务，防止旧一致性快照导致并发限领失效。
+        Coupon coupon = couponReceive.lockCoupon(couponId);
+        if (coupon == null) throw new ServiceException(ResultCode.COUPON_NOT_EXIST);
+        long haveCoupons = this.baseMapper.lockReceivedIds(couponId, memberId).size();
         if (!PromotionsStatusEnum.START.name().equals(coupon.getPromotionStatus())) {
             throw new ServiceException(ResultCode.COUPON_RECEIVE_ERROR);
         }
@@ -91,7 +108,7 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
     @CacheEvict(key = "#memberId")
     @Transactional(rollbackFor = Exception.class)
     public void receiveBuyerCoupon(String couponId, String memberId, String memberName) {
-        Coupon coupon = couponReceive.getById(couponId);
+        Coupon coupon = couponReceive.lockCoupon(couponId);
         if (coupon == null) {
             throw new ServiceException(ResultCode.COUPON_NOT_EXIST);
         }
@@ -116,7 +133,7 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
         if (liveCoupon == null) {
             throw new ServiceException(ResultCode.LIVE_COUPON_NOT_EXIST);
         }
-        Coupon coupon = couponReceive.getById(couponId);
+        Coupon coupon = couponReceive.lockCoupon(couponId);
         if (coupon == null) {
             throw new ServiceException(ResultCode.COUPON_NOT_EXIST);
         }
@@ -132,7 +149,7 @@ public class MemberCouponServiceImpl extends ServiceImpl<MemberCouponMapper, Mem
     @CacheEvict(key = "#memberId")
     @Transactional(rollbackFor = Exception.class)
     public void receiveCoupon(String couponId, String memberId, String memberName) {
-        Coupon coupon = couponReceive.getById(couponId);
+        Coupon coupon = couponReceive.lockCoupon(couponId);
         if (coupon != null) {
             this.receiverCoupon(couponId, memberId, memberName, coupon, null, null);
         } else {

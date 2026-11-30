@@ -26,8 +26,6 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class LiveMessageBuyerController {
 
-    private final LiveMessageService liveMessageService;
-
     private final LiveOperateService liveOperateService;
 
     @Operation(summary = "发送直播消息")

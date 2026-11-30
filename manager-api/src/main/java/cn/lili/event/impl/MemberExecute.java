@@ -30,8 +30,6 @@ public class MemberExecute implements MemberLoginEvent, MemberConnectLoginEvent 
     private MemberService memberService;
     @Autowired
     private ConnectService connectService;
-    @Autowired
-    private SettingService settingService;
 
     @Override
     public void memberLogin(Member member) {

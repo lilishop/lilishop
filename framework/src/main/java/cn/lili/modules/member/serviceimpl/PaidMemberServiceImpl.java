@@ -8,6 +8,9 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
+import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
+import cn.lili.modules.goods.service.BrandService;
+import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.entity.dos.MemberBenefit;
@@ -27,7 +30,9 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -54,6 +59,10 @@ public class PaidMemberServiceImpl implements PaidMemberService {
     private StoreService stores;
     @Autowired
     private GoodsSkuService skus;
+    @Autowired
+    private CategoryService categories;
+    @Autowired
+    private BrandService brands;
     @Autowired
     private MemberBenefitQueryService benefits;
     @Autowired
@@ -433,6 +442,116 @@ public class PaidMemberServiceImpl implements PaidMemberService {
         var order = orders.selectById(orderId);
         return isActive(order) && order.getMemberId().equals(memberId) && snapshot(order).getBenefitIds().contains(benefitId)
                 && benefits.listByIdList(List.of(benefitId), true).size() == 1;
+    }
+
+    @Override
+    public List<?> resources(String type, List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        if (ids.size() > 2000) {
+            throw error("查询数量过多");
+        }
+        return "STORE".equals(type) ? stores.listByIds(ids) : buildSkuResources(skus.listByIds(ids));
+    }
+
+    @Override
+    public IPage<GoodsSku> discountSkus(String storeScope, List<String> storeIds, GoodsSearchParams params) {
+        QueryWrapper<GoodsSku> query = params.queryWrapper();
+        if ("SELF".equals(storeScope)) {
+            List<String> selfIds = stores.list(new LambdaQueryWrapper<Store>()
+                    .select(Store::getId)
+                    .eq(Store::getSelfOperated, true))
+                    .stream().map(Store::getId).toList();
+            if (selfIds.isEmpty()) {
+                query.apply("1=0");
+            } else {
+                query.in("store_id", selfIds);
+            }
+        } else if ("CUSTOM".equals(storeScope)) {
+            if (storeIds == null || storeIds.isEmpty()) {
+                query.apply("1=0");
+            } else if (storeIds.size() > 2000) {
+                throw error("商家数量过多");
+            } else {
+                query.in("store_id", storeIds);
+            }
+        } else {
+            throw error("商家范围不正确");
+        }
+        query.eq("sales_model", "RETAIL").eq("goods_type", "PHYSICAL_GOODS");
+        return skus.page(PageUtil.initPage(params), query);
+    }
+
+    @Override
+    public List<Map<String, Object>> importSkus(List<String> codes) {
+        if (codes == null || codes.isEmpty() || codes.size() > 200) {
+            throw error("单次最多导入 200 个 SKU 编码且不能为空");
+        }
+        List<GoodsSku> matched = skus.list(new LambdaQueryWrapper<GoodsSku>()
+                .and(w -> w.in(GoodsSku::getId, codes).or().in(GoodsSku::getSn, codes)));
+        Set<String> existingKeys = new HashSet<>(matched.size() * 2);
+        for (GoodsSku item : matched) {
+            if (item.getId() != null) {
+                existingKeys.add(item.getId());
+            }
+            if (item.getSn() != null) {
+                existingKeys.add(item.getSn());
+            }
+        }
+        List<String> notFound = codes.stream().filter(c -> !existingKeys.contains(c)).toList();
+        if (!notFound.isEmpty()) {
+            throw error("SKU不存在：" + String.join("、", notFound));
+        }
+        return buildSkuResources(matched);
+    }
+
+    /** 组装 SKU 展示数据（自营标识、品牌名称及分类路径）。 */
+    private List<Map<String, Object>> buildSkuResources(List<GoodsSku> skuList) {
+        Set<String> categoryIds = new HashSet<>();
+        Set<String> brandIds = new HashSet<>();
+        Set<String> storeIds = new HashSet<>();
+        for (GoodsSku item : skuList) {
+            if (CharSequenceUtil.isNotBlank(item.getCategoryPath())) {
+                for (String token : item.getCategoryPath().split(",")) {
+                    String id = token.trim();
+                    if (!id.isEmpty()) {
+                        categoryIds.add(id);
+                    }
+                }
+            }
+            if (CharSequenceUtil.isNotBlank(item.getBrandId())) {
+                brandIds.add(item.getBrandId());
+            }
+            if (CharSequenceUtil.isNotBlank(item.getStoreId())) {
+                storeIds.add(item.getStoreId());
+            }
+        }
+        Map<String, Boolean> storeSelfFlags = storeIds.isEmpty() ? Map.of()
+                : stores.listByIds(storeIds).stream().collect(Collectors.toMap(Store::getId, s -> Boolean.TRUE.equals(s.getSelfOperated()), (a, b) -> a));
+        Map<String, String> categoryMap = categoryIds.isEmpty() ? Map.of()
+                : categories.listByIds(categoryIds).stream().collect(Collectors.toMap(c -> c.getId(), c -> c.getName(), (a, b) -> a));
+        Map<String, String> brandMap = brandIds.isEmpty() ? Map.of()
+                : brands.listByIds(brandIds).stream().collect(Collectors.toMap(b -> b.getId(), b -> b.getName(), (a, b) -> a));
+        List<Map<String, Object>> rows = new ArrayList<>(skuList.size());
+        for (GoodsSku item : skuList) {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("id", item.getId());
+            map.put("sn", item.getSn());
+            map.put("goodsName", item.getGoodsName());
+            map.put("simpleSpecs", item.getSimpleSpecs());
+            map.put("price", item.getPrice());
+            map.put("storeId", item.getStoreId());
+            map.put("storeName", item.getStoreName());
+            map.put("storeSelfOperated", storeSelfFlags.getOrDefault(item.getStoreId(), false));
+            map.put("brandName", brandMap.getOrDefault(item.getBrandId(), ""));
+            String pathText = CharSequenceUtil.isBlank(item.getCategoryPath()) ? ""
+                    : Arrays.stream(item.getCategoryPath().split(",")).map(String::trim).map(categoryMap::get)
+                    .filter(Objects::nonNull).collect(Collectors.joining(" / "));
+            map.put("categoryName", pathText);
+            rows.add(map);
+        }
+        return rows;
     }
 
     /**
