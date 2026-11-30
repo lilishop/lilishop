@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * 买家端,订单接口
@@ -58,6 +59,18 @@ public class OrderBuyerController {
         AuthUser currentUser = UserContext.requireCurrentUser();
         orderSearchParams.setMemberId(currentUser.getId());
         return ResultUtil.data(orderService.queryBuyerByParams(orderSearchParams));
+    }
+
+    /**
+     * 接收微信订单入口的支付单号，由服务层限定为当前会员名下的微信订单。
+     *
+     * @param payOrderNo 微信支付商户单号，并非商城订单 sn
+     * @return 本次支付关联的本人订单列表，供入口页进行单笔或多笔分流
+     */
+    @Operation(summary = "查询本人微信支付关联订单")
+    @GetMapping("/payment-orders")
+    public ResultMessage<List<OrderSimpleVO>> paymentOrders(@RequestParam("payOrderNo") String payOrderNo) {
+        return ResultUtil.data(orderService.queryBuyerByPaymentNo(payOrderNo));
     }
 
     @Operation(summary = "订单明细")

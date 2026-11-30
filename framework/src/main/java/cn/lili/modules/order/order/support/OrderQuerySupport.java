@@ -10,6 +10,9 @@ import cn.lili.common.enums.ClientTypeEnum;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.security.AuthUser;
+import cn.lili.common.security.context.UserContext;
+import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.SearchVO;
@@ -45,6 +48,7 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -120,6 +124,33 @@ public class OrderQuerySupport {
      */
     public IPage<OrderSimpleVO> queryBuyerByParams(OrderSearchParams orderSearchParams, OrderMapper orderMapper) {
         return fillPickupOrderInfo(orderMapper.queryBuyerByParams(PageUtil.initPage(orderSearchParams), orderListWrapper(orderSearchParams)));
+    }
+
+    /**
+     * 查询微信支付单号关联的本人订单。匿名或非会员身份不能凭单号读取数据。
+     * 沿用买家列表投影及删除规则，不过滤已完成、关闭或退款订单，不改变支付和履约状态。
+     * 未知单号与他人单号统一返回空列表，避免泄露订单归属。
+     *
+     * @param payOrderNo 微信 out_trade_no，对应 li_order.pay_order_no，最长32字符
+     * @param orderMapper 订单持久层映射器
+     * @return 同一次支付关联的全部本人可见订单
+     */
+    public List<OrderSimpleVO> queryBuyerByPaymentNo(String payOrderNo, OrderMapper orderMapper) {
+        AuthUser user = UserContext.requireCurrentUser();
+        if (!UserEnums.MEMBER.equals(user.getRole()) || StrUtil.isBlank(user.getId())) {
+            throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
+        }
+        if (StrUtil.isBlank(payOrderNo) || payOrderNo.length() > 32) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR);
+        }
+        QueryWrapper<OrderSimpleVO> wrapper = new QueryWrapper<OrderSimpleVO>()
+                .eq("o.member_id", user.getId())
+                .eq("o.delete_flag", false)
+                .eq("o.pay_order_no", payOrderNo)
+                .eq("o.payment_method", PaymentMethodEnum.WECHAT.name())
+                .groupBy("o.id").orderByDesc("o.id");
+        // 负页大小关闭分页，避免多笔支付被截断而误判成单笔；只复用买家投影，不返回实体内部字段。
+        return orderMapper.queryBuyerByParams(new Page<OrderSimpleVO>(1, -1, false), wrapper).getRecords();
     }
 
     /**

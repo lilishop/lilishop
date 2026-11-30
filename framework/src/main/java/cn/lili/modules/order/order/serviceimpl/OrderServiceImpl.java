@@ -159,6 +159,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return getOrderQuerySupport().queryBuyerByParams(orderSearchParams, this.baseMapper);
     }
 
+    /**
+     * 为微信订单入口读取本人关联订单，统一由查询支撑组件校验会员身份与可见范围。
+     *
+     * @param payOrderNo 微信支付商户单号，并非商城订单 sn
+     * @return 全部本人可见订单，不截断合并支付结果
+     */
+    @Override
+    public List<OrderSimpleVO> queryBuyerByPaymentNo(String payOrderNo) {
+        return getOrderQuerySupport().queryBuyerByPaymentNo(payOrderNo, this.baseMapper);
+    }
+
     @Override
     public IPage<OrderSimpleVO> queryManageByParams(OrderSearchParams orderSearchParams) {
         return getOrderQuerySupport().queryManageByParams(orderSearchParams, this.baseMapper);

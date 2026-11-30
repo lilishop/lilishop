@@ -65,6 +65,14 @@ public interface OrderService extends IService<Order> {
     IPage<OrderSimpleVO> queryBuyerByParams(OrderSearchParams orderSearchParams);
 
     /**
+     * 查询当前会员名下同一次微信支付的全部可见订单；支付单号仅用于定位，不能代替登录授权。
+     *
+     * @param payOrderNo 微信 out_trade_no，对应 li_order.pay_order_no
+     * @return 本人订单列表；合并支付可返回多笔，无匹配记录时为空
+     */
+    List<OrderSimpleVO> queryBuyerByPaymentNo(String payOrderNo);
+
+    /**
      * 商家、平台订单列表
      *
      * @param orderSearchParams 查询参数
