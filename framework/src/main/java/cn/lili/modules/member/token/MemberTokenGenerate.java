@@ -2,7 +2,7 @@ package cn.lili.modules.member.token;
 
 import cn.lili.common.context.ThreadContextHolder;
 import cn.lili.common.enums.ClientTypeEnum;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.security.token.Token;
@@ -29,7 +29,7 @@ public class MemberTokenGenerate extends AbstractTokenGenerate<Member> {
     @Autowired
     private TokenUtil tokenUtil;
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private LiliMessageTemplate liliMessageTemplate;
@@ -55,7 +55,7 @@ public class MemberTokenGenerate extends AbstractTokenGenerate<Member> {
         member.setLastLoginDate(new Date());
         member.setClientEnum(clientTypeEnum.name());
         if (liliMessageTemplate != null) {
-            String destination = rocketmqCustomProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_LOGIN.name();
+            String destination = messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_LOGIN.name();
             liliMessageTemplate.asyncSend(destination, member, MessageSendCallbackBuilder.commonCallback());
         }
 

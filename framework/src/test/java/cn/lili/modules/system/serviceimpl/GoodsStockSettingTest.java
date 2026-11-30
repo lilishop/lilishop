@@ -23,8 +23,7 @@ class GoodsStockSettingTest {
      * @return 最终JSON
      */
     private cn.hutool.json.JSONObject save(String old,String submitted) {
-        var settings=mock(SettingService.class);var service=new SettingConfigServiceImpl();
-        ReflectionTestUtils.setField(service,"settingService",settings);
+        var settings=mock(SettingService.class);var service=new SettingConfigServiceImpl(settings,null,null,null,null,null,null);
         if(old!=null){var existing=new Setting();existing.setId("GOODS_SETTING");existing.setSettingValue(old);when(settings.getById("GOODS_SETTING")).thenReturn(existing);}
         service.saveConfig(SettingEnum.GOODS_SETTING,submitted);
         var capture=org.mockito.ArgumentCaptor.forClass(Setting.class);verify(settings).saveUpdate(capture.capture());

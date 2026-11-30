@@ -30,14 +30,15 @@ class SettingConfigServiceTest {
     private static final ValidatorFactory FACTORY = Validation.buildDefaultValidatorFactory();
     private SettingConfigServiceImpl service;
     private SettingService settings;
+    private PaidMemberService paidMembers;
+    private DistributionSettingSupport distribution;
 
     /** 注入真实约束校验器，配置存储使用模拟服务。 */
     @BeforeEach void setup() {
-        service = new SettingConfigServiceImpl();
         settings = mock(SettingService.class);
-        ReflectionTestUtils.setField(service, "settingService", settings);
-        ReflectionTestUtils.setField(service, "validator", FACTORY.getValidator());
-        ReflectionTestUtils.setField(service, "cache", mock(Cache.class));
+        paidMembers = mock(PaidMemberService.class);
+        distribution = mock(DistributionSettingSupport.class);
+        service = new SettingConfigServiceImpl(settings, FACTORY.getValidator(), paidMembers, mock(Cache.class), distribution, null, null);
     }
 
     /** 释放测试创建的校验器资源。 */
@@ -104,8 +105,6 @@ class SettingConfigServiceTest {
 
     /** 付费会员的读写继续经过专用服务，不能直接绕过关联商家及商品校验。 */
     @Test void paidMemberDelegatesToBusinessService() {
-        var paidMembers = mock(PaidMemberService.class);
-        ReflectionTestUtils.setField(service, "paidMemberService", paidMembers);
         var config = new PaidMemberSetting();
         when(paidMembers.config()).thenReturn(config);
         assertThat(service.getConfig(SettingEnum.PAID_MEMBER_SETTING)).isSameAs(config);
@@ -116,8 +115,6 @@ class SettingConfigServiceTest {
 
     /** 分销过滤继续调用已有规则，保存仍复用底层配置存储及缓存失效。 */
     @Test void distributionKeepsExistingNormalization() {
-        var distribution = mock(DistributionSettingSupport.class);
-        ReflectionTestUtils.setField(service, "distributionSettingSupport", distribution);
         service.saveConfig(SettingEnum.DISTRIBUTION_SETTING, "{}");
         verify(distribution).normalize(any());
         verify(settings).saveUpdate(any());

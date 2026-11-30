@@ -4,22 +4,21 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.message.entity.dos.Message;
 import cn.lili.modules.message.entity.vos.MessageVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 管理端发送消息内容业务层
  *
  * @author Chopper
- * @since 2020/11/17 3:44 下午
+ * @since 2020/11/17 3:48 下午
  */
-public interface MessageService extends IService<Message> {
+public interface MessageService {
 
     /**
      * 多条件分页获取
      *
-     * @param messageVO
-     * @param pageVO
-     * @return
+     * @param messageVO 消息VO
+     * @param pageVO    分页参数
+     * @return 消息分页
      */
     IPage<Message> getPage(MessageVO messageVO, PageVO pageVO);
 
@@ -27,7 +26,7 @@ public interface MessageService extends IService<Message> {
      * 发送站内信
      *
      * @param message 站内信
-     * @return
+     * @return 操作状态
      */
     Boolean sendMessage(Message message);
 
@@ -35,7 +34,7 @@ public interface MessageService extends IService<Message> {
      * 删除站内信
      *
      * @param id 站内信id
-     * @return
+     * @return 操作状态
      */
     Boolean deleteMessage(String id);
 

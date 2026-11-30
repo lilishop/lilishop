@@ -10,7 +10,8 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONException;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Array;
@@ -33,17 +34,17 @@ import java.util.regex.Pattern;
  * 文件访问地址处理：保留数据库中的原始存储地址，在接口输出时按配置替换为 CDN 地址。
  */
 @Service
+@RequiredArgsConstructor
 public class FileUrlService {
 
     private static final String DEFAULT_LOCAL_PREFIX = "/files";
 
     private static final Pattern IMG_SRC_PATTERN = Pattern.compile("(?i)(<img\\b[^>]*?\\s(?:src|data-src)=)([\"'])(.*?)(\\2)");
 
-    @Autowired(required = false)
-    private SettingService settingService;
-
-    @Autowired(required = false)
-    private LocalFileProperties localFileProperties;
+    /** 系统设置服务（可选依赖） */
+    private final ObjectProvider<SettingService> settingServiceProvider;
+    /** 本地文件存储配置（可选依赖） */
+    private final ObjectProvider<LocalFileProperties> localFilePropertiesProvider;
 
     public String toPublicUrl(String url) {
         return toPublicUrl(url, getOssSetting());
@@ -123,6 +124,7 @@ public class FileUrlService {
 
     public OssSetting getOssSetting() {
         OssSetting setting = null;
+        SettingService settingService = settingServiceProvider == null ? null : settingServiceProvider.getIfAvailable();
         if (settingService != null) {
             try {
                 Setting dbSetting = settingService.get(SettingEnum.OSS_SETTING.name());
@@ -388,6 +390,7 @@ public class FileUrlService {
 
     private String getLocalRequestPrefix(OssSetting setting) {
         String prefix = setting == null ? null : setting.getLocalFileUrlPrefix();
+        LocalFileProperties localFileProperties = localFilePropertiesProvider == null ? null : localFilePropertiesProvider.getIfAvailable();
         if (CharSequenceUtil.isBlank(prefix) && localFileProperties != null) {
             prefix = localFileProperties.getUrlPrefix();
         }
@@ -461,6 +464,7 @@ public class FileUrlService {
         if (setting == null || !OssEnum.LOCAL.name().equals(setting.getType())) {
             return;
         }
+        LocalFileProperties localFileProperties = localFilePropertiesProvider == null ? null : localFilePropertiesProvider.getIfAvailable();
         if (CharSequenceUtil.isBlank(setting.getLocalFileUrlPrefix())) {
             String urlPrefix = localFileProperties == null ? DEFAULT_LOCAL_PREFIX : localFileProperties.getUrlPrefix();
             setting.setLocalFileUrlPrefix(CharSequenceUtil.blankToDefault(urlPrefix, DEFAULT_LOCAL_PREFIX));

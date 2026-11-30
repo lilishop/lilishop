@@ -1,6 +1,6 @@
 package cn.lili.modules.appointment.support;
 
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.message.MessageSendCallback;
 import cn.lili.modules.message.entity.dto.NoticeMessageDTO;
@@ -31,7 +31,7 @@ class AppointmentNoticeSupportTest {
     @BeforeEach
     void setUp() {
         liliMessageTemplate = mock(LiliMessageTemplate.class);
-        RocketmqCustomProperties properties = mock(RocketmqCustomProperties.class);
+        MessageTopicProperties properties = mock(MessageTopicProperties.class);
         when(properties.getNoticeTopic()).thenReturn("notice-topic");
         support = new AppointmentNoticeSupport(liliMessageTemplate, properties);
     }

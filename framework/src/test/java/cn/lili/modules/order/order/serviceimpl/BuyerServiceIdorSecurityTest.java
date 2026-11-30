@@ -72,12 +72,14 @@ class BuyerServiceIdorSecurityTest {
     private OrderPackageServiceImpl orderPackageService;
     private OrderMapper orderMapper;
 
+    private cn.lili.modules.message.mapper.MemberMessageMapper memberMessageMapper;
     private MemberMessageServiceImpl memberMessageService;
 
     private OrderComplaintServiceImpl orderComplaintService;
     private OrderService orderService;
     private OrderItemService orderItemService;
 
+    private cn.lili.modules.wallet.mapper.MemberWithdrawApplyMapper memberWithdrawApplyMapper;
     private MemberWithdrawApplyServiceImpl memberWithdrawApplyService;
     private SettingService settingService;
 
@@ -107,7 +109,8 @@ class BuyerServiceIdorSecurityTest {
         orderMapper = mock(OrderMapper.class);
         ReflectionTestUtils.setField(orderPackageService, "orderMapper", orderMapper);
 
-        memberMessageService = spy(new MemberMessageServiceImpl());
+        memberMessageMapper = mock(cn.lili.modules.message.mapper.MemberMessageMapper.class);
+        memberMessageService = new MemberMessageServiceImpl(memberMessageMapper);
 
         orderComplaintService = spy(new OrderComplaintServiceImpl());
         orderService = mock(OrderService.class);
@@ -115,9 +118,14 @@ class BuyerServiceIdorSecurityTest {
         ReflectionTestUtils.setField(orderComplaintService, "orderService", orderService);
         ReflectionTestUtils.setField(orderComplaintService, "orderItemService", orderItemService);
 
-        memberWithdrawApplyService = spy(new MemberWithdrawApplyServiceImpl());
+        memberWithdrawApplyMapper = mock(cn.lili.modules.wallet.mapper.MemberWithdrawApplyMapper.class);
         settingService = mock(SettingService.class);
-        ReflectionTestUtils.setField(memberWithdrawApplyService, "settingService", settingService);
+        memberWithdrawApplyService = new MemberWithdrawApplyServiceImpl(
+                memberWithdrawApplyMapper,
+                mock(cn.lili.modules.wallet.service.MemberWalletService.class),
+                settingService,
+                mock(cn.lili.modules.payment.kit.PaymentTransferSupport.class),
+                mock(cn.lili.modules.wallet.event.WalletWithdrawalMessagePublisher.class));
     }
 
     @AfterEach
@@ -162,12 +170,12 @@ class BuyerServiceIdorSecurityTest {
         MemberMessage otherMsg = new MemberMessage();
         otherMsg.setId(MESSAGE_ID);
         otherMsg.setMemberId(OTHER_BUYER_ID);
-        doReturn(otherMsg).when(memberMessageService).getById(MESSAGE_ID);
+        when(memberMessageMapper.selectById(MESSAGE_ID)).thenReturn(otherMsg);
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> memberMessageService.editStatus(MessageStatusEnum.ALREADY_READY.name(), MESSAGE_ID));
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.USER_AUTHORITY_ERROR);
-        verify(memberMessageService, never()).updateById(any(MemberMessage.class));
+        verify(memberMessageMapper, never()).updateById(any(MemberMessage.class));
     }
 
     @Test
@@ -175,12 +183,12 @@ class BuyerServiceIdorSecurityTest {
         MemberMessage otherMsg = new MemberMessage();
         otherMsg.setId(MESSAGE_ID);
         otherMsg.setMemberId(OTHER_BUYER_ID);
-        doReturn(otherMsg).when(memberMessageService).getById(MESSAGE_ID);
+        when(memberMessageMapper.selectById(MESSAGE_ID)).thenReturn(otherMsg);
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> memberMessageService.deleteMessage(MESSAGE_ID));
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.USER_AUTHORITY_ERROR);
-        verify(memberMessageService, never()).removeById(any(MemberMessage.class));
+        verify(memberMessageMapper, never()).deleteById(any(MemberMessage.class));
     }
 
     /** 售后单归属校验必须在服务层拒绝其他买家。 */
@@ -203,7 +211,7 @@ class BuyerServiceIdorSecurityTest {
         MemberWithdrawApply otherApply = new MemberWithdrawApply();
         otherApply.setId(WITHDRAW_APPLY_ID);
         otherApply.setMemberId(OTHER_BUYER_ID);
-        doReturn(otherApply).when(memberWithdrawApplyService).getById(WITHDRAW_APPLY_ID);
+        when(memberWithdrawApplyMapper.selectById(WITHDRAW_APPLY_ID)).thenReturn(otherApply);
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> memberWithdrawApplyService.getWechatTransferInfo(WITHDRAW_APPLY_ID));
@@ -212,7 +220,7 @@ class BuyerServiceIdorSecurityTest {
 
     @Test
     void getWechatTransferInfoNotExistThrowsWalletApplyError() {
-        doReturn(null).when(memberWithdrawApplyService).getById(WITHDRAW_APPLY_ID);
+        when(memberWithdrawApplyMapper.selectById(WITHDRAW_APPLY_ID)).thenReturn(null);
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> memberWithdrawApplyService.getWechatTransferInfo(WITHDRAW_APPLY_ID));
@@ -225,7 +233,7 @@ class BuyerServiceIdorSecurityTest {
         ownApply.setId(WITHDRAW_APPLY_ID);
         ownApply.setMemberId(BUYER_ID);
         ownApply.setWechatPackage("wx-package-test");
-        doReturn(ownApply).when(memberWithdrawApplyService).getById(WITHDRAW_APPLY_ID);
+        when(memberWithdrawApplyMapper.selectById(WITHDRAW_APPLY_ID)).thenReturn(ownApply);
 
         WithdrawalSetting withdrawalSetting = new WithdrawalSetting();
         withdrawalSetting.setWechatAppId("wx-app-123");

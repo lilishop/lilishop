@@ -212,7 +212,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
                                 String startDate, String endDate) {
         DepositQueryVO query = new DepositQueryVO(memberId, memberName, startDate, endDate);
         LambdaQueryWrapper<WalletLog> wrapper = buildWalletWrapper(query);
-        long total = walletLogService.count(wrapper);
+        long total = walletLogService.countByQuery(wrapper);
         FinanceExportHelper.checkRowLimit(total);
         FinanceExportHelper.writeExcel(response, "钱包流水", writer -> {
             writer.setSheet("钱包流水");
@@ -220,7 +220,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
             int pageNumber = 1;
             while (true) {
                 Page<WalletLog> page = new Page<>(pageNumber, BATCH_SIZE);
-                IPage<WalletLog> result = walletLogService.page(page, wrapper);
+                IPage<WalletLog> result = walletLogService.pageByQuery(page, wrapper);
                 if (result.getRecords() == null || result.getRecords().isEmpty()) {
                     break;
                 }

@@ -1,6 +1,6 @@
 package cn.lili.message;
 
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.listener.AfterSaleMessageListener;
 import cn.lili.listener.GoodsMessageListener;
 import cn.lili.listener.MemberMessageListener;
@@ -10,6 +10,7 @@ import cn.lili.listener.OrderMessageListener;
 import cn.lili.listener.StockFlowMessageListener;
 import cn.lili.listener.StoreMessageListener;
 import cn.lili.listener.WxChannelsGoodsSyncListener;
+import cn.lili.rocketmq.tags.OtherTagsEnum;
 import cn.lili.trigger.TimeTriggerConsumer;
 import cn.lili.trigger.model.TimeTriggerMsg;
 import com.alibaba.fastjson2.JSON;
@@ -25,7 +26,7 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class MessageDispatcher {
 
-    private final RocketmqCustomProperties properties;
+    private final MessageTopicProperties properties;
     private final GoodsMessageListener goodsMessageListener;
     private final OrderMessageListener orderMessageListener;
     private final MemberMessageListener memberMessageListener;
@@ -37,7 +38,7 @@ public class MessageDispatcher {
     private final TimeTriggerConsumer timeTriggerConsumer;
     private final StockFlowMessageListener stockFlowMessageListener;
 
-    public MessageDispatcher(RocketmqCustomProperties properties,
+    public MessageDispatcher(MessageTopicProperties properties,
                              GoodsMessageListener goodsMessageListener,
                              OrderMessageListener orderMessageListener,
                              MemberMessageListener memberMessageListener,
@@ -88,11 +89,11 @@ public class MessageDispatcher {
                 return;
             }
             if (topicEquals(message, properties.getNoticeTopic())) {
-                noticeMessageListener.onMessage(message);
-                return;
-            }
-            if (topicEquals(message, properties.getNoticeSendTopic())) {
-                noticeSendMessageListener.onMessage(message);
+                if (OtherTagsEnum.MESSAGE.name().equals(message.getTag())) {
+                    noticeSendMessageListener.onMessage(message);
+                } else {
+                    noticeMessageListener.onMessage(message);
+                }
                 return;
             }
             if (topicEquals(message, properties.getPromotionTopic())) {

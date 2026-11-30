@@ -57,7 +57,7 @@ class OrderServiceImplVirtualConfirmTest {
                 mock(cn.lili.modules.promotion.service.PickupCardOrderService.class),
                 mock(cn.lili.modules.system.service.SettingService.class),
                 mock(cn.lili.message.LiliMessageTemplate.class),
-                mock(cn.lili.common.properties.RocketmqCustomProperties.class),
+                mock(cn.lili.common.properties.MessageTopicProperties.class),
                 mock(org.springframework.context.ApplicationEventPublisher.class),
                 mock(cn.lili.modules.order.order.service.ReceiptService.class),
                 mock(cn.lili.modules.order.order.support.OrderPaymentSupport.class)));

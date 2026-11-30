@@ -3,7 +3,7 @@ package cn.lili.modules.order.order.support;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.modules.goods.entity.dto.GoodsCompleteMessage;
@@ -55,7 +55,7 @@ public class ECouponOrderLifecycleSupport {
     private final SettingService settings;
     private final OrderPaymentSupport payments;
     private final ApplicationEventPublisher events;
-    private final RocketmqCustomProperties mqProperties;
+    private final MessageTopicProperties mqProperties;
     private final LiliMessageTemplate messages;
 
     /**

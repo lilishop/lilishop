@@ -1,15 +1,14 @@
 package cn.lili.modules.wallet.service;
 
-import java.math.BigDecimal;
-
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.order.trade.entity.vo.RechargeQueryVO;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.wallet.entity.dos.Recharge;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 /**
  * 预存款充值业务层
@@ -17,7 +16,7 @@ import java.util.Date;
  * @author pikachu
  * @since 2020-02-25 14:10:16
  */
-public interface RechargeService extends IService<Recharge> {
+public interface RechargeService {
 
     /**
      * 创建充值订单
@@ -32,10 +31,9 @@ public interface RechargeService extends IService<Recharge> {
      *
      * @param page            分页数据
      * @param rechargeQueryVO 查询条件
-     * @return
+     * @return 充值订单分页列表
      */
     IPage<Recharge> rechargePage(PageVO page, RechargeQueryVO rechargeQueryVO);
-
 
     /**
      * 支付成功
@@ -60,7 +58,7 @@ public interface RechargeService extends IService<Recharge> {
      * 根据充值订单号查询充值信息
      *
      * @param sn 充值订单号
-     * @return
+     * @return 充值订单
      */
     Recharge getRecharge(String sn);
 
@@ -72,9 +70,19 @@ public interface RechargeService extends IService<Recharge> {
     void rechargeOrderCancel(String sn);
 
     /**
+     * 查询创建时间不晚于指定截止时间的未支付充值订单编号列表（供超时自动取消任务使用）
+     *
+     * @param deadline 超时截止时间
+     * @return 待取消充值订单编号列表
+     */
+    List<String> listExpiredUnpaidSns(Date deadline);
+
+    /**
      * 获取周期内的充值金额
      *
-     * @return
+     * @param dates             时间区间（起止时间）
+     * @param paymentMethodEnum 支付方式（为空则统计全部支付方式）
+     * @return 周期内充值总金额
      */
     BigDecimal getRecharge(Date[] dates, PaymentMethodEnum paymentMethodEnum);
 }

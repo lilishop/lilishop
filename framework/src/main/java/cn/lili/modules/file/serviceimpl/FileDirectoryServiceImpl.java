@@ -9,7 +9,6 @@ import cn.lili.modules.file.entity.dto.FileDirectoryDTO;
 import cn.lili.modules.file.mapper.FileDirectoryMapper;
 import cn.lili.modules.file.service.FileDirectoryService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,8 +23,30 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class FileDirectoryServiceImpl extends ServiceImpl<FileDirectoryMapper, FileDirectory> implements FileDirectoryService {
+public class FileDirectoryServiceImpl implements FileDirectoryService {
 
+    /** 文件目录存储层 */
+    private final FileDirectoryMapper fileDirectoryMapper;
+
+    @Override
+    public boolean save(FileDirectory fileDirectory) {
+        return fileDirectoryMapper.insert(fileDirectory) > 0;
+    }
+
+    @Override
+    public FileDirectory getById(String id) {
+        return fileDirectoryMapper.selectById(id);
+    }
+
+    @Override
+    public boolean updateById(FileDirectory fileDirectory) {
+        return fileDirectoryMapper.updateById(fileDirectory) > 0;
+    }
+
+    @Override
+    public boolean removeById(String id) {
+        return fileDirectoryMapper.deleteById(id) > 0;
+    }
 
     @Override
     public void addFileDirectory(UserEnums userEnum, String id, String ownerName) {
@@ -33,7 +54,7 @@ public class FileDirectoryServiceImpl extends ServiceImpl<FileDirectoryMapper, F
         fileDirectory.setOwnerId(id);
         fileDirectory.setDirectoryName(ownerName);
         fileDirectory.setDirectoryType(userEnum.name());
-        this.save(fileDirectory);
+        fileDirectoryMapper.insert(fileDirectory);
     }
 
     @Override
@@ -49,7 +70,7 @@ public class FileDirectoryServiceImpl extends ServiceImpl<FileDirectoryMapper, F
         if (CharSequenceUtil.isNotEmpty(directoryType)) {
             queryWrapper.eq(FileDirectory::getDirectoryType, directoryType);
         }
-        List<FileDirectory> fileDirectoryList = this.list(queryWrapper);
+        List<FileDirectory> fileDirectoryList = fileDirectoryMapper.selectList(queryWrapper);
         List<FileDirectoryDTO> fileDirectoryDTOList = new ArrayList<>();
 
         fileDirectoryList.forEach(item -> {
@@ -68,7 +89,7 @@ public class FileDirectoryServiceImpl extends ServiceImpl<FileDirectoryMapper, F
         if (CharSequenceUtil.isBlank(directoryId)) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
-        FileDirectory directory = this.getById(directoryId);
+        FileDirectory directory = fileDirectoryMapper.selectById(directoryId);
         if (directory == null) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
@@ -78,7 +99,6 @@ public class FileDirectoryServiceImpl extends ServiceImpl<FileDirectoryMapper, F
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
     }
-
 
     /**
      * 递归初始化子树

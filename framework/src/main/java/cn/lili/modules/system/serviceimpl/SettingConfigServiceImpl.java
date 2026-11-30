@@ -6,7 +6,9 @@ import cn.lili.cache.Cache;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.im.service.ImImageStorageSettings;
 import cn.lili.modules.member.service.PaidMemberService;
+import cn.lili.modules.payment.support.PaymentSuccessSettings;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.*;
 import cn.lili.modules.system.entity.dto.connect.*;
@@ -17,35 +19,40 @@ import cn.lili.modules.system.service.SettingConfigService;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelsSetting;
 import jakarta.validation.Validator;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.Collections;
 
 /**
  * 系统配置应用服务，统一处理配置读取、类型转换、业务校验和保存。
  * 底层 SettingService 负责配置持久化及缓存失效，本服务协调付费会员、分销等专用业务规则，避免循环依赖。
+ *
  * @author Bulbasaur
  * @since 2026-11-05
  */
 @Service
+@RequiredArgsConstructor
 public class SettingConfigServiceImpl implements SettingConfigService {
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private Validator validator;
-    @Autowired
-    private PaidMemberService paidMemberService;
-    @Autowired
-    private Cache<String> cache;
-    @Autowired
-    private DistributionSettingSupport distributionSettingSupport;
-    @Autowired
-    private cn.lili.modules.im.service.ImImageStorageSettings imImageStorageSettings;
-    @Autowired
-    private cn.lili.modules.payment.support.PaymentSuccessSettings paymentSuccessSettings;
+
+    /** 系统设置存储服务 */
+    private final SettingService settingService;
+    /** Bean 校验器 */
+    private final Validator validator;
+    /** 付费会员服务 */
+    private final PaidMemberService paidMemberService;
+    /** 缓存服务 */
+    private final Cache<String> cache;
+    /** 分销设置支持组件 */
+    private final DistributionSettingSupport distributionSettingSupport;
+    /** IM 图片存储设置校验组件 */
+    private final ImImageStorageSettings imImageStorageSettings;
+    /** 支付成功页设置支持组件 */
+    private final PaymentSuccessSettings paymentSuccessSettings;
 
     /**
      * 保存前统一执行配置转换及校验；付费会员委托专用业务服务，其他配置复用现有存储与缓存失效。
+     *
      * @param settingEnum 配置类型，对应 li_setting.id
      * @param configValue 提交的配置 JSON
      */
@@ -73,106 +80,8 @@ public class SettingConfigServiceImpl implements SettingConfigService {
     }
 
     /**
-     * 合并商品设置并严格校验有货展示开关，兼容旧客户端的true/false字符串且保留未提交字段。
-     * @param submitted 本次提交JSON
-     * @param previous 已保存JSON或空
-     * @return 保留原设置、开关为布尔类型的JSON
-     * @throws ServiceException 开关类型不合法或JSON无效
-     */
-    private String normalizeGoodsSetting(String submitted, String previous) {
-        try {
-            JSONObject merged = previous == null || previous.isBlank() ? new JSONObject() : JSONUtil.parseObj(previous);
-            merged.putAll(JSONUtil.parseObj(submitted));
-            Object value = merged.get("onlyInStock");
-            if (value == null) { merged.set("onlyInStock", false); }
-            else if (value instanceof Boolean) { merged.set("onlyInStock", value); }
-            else if (value instanceof String text && ("true".equalsIgnoreCase(text.trim()) || "false".equalsIgnoreCase(text.trim()))) {
-                merged.set("onlyInStock", Boolean.parseBoolean(text.trim()));
-            } else { throw new ServiceException("仅展示有货商品必须为开启或关闭"); }
-            return merged.toString();
-        } catch (ServiceException e) { throw e; }
-        catch (RuntimeException e) { throw new ServiceException("商品设置格式不正确"); }
-    }
-
-    /**
-     * 对配置进行过滤
-     *
-     * @param settingEnum 配置类型
-     * @param configValue 提交的配置 JSON
-     * @return 已完成业务规则处理的配置 JSON
-     */
-    private String filter(SettingEnum settingEnum, String configValue) {
-        if (settingEnum == SettingEnum.PAYMENT_SUCCESS_SETTING) {
-            return paymentSuccessSettings.normalize(configValue);
-        }
-        if (settingEnum == SettingEnum.IM_SETTING) {
-            ImSetting imSetting = JSONUtil.toBean(configValue, ImSetting.class);
-            imImageStorageSettings.validate(imSetting);
-            configValue = JSONUtil.toJsonStr(imSetting);
-        }
-        if (settingEnum.equals(SettingEnum.POINT_SETTING)) {
-            PointSetting pointSetting = JSONUtil.toBean(configValue, PointSetting.class);
-            if (pointSetting.getPointSettingItems() != null && pointSetting.getPointSettingItems().size() > 0) {
-                Collections.sort(pointSetting.getPointSettingItems());
-                if (pointSetting.getPointSettingItems().size() > 4) {
-                    pointSetting.setPointSettingItems(pointSetting.getPointSettingItems().subList(0, 4));
-                }
-            }
-            configValue = JSONUtil.toJsonStr(pointSetting);
-        }
-        if (settingEnum.equals(SettingEnum.DISTRIBUTION_SETTING)) {
-            DistributionSetting distributionSetting = JSONUtil.toBean(configValue, DistributionSetting.class);
-            distributionSettingSupport.normalize(distributionSetting);
-            configValue = JSONUtil.toJsonStr(distributionSetting);
-        }
-        if (settingEnum.equals(SettingEnum.WITHDRAWAL_SETTING)) {
-            configValue = validatedSetting(configValue, WithdrawalSetting.class);
-        }
-        if (settingEnum.equals(SettingEnum.WECHAT_OFFICIAL_ACCOUNT_SETTING)) {
-            configValue = validatedSetting(configValue, WechatOfficialAccountSetting.class);
-        }
-        return configValue;
-    }
-
-    /**
-     * 将平面配置转换为指定 DTO，统一兼容旧配置中的空串、字符串 null 和首尾空格。
-     * 只用于提现及公众号设置，其他设置的数组、嵌套对象与富文本处理保持原有规则。
-     *
-     * @param configValue 配置 JSON
-     * @param type 配置 DTO 类型，字段定义决定数字、布尔值和文本的最终类型
-     * @param <T> 配置 DTO 类型
-     * @return 完成类型转换的配置对象；读取历史配置时不执行保存约束
-     */
-    private <T> T parseSetting(String configValue, Class<T> type) {
-        JSONObject json = JSONUtil.parseObj(configValue);
-        json.replaceAll((key, value) -> value instanceof String ? ((String) value).trim() : value);
-        json.entrySet().removeIf(entry -> entry.getValue() == null || "".equals(entry.getValue()) || "null".equals(entry.getValue()));
-        try {
-            return json.toBean(type);
-        } catch (RuntimeException e) {
-            throw new ServiceException("配置字段类型不正确");
-        }
-    }
-
-    /**
-     * 保存前统一转换类型并执行 DTO 的声明式校验，禁止绕过前端提交非法配置。
-     *
-     * @param configValue 配置 JSON
-     * @param type 含校验约束的配置 DTO 类型
-     * @param <T> 配置 DTO 类型
-     * @return 按 DTO 字段类型序列化的配置 JSON
-     * @throws ServiceException 配置类型或业务约束不合法
-     */
-    private <T> String validatedSetting(String configValue, Class<T> type) {
-        T config = parseSetting(configValue, type);
-        var violations = validator.validate(config);
-        if (!violations.isEmpty()) throw new ServiceException(violations.iterator().next().getMessage());
-        return JSONUtil.toJsonStr(config);
-    }
-
-
-    /**
      * 按配置类型返回对应 DTO，未配置时提供原有默认值；历史配置读取不执行保存约束。
+     *
      * @param settingEnum 配置类型，对应 li_setting.id
      * @return 对应配置 DTO
      * @throws ServiceException 不支持的配置类型
@@ -292,12 +201,120 @@ public class SettingConfigServiceImpl implements SettingConfigService {
                         JSONUtil.toBean(setting.getSettingValue(), CategoryPageSetting.class);
             case PAID_MEMBER_SETTING:
                 return paidMemberService.config();
-            case  SENSITIVE_WORDS_SETTING:
+            case SENSITIVE_WORDS_SETTING:
                 return setting == null ?
                         new SensitiveWordsSetting() :
                         JSONUtil.toBean(setting.getSettingValue(), SensitiveWordsSetting.class);
             default:
                 throw new ServiceException(ResultCode.SETTING_NOT_TO_SET);
         }
+    }
+
+    /**
+     * 合并商品设置并严格校验有货展示开关，兼容旧客户端的true/false字符串且保留未提交字段。
+     *
+     * @param submitted 本次提交JSON
+     * @param previous  已保存JSON或空
+     * @return 保留原设置、开关为布尔类型的JSON
+     * @throws ServiceException 开关类型不合法或JSON无效
+     */
+    private String normalizeGoodsSetting(String submitted, String previous) {
+        try {
+            JSONObject merged = previous == null || previous.isBlank() ? new JSONObject() : JSONUtil.parseObj(previous);
+            merged.putAll(JSONUtil.parseObj(submitted));
+            Object value = merged.get("onlyInStock");
+            if (value == null) {
+                merged.set("onlyInStock", false);
+            } else if (value instanceof Boolean) {
+                merged.set("onlyInStock", value);
+            } else if (value instanceof String text && ("true".equalsIgnoreCase(text.trim()) || "false".equalsIgnoreCase(text.trim()))) {
+                merged.set("onlyInStock", Boolean.parseBoolean(text.trim()));
+            } else {
+                throw new ServiceException("仅展示有货商品必须为开启或关闭");
+            }
+            return merged.toString();
+        } catch (ServiceException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new ServiceException("商品设置格式不正确");
+        }
+    }
+
+    /**
+     * 对配置进行过滤
+     *
+     * @param settingEnum 配置类型
+     * @param configValue 提交的配置 JSON
+     * @return 已完成业务规则处理的配置 JSON
+     */
+    private String filter(SettingEnum settingEnum, String configValue) {
+        if (settingEnum == SettingEnum.PAYMENT_SUCCESS_SETTING) {
+            return paymentSuccessSettings.normalize(configValue);
+        }
+        if (settingEnum == SettingEnum.IM_SETTING) {
+            ImSetting imSetting = JSONUtil.toBean(configValue, ImSetting.class);
+            imImageStorageSettings.validate(imSetting);
+            configValue = JSONUtil.toJsonStr(imSetting);
+        }
+        if (settingEnum.equals(SettingEnum.POINT_SETTING)) {
+            PointSetting pointSetting = JSONUtil.toBean(configValue, PointSetting.class);
+            if (pointSetting.getPointSettingItems() != null && !pointSetting.getPointSettingItems().isEmpty()) {
+                Collections.sort(pointSetting.getPointSettingItems());
+                if (pointSetting.getPointSettingItems().size() > 4) {
+                    pointSetting.setPointSettingItems(pointSetting.getPointSettingItems().subList(0, 4));
+                }
+            }
+            configValue = JSONUtil.toJsonStr(pointSetting);
+        }
+        if (settingEnum.equals(SettingEnum.DISTRIBUTION_SETTING)) {
+            DistributionSetting distributionSetting = JSONUtil.toBean(configValue, DistributionSetting.class);
+            distributionSettingSupport.normalize(distributionSetting);
+            configValue = JSONUtil.toJsonStr(distributionSetting);
+        }
+        if (settingEnum.equals(SettingEnum.WITHDRAWAL_SETTING)) {
+            configValue = validatedSetting(configValue, WithdrawalSetting.class);
+        }
+        if (settingEnum.equals(SettingEnum.WECHAT_OFFICIAL_ACCOUNT_SETTING)) {
+            configValue = validatedSetting(configValue, WechatOfficialAccountSetting.class);
+        }
+        return configValue;
+    }
+
+    /**
+     * 将平面配置转换为指定 DTO，统一兼容旧配置中的空串、字符串 null 和首尾空格。
+     * 只用于提现及公众号设置，其他设置的数组、嵌套对象与富文本处理保持原有规则。
+     *
+     * @param configValue 配置 JSON
+     * @param type        配置 DTO 类型，字段定义决定数字、布尔值和文本的最终类型
+     * @param <T>         配置 DTO 类型
+     * @return 完成类型转换的配置对象；读取历史配置时不执行保存约束
+     */
+    private <T> T parseSetting(String configValue, Class<T> type) {
+        JSONObject json = JSONUtil.parseObj(configValue);
+        json.replaceAll((key, value) -> value instanceof String ? ((String) value).trim() : value);
+        json.entrySet().removeIf(entry -> entry.getValue() == null || "".equals(entry.getValue()) || "null".equals(entry.getValue()));
+        try {
+            return json.toBean(type);
+        } catch (RuntimeException e) {
+            throw new ServiceException("配置字段类型不正确");
+        }
+    }
+
+    /**
+     * 保存前统一转换类型并执行 DTO 的声明式校验，禁止绕过前端提交非法配置。
+     *
+     * @param configValue 配置 JSON
+     * @param type        含校验约束的配置 DTO 类型
+     * @param <T>         配置 DTO 类型
+     * @return 按 DTO 字段类型序列化的配置 JSON
+     * @throws ServiceException 配置类型或业务约束不合法
+     */
+    private <T> String validatedSetting(String configValue, Class<T> type) {
+        T config = parseSetting(configValue, type);
+        var violations = validator.validate(config);
+        if (!violations.isEmpty()) {
+            throw new ServiceException(violations.iterator().next().getMessage());
+        }
+        return JSONUtil.toJsonStr(config);
     }
 }

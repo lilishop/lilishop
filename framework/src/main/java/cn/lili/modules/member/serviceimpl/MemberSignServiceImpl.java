@@ -3,7 +3,7 @@ package cn.lili.modules.member.serviceimpl;
 import cn.hutool.core.util.ObjectUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.utils.CurrencyUtil;
@@ -52,7 +52,7 @@ public class MemberSignServiceImpl extends ServiceImpl<MemberSignMapper, MemberS
      * RocketMQ 配置
      */
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
     /**
      * 配置
      */
@@ -100,7 +100,7 @@ public class MemberSignServiceImpl extends ServiceImpl<MemberSignMapper, MemberS
             try {
                 this.baseMapper.insert(memberSign);
                 //签到成功后发送消息赠送积分
-                String destination = rocketmqCustomProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_SING.name();
+                String destination = messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_SING.name();
                 liliMessageTemplate.asyncSend(destination, memberSign, MessageSendCallbackBuilder.commonCallback());
                 return true;
             } catch (Exception e) {

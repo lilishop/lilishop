@@ -1,6 +1,6 @@
 package cn.lili.modules.appointment.support;
 
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.message.entity.dto.NoticeMessageDTO;
 import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
@@ -24,7 +24,7 @@ import java.util.Map;
 public class AppointmentNoticeSupport {
 
     private final LiliMessageTemplate liliMessageTemplate;
-    private final RocketmqCustomProperties rocketmqCustomProperties;
+    private final MessageTopicProperties messageTopicProperties;
 
     /**
      * 按节点发送预约消息
@@ -72,7 +72,7 @@ public class AppointmentNoticeSupport {
             // 短信/微信模板变量统一使用 snake_case
             params.put("order_sn", sn);
             dto.setParameter(params);
-            liliMessageTemplate.asyncSend(rocketmqCustomProperties.getNoticeTopic(), dto, null);
+            liliMessageTemplate.asyncSend(messageTopicProperties.getNoticeTopic(), dto, null);
         } catch (Exception e) {
             log.warn("预约消息投递失败 node={}, orderSn={}", node, orderSn, e);
         }

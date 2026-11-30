@@ -5,7 +5,7 @@ import cn.hutool.core.map.MapUtil;
 import com.alibaba.fastjson2.JSON;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.utils.BeanUtil;
@@ -60,7 +60,7 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
     private GoodsStoreMetadataSupport goodsStoreMetadata;
 
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private LiliMessageTemplate liliMessageTemplate;
@@ -101,7 +101,7 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
             this.updateStoreGoodsInfo(store);
             this.removeCache(store.getId());
         }
-        String destination = rocketmqCustomProperties.getStoreTopic() + ":" + StoreTagsEnum.EDIT_STORE_SETTING.name();
+        String destination = messageTopicProperties.getStoreTopic() + ":" + StoreTagsEnum.EDIT_STORE_SETTING.name();
         //发送订单变更mq消息
         liliMessageTemplate.asyncSend(destination, store, MessageSendCallbackBuilder.commonCallback());
         return result;

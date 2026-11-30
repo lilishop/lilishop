@@ -3,6 +3,7 @@ package cn.lili.modules.wallet;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.wallet.entity.dos.Recharge;
 import cn.lili.modules.wallet.entity.dto.MemberWalletUpdateDTO;
+import cn.lili.modules.wallet.mapper.RechargeMapper;
 import cn.lili.modules.wallet.service.MemberWalletService;
 import cn.lili.modules.wallet.serviceimpl.RechargeServiceImpl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -12,13 +13,13 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -28,20 +29,24 @@ import static org.mockito.Mockito.*;
  * @since 2026-11-25
  */
 class RechargeDecimalTest {
-    private final RechargeServiceImpl service = spy(new RechargeServiceImpl());
-    private final MemberWalletService wallets = mock(MemberWalletService.class);
+    private RechargeMapper rechargeMapper;
+    private MemberWalletService wallets;
+    private RechargeServiceImpl service;
     private Recharge recharge;
 
-    /** 初始化充值账单与模拟钱包，注册MyBatis字段元数据以核对条件更新。 */
+    /** 通过纯构造器初始化充值服务与模拟依赖，注册MyBatis字段元数据以核对条件更新。 */
     @BeforeEach
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "recharge-decimal"), Recharge.class);
+        rechargeMapper = mock(RechargeMapper.class);
+        wallets = mock(MemberWalletService.class);
+        service = new RechargeServiceImpl(rechargeMapper, wallets);
+
         recharge = new Recharge("recharge", "buyer", "buyer", new BigDecimal("0.29"));
         recharge.setId("id");
-        doReturn(recharge).when(service).getOne(any(Wrapper.class));
-        doReturn(true).when(service).update(any(Recharge.class), any(Wrapper.class));
+        when(rechargeMapper.selectOne(any(Wrapper.class), eq(false))).thenReturn(recharge);
+        when(rechargeMapper.update(any(Recharge.class), any(Wrapper.class))).thenReturn(1);
         when(wallets.increase(any())).thenReturn(true);
-        ReflectionTestUtils.setField(service, "memberWalletService", wallets);
     }
 
     /** 只有赢得非PAID状态条件更新的请求可以按原充值金额入账。 */
@@ -51,8 +56,8 @@ class RechargeDecimalTest {
         ArgumentCaptor<MemberWalletUpdateDTO> credit = ArgumentCaptor.forClass(MemberWalletUpdateDTO.class);
         verify(wallets).increase(credit.capture());
         assertThat(credit.getValue().getMoney()).isEqualByComparingTo("0.29");
-        ArgumentCaptor<Wrapper> condition = ArgumentCaptor.forClass(Wrapper.class);
-        verify(service).update(any(Recharge.class), condition.capture());
+        ArgumentCaptor<Wrapper<Recharge>> condition = ArgumentCaptor.forClass(Wrapper.class);
+        verify(rechargeMapper).update(any(Recharge.class), condition.capture());
         assertThat(condition.getValue().getSqlSegment()).contains("id =", "pay_status <>");
         assertThat(recharge.getPayStatus()).isEqualTo("PAID");
         service.paySuccess("recharge", "receipt", "WECHAT", new BigDecimal("0.29"));
@@ -62,7 +67,7 @@ class RechargeDecimalTest {
     /** 模拟并发请求未命中条件更新，不能继续增加余额。 */
     @Test
     void skipsCreditWhenAnotherPaymentAlreadyChangedStatus() {
-        doReturn(false).when(service).update(any(Recharge.class), any(Wrapper.class));
+        when(rechargeMapper.update(any(Recharge.class), any(Wrapper.class))).thenReturn(0);
         service.paySuccess("recharge", "receipt", "WECHAT", new BigDecimal("0.29"));
         verifyNoInteractions(wallets);
     }
@@ -72,7 +77,7 @@ class RechargeDecimalTest {
     void rejectsMismatchedAmountBeforeUpdatingStatus() {
         assertThatThrownBy(() -> service.paySuccess("recharge", "receipt", "WECHAT", new BigDecimal("0.30")))
                 .isInstanceOf(ServiceException.class);
-        verify(service, never()).update(any(Recharge.class), any(Wrapper.class));
+        verify(rechargeMapper, never()).update(any(Recharge.class), any(Wrapper.class));
         verifyNoInteractions(wallets);
     }
 
@@ -89,13 +94,13 @@ class RechargeDecimalTest {
     void preservesLatePaymentAndProtectsPaidStateFromCancellation() {
         recharge.setPayStatus("CANCEL");
         service.paySuccess("recharge", "receipt", "WECHAT", new BigDecimal("0.29"));
-        clearInvocations(service);
+        clearInvocations(rechargeMapper);
         service.rechargeOrderCancel("recharge");
-        verify(service, never()).update(any(Recharge.class), any(Wrapper.class));
+        verify(rechargeMapper, never()).update(any(Recharge.class), any(Wrapper.class));
         recharge.setPayStatus("UNPAID");
         service.rechargeOrderCancel("recharge");
-        ArgumentCaptor<Wrapper> condition = ArgumentCaptor.forClass(Wrapper.class);
-        verify(service).update(any(Recharge.class), condition.capture());
+        ArgumentCaptor<Wrapper<Recharge>> condition = ArgumentCaptor.forClass(Wrapper.class);
+        verify(rechargeMapper).update(any(Recharge.class), condition.capture());
         assertThat(condition.getValue().getSqlSegment()).contains("pay_status <>");
     }
 
@@ -105,7 +110,7 @@ class RechargeDecimalTest {
         for (BigDecimal amount : new BigDecimal[]{null, BigDecimal.ZERO, new BigDecimal("-0.01"), new BigDecimal("0.001"), new BigDecimal("1000000.01")}) {
             assertThatThrownBy(() -> service.recharge(amount)).isInstanceOf(ServiceException.class);
         }
-        verify(service, never()).save(any(Recharge.class));
+        verify(rechargeMapper, never()).insert(any(Recharge.class));
     }
 
     /** 有效充值金额归一到分，末尾零输入兼容，不经过浮点构造账单。 */
@@ -114,7 +119,7 @@ class RechargeDecimalTest {
         cn.lili.common.security.AuthUser user = new cn.lili.common.security.AuthUser();
         user.setId("buyer");
         user.setUsername("buyer");
-        doReturn(true).when(service).save(any(Recharge.class));
+        when(rechargeMapper.insert(any(Recharge.class))).thenReturn(1);
         try (var users = mockStatic(cn.lili.common.security.context.UserContext.class)) {
             users.when(cn.lili.common.security.context.UserContext::getCurrentUser).thenReturn(user);
             Recharge created = service.recharge(new BigDecimal("1.2900"));

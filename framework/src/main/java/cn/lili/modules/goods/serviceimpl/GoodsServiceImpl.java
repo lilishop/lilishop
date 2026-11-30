@@ -5,7 +5,7 @@ import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -98,7 +98,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     private LiliMessageTemplate liliMessageTemplate;
 
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private TimeTrigger timeTrigger;

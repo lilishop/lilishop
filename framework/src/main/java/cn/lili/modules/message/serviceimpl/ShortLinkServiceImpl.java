@@ -4,7 +4,7 @@ import cn.lili.modules.message.entity.dos.ShortLink;
 import cn.lili.modules.message.mapper.ShortLinkMapper;
 import cn.lili.modules.message.service.ShortLinkService;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,10 +15,24 @@ import java.util.List;
  * @author Chopper
  */
 @Service
-public class ShortLinkServiceImpl extends ServiceImpl<ShortLinkMapper, ShortLink> implements ShortLinkService {
+@RequiredArgsConstructor
+public class ShortLinkServiceImpl implements ShortLinkService {
+
+    /** 短链接存储层 */
+    private final ShortLinkMapper shortLinkMapper;
+
+    @Override
+    public ShortLink getById(String id) {
+        return shortLinkMapper.selectById(id);
+    }
+
+    @Override
+    public boolean save(ShortLink shortLink) {
+        return shortLinkMapper.insert(shortLink) > 0;
+    }
 
     @Override
     public List<ShortLink> queryShortLinks(ShortLink shortLink) {
-        return this.list(PageUtil.initWrapper(shortLink));
+        return shortLinkMapper.selectList(PageUtil.initWrapper(shortLink));
     }
 }

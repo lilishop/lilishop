@@ -7,7 +7,7 @@ import cn.lili.cache.Cache;
 import cn.lili.common.enums.ClientTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.token.Token;
@@ -82,7 +82,7 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
      * RocketMQ配置
      */
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -306,7 +306,7 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
             memberConnectLoginMessage.setMember(member);
             memberConnectLoginMessage.setConnectAuthUser(authUser);
             String destination =
-                    rocketmqCustomProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_CONNECT_LOGIN.name();
+                    messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_CONNECT_LOGIN.name();
             //发送用户第三方登录消息
             liliMessageTemplate.asyncSend(destination, JSON.toJSONString(memberConnectLoginMessage),
                     MessageSendCallbackBuilder.commonCallback());

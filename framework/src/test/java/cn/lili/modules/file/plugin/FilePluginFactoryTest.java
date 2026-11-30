@@ -35,9 +35,7 @@ class FilePluginFactoryTest {
         localFileProperties.setPath(tempDir.toString());
         localFileProperties.setUrlPrefix("/files");
 
-        FilePluginFactory factory = new FilePluginFactory();
-        ReflectionTestUtils.setField(factory, "settingService", settingService);
-        ReflectionTestUtils.setField(factory, "localFileProperties", localFileProperties);
+        FilePluginFactory factory = new FilePluginFactory(settingService, localFileProperties);
 
         FilePlugin plugin = factory.filePlugin();
         String url = plugin.inputStreamUpload(

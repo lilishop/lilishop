@@ -61,10 +61,7 @@ class PaymentSuccessSettingHttpTest {
         var rules = new PaymentSuccessSettings(storage, factory.getValidator(), mock(GoodsSkuMapper.class),
                 mock(CategoryMapper.class), stores, mock(PageDataMapper.class),
                 mock(CouponActivityMapper.class), mock(SkuPromotionQuerySupport.class), mock(ArticleMapper.class));
-        var service = new SettingConfigServiceImpl();
-        ReflectionTestUtils.setField(service, "settingService", storage);
-        ReflectionTestUtils.setField(service, "paymentSuccessSettings", rules);
-        ReflectionTestUtils.setField(service, "cache", mock(Cache.class));
+        var service = new SettingConfigServiceImpl(storage, null, null, mock(Cache.class), null, null, rules);
         var controller = new SettingManagerController();
         ReflectionTestUtils.setField(controller, "settingConfigService", service);
         mvc = MockMvcBuilders.standaloneSetup(controller)

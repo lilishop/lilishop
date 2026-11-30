@@ -2,7 +2,7 @@ package cn.lili.modules.verification;
 
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,10 +13,11 @@ import org.springframework.stereotype.Component;
  * @since 2020/11/17 15:43
  */
 @Component
+@RequiredArgsConstructor
 public class VerificationSDK {
 
-    @Autowired
-    private Cache cache;
+    /** 缓存服务 */
+    private final Cache cache;
 
     /**
      * 生成一个token 用于获取校验中心的验证码逻辑

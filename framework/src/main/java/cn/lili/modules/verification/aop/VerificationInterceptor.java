@@ -5,12 +5,12 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.verification.aop.annotation.Verification;
 import cn.lili.modules.verification.entity.enums.VerificationEnums;
 import cn.lili.modules.verification.service.VerificationService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 
 import java.lang.reflect.Method;
@@ -23,10 +23,11 @@ import java.lang.reflect.Method;
 @Aspect
 @Configuration
 @Slf4j
+@RequiredArgsConstructor
 public class VerificationInterceptor {
 
-    @Autowired
-    private VerificationService verificationService;
+    /** 验证码服务 */
+    private final VerificationService verificationService;
 
     @Before("@annotation(cn.lili.modules.verification.aop.annotation.Verification)")
     public void interceptor(JoinPoint pjp) {

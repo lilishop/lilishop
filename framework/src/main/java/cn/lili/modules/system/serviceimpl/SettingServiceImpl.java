@@ -5,11 +5,8 @@ import cn.lili.cache.CachePrefix;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.mapper.SettingMapper;
 import cn.lili.modules.system.service.SettingService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 配置业务层实现
@@ -18,19 +15,29 @@ import org.springframework.transaction.annotation.Transactional;
  * @since 2020/11/17 3:52 下午
  */
 @Service
-public class SettingServiceImpl extends ServiceImpl<SettingMapper, Setting> implements SettingService {
+@RequiredArgsConstructor
+public class SettingServiceImpl implements SettingService {
 
-    @Autowired
-    private Cache<String> cache;
+    /** 系统设置存储层 */
+    private final SettingMapper settingMapper;
+    /** 缓存服务 */
+    private final Cache<String> cache;
 
     @Override
     public Setting get(String key) {
-        return this.getById(key);
+        return settingMapper.selectById(key);
+    }
+
+    @Override
+    public Setting getById(String id) {
+        return settingMapper.selectById(id);
     }
 
     @Override
     public boolean saveUpdate(Setting setting) {
-        boolean result = this.saveOrUpdate(setting);
+        boolean result = settingMapper.selectById(setting.getId()) == null
+                ? settingMapper.insert(setting) > 0
+                : settingMapper.updateById(setting) > 0;
         if (result) {
             //删除设置缓存，保证保存即时生效
             cache.remove(CachePrefix.SETTING.getPrefix(setting.getId()));

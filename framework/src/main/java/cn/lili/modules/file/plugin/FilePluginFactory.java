@@ -14,7 +14,7 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.OssSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,13 +25,13 @@ import org.springframework.stereotype.Component;
  * 2022-06-06 11:35
  */
 @Component
+@RequiredArgsConstructor
 public class FilePluginFactory {
 
-
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private LocalFileProperties localFileProperties;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+    /** 本地文件存储配置 */
+    private final LocalFileProperties localFileProperties;
 
 
     /**

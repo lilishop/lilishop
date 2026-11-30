@@ -3,7 +3,7 @@ package cn.lili.modules.goods.serviceimpl;
 import cn.lili.cache.Cache;
 import cn.lili.modules.goods.support.GoodsStoreMarketSupport;
 import cn.lili.modules.goods.support.GoodsSkuStatusSupport;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -83,20 +83,20 @@ class GoodsServiceImplDelistECouponTest {
         cache = mock(Cache.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
 
-        RocketmqCustomProperties rocketmqCustomProperties = new RocketmqCustomProperties();
-        rocketmqCustomProperties.setGoodsTopic("goods-topic");
+        MessageTopicProperties messageTopicProperties = new MessageTopicProperties();
+        messageTopicProperties.setGoodsTopic("goods-topic");
 
         ReflectionTestUtils.setField(goodsService, "cardKeyPoolSupport", cardKeyService);
         ReflectionTestUtils.setField(goodsService, "goodsSkuService", goodsSkuService);
         ReflectionTestUtils.setField(goodsService, "cache", cache);
         ReflectionTestUtils.setField(goodsService, "applicationEventPublisher", applicationEventPublisher);
-        ReflectionTestUtils.setField(goodsService, "rocketmqCustomProperties", rocketmqCustomProperties);
+        ReflectionTestUtils.setField(goodsService, "messageTopicProperties", messageTopicProperties);
         ReflectionTestUtils.setField(goodsService, "goodsVOAssembler",
                 new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, null, skuReads, null, null, (Cache) cache));
         ReflectionTestUtils.setField(goodsService, "goodsMarketAuditManager",
                 new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper,
                         new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class)), goodsSkuService,
-                        (Cache) cache, null, rocketmqCustomProperties, null, applicationEventPublisher));
+                        (Cache) cache, null, messageTopicProperties, null, applicationEventPublisher));
     }
 
     /** 下架（DOWN）不触发 softDeletePoolOnSkuRemove。 */

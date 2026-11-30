@@ -21,8 +21,9 @@ import cn.lili.modules.verification.service.VerificationService;
 import cn.lili.modules.wallet.entity.dos.MemberWallet;
 import cn.lili.modules.wallet.entity.vo.MemberWalletVO;
 import cn.lili.modules.wallet.service.MemberWalletService;
+import cn.lili.modules.wallet.service.MemberWithdrawApplyService;
 import com.google.gson.Gson;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -43,26 +44,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "买家端,客户余额接口")
 @RequestMapping("/buyer/wallet/wallet")
 @Validated
+@RequiredArgsConstructor
 public class MemberWalletBuyerController {
 
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
-    /**
-     * 客户余额
-     */
-    @Autowired
-    private MemberWalletService memberWalletService;
-    /**
-     * 验证码
-     */
-    @Autowired
-    private VerificationService verificationService;
-
-    @Autowired
-    private SettingService settingService;
+    /** 客户服务 */
+    private final MemberService memberService;
+    /** 客户余额服务 */
+    private final MemberWalletService memberWalletService;
+    /** 客户提现申请服务 */
+    private final MemberWithdrawApplyService memberWithdrawApplyService;
+    /** 验证码服务 */
+    private final VerificationService verificationService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     @GetMapping
     @Operation(description = "查询客户预存款余额")
@@ -95,7 +89,7 @@ public class MemberWalletBuyerController {
     @Parameter(name = "realName", description = "真实姓名", required = true)
     @Parameter(name = "connectNumber", description = "第三方登录账号", required = true)
     public ResultMessage<Boolean> withdrawal(@Max(value = 9999, message = "充值金额单次最多允许提现9999元") BigDecimal price, @RequestParam String realName, @RequestParam String connectNumber) {
-        return ResultUtil.data(memberWalletService.applyWithdrawal(price, realName, connectNumber));
+        return ResultUtil.data(memberWithdrawApplyService.applyWithdrawal(price, realName, connectNumber));
     }
 
     @PostMapping("/set-password")

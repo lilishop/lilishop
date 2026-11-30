@@ -5,7 +5,7 @@ import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -70,7 +70,7 @@ public class GoodsMarketAuditManager {
     private LiliMessageTemplate liliMessageTemplate;
 
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private TimeTrigger timeTrigger;
@@ -86,7 +86,7 @@ public class GoodsMarketAuditManager {
      * @param goodsSkuService          SKU 业务服务
      * @param cache                    商品 VO 缓存
      * @param liliMessageTemplate      消息发送模板
-     * @param rocketmqCustomProperties RocketMQ 配置
+     * @param messageTopicProperties RocketMQ 配置
      * @param timeTrigger              延时队列调度器
      * @param applicationEventPublisher 领域事件发布器
      */
@@ -95,7 +95,7 @@ public class GoodsMarketAuditManager {
                                    GoodsSkuService goodsSkuService,
                                    Cache<GoodsVO> cache,
                                    LiliMessageTemplate liliMessageTemplate,
-                                   RocketmqCustomProperties rocketmqCustomProperties,
+                                   MessageTopicProperties messageTopicProperties,
                                    TimeTrigger timeTrigger,
                                    ApplicationEventPublisher applicationEventPublisher) {
         this.goodsMapper = goodsMapper;
@@ -103,7 +103,7 @@ public class GoodsMarketAuditManager {
         this.goodsSkuService = goodsSkuService;
         this.cache = cache;
         this.liliMessageTemplate = liliMessageTemplate;
-        this.rocketmqCustomProperties = rocketmqCustomProperties;
+        this.messageTopicProperties = messageTopicProperties;
         this.timeTrigger = timeTrigger;
         this.applicationEventPublisher = applicationEventPublisher;
     }
@@ -127,8 +127,8 @@ public class GoodsMarketAuditManager {
                 this.goodsSkuService.updateGoodsSkuStatus(goods);
             }
             goodsCacheKeys.add(CachePrefix.GOODS.getPrefix() + goodsId);
-            if (rocketmqCustomProperties != null && liliMessageTemplate != null) {
-                String destination = rocketmqCustomProperties.getGoodsTopic() + ":" + GoodsTagsEnum.GOODS_AUDIT.name();
+            if (messageTopicProperties != null && liliMessageTemplate != null) {
+                String destination = messageTopicProperties.getGoodsTopic() + ":" + GoodsTagsEnum.GOODS_AUDIT.name();
                 liliMessageTemplate.asyncSend(destination, JSON.toJSONString(goods), MessageSendCallbackBuilder.commonCallback());
             }
         }
@@ -273,14 +273,14 @@ public class GoodsMarketAuditManager {
                     .filter(Objects::nonNull)
                     .findFirst()
                     .orElse(null);
-            if (oldTime != null && timeTrigger != null && rocketmqCustomProperties != null) {
+            if (oldTime != null && timeTrigger != null && messageTopicProperties != null) {
                 timeTrigger.delete(executor, (oldTime.getTime() / 1000L) * 1000L, uniqueKey,
-                        rocketmqCustomProperties.getPromotionTopic());
+                        messageTopicProperties.getPromotionTopic());
             }
-            if (timeTrigger != null && rocketmqCustomProperties != null) {
+            if (timeTrigger != null && messageTopicProperties != null) {
                 GoodsMarketMessage payload = new GoodsMarketMessage(Collections.singletonList(goodsId), reason, normalizedMs);
                 TimeTriggerMsg timeTriggerMsg = new TimeTriggerMsg(executor, normalizedMs, payload, uniqueKey,
-                        rocketmqCustomProperties.getPromotionTopic());
+                        messageTopicProperties.getPromotionTopic());
                 timeTrigger.addDelay(timeTriggerMsg);
             }
         }
@@ -328,10 +328,10 @@ public class GoodsMarketAuditManager {
         if (cache != null) {
             cache.remove(CachePrefix.GOODS.getPrefix() + goodsId);
         }
-        if (timeTrigger != null && rocketmqCustomProperties != null) {
+        if (timeTrigger != null && messageTopicProperties != null) {
             timeTrigger.delete(upper ? TimeExecuteConstant.GOODS_UPPER_EXECUTOR : TimeExecuteConstant.GOODS_DOWN_EXECUTOR,
                     time.getTime(), DelayQueueTools.wrapperUniqueKey(DelayTypeEnums.GOODS, goodsId),
-                    rocketmqCustomProperties.getPromotionTopic());
+                    messageTopicProperties.getPromotionTopic());
         }
     }
 
@@ -357,9 +357,9 @@ public class GoodsMarketAuditManager {
             this.notifyGoodsDelete(goodsIds);
         }
 
-        if (goodsStatusEnum.equals(GoodsStatusEnum.DOWN) && applicationEventPublisher != null && rocketmqCustomProperties != null) {
+        if (goodsStatusEnum.equals(GoodsStatusEnum.DOWN) && applicationEventPublisher != null && messageTopicProperties != null) {
             applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("下架商品",
-                    rocketmqCustomProperties.getGoodsTopic(), GoodsTagsEnum.DOWN.name(), JSON.toJSONString(goodsIds)));
+                    messageTopicProperties.getGoodsTopic(), GoodsTagsEnum.DOWN.name(), JSON.toJSONString(goodsIds)));
         }
     }
 
@@ -370,8 +370,8 @@ public class GoodsMarketAuditManager {
      */
     @Transactional
     public void notifyGoodsDelete(List<String> goodsIds) {
-        if (goodsIds != null && !goodsIds.isEmpty() && applicationEventPublisher != null && rocketmqCustomProperties != null) {
-            applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("删除商品消息", rocketmqCustomProperties.getGoodsTopic(),
+        if (goodsIds != null && !goodsIds.isEmpty() && applicationEventPublisher != null && messageTopicProperties != null) {
+            applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("删除商品消息", messageTopicProperties.getGoodsTopic(),
                     GoodsTagsEnum.GOODS_DELETE.name(), JSON.toJSONString(goodsIds)));
         }
     }

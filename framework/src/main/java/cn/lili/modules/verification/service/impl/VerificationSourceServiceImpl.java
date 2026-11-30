@@ -10,8 +10,7 @@ import cn.lili.modules.verification.entity.enums.VerificationSourceEnum;
 import cn.lili.modules.verification.service.VerificationSourceService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,14 +23,40 @@ import java.util.List;
  * @since 2020/11/17 3:48 下午
  */
 @Service
-public class VerificationSourceServiceImpl extends ServiceImpl<VerificationSourceMapper, VerificationSource> implements VerificationSourceService {
+@RequiredArgsConstructor
+public class VerificationSourceServiceImpl implements VerificationSourceService {
 
-    @Autowired
-    private Cache<VerificationDTO> cache;
+    /** 验证码资源存储层 */
+    private final VerificationSourceMapper verificationSourceMapper;
+    /** 验证码资源缓存 */
+    private final Cache<VerificationDTO> cache;
+
+    @Override
+    public VerificationSource getById(String id) {
+        return verificationSourceMapper.selectById(id);
+    }
+
+    @Override
+    public boolean save(VerificationSource verificationSource) {
+        return verificationSourceMapper.insert(verificationSource) > 0;
+    }
+
+    @Override
+    public boolean updateById(VerificationSource verificationSource) {
+        return verificationSourceMapper.updateById(verificationSource) > 0;
+    }
+
+    @Override
+    public boolean removeByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return verificationSourceMapper.deleteBatchIds(ids) > 0;
+    }
 
     @Override
     public VerificationDTO initCache() {
-        List<VerificationSource> dbList = this.list();
+        List<VerificationSource> dbList = verificationSourceMapper.selectList(null);
         List<VerificationSource> resourceList = new ArrayList<>();
         List<VerificationSource> sliderList = new ArrayList<>();
         for (VerificationSource item : dbList) {
@@ -56,7 +81,7 @@ public class VerificationSourceServiceImpl extends ServiceImpl<VerificationSourc
         } catch (ClassCastException cce) {
             verificationDTO = null;
         }
-        if (verificationDTO == null || verificationDTO.getVerificationResources().size() <= 0 || verificationDTO.getVerificationSlider().size() <= 0) {
+        if (verificationDTO == null || verificationDTO.getVerificationResources().isEmpty() || verificationDTO.getVerificationSlider().isEmpty()) {
             return initCache();
         }
         return verificationDTO;
@@ -64,6 +89,6 @@ public class VerificationSourceServiceImpl extends ServiceImpl<VerificationSourc
 
     @Override
     public IPage<VerificationSource> getByPage(VerificationSource entity, SearchVO searchVO, PageVO pageVO) {
-        return this.page(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
+        return verificationSourceMapper.selectPage(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
     }
 }

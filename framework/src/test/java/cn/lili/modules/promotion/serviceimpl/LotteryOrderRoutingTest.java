@@ -13,7 +13,7 @@ import cn.lili.modules.promotion.service.PickupCardOrderService;
 import cn.lili.modules.promotion.support.LotteryOrderSupport;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.message.LiliMessageTemplate;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class LotteryOrderRoutingTest {
     private final LiliMessageTemplate messages = mock(LiliMessageTemplate.class);
     private final OrderService service = mock(OrderService.class);
     private final OrderStatusSupport statuses = new OrderStatusSupport(orders, items, mock(OrderLogService.class),
-            mock(PickupCardOrderService.class), mock(SettingService.class), messages, mock(RocketmqCustomProperties.class),
+            mock(PickupCardOrderService.class), mock(SettingService.class), messages, mock(MessageTopicProperties.class),
             mock(ApplicationEventPublisher.class), mock(ReceiptService.class), mock(OrderPaymentSupport.class));
     private Order order;
 

@@ -8,7 +8,7 @@ import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.goods.service.CardKeyService;
 import cn.lili.modules.member.entity.enums.PointTypeEnum;
@@ -79,7 +79,7 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
     @Autowired
     private AppointmentService appointmentService;
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
     @Autowired
     private ApplicationEventPublisher applicationEventPublisher;
 
@@ -102,7 +102,7 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
         kanjiaPretreatment(tradeDTO);
         //写入缓存，给消费者调用
         cache.put(key, JSONUtil.toJsonStr(tradeDTO));
-        applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("订单创建消息", rocketmqCustomProperties.getOrderTopic(),
+        applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("订单创建消息", messageTopicProperties.getOrderTopic(),
                 OrderTagsEnum.ORDER_CREATE.name(), key));
         return trade;
     }

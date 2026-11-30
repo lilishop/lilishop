@@ -12,7 +12,7 @@ import cn.lili.common.security.token.base.AbstractTokenGenerate;
 import cn.lili.modules.permission.entity.dos.AdminUser;
 import cn.lili.modules.permission.entity.vo.UserMenuVO;
 import cn.lili.modules.permission.service.MenuService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -28,14 +28,15 @@ import java.util.Map;
  * @since 2020/11/16 10:51
  */
 @Component
+@RequiredArgsConstructor
 public class ManagerTokenGenerate extends AbstractTokenGenerate<AdminUser> {
 
-    @Autowired
-    private TokenUtil tokenUtil;
-    @Autowired
-    private MenuService menuService;
-    @Autowired
-    private Cache cache;
+    /** 令牌工具 */
+    private final TokenUtil tokenUtil;
+    /** 菜单服务 */
+    private final MenuService menuService;
+    /** 缓存服务 */
+    private final Cache cache;
 
 
     @Override

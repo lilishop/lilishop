@@ -29,10 +29,10 @@ import cn.lili.modules.system.service.LogisticsService;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.system.support.LogisticsGatewaySupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -47,23 +47,50 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics> implements LogisticsService {
-    @Autowired
-    private LogisticsPluginFactory logisticsPluginFactory;
-    @Autowired
-    private OrderService orderService;
+@RequiredArgsConstructor
+public class LogisticsServiceImpl implements LogisticsService {
 
-    @Autowired
-    private LogisticsGatewaySupport logisticsGateway;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private StoreLogisticsService storeLogisticsService;
-    @Autowired
-    private StoreDetailService storeDetailService;
+    /** 物流公司存储层 */
+    private final LogisticsMapper logisticsMapper;
+    /** 物流插件工厂 */
+    private final LogisticsPluginFactory logisticsPluginFactory;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 物流网关支持组件 */
+    private final LogisticsGatewaySupport logisticsGateway;
+    /** 订单子项服务 */
+    private final OrderItemService orderItemService;
+    /** 店铺物流服务 */
+    private final StoreLogisticsService storeLogisticsService;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
-    @Autowired
-    private SettingService settingService;
+    @Override
+    public Logistics getById(String id) {
+        return logisticsMapper.selectById(id);
+    }
+
+    @Override
+    public IPage<Logistics> page(IPage<Logistics> page) {
+        return logisticsMapper.selectPage(page, null);
+    }
+
+    @Override
+    public boolean save(Logistics logistics) {
+        return logisticsMapper.insert(logistics) > 0;
+    }
+
+    @Override
+    public boolean updateById(Logistics logistics) {
+        return logisticsMapper.updateById(logistics) > 0;
+    }
+
+    @Override
+    public boolean removeById(String id) {
+        return logisticsMapper.deleteById(id) > 0;
+    }
 
     @Override
     public Traces getLogisticTrack(String logisticsId, String logisticsNo, String phone) {
@@ -93,11 +120,10 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
             List<OrderItem> orderItems = orderItemService.getByOrderSn(orderSn);
             //获取对应物流
             Logistics logistics;
-
             if (LogisticsEnum.SHUNFENG.name().equals(logisticsSetting.getType())) {
-                logistics = this.getOne(new LambdaQueryWrapper<Logistics>().eq(Logistics::getCode, "SF"));
+                logistics = logisticsMapper.selectOne(new LambdaQueryWrapper<Logistics>().eq(Logistics::getCode, "SF"), false);
             } else {
-                logistics = this.getById(logisticsId);
+                logistics = logisticsMapper.selectById(logisticsId);
             }
             // 店铺-物流公司设置
             LambdaQueryWrapper<StoreLogistics> lambdaQueryWrapper = Wrappers.lambdaQuery();
@@ -122,7 +148,6 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         } else {
             throw new ServiceException(ResultCode.ORDER_LABEL_ORDER_ERROR);
         }
-
     }
 
     @Override
@@ -130,12 +155,11 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         return logisticsGateway.sfCreateOrder(orderDetailVO);
     }
 
-
     @Override
     public List<Logistics> getOpenLogistics() {
         LambdaQueryWrapper<Logistics> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Logistics::getDisabled, SwitchEnum.OPEN.name());
-        return this.list(queryWrapper);
+        return logisticsMapper.selectList(queryWrapper);
     }
 
     @Override
@@ -143,5 +167,4 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         Setting setting = settingService.get(SettingEnum.LOGISTICS_SETTING.name());
         return JSONUtil.toBean(setting.getSettingValue(), LogisticsSetting.class);
     }
-
 }

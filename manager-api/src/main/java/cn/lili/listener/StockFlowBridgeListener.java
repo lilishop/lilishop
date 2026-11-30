@@ -1,6 +1,6 @@
 package cn.lili.listener;
 
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.stock.entity.dto.StockFlowMessage;
 import cn.lili.modules.stock.event.StockFlowEvent;
@@ -25,7 +25,7 @@ public class StockFlowBridgeListener {
     private LiliMessageTemplate liliMessageTemplate;
 
     @Autowired
-    private RocketmqCustomProperties properties;
+    private MessageTopicProperties properties;
 
     /**
      * 事务提交后（或非事务环境下即时）将库存流水消息发送至队列

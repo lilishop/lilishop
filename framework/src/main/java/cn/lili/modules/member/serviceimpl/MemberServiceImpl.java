@@ -7,7 +7,7 @@ import cn.lili.common.aop.annotation.DemoSite;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
@@ -93,7 +93,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
      * RocketMQ 配置
      */
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private LiliMessageTemplate liliMessageTemplate;
@@ -266,7 +266,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         this.save(member);
         UserContext.settingInviter(member.getId(), cache);
         // 发送客户注册信息
-        applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("new member register", rocketmqCustomProperties.getMemberTopic(),
+        applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("new member register", messageTopicProperties.getMemberTopic(),
                 MemberTagsEnum.MEMBER_REGISTER.name(), member));
     }
 
@@ -296,7 +296,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         BeanUtil.copyProperties(memberEditDTO, member);
         // 修改客户
         this.updateById(member);
-        String destination = rocketmqCustomProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_INFO_EDIT.name();
+        String destination = messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_INFO_EDIT.name();
         // 发送订单变更mq消息
         liliMessageTemplate.asyncSend(destination, member, MessageSendCallbackBuilder.commonCallback());
         return member;
@@ -419,7 +419,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
                 memberPointMessage.setType(type);
                 memberPointMessage.setMemberId(memberId);
                 applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("update member point",
-                        rocketmqCustomProperties.getMemberTopic(), MemberTagsEnum.MEMBER_POINT_CHANGE.name(), memberPointMessage));
+                        messageTopicProperties.getMemberTopic(), MemberTagsEnum.MEMBER_POINT_CHANGE.name(), memberPointMessage));
                 return true;
             }
             return false;

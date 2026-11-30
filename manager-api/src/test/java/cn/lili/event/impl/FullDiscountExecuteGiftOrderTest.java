@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.goods.service.CardKeyService;
@@ -68,7 +68,7 @@ class FullDiscountExecuteGiftOrderTest {
         cache = mock(Cache.class);
         OrderLogService orderLogService = mock(OrderLogService.class);
         LiliMessageTemplate messageTemplate = mock(LiliMessageTemplate.class);
-        RocketmqCustomProperties rocketmqCustomProperties = mock(RocketmqCustomProperties.class);
+        MessageTopicProperties messageTopicProperties = mock(MessageTopicProperties.class);
 
         ReflectionTestUtils.setField(execute, "orderService", orderService);
         ReflectionTestUtils.setField(execute, "orderItemService", orderItemService);
@@ -77,8 +77,8 @@ class FullDiscountExecuteGiftOrderTest {
         ReflectionTestUtils.setField(execute, "cache", cache);
         ReflectionTestUtils.setField(execute, "orderLogService", orderLogService);
         ReflectionTestUtils.setField(execute, "liliMessageTemplate", messageTemplate);
-        ReflectionTestUtils.setField(execute, "rocketmqCustomProperties", rocketmqCustomProperties);
-        when(rocketmqCustomProperties.getOrderTopic()).thenReturn("order-topic");
+        ReflectionTestUtils.setField(execute, "messageTopicProperties", messageTopicProperties);
+        when(messageTopicProperties.getOrderTopic()).thenReturn("order-topic");
         when(orderService.queryListByParams(any())).thenReturn(Collections.emptyList());
         ReflectionTestUtils.setField(SnowFlake.class, "snowflake", new Snowflake(1, 1));
     }

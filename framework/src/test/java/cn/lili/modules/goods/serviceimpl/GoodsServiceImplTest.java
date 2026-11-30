@@ -358,12 +358,12 @@ class GoodsServiceImplTest {
         doReturn(goods).when(goodsService).getById(GOODS_ID);
         when(goodsMapper.selectById(GOODS_ID)).thenReturn(goods);
         cn.lili.trigger.interfaces.TimeTrigger trigger = mock(cn.lili.trigger.interfaces.TimeTrigger.class);
-        cn.lili.common.properties.RocketmqCustomProperties properties = new cn.lili.common.properties.RocketmqCustomProperties();
+        cn.lili.common.properties.MessageTopicProperties properties = new cn.lili.common.properties.MessageTopicProperties();
         properties.setPromotionTopic("promotion");
         ReflectionTestUtils.setField(goodsService, "timeTrigger", trigger);
         ReflectionTestUtils.setField(ReflectionTestUtils.getField(goodsService, "goodsMarketAuditManager"), "timeTrigger", trigger);
-        ReflectionTestUtils.setField(goodsService, "rocketmqCustomProperties", properties);
-        ReflectionTestUtils.setField(ReflectionTestUtils.getField(goodsService, "goodsMarketAuditManager"), "rocketmqCustomProperties", properties);
+        ReflectionTestUtils.setField(goodsService, "messageTopicProperties", properties);
+        ReflectionTestUtils.setField(ReflectionTestUtils.getField(goodsService, "goodsMarketAuditManager"), "messageTopicProperties", properties);
         try (MockedStatic<UserContext> context = mockStatic(UserContext.class)) {
             context.when(UserContext::getCurrentUser).thenReturn(storeUser());
             if (manager) context.when(UserContext::getCurrentUser).thenReturn(AuthUser.builder().role(UserEnums.MANAGER).id("manager-1").build());

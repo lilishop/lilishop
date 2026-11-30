@@ -1,7 +1,7 @@
 package cn.lili.modules.order.order.serviceimpl;
 
 import cn.lili.common.event.TransactionCommitSendMQEvent;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
@@ -77,7 +77,7 @@ class OrderServiceImplECouponCasTest {
         orderItemMapper = mock(OrderItemMapper.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
         SettingService settings = mock(SettingService.class);
-        RocketmqCustomProperties properties = mock(RocketmqCustomProperties.class);
+        MessageTopicProperties properties = mock(MessageTopicProperties.class);
         when(properties.getOrderTopic()).thenReturn("order-topic");
         Setting orderSetting = new Setting();
         orderSetting.setSettingValue("{\"closeComplaint\":1}");

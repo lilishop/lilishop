@@ -6,7 +6,7 @@ import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.sensitive.SensitiveFilterScene;
 import cn.lili.common.sensitive.SensitiveWordsHelper;
 import cn.lili.modules.goods.entity.dos.Category;
@@ -70,7 +70,7 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
      * rocketMq配置
      */
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Override
     public List<Category> dbList(String parentId) {
@@ -277,7 +277,7 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         this.baseMapper.update(category, updateWrapper);
         removeCache();
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("同步商品分类名称",
-                rocketmqCustomProperties.getGoodsTopic(), GoodsTagsEnum.CATEGORY_GOODS_NAME.name(), category.getId()));
+                messageTopicProperties.getGoodsTopic(), GoodsTagsEnum.CATEGORY_GOODS_NAME.name(), category.getId()));
     }
 
 

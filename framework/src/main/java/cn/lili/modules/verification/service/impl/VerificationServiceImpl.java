@@ -19,8 +19,9 @@ import cn.lili.modules.verification.entity.enums.VerificationEnums;
 import cn.lili.modules.verification.entity.enums.VerificationSourceEnum;
 import cn.lili.modules.verification.service.VerificationService;
 import cn.lili.modules.verification.service.VerificationSourceService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
@@ -39,36 +40,15 @@ import java.util.Random;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class VerificationServiceImpl implements VerificationService {
 
-    @Autowired
-    private VerificationSourceService verificationSourceService;
-
-
-
-
-    @Autowired
-    private Cache cache;
-
-    @Autowired(required = false)
-    private SettingService settingService;
-
-    /**
-     * 获取验证码设置（优先从系统设置读取，若未配置则使用默认设置）
-     */
-    private VerificationSetting getVerificationSetting() {
-        if (settingService != null) {
-            try {
-                Setting setting = settingService.get(SettingEnum.VERIFICATION_SETTING.name());
-                if (setting != null && CharSequenceUtil.isNotBlank(setting.getSettingValue())) {
-                    return JSONUtil.toBean(setting.getSettingValue(), VerificationSetting.class);
-                }
-            } catch (Exception e) {
-                log.error("获取验证码系统设置失败，使用默认配置", e);
-            }
-        }
-        return new VerificationSetting();
-    }
+    /** 验证码资源服务 */
+    private final VerificationSourceService verificationSourceService;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 系统设置服务（可选依赖） */
+    private final ObjectProvider<SettingService> settingServiceProvider;
 
     /**
      * 创建校验
@@ -126,45 +106,6 @@ public class VerificationServiceImpl implements VerificationService {
             log.error("生成验证码失败", e);
             throw new ServiceException(ResultCode.ERROR);
         }
-    }
-
-    /**
-     * 根据网络地址，获取源文件
-     * 这里简单说一下，这里是将不可序列化的inputstream序列化对象，存入redis缓存
-     *
-     * @param originalResource
-     * @return
-     */
-    private SerializableStream getInputStream(String originalResource) throws Exception {
-
-        Object object = cache.get(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
-        if (object != null) {
-            // SpringBoot3兼容性：处理JSONObject类型转换问题
-            if (object instanceof cn.hutool.json.JSONObject) {
-                cn.hutool.json.JSONObject jsonObject = (cn.hutool.json.JSONObject) object;
-                String base64 = jsonObject.getStr("base64");
-                if (base64 != null) {
-                    SerializableStream stream = new SerializableStream();
-                    stream.setBase64(base64);
-                    return stream;
-                }
-            } else if (object instanceof SerializableStream) {
-                return (SerializableStream) object;
-            } else {
-                log.warn("Unexpected cache object type: {}, clearing cache for key: {}", 
-                    object.getClass().getName(), CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
-                // 清除异常的缓存数据
-                cache.remove(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
-            }
-        }
-        if (StringUtils.isNotEmpty(originalResource)) {
-            URL url = URI.create(originalResource).toURL();
-            InputStream inputStream = url.openStream();
-            SerializableStream serializableStream = new SerializableStream(inputStream);
-            cache.put(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource, serializableStream);
-            return serializableStream;
-        }
-        return null;
     }
 
     /**
@@ -281,4 +222,58 @@ public class VerificationServiceImpl implements VerificationService {
         return true;
     }
 
+    /**
+     * 获取验证码设置（优先从系统设置读取，若未配置则使用默认设置）
+     */
+    private VerificationSetting getVerificationSetting() {
+        SettingService settingService = settingServiceProvider == null ? null : settingServiceProvider.getIfAvailable();
+        if (settingService != null) {
+            try {
+                Setting setting = settingService.get(SettingEnum.VERIFICATION_SETTING.name());
+                if (setting != null && CharSequenceUtil.isNotBlank(setting.getSettingValue())) {
+                    return JSONUtil.toBean(setting.getSettingValue(), VerificationSetting.class);
+                }
+            } catch (Exception e) {
+                log.error("获取验证码系统设置失败，使用默认配置", e);
+            }
+        }
+        return new VerificationSetting();
+    }
+
+    /**
+     * 根据网络地址，获取源文件
+     * 这里是将不可序列化的 InputStream 转为可序列化对象，存入 Redis 缓存
+     *
+     * @param originalResource 图片地址
+     * @return 可序列化流对象
+     */
+    private SerializableStream getInputStream(String originalResource) throws Exception {
+        Object object = cache.get(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
+        if (object != null) {
+            // SpringBoot3兼容性：处理JSONObject类型转换问题
+            if (object instanceof cn.hutool.json.JSONObject) {
+                cn.hutool.json.JSONObject jsonObject = (cn.hutool.json.JSONObject) object;
+                String base64 = jsonObject.getStr("base64");
+                if (base64 != null) {
+                    SerializableStream stream = new SerializableStream();
+                    stream.setBase64(base64);
+                    return stream;
+                }
+            } else if (object instanceof SerializableStream) {
+                return (SerializableStream) object;
+            } else {
+                log.warn("Unexpected cache object type: {}, clearing cache for key: {}",
+                        object.getClass().getName(), CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
+                cache.remove(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource);
+            }
+        }
+        if (StringUtils.isNotEmpty(originalResource)) {
+            URL url = URI.create(originalResource).toURL();
+            InputStream inputStream = url.openStream();
+            SerializableStream serializableStream = new SerializableStream(inputStream);
+            cache.put(CachePrefix.VERIFICATION_IMAGE.getPrefix() + originalResource, serializableStream);
+            return serializableStream;
+        }
+        return null;
+    }
 }

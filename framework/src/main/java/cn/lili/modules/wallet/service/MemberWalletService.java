@@ -1,21 +1,18 @@
 package cn.lili.modules.wallet.service;
 
-import java.math.BigDecimal;
-
-
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.wallet.entity.dos.MemberWallet;
 import cn.lili.modules.wallet.entity.dto.MemberWalletUpdateDTO;
 import cn.lili.modules.wallet.entity.vo.MemberWalletVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 客户预存款业务层
+ * 聚焦客户钱包余额账本、冻结额度与支付密码管理；提现申请与打款流程已归口至提现申请业务层。
  *
  * @author pikachu
  * @since 2020-02-25 14:10:16
  */
-public interface MemberWalletService extends IService<MemberWallet> {
+public interface MemberWalletService {
 
     /**
      * 查询客户的预存款
@@ -68,7 +65,7 @@ public interface MemberWalletService extends IService<MemberWallet> {
     /**
      * 设置支付密码
      *
-     * @param member   客户id
+     * @param member   客户
      * @param password 支付密码
      */
     void setMemberWalletPassword(Member member, String password);
@@ -88,23 +85,6 @@ public interface MemberWalletService extends IService<MemberWallet> {
      * @return 操作结果
      */
     MemberWallet save(String memberId, String memberName);
-
-    /**
-     * 用户提现
-     *
-     * @param price 提现金额
-     * @param realName 真实姓名
-     * @param connectNumber 第三方账号
-     * @return 是否提现成功
-     */
-    Boolean applyWithdrawal(BigDecimal price, String realName, String connectNumber);
-
-    /**
-     * 提现公共方法
-     *
-     * @param withdrawApplyId 客户零钱提现Id
-     */
-    void withdrawal(String withdrawApplyId);
 
     /**
      * 根据客户ID获取钱包DO

@@ -142,18 +142,10 @@ lili:
     maxPoolSize: 50
     queueCapacity: 50
   data:
-    rocketmq:
+    message:
       promotion-topic: lili_promotion_topic
-      promotion-group: lili_promotion_group
       goods-topic: lili_goods_topic
-      goods-group: lili_goods_group
       order-topic: lili_order_topic
-      order-group: lili_order_group
       member-topic: lili_member_topic
-      member-group: lili_member_group
       notice-topic: lili_notice_topic
-      notice-group: lili_notice_group
-      notice-send-topic: lili_send_notice_topic
-      notice-send-group: lili_send_notice_group
       after-sale-topic: lili_after_sale_topic
-      after-sale-group: lili_after_sale_group

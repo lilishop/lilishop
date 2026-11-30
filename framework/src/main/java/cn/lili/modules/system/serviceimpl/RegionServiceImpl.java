@@ -13,9 +13,9 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,52 +27,60 @@ import java.util.*;
  * @author Chopper
  * @since 2020/12/2 11:11
  */
+@Slf4j
 @Service
-public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> implements RegionService {
+@RequiredArgsConstructor
+public class RegionServiceImpl implements RegionService {
 
-    /**
-     * 同步请求地址
-     */
-    private final String syncUrl = "https://restapi.amap.com/v3/config/district?subdistrict=4&key=e456d77800e2084a326f7b777278f89d";
+    /** 同步请求地址 */
+    private static final String SYNC_URL = "https://restapi.amap.com/v3/config/district?subdistrict=4&key=e456d77800e2084a326f7b777278f89d";
 
-    @Autowired
-    private Cache cache;
-
+    /** 行政地区存储层 */
+    private final RegionMapper regionMapper;
+    /** 缓存服务 */
+    private final Cache cache;
 
     @Override
-    @Transactional
-    public boolean updateById(Region region) {
-        return super.updateById(region);
+    public Region getById(String id) {
+        return regionMapper.selectById(id);
     }
 
-    @Transactional
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateById(Region region) {
+        return regionMapper.updateById(region) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean save(Region region) {
-        return super.save(region);
+        return regionMapper.insert(region) > 0;
     }
 
     @Override
     public boolean removeByIds(List<String> idList) {
-        return super.removeByIds(idList);
+        if (idList == null || idList.isEmpty()) {
+            return false;
+        }
+        return regionMapper.deleteBatchIds(idList) > 0;
     }
 
     @Override
     public void synchronizationData(String url) {
         try {
-
             //清空数据
             QueryWrapper<Region> queryWrapper = new QueryWrapper<>();
             queryWrapper.ne("id", "-1");
-            this.remove(queryWrapper);
+            regionMapper.delete(queryWrapper);
 
             //读取数据
-            String jsonString = HttpClientUtils.doGet(CharSequenceUtil.isEmpty(url) ? syncUrl : url, null);
+            String jsonString = HttpClientUtils.doGet(CharSequenceUtil.isEmpty(url) ? SYNC_URL : url, null);
 
             //构造存储数据库的对象集合
             List<Region> regions = this.initData(jsonString);
             for (int i = 0; i < (regions.size() / 100 + (regions.size() % 100 == 0 ? 0 : 1)); i++) {
                 int endPoint = Math.min((100 + (i * 100)), regions.size());
-                this.saveBatch(regions.subList(i * 100, endPoint));
+                regionMapper.insert(regions.subList(i * 100, endPoint));
             }
             //删除缓存
             cache.vagueDel("{regions}");
@@ -92,7 +100,7 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
         StringBuilder sql = new StringBuilder();
         LambdaQueryWrapper<Region> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Region::getName, lastName);
-        Region region = this.getOne(lambdaQueryWrapper, false);
+        Region region = regionMapper.selectOne(lambdaQueryWrapper, false);
         if (region != null) {
             sql.append(region.getPath()).append(",").append(region.getId());
             return sql.toString().replace(",0,", "");
@@ -104,7 +112,7 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
     public List<Region> getItem(String id) {
         LambdaQueryWrapper<Region> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Region::getParentId, id);
-        List<Region> regions = this.list(lambdaQueryWrapper);
+        List<Region> regions = regionMapper.selectList(lambdaQueryWrapper);
         regions.sort(Comparator.comparing(Region::getOrderNum));
         return regions;
     }
@@ -112,7 +120,7 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
     @Override
     public Map<String, Object> getRegion(String cityCode, String townName) {
         //获取地址信息
-        Region region = this.getOne(new QueryWrapper<Region>()
+        Region region = regionMapper.selectOne(new QueryWrapper<Region>()
                 .eq("city_code", cityCode)
                 .eq("name", townName), false);
         if (region != null) {
@@ -128,7 +136,7 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
             StringBuilder regionNames = new StringBuilder();
             //循环构建新的数据
             for (String regionId : result) {
-                Region reg = this.baseMapper.selectById(regionId);
+                Region reg = regionMapper.selectById(regionId);
                 if (reg != null) {
                     regionIds.append(regionId).append(",");
                     regionNames.append(reg.getName()).append(",");
@@ -150,7 +158,47 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
         LambdaQueryWrapper<Region> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         //查询所有省市
         lambdaQueryWrapper.in(Region::getLevel, "city", "province");
-        return regionTree(this.list(lambdaQueryWrapper));
+        return regionTree(regionMapper.selectList(lambdaQueryWrapper));
+    }
+
+    /**
+     * 公共的插入方法
+     *
+     * @param regions  地区列表
+     * @param parentId 父id
+     * @param cityCode 城市编码
+     * @param adCode   区域编码
+     * @param name     城市名称
+     * @param center   地理坐标
+     * @param level    行政层级
+     * @param order    排序号
+     * @param ids      上级地区id集合
+     * @return 生成的地区 ID
+     */
+    public String insert(List<Region> regions, String parentId, String cityCode, String adCode, String name, String center, String level, Integer order, String... ids) {
+        Region record = new Region();
+        if (!("[]").equals(adCode)) {
+            record.setAdCode(adCode);
+        }
+        if (!("[]").equals(cityCode)) {
+            record.setCityCode(cityCode);
+        }
+        record.setCenter(center);
+        record.setLevel(level);
+        record.setName(name);
+        record.setParentId(parentId);
+        record.setOrderNum(order);
+        record.setId(String.valueOf(SnowFlake.getId()));
+        StringBuilder megName = new StringBuilder(",");
+        for (int i = 0; i < ids.length; i++) {
+            megName.append(ids[i]);
+            if (i < ids.length - 1) {
+                megName.append(",");
+            }
+        }
+        record.setPath(megName.toString());
+        regions.add(record);
+        return record.getId();
     }
 
     private List<RegionVO> regionTree(List<Region> regions) {
@@ -169,8 +217,8 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
     /**
      * 构造数据模型
      *
-     * @param jsonString
-     * @throws Exception
+     * @param jsonString 高德行政区划 JSON
+     * @return 地区实体列表
      */
     private List<Region> initData(String jsonString) {
         List<Region> regions = new ArrayList<>();
@@ -218,52 +266,4 @@ public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> impleme
         }
         return regions;
     }
-
-    /**
-     * 公共的插入方法
-     *
-     * @param parentId 父id
-     * @param cityCode 城市编码
-     * @param adCode   区域编码  街道没有独有的adcode，均继承父类（区县）的adcode
-     * @param name     城市名称 （行政区名称）
-     * @param center   地理坐标
-     * @param level    country:国家
-     *                 province:省份（直辖市会在province和city显示）
-     *                 city:市（直辖市会在province和city显示）
-     *                 district:区县
-     *                 street:街道
-     * @param ids      地区id集合
-     * @return
-     */
-    public String insert(List<Region> regions, String parentId, String cityCode, String adCode, String name, String center, String level, Integer order, String... ids) {
-//        \"citycode\": [],\n" +
-//               "        \"adcode\": \"100000\",\n" +
-//               "        \"name\": \"中华人民共和国\",\n" +
-//               "        \"center\": \"116.3683244,39.915085\",\n" +
-//               "        \"level\": \"country\",\n" +
-        Region record = new Region();
-        if (!("[]").equals(adCode)) {
-            record.setAdCode(adCode);
-        }
-        if (!("[]").equals(cityCode)) {
-            record.setCityCode(cityCode);
-        }
-        record.setCenter(center);
-        record.setLevel(level);
-        record.setName(name);
-        record.setParentId(parentId);
-        record.setOrderNum(order);
-        record.setId(String.valueOf(SnowFlake.getId()));
-        StringBuilder megName = new StringBuilder(",");
-        for (int i = 0; i < ids.length; i++) {
-            megName.append(ids[i]);
-            if (i < ids.length - 1) {
-                megName.append(",");
-            }
-        }
-        record.setPath(megName.toString());
-        regions.add(record);
-        return record.getId();
-    }
-
 }

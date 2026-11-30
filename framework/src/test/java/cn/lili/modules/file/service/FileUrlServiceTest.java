@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FileUrlServiceTest {
 
-    private final FileUrlService fileUrlService = new FileUrlService();
+    private final FileUrlService fileUrlService = new FileUrlService(null, null);
 
     /**
      * 验证关闭CDN时保留原始文件地址。

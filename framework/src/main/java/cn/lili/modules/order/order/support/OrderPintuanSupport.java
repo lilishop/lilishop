@@ -3,7 +3,7 @@ package cn.lili.modules.order.order.support;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
@@ -41,7 +41,7 @@ public class OrderPintuanSupport {
 
     private final PintuanMapper pintuanMapper;
     private final TimeTrigger timeTrigger;
-    private final RocketmqCustomProperties rocketmqCustomProperties;
+    private final MessageTopicProperties messageTopicProperties;
     private final ECouponFulfillmentService eCouponFulfillmentService;
     private final ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport;
     private final OrderStatusSupport orderStatusSupport;
@@ -61,20 +61,20 @@ public class OrderPintuanSupport {
      *
      * @param pintuanMapper 拼团配置Mapper
      * @param timeTrigger 延时任务调度器
-     * @param rocketmqCustomProperties 消息主题配置
+     * @param messageTopicProperties 消息主题配置
      * @param eCouponFulfillmentService 电子卡券履约编排服务
      * @param eCouponOrderLifecycleSupport 电子卡券订单生命周期组件
      * @param orderStatusSupport 订单状态流转支持类
      */
     public OrderPintuanSupport(PintuanMapper pintuanMapper,
                                TimeTrigger timeTrigger,
-                               RocketmqCustomProperties rocketmqCustomProperties,
+                               MessageTopicProperties messageTopicProperties,
                                ECouponFulfillmentService eCouponFulfillmentService,
                                ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport,
                                OrderStatusSupport orderStatusSupport) {
         this.pintuanMapper = pintuanMapper;
         this.timeTrigger = timeTrigger;
-        this.rocketmqCustomProperties = rocketmqCustomProperties;
+        this.messageTopicProperties = messageTopicProperties;
         this.eCouponFulfillmentService = eCouponFulfillmentService;
         this.eCouponOrderLifecycleSupport = eCouponOrderLifecycleSupport;
         this.orderStatusSupport = orderStatusSupport;
@@ -139,7 +139,7 @@ public class OrderPintuanSupport {
                     startTime,
                     pintuanOrderMessage,
                     DelayQueueTools.wrapperUniqueKey(DelayTypeEnums.PINTUAN_ORDER, (pintuanId + parentOrderSn)),
-                    rocketmqCustomProperties.getPromotionTopic());
+                    messageTopicProperties.getPromotionTopic());
 
             this.timeTrigger.addDelay(timeTriggerMsg);
         }

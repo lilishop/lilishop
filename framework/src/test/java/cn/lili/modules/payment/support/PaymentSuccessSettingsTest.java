@@ -159,16 +159,14 @@ class PaymentSuccessSettingsTest {
 
     /** 通用保存入口拒绝历史区间，失败时不覆盖配置。 */
     @Test void genericSaveCannotPersistPastSchedule() {
-        var service = new SettingConfigServiceImpl();
-        ReflectionTestUtils.setField(service, "settingService", settings);
-        ReflectionTestUtils.setField(service, "paymentSuccessSettings", support);
+        var service = new SettingConfigServiceImpl(settings, null, null, null, null, null, support);
         assertThatThrownBy(() -> service.saveConfig(SettingEnum.PAYMENT_SUCCESS_SETTING,
                 "{\"startTime\":1,\"endTime\":2}")).hasMessageContaining("晚于当前时间");
         verify(settings, never()).saveUpdate(any());
     }
 
     /** 通用系统设置入口必须执行同一套业务校验，拒绝非法配置且不持久化。 */
-    @Test void genericSettingCannotBypassValidation(){var service=new SettingConfigServiceImpl();ReflectionTestUtils.setField(service,"settingService",settings);ReflectionTestUtils.setField(service,"paymentSuccessSettings",support);assertThatThrownBy(()->service.saveConfig(SettingEnum.PAYMENT_SUCCESS_SETTING,"{\"goodsLimit\":99}")).isInstanceOf(ServiceException.class);verify(settings,never()).saveUpdate(any());}
+    @Test void genericSettingCannotBypassValidation(){var service=new SettingConfigServiceImpl(settings,null,null,null,null,null,support);assertThatThrownBy(()->service.saveConfig(SettingEnum.PAYMENT_SUCCESS_SETTING,"{\"goodsLimit\":99}")).isInstanceOf(ServiceException.class);verify(settings,never()).saveUpdate(any());}
 
     /** 手动推荐按运营顺序选择SKU，并将同SPU多个规格去重，不自动补其他商品。 */
     @Test void manualOrderAndSpuDeduplication(){PaymentSuccessSetting config=new PaymentSuccessSetting();config.setGoodsSource("MANUAL");config.setSkuIds(List.of("third","first","second"));GoodsSkuDTO first=sku("first","spu-1"),second=sku("second","spu-1"),third=sku("third","spu-2");Page<GoodsSkuDTO> page=new Page<>();page.setRecords(List.of(first,second,third));when(skus.queryByParams(any(),any())).thenReturn(page);assertThat(support.recommend(config,Set.of())).extracting("id").containsExactly("third","first");}

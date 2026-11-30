@@ -256,30 +256,20 @@ lili:
       # 是否开启站内消息监听消费
       enabled: true
 
-  # RocketMQ 分布式消息队列主题 (Topic) 与消费组 (Group) 配置
+  # 异步消息队列主题 (Topic) 配置（基于 Redis 队列）
   data:
-    rocketmq:
-      # 促销活动相关主题与消费组
+    message:
+      # 促销活动相关主题
       promotion-topic: lili_promotion_topic
-      promotion-group: lili_promotion_group
-      # 商品变动相关主题与消费组
+      # 商品变动相关主题
       goods-topic: lili_goods_topic
-      goods-group: lili_goods_group
-      # 订单交易相关主题与消费组
+      # 订单交易相关主题
       order-topic: lili_order_topic
-      order-group: lili_order_group
-      # 会员用户相关主题与消费组
+      # 会员用户相关主题
       member-topic: lili_member_topic
-      member-group: lili_member_group
-      # 店铺/商家相关主题与消费组
+      # 店铺/商家相关主题
       store-topic: lili_store_topic
-      store-group: lili_store_group
-      # 站内公告通知相关主题与消费组
+      # 站内公告通知相关主题
       notice-topic: lili_notice_topic
-      notice-group: lili_notice_group
-      # 消息发送相关主题与消费组
-      notice-send-topic: lili_send_notice_topic
-      notice-send-group: lili_send_notice_group
-      # 售后/退款退货相关主题与消费组
+      # 售后/退款退货相关主题
       after-sale-topic: lili_after_sale_topic
-      after-sale-group: lili_after_sale_group

@@ -2,6 +2,10 @@ package cn.lili.message;
 
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.connection.RedisStreamCommands;
+import org.springframework.data.redis.connection.stream.RecordId;
+import org.springframework.data.redis.connection.stream.StreamRecords;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
@@ -10,27 +14,39 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 基于 Redis List / ZSet 的跨进程消息队列，替代 RocketMQ。
+ * 基于 Redis Stream / ZSet 的跨进程消息队列，替代 RocketMQ。
+ * 即时消息通过 XADD 写入 Redis Stream（配合消费者组 XREADGROUP + XACK 防崩溃丢消息），
+ * 延时消息通过 ZSet 按到期时间戳排序，由消费者原子搬运至对应 Stream。
  */
 @Slf4j
 @Component
 public class LiliMessageTemplate {
 
-    public static final String QUEUE_PREFIX = "lili:mq:queue:";
+    /** Stream Key 前缀（按业务 Topic 隔离） */
+    public static final String STREAM_PREFIX = "lili:mq:stream:";
 
+    /** 延时消息 ZSet Key */
     public static final String DELAY_KEY = "lili:mq:delayed";
 
+    /** Stream 记录中承载消息 JSON 的字段名 */
+    public static final String PAYLOAD_FIELD = "payload";
+
+    /** 单条业务 Stream 近似最大保留长度，防止历史已确认记录无限增长 */
+    public static final long MAX_STREAM_LENGTH = 100_000L;
+
     /**
-     * RocketMQ delay level 对应秒数（level 0 表示不延迟）。
+     * 延时级别对应秒数（level 0 表示不延迟）。
      */
     private static final int[] DELAY_SECONDS = {
             0, 1, 5, 10, 30, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600,
             1200, 1800, 3600, 7200
     };
 
+    /** Redis 字符串操作模板 */
     private final StringRedisTemplate stringRedisTemplate;
 
     public LiliMessageTemplate(StringRedisTemplate stringRedisTemplate) {
@@ -114,14 +130,32 @@ public class LiliMessageTemplate {
             if (delaySeconds != null && delaySeconds > 0) {
                 double score = Instant.now().getEpochSecond() + delaySeconds;
                 stringRedisTemplate.opsForZSet().add(DELAY_KEY, json, score);
-                log.debug("queued delayed message topic={}, tag={}, delaySeconds={}", parsed.topic(), parsed.tag(), delaySeconds);
+                log.debug("queued delayed message messageId={}, topic={}, tag={}, delaySeconds={}",
+                        queueMessage.getMessageId(), parsed.topic(), parsed.tag(), delaySeconds);
                 return;
             }
-            stringRedisTemplate.opsForList().leftPush(QUEUE_PREFIX + parsed.topic(), json);
-            log.debug("queued message topic={}, tag={}", parsed.topic(), parsed.tag());
+            addToStream(STREAM_PREFIX + parsed.topic(), json);
+            log.debug("queued stream message messageId={}, topic={}, tag={}",
+                    queueMessage.getMessageId(), parsed.topic(), parsed.tag());
         } catch (Exception e) {
             log.error("doPublish message to redis failed, destination={}", destination, e);
         }
+    }
+
+    /**
+     * 通过 XADD 写入 Redis Stream，并附带近似 MAXLEN 裁剪限制。
+     *
+     * @param streamKey Stream Key
+     * @param json      序列化后的消息 JSON
+     */
+    private void addToStream(String streamKey, String json) {
+        byte[] keyBytes = streamKey.getBytes(StandardCharsets.UTF_8);
+        byte[] fieldBytes = PAYLOAD_FIELD.getBytes(StandardCharsets.UTF_8);
+        byte[] valueBytes = json.getBytes(StandardCharsets.UTF_8);
+        stringRedisTemplate.execute((RedisCallback<RecordId>) connection -> connection.streamCommands().xAdd(
+                StreamRecords.rawBytes(Collections.singletonMap(fieldBytes, valueBytes)).withStreamKey(keyBytes),
+                RedisStreamCommands.XAddOptions.maxlen(MAX_STREAM_LENGTH).approximateTrimming(true)
+        ));
     }
 
     private byte[] toBody(Object payload) {

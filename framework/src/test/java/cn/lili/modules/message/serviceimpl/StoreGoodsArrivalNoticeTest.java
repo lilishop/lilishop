@@ -6,11 +6,14 @@ import cn.lili.modules.message.entity.dos.NoticeMessage;
 import cn.lili.modules.message.entity.dos.StoreMessage;
 import cn.lili.modules.message.entity.enums.NoticeMessageNodeEnum;
 import cn.lili.modules.message.mapper.MessageMapper;
+import cn.lili.modules.message.mapper.NoticeMessageTemplateMapper;
 import cn.lili.modules.message.mapper.StoreMessageMapper;
+import cn.lili.modules.message.service.MemberMessageService;
+import cn.lili.modules.wechat.service.WechatMPMessageService;
+import cn.lili.modules.wechat.service.WechatMessageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
@@ -21,28 +24,37 @@ import static org.mockito.Mockito.*;
 /**
  * 商户缺货登记模板通知回归，验证开关、归属、转义、模板缺失及失败向外层事务传播。
  * 数据库依赖为模拟对象，真实跨表回滚需另行集成验收。
+ *
  * @author Bulbasaur
  * @since 2026-11-23
  */
 class StoreGoodsArrivalNoticeTest {
-    private NoticeMessageServiceImpl service;
+    private NoticeMessageTemplateMapper templateMapper;
+    private MemberMessageService memberMessageService;
+    private WechatMessageService wechatMessageService;
+    private WechatMPMessageService wechatMPMessageService;
     private MessageMapper messages;
     private StoreMessageMapper receipts;
+    private NoticeMessageServiceImpl service;
     private NoticeMessage template;
 
-    /** 装配真实模板渲染与模拟持久层，默认使用已配置的开启模板。 */
+    /** 通过纯构造器装配真实模板渲染与模拟持久层，默认使用已配置的开启模板。 */
     @BeforeEach
     void setUp() {
-        service = spy(new NoticeMessageServiceImpl());
+        templateMapper = mock(NoticeMessageTemplateMapper.class);
+        memberMessageService = mock(MemberMessageService.class);
+        wechatMessageService = mock(WechatMessageService.class);
+        wechatMPMessageService = mock(WechatMPMessageService.class);
         messages = mock(MessageMapper.class);
         receipts = mock(StoreMessageMapper.class);
-        ReflectionTestUtils.setField(service, "messages", messages);
-        ReflectionTestUtils.setField(service, "storeMessages", receipts);
+        service = spy(new NoticeMessageServiceImpl(
+                templateMapper, memberMessageService, wechatMessageService, wechatMPMessageService, messages, receipts));
+
         template = new NoticeMessage();
         template.setNoticeTitle("自定义标题");
         template.setNoticeContent("#{goods_name} / #{goods_specs} / #{sku_id}");
         template.setNoticeStatus("OPEN");
-        doReturn(template).when(service).getOne(any(), eq(false));
+        when(templateMapper.selectOne(any(), eq(false))).thenReturn(template);
         when(messages.insert(any(Message.class))).thenReturn(1);
         when(receipts.insert(any(StoreMessage.class))).thenReturn(1);
     }
@@ -64,7 +76,7 @@ class StoreGoodsArrivalNoticeTest {
         assertThat(receipt.getValue().getMessageId()).isEqualTo(message.getValue().getId());
         assertThat(receipt.getValue().getId()).isEqualTo(message.getValue().getId());
         assertThat(receipt.getValue().getStatus()).isEqualTo("UN_READY");
-        verify(service, never()).save(any(NoticeMessage.class));
+        verify(templateMapper, never()).insert(any(NoticeMessage.class));
     }
 
     /** 关闭模板后不写消息，不重新初始化或改回运营保存的开启状态。 */
@@ -73,17 +85,17 @@ class StoreGoodsArrivalNoticeTest {
         template.setNoticeStatus("CLOSE");
         send();
         verifyNoInteractions(messages, receipts);
-        verify(service, never()).save(any(NoticeMessage.class));
+        verify(templateMapper, never()).insert(any(NoticeMessage.class));
         assertThat(template.getNoticeStatus()).isEqualTo("CLOSE");
     }
 
     /** 模板仅由SQL初始化；缺失时跳过商家通知，不写模板且不影响客户登记。 */
     @Test
     void missingTemplateIsSkippedWithoutAutomaticInitialization() {
-        doReturn(null).when(service).getOne(any(), eq(false));
+        when(templateMapper.selectOne(any(), eq(false))).thenReturn(null);
         send();
         verifyNoInteractions(messages, receipts);
-        verify(service, never()).save(any(NoticeMessage.class));
+        verify(templateMapper, never()).insert(any(NoticeMessage.class));
     }
 
     /** 收件关系写入失败须抛出，不能留下登记成功但店铺收不到消息的半提交。 */
@@ -104,7 +116,7 @@ class StoreGoodsArrivalNoticeTest {
     /** 首版未接入外部渠道，后端拒绝伪开启短信、公众号及小程序，保留站内信配置。 */
     @Test
     void unimplementedChannelsCannotBeEnabledViaApi() {
-        doReturn(template).when(service).getById("template");
+        when(templateMapper.selectById("template")).thenReturn(template);
         for (String scene : new String[]{"GOODS_ARRIVAL", "STORE_GOODS_ARRIVAL_REGISTERED"}) {
             template.setSceneCode(scene);
             for (String channel : new String[]{"SMS", "WECHAT_OA", "WECHAT_MP"}) {
@@ -114,7 +126,7 @@ class StoreGoodsArrivalNoticeTest {
             assertThat(service.updateWechatOaTemplate("template", "code", true)).isFalse();
             assertThat(service.updateWechatMpTemplate("template", "code", true)).isFalse();
         }
-        verify(service, never()).updateById(any(NoticeMessage.class));
+        verify(templateMapper, never()).updateById(any(NoticeMessage.class));
     }
 
     /** 聚合模板页不再加载旧库残留的到货微信模板，避免将历史配置误认为仍可用渠道。 */
@@ -124,15 +136,11 @@ class StoreGoodsArrivalNoticeTest {
         var page = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<NoticeMessage>();
         page.setRecords(java.util.List.of(template));
         doReturn(page).when(service).getMessageTemplate(any(), eq("MEMBER"));
-        var oa = mock(cn.lili.modules.wechat.service.WechatMessageService.class);
-        var mp = mock(cn.lili.modules.wechat.service.WechatMPMessageService.class);
-        ReflectionTestUtils.setField(service, "wechatMessageService", oa);
-        ReflectionTestUtils.setField(service, "wechatMPMessageService", mp);
         var result = service.getMessageTemplateAggregatePage(new cn.lili.common.vo.PageVO(), "MEMBER");
         assertThat(result.getRecords()).hasSize(1);
         assertThat(result.getRecords().getFirst().getWechatOa()).isNull();
         assertThat(result.getRecords().getFirst().getWechatMp()).isNull();
-        verifyNoInteractions(oa, mp);
+        verifyNoInteractions(wechatMessageService, wechatMPMessageService);
     }
 
     /** 执行一条固定业务凭据的缺货登记商户通知。 */

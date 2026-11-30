@@ -98,16 +98,16 @@ class PaymentNotificationValidationTest {
     @Test
     @DisplayName("余额充值入账金额不一致拦截测试")
     void rechargePaySuccessRejectsMismatchedAmount() {
-        RechargeServiceImpl rechargeService = spy(new RechargeServiceImpl());
+        cn.lili.modules.wallet.mapper.RechargeMapper rechargeMapper = mock(cn.lili.modules.wallet.mapper.RechargeMapper.class);
         MemberWalletService memberWalletService = mock(MemberWalletService.class);
-        ReflectionTestUtils.setField(rechargeService, "memberWalletService", memberWalletService);
+        RechargeServiceImpl rechargeService = new RechargeServiceImpl(rechargeMapper, memberWalletService);
 
         Recharge recharge = new Recharge();
         recharge.setRechargeSn("RC1001");
         recharge.setRechargeMoney(new java.math.BigDecimal("500.0"));
         recharge.setPayStatus(PayStatusEnum.UNPAID.name());
 
-        doReturn(recharge).when(rechargeService).getOne(any(QueryWrapper.class));
+        doReturn(recharge).when(rechargeMapper).selectOne(any(QueryWrapper.class), org.mockito.ArgumentMatchers.eq(false));
 
         // 尝试以 0.01 元充值 500 元
         assertThatThrownBy(() -> rechargeService.paySuccess("RC1001", "recv_1", PaymentMethodEnum.WECHAT.name(), new java.math.BigDecimal("0.01")))

@@ -6,7 +6,7 @@ import cn.hutool.json.JSONUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.OperationalJudgment;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.message.LiliMessageTemplate;
@@ -78,7 +78,7 @@ public class OrderStatusSupport {
 
     private final LiliMessageTemplate liliMessageTemplate;
 
-    private final RocketmqCustomProperties rocketmqCustomProperties;
+    private final MessageTopicProperties messageTopicProperties;
 
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -298,7 +298,7 @@ public class OrderStatusSupport {
             goodsCompleteMessageList.add(goodsCompleteMessage);
         }
         if (!goodsCompleteMessageList.isEmpty()) {
-            String destination = rocketmqCustomProperties.getGoodsTopic() + ":" + GoodsTagsEnum.BUY_GOODS_COMPLETE.name();
+            String destination = messageTopicProperties.getGoodsTopic() + ":" + GoodsTagsEnum.BUY_GOODS_COMPLETE.name();
             liliMessageTemplate.asyncSend(destination, JSONUtil.toJsonStr(goodsCompleteMessageList), MessageSendCallbackBuilder.commonCallback());
         }
     }
@@ -323,7 +323,7 @@ public class OrderStatusSupport {
      */
     public void sendUpdateStatusMessage(OrderMessage orderMessage) {
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("发送订单状态变更MQ消息",
-                rocketmqCustomProperties.getOrderTopic(),
+                messageTopicProperties.getOrderTopic(),
                 OrderTagsEnum.STATUS_CHANGE.name(), JSONUtil.toJsonStr(orderMessage)));
     }
 

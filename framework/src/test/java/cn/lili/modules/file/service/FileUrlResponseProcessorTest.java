@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FileUrlResponseProcessorTest {
 
-    private final FileUrlService fileUrlService = new FileUrlService();
+    private final FileUrlService fileUrlService = new FileUrlService(null, null);
 
     /**
      * 验证响应地址重写覆盖嵌套商品、文章及装修数据。

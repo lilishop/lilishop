@@ -48,3 +48,4 @@ build/
 META-INF/
 deploy-api.yml
 docker-image.sh
+/docs/

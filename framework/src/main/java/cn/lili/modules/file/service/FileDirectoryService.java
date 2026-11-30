@@ -3,23 +3,54 @@ package cn.lili.modules.file.service;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.file.entity.FileDirectory;
 import cn.lili.modules.file.entity.dto.FileDirectoryDTO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
 /**
- * 文件管理业务层
+ * 文件目录管理业务层
  *
  * @author Chopper
  */
-public interface FileDirectoryService extends IService<FileDirectory> {
+public interface FileDirectoryService {
+
+    /**
+     * 保存文件目录
+     *
+     * @param fileDirectory 文件目录实体
+     * @return 是否保存成功
+     */
+    boolean save(FileDirectory fileDirectory);
+
+    /**
+     * 根据 ID 查询文件目录
+     *
+     * @param id 目录 ID
+     * @return 文件目录，不存在时返回 null
+     */
+    FileDirectory getById(String id);
+
+    /**
+     * 根据 ID 更新文件目录
+     *
+     * @param fileDirectory 文件目录实体
+     * @return 是否更新成功
+     */
+    boolean updateById(FileDirectory fileDirectory);
+
+    /**
+     * 根据 ID 删除文件目录
+     *
+     * @param id 目录 ID
+     * @return 是否删除成功
+     */
+    boolean removeById(String id);
 
     /**
      * 添加目录
      *
-     * @param userEnum
-     * @param id
-     * @param ownerName
+     * @param userEnum  用户角色枚举
+     * @param id        拥有者 ID
+     * @param ownerName 目录名称
      */
     void addFileDirectory(UserEnums userEnum, String id, String ownerName);
 
@@ -27,7 +58,7 @@ public interface FileDirectoryService extends IService<FileDirectory> {
      * 获取文件目录
      *
      * @param ownerId 拥有者
-     * @return
+     * @return 目录树
      */
     List<FileDirectoryDTO> getFileDirectoryList(String ownerId);
 

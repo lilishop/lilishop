@@ -6,7 +6,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.event.OrderStatusChangeEvent;
@@ -94,7 +94,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
     private CardKeyService cardKeyService;
 
     @Autowired
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     @Autowired
     private LiliMessageTemplate liliMessageTemplate;
@@ -406,7 +406,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
         orderMessage.setPaymentMethod(order.getPaymentMethod());
         orderMessage.setNewStatus(OrderStatusEnum.PAID);
 
-        String destination = rocketmqCustomProperties.getOrderTopic() + ":" + OrderTagsEnum.STATUS_CHANGE.name();
+        String destination = messageTopicProperties.getOrderTopic() + ":" + OrderTagsEnum.STATUS_CHANGE.name();
         liliMessageTemplate.asyncSend(destination, JSONUtil.toJsonStr(orderMessage),
                 MessageSendCallbackBuilder.commonCallback());
     }

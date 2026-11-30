@@ -1,6 +1,6 @@
 package cn.lili.modules.order.order.serviceimpl;
 
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
@@ -48,7 +48,7 @@ class OrderServiceImplPintuanECouponTest {
         eCouponOrderLifecycleSupport = mock(ECouponOrderLifecycleSupport.class);
         pintuanMapper = mock(PintuanMapper.class);
         ReflectionTestUtils.setField(orderService, "orderPintuanSupport",
-                new OrderPintuanSupport(pintuanMapper, mock(TimeTrigger.class), mock(RocketmqCustomProperties.class),
+                new OrderPintuanSupport(pintuanMapper, mock(TimeTrigger.class), mock(MessageTopicProperties.class),
                         eCouponFulfillmentService, eCouponOrderLifecycleSupport, mock(OrderStatusSupport.class)));
     }
 

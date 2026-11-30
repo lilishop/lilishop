@@ -2,7 +2,7 @@ package cn.lili.modules.order.order.serviceimpl;
 
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.RocketmqCustomProperties;
+import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.modules.distribution.event.DistributionPaymentRewardsEvent;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
@@ -65,7 +65,7 @@ class OrderServiceImplPayOrderTest {
     private PickupCardOrderService pickupOrders;
     private OrderItemService orderItemService;
     private GiftCardCashService giftCardCashService;
-    private RocketmqCustomProperties rocketmqCustomProperties;
+    private MessageTopicProperties messageTopicProperties;
 
     /**
      * 初始化当前测试使用的MyBatis-Plus实体元数据。
@@ -85,7 +85,7 @@ class OrderServiceImplPayOrderTest {
         orderService = spy(new OrderServiceImpl());
         orderLogService = mock(OrderLogService.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
-        rocketmqCustomProperties = mock(RocketmqCustomProperties.class);
+        messageTopicProperties = mock(MessageTopicProperties.class);
         pickupOrders = mock(PickupCardOrderService.class);
 
 
@@ -97,9 +97,9 @@ class OrderServiceImplPayOrderTest {
         ReflectionTestUtils.setField(orderService, "orderStatusSupport", new OrderStatusSupport(mock(OrderMapper.class),
                 orderItemService, orderLogService,
                 pickupOrders,
-                mock(SettingService.class), mock(LiliMessageTemplate.class), rocketmqCustomProperties,
+                mock(SettingService.class), mock(LiliMessageTemplate.class), messageTopicProperties,
                 applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport()));
-        when(rocketmqCustomProperties.getOrderTopic()).thenReturn("order-topic");
+        when(messageTopicProperties.getOrderTopic()).thenReturn("order-topic");
         when(orderLogService.save(any(OrderLog.class))).thenReturn(true);
         doReturn(true).when(orderService).updateById(any(Order.class));
         doReturn(true).when(orderService).update(any());
@@ -233,7 +233,7 @@ class OrderServiceImplPayOrderTest {
         var statuses = new OrderStatusSupport(orders,
                 orderItemService, orderLogService, pickupOrders,
                 mock(SettingService.class), mock(LiliMessageTemplate.class),
-                rocketmqCustomProperties,
+                messageTopicProperties,
                 applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport());
         ReflectionTestUtils.setField(orderService, "orderStatusSupport", statuses);
         ReflectionTestUtils.setField(orderService, "orderLifecycleSupport", new OrderLifecycleSupport(orders, statuses));
