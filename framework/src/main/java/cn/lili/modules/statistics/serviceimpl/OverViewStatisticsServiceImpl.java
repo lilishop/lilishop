@@ -13,7 +13,7 @@ import cn.lili.modules.statistics.service.OrderStatisticsService;
 import cn.lili.modules.statistics.service.OverViewStatisticsService;
 import cn.lili.modules.statistics.util.StatisticsDateUtil;
 import cn.lili.modules.wallet.service.RechargeService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,16 +23,19 @@ import java.util.Date;
 import java.util.List;
 
 /**
+ * 营业概况统计业务层实现
+ *
  * @author Bulbasaur
  * @since 2025/08/25 7:07 下午
  */
 @Service
+@RequiredArgsConstructor
 public class OverViewStatisticsServiceImpl implements OverViewStatisticsService {
 
-    @Autowired
-    private RechargeService rechargeService;
-    @Autowired
-    private OrderStatisticsService orderStatisticsService;
+    /** 充值订单服务 */
+    private final RechargeService rechargeService;
+    /** 订单统计服务 */
+    private final OrderStatisticsService orderStatisticsService;
 
     @Override
     public OverViewDataVO getOverViewDataVO(StatisticsQueryParam statisticsQueryParam) {
@@ -53,42 +56,6 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         return overViewDataVO;
     }
 
-    /**
-     * 计算单个周期的营业概况指标
-     */
-    private PeriodMetrics calcPeriodMetrics(Date[] dates) {
-        PeriodMetrics metrics = new PeriodMetrics();
-        //营业收入不含充值：订单扣除退款折扣后金额（不含储值充值）
-        metrics.incomeNoStoreValue = nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, null));
-        //优惠金额
-        metrics.discount = nullToZero(orderStatisticsService.getDiscountPrice(dates));
-        //营业额 = 营业收入不含充值 + 优惠金额
-        metrics.turnover = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.discount);
-        //支付订单数
-        metrics.payOrderNum = orderStatisticsService.getPayOrderNum(dates);
-        //新增充值金额
-        metrics.recharge = nullToZero(rechargeService.getRecharge(dates, null));
-        //营业收入 = 营业收入不含充值 + 新增充值
-        metrics.income = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.recharge);
-        //使用储值本金：余额支付且扣除退款
-        metrics.rechargeUse = nullToZero(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WALLET, null));
-        return metrics;
-    }
-
-    private BigDecimal nullToZero(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
-    }
-
-    private static class PeriodMetrics {
-        BigDecimal income;
-        BigDecimal turnover;
-        BigDecimal discount;
-        BigDecimal incomeNoStoreValue;
-        Long payOrderNum;
-        BigDecimal recharge;
-        BigDecimal rechargeUse;
-    }
-
     @Override
     public List<SourceDataVO> getSourceDataVOList(StatisticsQueryParam statisticsQueryParam) {
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
@@ -104,30 +71,11 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
         return sourceDataVOList;
     }
 
-    /**
-     * 按支付方式构建收款构成项，使用十进制累加营业收入与新增储值金额。
-     *
-     * @param dates  统计时间范围
-     * @param method 支付方式枚举
-     * @return 收款构成视图对象
-     */
-    private SourceDataVO buildSourceDataVO(Date[] dates, PaymentMethodEnum method) {
-        SourceDataVO vo = new SourceDataVO();
-        vo.setPayType(method.paymentName());
-        BigDecimal income = nullToZero(orderStatisticsService.getPayOrderPrice(dates, method, null));
-        BigDecimal recharge = nullToZero(rechargeService.getRecharge(dates, method));
-        vo.setIncome(income);
-        vo.setRecharge(recharge);
-        vo.setTotal(CurrencyUtil.addMoney(income, recharge));
-        return vo;
-    }
-
     @Override
     public BusinessCompositionDataVO businessCompositionDataVO(StatisticsQueryParam statisticsQueryParam) {
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
         BusinessCompositionDataVO businessCompositionDataVO = new BusinessCompositionDataVO();
         //-----订单分类构成-----
-
         businessCompositionDataVO.setStoreSelf(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.SELF_PICK_UP)));
         businessCompositionDataVO.setExpress(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.LOGISTICS)));
         businessCompositionDataVO.setOnline(nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, DeliveryMethodEnum.VIRTUAL)));
@@ -173,5 +121,71 @@ public class OverViewStatisticsServiceImpl implements OverViewStatisticsService 
                 : BigDecimal.ZERO);
 
         return businessCompositionDataVO;
+    }
+
+    /**
+     * 计算单个周期的营业概况指标
+     *
+     * @param dates 统计起止时间数组
+     * @return 周期营业指标
+     */
+    private PeriodMetrics calcPeriodMetrics(Date[] dates) {
+        PeriodMetrics metrics = new PeriodMetrics();
+        //营业收入不含充值：订单扣除退款折扣后金额（不含储值充值）
+        metrics.incomeNoStoreValue = nullToZero(orderStatisticsService.getPayOrderPrice(dates, null, null));
+        //优惠金额
+        metrics.discount = nullToZero(orderStatisticsService.getDiscountPrice(dates));
+        //营业额 = 营业收入不含充值 + 优惠金额
+        metrics.turnover = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.discount);
+        //支付订单数
+        metrics.payOrderNum = orderStatisticsService.getPayOrderNum(dates);
+        //新增充值金额
+        metrics.recharge = nullToZero(rechargeService.getRecharge(dates, null));
+        //营业收入 = 营业收入不含充值 + 新增充值
+        metrics.income = CurrencyUtil.addMoney(metrics.incomeNoStoreValue, metrics.recharge);
+        //使用储值本金：余额支付且扣除退款
+        metrics.rechargeUse = nullToZero(orderStatisticsService.getPayOrderPrice(dates, PaymentMethodEnum.WALLET, null));
+        return metrics;
+    }
+
+    /**
+     * 按支付方式构建收款构成项，使用十进制累加营业收入与新增储值金额
+     *
+     * @param dates  统计时间范围
+     * @param method 支付方式枚举
+     * @return 收款构成视图对象
+     */
+    private SourceDataVO buildSourceDataVO(Date[] dates, PaymentMethodEnum method) {
+        SourceDataVO vo = new SourceDataVO();
+        vo.setPayType(method.paymentName());
+        BigDecimal income = nullToZero(orderStatisticsService.getPayOrderPrice(dates, method, null));
+        BigDecimal recharge = nullToZero(rechargeService.getRecharge(dates, method));
+        vo.setIncome(income);
+        vo.setRecharge(recharge);
+        vo.setTotal(CurrencyUtil.addMoney(income, recharge));
+        return vo;
+    }
+
+    /**
+     * 金额空值兜底为 0
+     *
+     * @param value 原始金额
+     * @return 非空金额
+     */
+    private BigDecimal nullToZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    /**
+     * 周期营业概况聚合中间对象
+     */
+    private static class PeriodMetrics {
+        BigDecimal income;
+        BigDecimal turnover;
+        BigDecimal discount;
+        BigDecimal incomeNoStoreValue;
+        Long payOrderNum;
+        BigDecimal recharge;
+        BigDecimal rechargeUse;
     }
 }

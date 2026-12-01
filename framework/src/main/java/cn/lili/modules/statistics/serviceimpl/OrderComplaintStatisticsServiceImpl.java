@@ -7,9 +7,9 @@ import cn.lili.modules.order.aftersale.entity.enums.ComplaintStatusEnum;
 import cn.lili.modules.order.order.entity.dos.OrderComplaint;
 import cn.lili.modules.statistics.mapper.OrderComplaintStatisticsMapper;
 import cn.lili.modules.statistics.service.OrderComplaintStatisticsService;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,16 +19,18 @@ import org.springframework.stereotype.Service;
  * @since 2020/12/5
  **/
 @Service
-public class OrderComplaintStatisticsServiceImpl extends ServiceImpl<OrderComplaintStatisticsMapper, OrderComplaint> implements OrderComplaintStatisticsService {
+@RequiredArgsConstructor
+public class OrderComplaintStatisticsServiceImpl implements OrderComplaintStatisticsService {
+
+    /** 交易投诉统计数据访问层 */
+    private final OrderComplaintStatisticsMapper orderComplaintStatisticsMapper;
 
     @Override
     public long waitComplainNum() {
-        QueryWrapper queryWrapper = Wrappers.query();
-        queryWrapper.ne("complain_status", ComplaintStatusEnum.COMPLETE.name());
+        LambdaQueryWrapper<OrderComplaint> queryWrapper = Wrappers.lambdaQuery();
+        queryWrapper.ne(OrderComplaint::getComplainStatus, ComplaintStatusEnum.COMPLETE.name());
         queryWrapper.eq(StringUtils.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.requireCurrentStoreId());
-        return this.count(queryWrapper);
+                OrderComplaint::getStoreId, UserContext.requireCurrentStoreId());
+        return orderComplaintStatisticsMapper.selectCount(queryWrapper);
     }
-
-
 }

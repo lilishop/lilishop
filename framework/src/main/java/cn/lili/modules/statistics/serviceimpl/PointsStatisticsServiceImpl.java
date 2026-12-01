@@ -10,11 +10,12 @@ import cn.lili.modules.statistics.entity.vo.PointsIdentityStatVO;
 import cn.lili.modules.statistics.entity.vo.PointsSourceDistributionVO;
 import cn.lili.modules.statistics.mapper.PointsStatisticsMapper;
 import cn.lili.modules.statistics.service.PointsStatisticsService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,15 +26,16 @@ import java.util.Map;
  * @since 2026/07/17
  */
 @Service
+@RequiredArgsConstructor
 public class PointsStatisticsServiceImpl implements PointsStatisticsService {
 
     private static final List<String> POINT_RANGES = Arrays.asList(
             "1-2000", "2000-10000", "10000-20000", "20000-50000", "50000-更多");
 
-    @Autowired
-    private MemberPointsHistoryService memberPointsHistoryService;
-    @Autowired
-    private PointsStatisticsMapper pointsStatisticsMapper;
+    /** 会员积分历史服务 */
+    private final MemberPointsHistoryService memberPointsHistoryService;
+    /** 积分统计数据访问层 */
+    private final PointsStatisticsMapper pointsStatisticsMapper;
 
     @Override
     public PointsAnalysisVO overview() {
@@ -54,7 +56,7 @@ public class PointsStatisticsServiceImpl implements PointsStatisticsService {
     @Override
     public List<PointsDistributionVO> distribution() {
         List<Map<String, Object>> rows = pointsStatisticsMapper.pointBucketDistribution();
-        Map<String, Long> map = new java.util.HashMap<>();
+        Map<String, Long> map = new HashMap<>();
         long total = 0L;
         if (rows != null) {
             for (Map<String, Object> row : rows) {

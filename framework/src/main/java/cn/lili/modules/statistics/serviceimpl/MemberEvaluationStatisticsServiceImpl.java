@@ -9,9 +9,8 @@ import cn.lili.modules.member.entity.dos.MemberEvaluation;
 import cn.lili.modules.statistics.mapper.MemberEvaluationStatisticsMapper;
 import cn.lili.modules.statistics.service.MemberEvaluationStatisticsService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
@@ -23,21 +22,24 @@ import java.util.Objects;
  * @since 2020-02-25 14:10:16
  */
 @Service
-public class MemberEvaluationStatisticsServiceImpl extends ServiceImpl<MemberEvaluationStatisticsMapper, MemberEvaluation> implements MemberEvaluationStatisticsService {
+@RequiredArgsConstructor
+public class MemberEvaluationStatisticsServiceImpl implements MemberEvaluationStatisticsService {
 
+    /** 会员评价统计数据访问层 */
+    private final MemberEvaluationStatisticsMapper memberEvaluationStatisticsMapper;
 
     @Override
     public long todayMemberEvaluation() {
-        return this.count(new LambdaQueryWrapper<MemberEvaluation>().ge(MemberEvaluation::getCreateTime, DateUtil.beginOfDay(new DateTime())));
+        return memberEvaluationStatisticsMapper.selectCount(Wrappers.<MemberEvaluation>lambdaQuery()
+                .ge(MemberEvaluation::getCreateTime, DateUtil.beginOfDay(new DateTime())));
     }
 
     @Override
     public long getWaitReplyNum() {
-        QueryWrapper<MemberEvaluation> queryWrapper = Wrappers.query();
+        LambdaQueryWrapper<MemberEvaluation> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(CharSequenceUtil.equals(Objects.requireNonNull(UserContext.getCurrentUser()).getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.requireCurrentStoreId());
-        queryWrapper.eq("reply_status", false);
-        return this.count(queryWrapper);
+                MemberEvaluation::getStoreId, UserContext.requireCurrentStoreId());
+        queryWrapper.eq(MemberEvaluation::isReplyStatus, false);
+        return memberEvaluationStatisticsMapper.selectCount(queryWrapper);
     }
-
 }

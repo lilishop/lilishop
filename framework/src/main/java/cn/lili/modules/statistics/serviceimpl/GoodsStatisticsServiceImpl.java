@@ -15,8 +15,7 @@ import cn.lili.modules.statistics.service.GoodsStatisticsService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
@@ -28,10 +27,13 @@ import java.util.Objects;
  * @since 2020/12/9 11:30
  */
 @Service
-public class GoodsStatisticsServiceImpl extends ServiceImpl<GoodsStatisticsMapper, Goods> implements GoodsStatisticsService {
+@RequiredArgsConstructor
+public class GoodsStatisticsServiceImpl implements GoodsStatisticsService {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品统计数据访问层 */
+    private final GoodsStatisticsMapper goodsStatisticsMapper;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @Override
     public long goodsNum(GoodsStatusEnum goodsStatusEnum, GoodsAuthEnum goodsAuthEnum) {
@@ -49,7 +51,7 @@ public class GoodsStatisticsServiceImpl extends ServiceImpl<GoodsStatisticsMappe
         queryWrapper.eq(CharSequenceUtil.equals(currentUser.getRole().name(), UserEnums.STORE.name()),
                 Goods::getStoreId, currentUser.getStoreId());
 
-        return this.count(queryWrapper);
+        return goodsStatisticsMapper.selectCount(queryWrapper);
     }
 
     @Override
@@ -57,7 +59,7 @@ public class GoodsStatisticsServiceImpl extends ServiceImpl<GoodsStatisticsMappe
         LambdaQueryWrapper<Goods> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(Goods::getMarketEnable, GoodsStatusEnum.UPPER.name());
         queryWrapper.ge(Goods::getCreateTime, DateUtil.beginOfDay(new DateTime()));
-        return this.count(queryWrapper);
+        return goodsStatisticsMapper.selectCount(queryWrapper);
     }
 
     @Override

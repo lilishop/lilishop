@@ -11,14 +11,13 @@ import cn.lili.modules.statistics.entity.vo.RefundOrderStatisticsDataVO;
 import cn.lili.modules.statistics.mapper.RefundOrderStatisticsMapper;
 import cn.lili.modules.statistics.service.RefundOrderStatisticsService;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 /**
  * 退款订单统计业务层实现
@@ -27,43 +26,48 @@ import java.util.Map;
  * @since 2020/12/10 11:30
  */
 @Service
-public class RefundOrderStatisticsServiceImpl extends ServiceImpl<RefundOrderStatisticsMapper, StoreFlow> implements RefundOrderStatisticsService {
+@RequiredArgsConstructor
+public class RefundOrderStatisticsServiceImpl implements RefundOrderStatisticsService {
+
+    /** 退款订单统计数据访问层 */
+    private final RefundOrderStatisticsMapper refundOrderStatisticsMapper;
 
     @Override
     public IPage<RefundOrderStatisticsDataVO> getRefundOrderStatisticsData(PageVO pageVO, StatisticsQueryParam statisticsQueryParam) {
-        QueryWrapper queryWrapper = getQueryWrapper(statisticsQueryParam);
-        return this.baseMapper.getRefundStatisticsData(PageUtil.initPage(pageVO), queryWrapper);
+        return refundOrderStatisticsMapper.getRefundStatisticsData(PageUtil.initPage(pageVO), getQueryWrapper(statisticsQueryParam));
     }
 
     @Override
     public BigDecimal getRefundOrderStatisticsPrice(StatisticsQueryParam statisticsQueryParam) {
-
-        QueryWrapper queryWrapper = getQueryWrapper(statisticsQueryParam);
-        queryWrapper.select("SUM(final_price) AS price");
-        Map<String, Object> result = this.getMap(queryWrapper);
-        if (result == null || result.get("price") == null) {
-            return BigDecimal.ZERO;
-        }
-        return new BigDecimal(result.get("price").toString());
+        BigDecimal total = refundOrderStatisticsMapper.sumRefundPrice(getQueryWrapper(statisticsQueryParam));
+        return total == null ? BigDecimal.ZERO : total;
     }
 
+    /**
+     * 按统计时间粒度与店铺条件构造退款流水查询包装器
+     *
+     * @param statisticsQueryParam 统计查询参数
+     * @return 退款流水 Lambda 查询包装器
+     */
+    private LambdaQueryWrapper<StoreFlow> getQueryWrapper(StatisticsQueryParam statisticsQueryParam) {
+        LambdaQueryWrapper<StoreFlow> queryWrapper = Wrappers.lambdaQuery();
 
-    private QueryWrapper getQueryWrapper(StatisticsQueryParam statisticsQueryParam) {
-
-        QueryWrapper queryWrapper = Wrappers.query();
-
-        //判断搜索类型是：年、月
-        if (statisticsQueryParam.getTimeType().equals(TimeTypeEnum.MONTH.name())) {
-            queryWrapper.between("create_time", DateUtil.getBeginTime(statisticsQueryParam.getYear(), statisticsQueryParam.getMonth()), DateUtil.getEndTime(statisticsQueryParam.getYear(), statisticsQueryParam.getMonth()));
+        // 判断搜索类型是：年、月
+        if (TimeTypeEnum.MONTH.name().equals(statisticsQueryParam.getTimeType())) {
+            queryWrapper.between(StoreFlow::getCreateTime,
+                    DateUtil.getBeginTime(statisticsQueryParam.getYear(), statisticsQueryParam.getMonth()),
+                    DateUtil.getEndTime(statisticsQueryParam.getYear(), statisticsQueryParam.getMonth()));
         } else {
-            queryWrapper.between("create_time", DateUtil.getBeginTime(statisticsQueryParam.getYear(), 1), DateUtil.getEndTime(statisticsQueryParam.getYear(), 12));
+            queryWrapper.between(StoreFlow::getCreateTime,
+                    DateUtil.getBeginTime(statisticsQueryParam.getYear(), 1),
+                    DateUtil.getEndTime(statisticsQueryParam.getYear(), 12));
         }
 
-        //设置店铺ID
-        queryWrapper.eq(!StringUtils.isEmpty(statisticsQueryParam.getStoreId()), "store_id", statisticsQueryParam.getStoreId());
+        // 设置店铺ID
+        queryWrapper.eq(!StringUtils.isEmpty(statisticsQueryParam.getStoreId()), StoreFlow::getStoreId, statisticsQueryParam.getStoreId());
 
-        //设置为退款查询
-        queryWrapper.eq("flow_type", FlowTypeEnum.REFUND);
+        // 设置为退款查询
+        queryWrapper.eq(StoreFlow::getFlowType, FlowTypeEnum.REFUND.name());
         return queryWrapper;
     }
 }

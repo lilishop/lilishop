@@ -1,11 +1,9 @@
 package cn.lili.modules.statistics.service;
 
 import cn.lili.common.vo.PageVO;
-import cn.lili.modules.order.order.entity.dos.StoreFlow;
 import cn.lili.modules.statistics.entity.dto.StatisticsQueryParam;
 import cn.lili.modules.statistics.entity.vo.RefundOrderStatisticsDataVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.math.BigDecimal;
 
@@ -15,7 +13,7 @@ import java.math.BigDecimal;
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface RefundOrderStatisticsService extends IService<StoreFlow> {
+public interface RefundOrderStatisticsService {
 
 
     /**

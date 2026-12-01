@@ -15,7 +15,7 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -28,8 +28,11 @@ import java.util.Objects;
  * @since 2020/12/9 11:30
  */
 @Service
-public class AfterSaleStatisticsServiceImpl extends ServiceImpl<AfterSaleStatisticsMapper, AfterSale> implements AfterSaleStatisticsService {
+@RequiredArgsConstructor
+public class AfterSaleStatisticsServiceImpl implements AfterSaleStatisticsService {
 
+    /** 售后统计数据访问层 */
+    private final AfterSaleStatisticsMapper afterSaleStatisticsMapper;
 
     @Override
     public long applyNum(String serviceType) {
@@ -39,19 +42,16 @@ public class AfterSaleStatisticsServiceImpl extends ServiceImpl<AfterSaleStatist
         queryWrapper.eq(CharSequenceUtil.isNotEmpty(serviceType), AfterSale::getServiceType, serviceType);
         queryWrapper.eq(CharSequenceUtil.equals(authUser.getRole().name(), UserEnums.STORE.name()),
                 AfterSale::getStoreId, authUser.getStoreId());
-        return this.count(queryWrapper);
+        return afterSaleStatisticsMapper.selectCount(queryWrapper);
     }
-
 
     @Override
     public IPage<AfterSale> getStatistics(StatisticsQueryParam statisticsQueryParam, PageVO pageVO) {
-
         LambdaQueryWrapper<AfterSale> queryWrapper = new LambdaQueryWrapper<>();
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
         queryWrapper.between(AfterSale::getCreateTime, dates[0], dates[1]);
         queryWrapper.eq(CharSequenceUtil.isNotEmpty(statisticsQueryParam.getStoreId()), AfterSale::getStoreId, statisticsQueryParam.getStoreId());
 
-        return this.page(PageUtil.initPage(pageVO), queryWrapper);
+        return afterSaleStatisticsMapper.selectPage(PageUtil.initPage(pageVO), queryWrapper);
     }
-
 }

@@ -1,9 +1,7 @@
 package cn.lili.modules.statistics.service;
 
-import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.enums.GoodsAuthEnum;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 商品统计业务层
@@ -11,7 +9,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface GoodsStatisticsService extends IService<Goods> {
+public interface GoodsStatisticsService {
 
     /**
      * 获取所有的已上架的商品数量

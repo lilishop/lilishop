@@ -28,7 +28,7 @@ import cn.lili.modules.wallet.mapper.MemberWithdrawApplyMapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -43,38 +43,39 @@ import java.util.Map;
  * @since 2020/12/15 17:57
  */
 @Service
+@RequiredArgsConstructor
 public class IndexStatisticsServiceImpl implements IndexStatisticsService {
 
-    @Autowired
-    private OrderStatisticsService orderStatisticsService;
-    @Autowired
-    private MemberStatisticsService memberStatisticsService;
-    @Autowired
-    private MemberStatisticsMapper memberStatisticsMapper;
-    @Autowired
-    private GoodsStatisticsService goodsStatisticsService;
-    @Autowired
-    private StoreFlowStatisticsService storeFlowStatisticsService;
-    @Autowired
-    private StoreStatisticsService storeStatisticsService;
-    @Autowired
-    private MemberEvaluationStatisticsService memberEvaluationStatisticsService;
-    @Autowired
-    private AfterSaleStatisticsService afterSaleStatisticsService;
-    @Autowired
-    private OrderComplaintStatisticsService orderComplaintStatisticsService;
-    @Autowired
-    private DistributionCashStatisticsService distributionCashStatisticsService;
-    @Autowired
-    private PlatformViewService platformViewService;
-    @Autowired
-    private BillStatisticsService billStatisticsService;
-    @Autowired
-    private SeckillStatisticsService seckillStatisticsService;
-    @Autowired
-    private AppointmentWorkOrderMapper appointmentWorkOrderMapper;
-    @Autowired
-    private MemberWithdrawApplyMapper memberWithdrawApplyMapper;
+    /** 订单统计服务 */
+    private final OrderStatisticsService orderStatisticsService;
+    /** 会员统计服务 */
+    private final MemberStatisticsService memberStatisticsService;
+    /** 会员统计数据访问层 */
+    private final MemberStatisticsMapper memberStatisticsMapper;
+    /** 商品统计服务 */
+    private final GoodsStatisticsService goodsStatisticsService;
+    /** 店铺流水统计服务 */
+    private final StoreFlowStatisticsService storeFlowStatisticsService;
+    /** 店铺统计服务 */
+    private final StoreStatisticsService storeStatisticsService;
+    /** 会员评价统计服务 */
+    private final MemberEvaluationStatisticsService memberEvaluationStatisticsService;
+    /** 售后统计服务 */
+    private final AfterSaleStatisticsService afterSaleStatisticsService;
+    /** 交易投诉统计服务 */
+    private final OrderComplaintStatisticsService orderComplaintStatisticsService;
+    /** 分销提现统计服务 */
+    private final DistributionCashStatisticsService distributionCashStatisticsService;
+    /** 平台流量统计服务 */
+    private final PlatformViewService platformViewService;
+    /** 结算单统计服务 */
+    private final BillStatisticsService billStatisticsService;
+    /** 秒杀统计服务 */
+    private final SeckillStatisticsService seckillStatisticsService;
+    /** 预约工单数据访问层 */
+    private final AppointmentWorkOrderMapper appointmentWorkOrderMapper;
+    /** 会员提现申请数据访问层 */
+    private final MemberWithdrawApplyMapper memberWithdrawApplyMapper;
 
     @Override
     public IndexNoticeVO indexNotice() {

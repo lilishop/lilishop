@@ -17,7 +17,7 @@ import cn.lili.modules.statistics.util.StatisticsDateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.IService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -31,22 +31,23 @@ import java.util.List;
  * @since 2026/07/17
  */
 @Service
+@RequiredArgsConstructor
 public class MarketingStatisticsServiceImpl implements MarketingStatisticsService {
 
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private SeckillService seckillService;
-    @Autowired
-    private PintuanService pintuanService;
-    @Autowired
-    private FullDiscountService fullDiscountService;
-    @Autowired
-    private KanjiaActivityGoodsService kanjiaActivityGoodsService;
-    @Autowired
-    private PointsGoodsService pointsGoodsService;
-    @Autowired
-    private OrderStatisticsService orderStatisticsService;
+    /** 优惠券服务 */
+    private final CouponService couponService;
+    /** 秒杀服务 */
+    private final SeckillService seckillService;
+    /** 拼团服务 */
+    private final PintuanService pintuanService;
+    /** 满优惠服务 */
+    private final FullDiscountService fullDiscountService;
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
+    /** 积分商品服务 */
+    private final PointsGoodsService pointsGoodsService;
+    /** 订单统计服务 */
+    private final OrderStatisticsService orderStatisticsService;
 
     @Override
     public MarketingOverviewVO overview(StatisticsQueryParam statisticsQueryParam) {
@@ -106,6 +107,13 @@ public class MarketingStatisticsServiceImpl implements MarketingStatisticsServic
         return fullDiscountService.count(qw);
     }
 
+    /**
+     * 统计指定促销服务当前进行中的活动数量
+     *
+     * @param service 促销业务服务
+     * @param now     当前时间
+     * @return 进行中活动数量
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private long countActive(IService service, Date now) {
         QueryWrapper qw = Wrappers.query();

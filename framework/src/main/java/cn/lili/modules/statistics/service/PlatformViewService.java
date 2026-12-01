@@ -5,7 +5,6 @@ import cn.lili.modules.statistics.entity.dos.PlatformViewData;
 import cn.lili.modules.statistics.entity.dto.StatisticsQueryParam;
 import cn.lili.modules.statistics.entity.vo.OnlineMemberVO;
 import cn.lili.modules.statistics.entity.vo.PlatformViewVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -15,7 +14,15 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface PlatformViewService extends IService<PlatformViewData> {
+public interface PlatformViewService {
+
+    /**
+     * 批量保存平台流量统计数据
+     *
+     * @param dataList 流量统计数据列表
+     * @return 是否保存成功
+     */
+    boolean saveBatch(List<PlatformViewData> dataList);
 
 
     /**

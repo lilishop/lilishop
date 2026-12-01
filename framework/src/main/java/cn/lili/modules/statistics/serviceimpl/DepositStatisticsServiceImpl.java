@@ -3,7 +3,7 @@ package cn.lili.modules.statistics.serviceimpl;
 import cn.lili.modules.statistics.entity.vo.DepositBucketVO;
 import cn.lili.modules.statistics.mapper.DepositStatisticsMapper;
 import cn.lili.modules.statistics.service.DepositStatisticsService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -19,6 +19,7 @@ import java.util.Map;
  * @since 2026/07/17
  */
 @Service
+@RequiredArgsConstructor
 public class DepositStatisticsServiceImpl implements DepositStatisticsService {
 
     private static final List<String> BALANCE_LABELS = Arrays.asList(
@@ -28,8 +29,8 @@ public class DepositStatisticsServiceImpl implements DepositStatisticsService {
     private static final List<String> AMOUNT_LABELS = Arrays.asList(
             "0-100", "100-300", "300-500", "500-1000", "1000-2000", "2000-5000", "5000-10000", "10000-更多");
 
-    @Autowired
-    private DepositStatisticsMapper depositStatisticsMapper;
+    /** 储值分析统计数据访问层 */
+    private final DepositStatisticsMapper depositStatisticsMapper;
 
     @Override
     public List<DepositBucketVO> balanceDistribution() {
@@ -46,6 +47,13 @@ public class DepositStatisticsServiceImpl implements DepositStatisticsService {
         return fill(AMOUNT_LABELS, depositStatisticsMapper.rechargeAmountDistribution());
     }
 
+    /**
+     * 按预置分桶标签补齐统计结果，缺失分桶默认填充 0
+     *
+     * @param labels 分桶标签有序列表
+     * @param rows   数据库聚合行列表
+     * @return 完整分桶结果列表
+     */
     private List<DepositBucketVO> fill(List<String> labels, List<Map<String, Object>> rows) {
         Map<String, Long> map = new HashMap<>();
         if (rows != null) {

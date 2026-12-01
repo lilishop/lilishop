@@ -11,7 +11,7 @@ import cn.lili.modules.statistics.util.StatisticsDateUtil;
 import cn.lili.modules.wallet.entity.enums.WithdrawStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,10 +25,11 @@ import java.util.List;
  * @since 2026/07/17
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionStatisticsServiceImpl implements DistributionStatisticsService {
 
-    @Autowired
-    private DistributionStatisticsMapper distributionStatisticsMapper;
+    /** 分销统计数据访问层 */
+    private final DistributionStatisticsMapper distributionStatisticsMapper;
 
     @Override
     public DistributionOverviewVO overview(StatisticsQueryParam param) {
@@ -93,6 +94,11 @@ public class DistributionStatisticsServiceImpl implements DistributionStatistics
         return list;
     }
 
+    /**
+     * 为榜单记录依次回填排名序号（从 1 开始）
+     *
+     * @param list 分销榜单列表
+     */
     private void fillRank(List<DistributionRankVO> list) {
         if (list == null) {
             return;
@@ -103,10 +109,22 @@ public class DistributionStatisticsServiceImpl implements DistributionStatistics
         }
     }
 
+    /**
+     * 长整型空值兜底为 0
+     *
+     * @param v 原始数值
+     * @return 非空长整型数值
+     */
     private Long nullToZero(Long v) {
         return v == null ? 0L : v;
     }
 
+    /**
+     * 金额空值兜底为 0
+     *
+     * @param v 原始金额
+     * @return 非空金额
+     */
     private BigDecimal nullToZero(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
     }

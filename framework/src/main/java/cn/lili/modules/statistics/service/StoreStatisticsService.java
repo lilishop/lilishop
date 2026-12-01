@@ -1,15 +1,12 @@
 package cn.lili.modules.statistics.service;
 
-import cn.lili.modules.store.entity.dos.Store;
-import com.baomidou.mybatisplus.extension.service.IService;
-
 /**
  * 店铺统计业务层
  *
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface StoreStatisticsService extends IService<Store> {
+public interface StoreStatisticsService {
 
     /**
      * 获取待审核店铺数量

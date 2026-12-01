@@ -4,9 +4,6 @@ import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.utils.StringUtils;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.finance.export.FinanceExportHelper;
-import cn.lili.modules.order.order.entity.dos.StoreFlow;
-import cn.lili.modules.store.entity.dos.Store;
-import cn.lili.modules.store.service.StoreService;
 import cn.lili.modules.statistics.entity.dto.SalesReportQueryParam;
 import cn.lili.modules.statistics.entity.vo.GoodsComparisonReportVO;
 import cn.lili.modules.statistics.entity.vo.GoodsSalesRangeVO;
@@ -18,13 +15,14 @@ import cn.lili.modules.statistics.entity.vo.StorePerformanceReportVO;
 import cn.lili.modules.statistics.mapper.SalesReportMapper;
 import cn.lili.modules.statistics.service.SalesReportService;
 import cn.lili.modules.statistics.util.StatisticsDateUtil;
+import cn.lili.modules.store.entity.dos.Store;
+import cn.lili.modules.store.service.StoreService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -45,62 +43,19 @@ import java.util.stream.Collectors;
  * @since 2026/07/20
  */
 @Service
-public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, StoreFlow> implements SalesReportService {
+@RequiredArgsConstructor
+public class SalesReportServiceImpl implements SalesReportService {
 
     private static final String SORT_NUM = "NUM";
 
-    @Autowired
-    private StoreService storeService;
+    /** 销售报表数据访问层 */
+    private final SalesReportMapper salesReportMapper;
+    /** 店铺服务 */
+    private final StoreService storeService;
 
     @Override
     public IPage<StorePerformanceReportVO> storePerformance(SalesReportQueryParam param, PageVO pageVO) {
         return buildStorePerformance(param, PageUtil.initPage(pageVO));
-    }
-
-    private IPage<StorePerformanceReportVO> buildStorePerformance(SalesReportQueryParam param, Page<StorePerformanceReportVO> page) {
-        Date[] currentDates = StatisticsDateUtil.getDateArray(param);
-        Date[] momDates = StatisticsDateUtil.getPreviousDateArray(currentDates);
-        Date[] yoyDates = StatisticsDateUtil.getYearOnYearDateArray(currentDates);
-        boolean byDay = Boolean.TRUE.equals(param.getGroupByDay());
-
-        QueryWrapper<StorePerformanceReportVO> totalQw = buildStoreFlowWrapper(param, currentDates);
-        BigDecimal totalOperatingIncome = nullSafeDecimal(this.baseMapper.sumOperatingIncome(totalQw));
-
-        QueryWrapper<StorePerformanceReportVO> qw = buildStoreFlowWrapper(param, currentDates);
-        IPage<StorePerformanceReportVO> currentPage;
-        if (byDay) {
-            qw.groupBy("DATE_FORMAT(create_time,'%Y-%m-%d')");
-            qw.orderByDesc("reportDate");
-            currentPage = this.baseMapper.storePerformanceByDay(page, qw);
-        } else {
-            qw.groupBy("store_id");
-            qw.orderByDesc("payAmount");
-            currentPage = this.baseMapper.storePerformanceByStore(page, qw);
-        }
-
-        List<String> keys = currentPage.getRecords().stream()
-                .map(row -> storePerformanceKey(row, byDay))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-
-        Map<String, StorePerformanceReportVO> momMap = loadStorePerformanceMap(param, momDates, keys, byDay);
-        Map<String, StorePerformanceReportVO> yoyMap = loadStorePerformanceMap(param, yoyDates, keys, byDay);
-        Map<String, Long> orderCountMap = loadStoreOrderCountMap(param, currentDates);
-        Map<String, Long> uvMap = loadStoreUvMap(param, currentDates);
-
-        List<StorePerformanceReportVO> rows = new ArrayList<>();
-        for (StorePerformanceReportVO current : currentPage.getRecords()) {
-            String key = storePerformanceKey(current, byDay);
-            StorePerformanceReportVO mom = momMap.get(key);
-            StorePerformanceReportVO yoy = yoyMap.get(key);
-            String statsStoreId = current.getStoreId();
-            enrichStorePerformanceRow(current, mom, yoy, totalOperatingIncome,
-                    orderCountMap.getOrDefault(statsStoreId, 0L),
-                    uvMap.getOrDefault(statsStoreId, 0L));
-            rows.add(current);
-        }
-        fillStoreName(rows);
-        return PageUtil.convertPage(currentPage, rows);
     }
 
     @Override
@@ -108,43 +63,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return buildGoodsComparison(param, PageUtil.initPage(pageVO));
     }
 
-    private IPage<GoodsComparisonReportVO> buildGoodsComparison(SalesReportQueryParam param, Page<GoodsSalesRangeVO> page) {
-        Date[] currentDates = resolveComparisonDates(param);
-        Date[] momDates = StatisticsDateUtil.getPreviousDateArray(currentDates);
-        Date[] yoyDates = StatisticsDateUtil.getYearOnYearDateArray(currentDates);
-        String reportTime = formatReportTime(currentDates, param);
-
-        QueryWrapper<GoodsSalesRangeVO> totalQw = buildGoodsRangeWrapper(param, currentDates);
-        BigDecimal totalSalesAmount = nullSafeDecimal(this.baseMapper.sumSalesAmount(totalQw));
-        long totalSalesNum = nullSafeLong(this.baseMapper.sumSalesNum(totalQw));
-
-        QueryWrapper<GoodsSalesRangeVO> currentQw = buildGoodsRangeWrapper(param, currentDates);
-        applyGoodsSort(currentQw, param);
-        currentQw.groupBy("goods_id", "goods_name", "store_id");
-
-        IPage<GoodsSalesRangeVO> currentPage = this.baseMapper.goodsSalesByRange(page, currentQw);
-        List<String> keys = currentPage.getRecords().stream()
-                .map(this::goodsStoreKey)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-
-        Map<String, GoodsSalesRangeVO> momMap = loadGoodsRangeMap(param, momDates, keys);
-        Map<String, GoodsSalesRangeVO> yoyMap = loadGoodsRangeMap(param, yoyDates, keys);
-
-        List<GoodsComparisonReportVO> rows = new ArrayList<>();
-        for (GoodsSalesRangeVO current : currentPage.getRecords()) {
-            rows.add(buildGoodsComparisonRow(current, momMap, yoyMap, reportTime, totalSalesAmount, totalSalesNum));
-        }
-        fillGoodsComparisonStoreName(rows);
-        return PageUtil.convertPage(currentPage, rows);
-    }
-
     @Override
     public IPage<SalesOrderDetailReportVO> salesOrderDetail(SalesReportQueryParam param, PageVO pageVO) {
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<SalesOrderDetailReportVO> qw = buildOrderDetailWrapper(param, dates);
         qw.orderByDesc("sf.create_time");
-        IPage<SalesOrderDetailReportVO> page = this.baseMapper.salesOrderDetail(PageUtil.initPage(pageVO), qw);
+        IPage<SalesOrderDetailReportVO> page = salesReportMapper.salesOrderDetail(PageUtil.initPage(pageVO), qw);
         page.getRecords().forEach(this::fillOrderDetailMetrics);
         return page;
     }
@@ -153,12 +77,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     public IPage<GoodsSalesSummaryReportVO> goodsSalesSummary(SalesReportQueryParam param, PageVO pageVO) {
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<GoodsSalesSummaryReportVO> baseQw = buildGoodsSummaryWrapper(param, dates);
-        BigDecimal totalNetAmount = nullSafeDecimal(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
+        BigDecimal totalNetAmount = nullSafeDecimal(salesReportMapper.sumGoodsNetSalesAmount(baseQw));
 
         QueryWrapper<GoodsSalesSummaryReportVO> qw = buildGoodsSummaryWrapper(param, dates);
         applyGoodsSummarySort(qw, param);
         qw.groupBy("goods_id", "goods_name");
-        IPage<GoodsSalesSummaryReportVO> page = this.baseMapper.goodsSalesSummary(PageUtil.initPage(pageVO), qw);
+        IPage<GoodsSalesSummaryReportVO> page = salesReportMapper.goodsSalesSummary(PageUtil.initPage(pageVO), qw);
         page.getRecords().forEach(row -> fillGoodsSummaryMetrics(row, totalNetAmount));
         return page;
     }
@@ -204,7 +128,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<SalesOrderDetailReportVO> qw = buildOrderDetailWrapper(param, dates);
         qw.orderByDesc("sf.create_time");
-        List<SalesOrderDetailReportVO> data = this.baseMapper.salesOrderDetailList(qw);
+        List<SalesOrderDetailReportVO> data = salesReportMapper.salesOrderDetailList(qw);
         data.forEach(this::fillOrderDetailMetrics);
         FinanceExportHelper.checkRowLimit(data.size());
         FinanceExportHelper.writeExcel(response, "销售订单明细报表", writer -> {
@@ -223,12 +147,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
     public void exportGoodsSalesSummary(HttpServletResponse response, SalesReportQueryParam param) {
         Date[] dates = StatisticsDateUtil.getDateArray(param);
         QueryWrapper<GoodsSalesSummaryReportVO> baseQw = buildGoodsSummaryWrapper(param, dates);
-        BigDecimal totalNetAmount = nullSafeDecimal(this.baseMapper.sumGoodsNetSalesAmount(baseQw));
+        BigDecimal totalNetAmount = nullSafeDecimal(salesReportMapper.sumGoodsNetSalesAmount(baseQw));
 
         QueryWrapper<GoodsSalesSummaryReportVO> qw = buildGoodsSummaryWrapper(param, dates);
         applyGoodsSummarySort(qw, param);
         qw.groupBy("goods_id", "goods_name");
-        List<GoodsSalesSummaryReportVO> data = this.baseMapper.goodsSalesSummaryList(qw);
+        List<GoodsSalesSummaryReportVO> data = salesReportMapper.goodsSalesSummaryList(qw);
         data.forEach(row -> fillGoodsSummaryMetrics(row, totalNetAmount));
         FinanceExportHelper.checkRowLimit(data.size());
         FinanceExportHelper.writeExcel(response, "商品销售汇总报表", writer -> {
@@ -245,11 +169,118 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         });
     }
 
+    /**
+     * 构建店铺业绩报表分页数据，并补齐同环比、转化率与店铺名称
+     *
+     * @param param 查询参数
+     * @param page  分页对象
+     * @return 店铺业绩报表分页结果
+     */
+    private IPage<StorePerformanceReportVO> buildStorePerformance(SalesReportQueryParam param, Page<StorePerformanceReportVO> page) {
+        Date[] currentDates = StatisticsDateUtil.getDateArray(param);
+        Date[] momDates = StatisticsDateUtil.getPreviousDateArray(currentDates);
+        Date[] yoyDates = StatisticsDateUtil.getYearOnYearDateArray(currentDates);
+        boolean byDay = Boolean.TRUE.equals(param.getGroupByDay());
+
+        QueryWrapper<StorePerformanceReportVO> totalQw = buildStoreFlowWrapper(param, currentDates);
+        BigDecimal totalOperatingIncome = nullSafeDecimal(salesReportMapper.sumOperatingIncome(totalQw));
+
+        QueryWrapper<StorePerformanceReportVO> qw = buildStoreFlowWrapper(param, currentDates);
+        IPage<StorePerformanceReportVO> currentPage;
+        if (byDay) {
+            qw.groupBy("DATE_FORMAT(create_time,'%Y-%m-%d')");
+            qw.orderByDesc("reportDate");
+            currentPage = salesReportMapper.storePerformanceByDay(page, qw);
+        } else {
+            qw.groupBy("store_id");
+            qw.orderByDesc("payAmount");
+            currentPage = salesReportMapper.storePerformanceByStore(page, qw);
+        }
+
+        List<String> keys = currentPage.getRecords().stream()
+                .map(row -> storePerformanceKey(row, byDay))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        Map<String, StorePerformanceReportVO> momMap = loadStorePerformanceMap(param, momDates, keys, byDay);
+        Map<String, StorePerformanceReportVO> yoyMap = loadStorePerformanceMap(param, yoyDates, keys, byDay);
+        Map<String, Long> orderCountMap = loadStoreOrderCountMap(param, currentDates);
+        Map<String, Long> uvMap = loadStoreUvMap(param, currentDates);
+
+        List<StorePerformanceReportVO> rows = new ArrayList<>();
+        for (StorePerformanceReportVO current : currentPage.getRecords()) {
+            String key = storePerformanceKey(current, byDay);
+            StorePerformanceReportVO mom = momMap.get(key);
+            StorePerformanceReportVO yoy = yoyMap.get(key);
+            String statsStoreId = current.getStoreId();
+            enrichStorePerformanceRow(current, mom, yoy, totalOperatingIncome,
+                    orderCountMap.getOrDefault(statsStoreId, 0L),
+                    uvMap.getOrDefault(statsStoreId, 0L));
+            rows.add(current);
+        }
+        fillStoreName(rows);
+        return PageUtil.convertPage(currentPage, rows);
+    }
+
+    /**
+     * 构建商品同比环比报表分页数据，并补齐占比与店铺名称
+     *
+     * @param param 查询参数
+     * @param page  分页对象
+     * @return 商品同比环比报表分页结果
+     */
+    private IPage<GoodsComparisonReportVO> buildGoodsComparison(SalesReportQueryParam param, Page<GoodsSalesRangeVO> page) {
+        Date[] currentDates = resolveComparisonDates(param);
+        Date[] momDates = StatisticsDateUtil.getPreviousDateArray(currentDates);
+        Date[] yoyDates = StatisticsDateUtil.getYearOnYearDateArray(currentDates);
+        String reportTime = formatReportTime(currentDates, param);
+
+        QueryWrapper<GoodsSalesRangeVO> totalQw = buildGoodsRangeWrapper(param, currentDates);
+        BigDecimal totalSalesAmount = nullSafeDecimal(salesReportMapper.sumSalesAmount(totalQw));
+        long totalSalesNum = nullSafeLong(salesReportMapper.sumSalesNum(totalQw));
+
+        QueryWrapper<GoodsSalesRangeVO> currentQw = buildGoodsRangeWrapper(param, currentDates);
+        applyGoodsSort(currentQw, param);
+        currentQw.groupBy("goods_id", "goods_name", "store_id");
+
+        IPage<GoodsSalesRangeVO> currentPage = salesReportMapper.goodsSalesByRange(page, currentQw);
+        List<String> keys = currentPage.getRecords().stream()
+                .map(this::goodsStoreKey)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        Map<String, GoodsSalesRangeVO> momMap = loadGoodsRangeMap(param, momDates, keys);
+        Map<String, GoodsSalesRangeVO> yoyMap = loadGoodsRangeMap(param, yoyDates, keys);
+
+        List<GoodsComparisonReportVO> rows = new ArrayList<>();
+        for (GoodsSalesRangeVO current : currentPage.getRecords()) {
+            rows.add(buildGoodsComparisonRow(current, momMap, yoyMap, reportTime, totalSalesAmount, totalSalesNum));
+        }
+        fillGoodsComparisonStoreName(rows);
+        return PageUtil.convertPage(currentPage, rows);
+    }
+
+    /**
+     * 查询导出上限内的店铺业绩报表全量记录
+     *
+     * @param param 查询参数
+     * @return 店铺业绩报表记录列表
+     */
     private List<StorePerformanceReportVO> listStorePerformance(SalesReportQueryParam param) {
         Page<StorePerformanceReportVO> page = exportPage();
         return buildStorePerformance(param, page).getRecords();
     }
 
+    /**
+     * 补齐单行店铺业绩的营业额、营业收入、占比、转化率及同环比指标
+     *
+     * @param row                  当前周期业绩行
+     * @param mom                  环比周期业绩行
+     * @param yoy                  同比周期业绩行
+     * @param totalOperatingIncome 总营业收入
+     * @param orderCount           下单笔数
+     * @param uvNum                访客数
+     */
     private void enrichStorePerformanceRow(StorePerformanceReportVO row,
                                            StorePerformanceReportVO mom,
                                            StorePerformanceReportVO yoy,
@@ -288,10 +319,25 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         row.setYoyRate(yoyMetric.getRate());
     }
 
+    /**
+     * 计算单行业绩的营业收入（支付金额减退款金额）
+     *
+     * @param row 店铺业绩行
+     * @return 营业收入
+     */
     private BigDecimal calcOperatingIncome(StorePerformanceReportVO row) {
         return CurrencyUtil.subDecimal(nullSafeDecimal(row.getPayAmount()), nullSafeDecimal(row.getRefundAmount()));
     }
 
+    /**
+     * 按对比周期批量加载店铺业绩映射表
+     *
+     * @param param 查询参数
+     * @param dates 对比周期起止时间
+     * @param keys  主维度键值集合（日期或店铺 ID）
+     * @param byDay 是否按日分组
+     * @return 键值到业绩行的映射
+     */
     private Map<String, StorePerformanceReportVO> loadStorePerformanceMap(SalesReportQueryParam param,
                                                                         Date[] dates,
                                                                         List<String> keys,
@@ -304,11 +350,11 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         if (byDay) {
             qw.in("DATE_FORMAT(create_time,'%Y-%m-%d')", keys);
             qw.groupBy("DATE_FORMAT(create_time,'%Y-%m-%d')");
-            list = this.baseMapper.storePerformanceByDayList(qw);
+            list = salesReportMapper.storePerformanceByDayList(qw);
         } else {
             qw.in("store_id", keys);
             qw.groupBy("store_id");
-            list = this.baseMapper.storePerformanceByStoreList(qw);
+            list = salesReportMapper.storePerformanceByStoreList(qw);
         }
         Map<String, StorePerformanceReportVO> map = new HashMap<>();
         for (StorePerformanceReportVO item : list) {
@@ -317,12 +363,19 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return map;
     }
 
+    /**
+     * 加载周期内各店铺下单笔数映射
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 店铺 ID 到下单笔数的映射
+     */
     private Map<String, Long> loadStoreOrderCountMap(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<StoreOrderStatsVO> qw = new QueryWrapper<>();
         qw.between("create_time", dates[0], dates[1]);
         qw.eq("delete_flag", false);
         qw.eq(StringUtils.isNotEmpty(param.getStoreId()), "store_id", param.getStoreId());
-        List<StoreOrderStatsVO> list = this.baseMapper.storeOrderCountList(qw);
+        List<StoreOrderStatsVO> list = salesReportMapper.storeOrderCountList(qw);
         Map<String, Long> map = new HashMap<>();
         for (StoreOrderStatsVO item : list) {
             map.put(item.getStoreId(), nullSafeLong(item.getOrderCount()));
@@ -330,12 +383,19 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return map;
     }
 
+    /**
+     * 加载周期内各店铺访客数（UV）映射
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 店铺 ID 到 UV 的映射
+     */
     private Map<String, Long> loadStoreUvMap(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<StoreOrderStatsVO> qw = new QueryWrapper<>();
         qw.between("date", dates[0], dates[1]);
         qw.ne("store_id", "-1");
         qw.eq(StringUtils.isNotEmpty(param.getStoreId()), "store_id", param.getStoreId());
-        List<StoreOrderStatsVO> list = this.baseMapper.storeUvList(qw);
+        List<StoreOrderStatsVO> list = salesReportMapper.storeUvList(qw);
         Map<String, Long> map = new HashMap<>();
         for (StoreOrderStatsVO item : list) {
             map.put(item.getStoreId(), nullSafeLong(item.getUvNum()));
@@ -343,6 +403,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return map;
     }
 
+    /**
+     * 提取店铺业绩行的聚合维度键（按日取日期，按店取店铺 ID）
+     *
+     * @param row   店铺业绩行
+     * @param byDay 是否按日分组
+     * @return 维度键
+     */
     private String storePerformanceKey(StorePerformanceReportVO row, boolean byDay) {
         if (row == null) {
             return null;
@@ -353,6 +420,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return row.getStoreId();
     }
 
+    /**
+     * 计算并格式化转化率百分比（上限截断为 100%）
+     *
+     * @param numerator   分子
+     * @param denominator 分母
+     * @return 百分比字符串
+     */
     private String formatConversionRate(long numerator, long denominator) {
         if (denominator == 0L) {
             return "0%";
@@ -364,11 +438,28 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return Math.round(rate * 100) + "%";
     }
 
+    /**
+     * 查询导出上限内的商品同比环比报表全量记录
+     *
+     * @param param 查询参数
+     * @return 商品同比环比报表记录列表
+     */
     private List<GoodsComparisonReportVO> listGoodsComparison(SalesReportQueryParam param) {
         Page<GoodsSalesRangeVO> page = exportPage();
         return buildGoodsComparison(param, page).getRecords();
     }
 
+    /**
+     * 组装单行商品同比环比报表数据
+     *
+     * @param current          当前周期商品销售记录
+     * @param momMap           环比周期商品销售映射
+     * @param yoyMap           同比周期商品销售映射
+     * @param reportTime       展示用报表时间文本
+     * @param totalSalesAmount 周期总销售金额
+     * @param totalSalesNum    周期总销售件数
+     * @return 商品同比环比报表行
+     */
     private GoodsComparisonReportVO buildGoodsComparisonRow(GoodsSalesRangeVO current,
                                                             Map<String, GoodsSalesRangeVO> momMap,
                                                             Map<String, GoodsSalesRangeVO> yoyMap,
@@ -405,6 +496,14 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return vo;
     }
 
+    /**
+     * 按对比周期批量加载商品区间销售映射表
+     *
+     * @param param 查询参数
+     * @param dates 对比周期起止时间
+     * @param keys  商品与店铺复合键集合
+     * @return 复合键到商品销售记录的映射
+     */
     private Map<String, GoodsSalesRangeVO> loadGoodsRangeMap(SalesReportQueryParam param, Date[] dates, List<String> keys) {
         if (keys == null || keys.isEmpty()) {
             return Map.of();
@@ -420,7 +519,7 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         QueryWrapper<GoodsSalesRangeVO> qw = buildGoodsRangeWrapper(param, dates);
         qw.in("goods_id", goodsIds);
         qw.groupBy("goods_id", "goods_name", "store_id");
-        List<GoodsSalesRangeVO> list = this.baseMapper.goodsSalesByRangeList(qw);
+        List<GoodsSalesRangeVO> list = salesReportMapper.goodsSalesByRangeList(qw);
         Map<String, GoodsSalesRangeVO> map = new HashMap<>();
         for (GoodsSalesRangeVO item : list) {
             map.put(goodsStoreKey(item), item);
@@ -428,6 +527,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return map;
     }
 
+    /**
+     * 构造商品区间销售查询包装器
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 查询包装器
+     */
     private QueryWrapper<GoodsSalesRangeVO> buildGoodsRangeWrapper(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<GoodsSalesRangeVO> qw = new QueryWrapper<>();
         qw.between("create_time", dates[0], dates[1]);
@@ -446,6 +552,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return qw;
     }
 
+    /**
+     * 解析商品同比环比报表的起止时间范围
+     *
+     * @param param 查询参数
+     * @return 起止时间数组
+     */
     private Date[] resolveComparisonDates(SalesReportQueryParam param) {
         if ("DAY".equalsIgnoreCase(param.getReportDateType()) && param.getQueryDate() != null) {
             return StatisticsDateUtil.getDateArray(param.getQueryDate());
@@ -453,6 +565,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return StatisticsDateUtil.getDateArray(param);
     }
 
+    /**
+     * 为商品区间销售查询附加排序规则
+     *
+     * @param qw    查询包装器
+     * @param param 查询参数
+     */
     private void applyGoodsSort(QueryWrapper<GoodsSalesRangeVO> qw, SalesReportQueryParam param) {
         if (SORT_NUM.equalsIgnoreCase(param.getSortType())) {
             qw.orderByDesc("salesNum");
@@ -461,6 +579,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
+    /**
+     * 生成商品与店铺的复合关联键
+     *
+     * @param item 商品销售记录
+     * @return 复合键（{@code goodsId_storeId}）
+     */
     private String goodsStoreKey(GoodsSalesRangeVO item) {
         if (item == null || item.getGoodsId() == null) {
             return null;
@@ -468,6 +592,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return item.getGoodsId() + "_" + Objects.toString(item.getStoreId(), "");
     }
 
+    /**
+     * 从商品与店铺复合键中截取商品 ID
+     *
+     * @param key 复合键
+     * @return 商品 ID
+     */
     private String goodsIdFromKey(String key) {
         if (StringUtils.isEmpty(key)) {
             return null;
@@ -476,6 +606,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return idx < 0 ? key : key.substring(0, idx);
     }
 
+    /**
+     * 格式化报表时间展示区间文本
+     *
+     * @param dates 起止时间数组
+     * @param param 查询参数
+     * @return 格式化后的时间文本
+     */
     private String formatReportTime(Date[] dates, SalesReportQueryParam param) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
         if ("DAY".equalsIgnoreCase(param.getReportDateType())) {
@@ -489,6 +626,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return start + " ~ " + end;
     }
 
+    /**
+     * 计算金额占比百分比（分母为 0 时返回 0）
+     *
+     * @param part  分子金额
+     * @param total 分母总金额
+     * @return 百分比数值
+     */
     private double calcPercent(BigDecimal part, BigDecimal total) {
         if (total == null || total.compareTo(BigDecimal.ZERO) == 0) {
             return 0D;
@@ -498,10 +642,23 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
                 total, 4, RoundingMode.HALF_UP).doubleValue();
     }
 
+    /**
+     * 计算数量占比百分比（分母为 0 时返回 0）
+     *
+     * @param part  分子数量
+     * @param total 分母总数量
+     * @return 百分比数值
+     */
     private double calcPercent(long part, long total) {
         return total == 0L ? 0D : (double) part / total * 100;
     }
 
+    /**
+     * 将百分比数值格式化为保留两位小数的百分号字符串
+     *
+     * @param value 百分比数值
+     * @return 格式化后的字符串
+     */
     private String formatPercent(Double value) {
         if (value == null) {
             return "0%";
@@ -509,10 +666,23 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return String.format("%.2f%%", value);
     }
 
+    /**
+     * 创建受导出上限约束的单页分页对象
+     *
+     * @param <T> 记录类型
+     * @return 导出分页对象
+     */
     private <T> Page<T> exportPage() {
         return new Page<>(1, FinanceExportHelper.MAX_EXPORT_ROWS);
     }
 
+    /**
+     * 构造店铺业绩流水查询包装器
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 查询包装器
+     */
     private QueryWrapper<StorePerformanceReportVO> buildStoreFlowWrapper(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<StorePerformanceReportVO> qw = new QueryWrapper<>();
         qw.between("create_time", dates[0], dates[1]);
@@ -520,6 +690,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return qw;
     }
 
+    /**
+     * 构造商品销售汇总查询包装器
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 查询包装器
+     */
     private QueryWrapper<GoodsSalesSummaryReportVO> buildGoodsSummaryWrapper(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<GoodsSalesSummaryReportVO> qw = new QueryWrapper<>();
         qw.between("create_time", dates[0], dates[1]);
@@ -532,6 +709,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return qw;
     }
 
+    /**
+     * 构造销售订单明细查询包装器
+     *
+     * @param param 查询参数
+     * @param dates 统计起止时间
+     * @return 查询包装器
+     */
     private QueryWrapper<SalesOrderDetailReportVO> buildOrderDetailWrapper(SalesReportQueryParam param, Date[] dates) {
         QueryWrapper<SalesOrderDetailReportVO> qw = new QueryWrapper<>();
         qw.between("sf.create_time", dates[0], dates[1]);
@@ -548,6 +732,11 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return qw;
     }
 
+    /**
+     * 补齐单行销售订单明细的金额与展示字段
+     *
+     * @param row 销售订单明细行
+     */
     private void fillOrderDetailMetrics(SalesOrderDetailReportVO row) {
         BigDecimal transactionAmount = nullSafeDecimal(row.getTransactionAmount());
         BigDecimal siteCoupon = nullSafeDecimal(row.getSiteCouponPrice());
@@ -562,6 +751,13 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         row.setDiscountDetail(buildDiscountDetail(siteCoupon));
     }
 
+    /**
+     * 拼接订单号与售后单号展示文案
+     *
+     * @param orderSn  订单编号
+     * @param refundSn 售后单号
+     * @return 展示单号文本
+     */
     private String buildOrderRefundSn(String orderSn, String refundSn) {
         if (StringUtils.isNotEmpty(refundSn)) {
             return StringUtils.isNotEmpty(orderSn) ? orderSn + " | " + refundSn : refundSn;
@@ -569,6 +765,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return orderSn;
     }
 
+    /**
+     * 将流水类型编码转换为中文展示文案
+     *
+     * @param flowType 流水类型编码
+     * @return 中文展示文案
+     */
     private String formatFlowType(String flowType) {
         if ("PAY".equalsIgnoreCase(flowType)) {
             return "支付";
@@ -579,6 +781,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return flowType;
     }
 
+    /**
+     * 将支付方式编码转换为中文展示文案
+     *
+     * @param paymentName 支付方式编码
+     * @return 中文支付方式名称
+     */
     private String formatPaymentDetail(String paymentName) {
         if (StringUtils.isEmpty(paymentName)) {
             return "";
@@ -592,6 +800,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         };
     }
 
+    /**
+     * 构造优惠明细文本
+     *
+     * @param siteCoupon 平台券优惠金额
+     * @return 优惠明细描述
+     */
     private String buildDiscountDetail(BigDecimal siteCoupon) {
         List<String> parts = new ArrayList<>();
         if (siteCoupon != null && siteCoupon.compareTo(BigDecimal.ZERO) > 0) {
@@ -600,6 +814,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return String.join(";", parts);
     }
 
+    /**
+     * 将客户端来源编码转换为中文展示文案
+     *
+     * @param clientType 客户端类型编码
+     * @return 中文来源名称
+     */
     private String formatClientType(String clientType) {
         if (StringUtils.isEmpty(clientType)) {
             return "";
@@ -614,6 +834,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         };
     }
 
+    /**
+     * 为商品销售汇总查询附加排序规则
+     *
+     * @param qw    查询包装器
+     * @param param 查询参数
+     */
     private void applyGoodsSummarySort(QueryWrapper<GoodsSalesSummaryReportVO> qw, SalesReportQueryParam param) {
         if (SORT_NUM.equalsIgnoreCase(param.getSortType())) {
             qw.orderByDesc("salesNum");
@@ -622,6 +848,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
+    /**
+     * 补齐单行商品销售汇总的净销、均价与占比指标
+     *
+     * @param row            商品销售汇总行
+     * @param totalNetAmount 周期总净销售金额
+     */
     private void fillGoodsSummaryMetrics(GoodsSalesSummaryReportVO row, BigDecimal totalNetAmount) {
         long salesNum = nullSafeLong(row.getSalesNum());
         BigDecimal salesAmount = nullSafeDecimal(row.getSalesAmount());
@@ -644,6 +876,11 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         row.setSalePriceAmount(CurrencyUtil.addMoney(salesAmount, discountAmount));
     }
 
+    /**
+     * 批量回填店铺业绩报表的最新店铺名称
+     *
+     * @param list 店铺业绩报表列表
+     */
     private void fillStoreName(List<StorePerformanceReportVO> list) {
         if (list == null || list.isEmpty()) {
             return;
@@ -662,6 +899,11 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
+    /**
+     * 批量回填商品同比环比报表的最新店铺名称
+     *
+     * @param list 商品同比环比报表列表
+     */
     private void fillGoodsComparisonStoreName(List<GoodsComparisonReportVO> list) {
         if (list == null || list.isEmpty()) {
             return;
@@ -680,6 +922,12 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         }
     }
 
+    /**
+     * 按店铺 ID 集合批量查询店铺名称映射
+     *
+     * @param storeIds 店铺 ID 列表
+     * @return 店铺 ID 到店铺名称的映射
+     */
     private Map<String, String> loadStoreNameMap(List<String> storeIds) {
         List<String> ids = storeIds == null ? List.of() : storeIds.stream()
                 .filter(Objects::nonNull)
@@ -698,16 +946,34 @@ public class SalesReportServiceImpl extends ServiceImpl<SalesReportMapper, Store
         return nameMap;
     }
 
+    /**
+     * 将数据行列表批量写入 Excel 工作表
+     *
+     * @param writer Excel 写入器
+     * @param rows   数据行列表
+     */
     private void writeRows(cn.hutool.poi.excel.ExcelWriter writer, List<List<Object>> rows) {
         if (rows != null && !rows.isEmpty()) {
             writer.write(rows, false);
         }
     }
 
+    /**
+     * 金额空值兜底为 0
+     *
+     * @param value 原始金额
+     * @return 非空金额
+     */
     private BigDecimal nullSafeDecimal(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
 
+    /**
+     * 长整型空值兜底为 0
+     *
+     * @param value 原始数值
+     * @return 非空长整型数值
+     */
     private long nullSafeLong(Long value) {
         return value == null ? 0L : value;
     }

@@ -8,31 +8,34 @@ import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.entity.enums.StoreStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 商品统计业务层实现
+ * 店铺统计业务层实现
  *
  * @author Bulbasaur
  * @since 2020/12/9 11:30
  */
 @Service
-public class StoreStatisticsServiceImpl extends ServiceImpl<StoreStatisticsMapper, Store> implements StoreStatisticsService {
+@RequiredArgsConstructor
+public class StoreStatisticsServiceImpl implements StoreStatisticsService {
 
+    /** 店铺统计数据访问层 */
+    private final StoreStatisticsMapper storeStatisticsMapper;
 
     @Override
     public long auditNum() {
         LambdaQueryWrapper<Store> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(Store::getStoreDisable, StoreStatusEnum.APPLYING.name());
-        return this.count(queryWrapper);
+        return storeStatisticsMapper.selectCount(queryWrapper);
     }
 
     @Override
     public long storeNum() {
         LambdaQueryWrapper<Store> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(Store::getStoreDisable, StoreStatusEnum.OPEN.name());
-        return this.count(queryWrapper);
+        return storeStatisticsMapper.selectCount(queryWrapper);
     }
 
     @Override
@@ -40,7 +43,6 @@ public class StoreStatisticsServiceImpl extends ServiceImpl<StoreStatisticsMappe
         LambdaQueryWrapper<Store> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(Store::getStoreDisable, StoreStatusEnum.OPEN.name());
         queryWrapper.ge(Store::getCreateTime, DateUtil.beginOfDay(new DateTime()));
-        return this.count(queryWrapper);
+        return storeStatisticsMapper.selectCount(queryWrapper);
     }
-
 }

@@ -10,12 +10,12 @@ import cn.lili.modules.goods.entity.vos.GoodsSkuVO;
 import cn.lili.modules.statistics.aop.PageViewPoint;
 import cn.lili.modules.statistics.aop.enums.PageViewEnum;
 import cn.lili.modules.statistics.util.StatisticsSuffix;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 
 import java.lang.reflect.Method;
@@ -31,13 +31,19 @@ import java.util.Map;
 @Aspect
 @Configuration
 @Slf4j
+@RequiredArgsConstructor
 public class PageViewInterceptor {
 
-    @Autowired
-    private Cache cache;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
-
-
+    /**
+     * 拦截标记 {@link PageViewPoint} 的接口返回结果，累计平台及店铺维度的 PV/UV 缓存统计
+     *
+     * @param point 切点
+     * @param rvt   目标方法返回值
+     */
+    @SuppressWarnings("unchecked")
     @AfterReturning(returning = "rvt", pointcut = "@annotation(cn.lili.modules.statistics.aop.PageViewPoint)")
     public void interceptor(JoinPoint point, Object rvt) {
         MethodSignature signature = (MethodSignature) point.getSignature();
@@ -46,8 +52,6 @@ public class PageViewInterceptor {
         PageViewEnum pageViewEnum = pageViewPoint.type();
         //store id 为-1 代表平台访问
         String storeId;
-        //商品访问
-        String goodsId = null;
 
         switch (pageViewEnum) {
             case SKU:
@@ -55,11 +59,10 @@ public class PageViewInterceptor {
                 if (skuRvt != null && skuRvt.getResult() != null && skuRvt.getResult().containsKey("data")) {
                     GoodsSkuVO goodsSkuDetail = (GoodsSkuVO) skuRvt.getResult().get("data");
                     storeId = goodsSkuDetail.getStoreId();
-                    goodsId = goodsSkuDetail.getGoodsId();
                     break;
                 }
             case STORE:
-                Map<String, String> map = null;
+                Map<String, String> map;
                 try {
                     map = spelFormat(point);
                 } catch (Exception e) {
@@ -86,15 +89,13 @@ public class PageViewInterceptor {
         } catch (Exception e) {
             log.error("页面出错", e);
         }
-
     }
 
     /**
-     * 获取注解中对方法的描述信息 用于Controller层注解
+     * 解析 {@link PageViewPoint} 注解上的 SpEL 表达式并提取目标 ID
      *
      * @param joinPoint 切点
-     * @return 方法描述
-     * @throws Exception
+     * @return 包含 {@code id} 键的解析结果映射
      */
     private static Map<String, String> spelFormat(JoinPoint joinPoint) {
 

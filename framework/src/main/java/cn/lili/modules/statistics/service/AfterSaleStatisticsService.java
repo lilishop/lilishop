@@ -4,7 +4,6 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.statistics.entity.dto.StatisticsQueryParam;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 售后统计业务层
@@ -12,7 +11,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface AfterSaleStatisticsService extends IService<AfterSale> {
+public interface AfterSaleStatisticsService {
 
     /**
      * 获取待处理售后数量

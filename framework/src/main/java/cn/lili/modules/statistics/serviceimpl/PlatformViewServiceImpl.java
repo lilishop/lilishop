@@ -21,10 +21,9 @@ import cn.lili.modules.statistics.util.StatisticsDateUtil;
 import cn.lili.modules.statistics.util.StatisticsSuffix;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -41,23 +40,26 @@ import java.util.List;
  * 2021/1/18 12:07
  */
 @Service
-public class PlatformViewServiceImpl extends ServiceImpl<PlatformViewMapper, PlatformViewData> implements PlatformViewService {
+@RequiredArgsConstructor
+public class PlatformViewServiceImpl implements PlatformViewService {
 
-    /**
-     * 在线人数统计
-     */
-    @Autowired
-    private StatisticsProperties statisticsProperties;
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberStatisticsService memberStatisticsService;
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
+    /** 平台流量统计数据访问层 */
+    private final PlatformViewMapper platformViewMapper;
+    /** 统计配置属性 */
+    private final StatisticsProperties statisticsProperties;
+    /** 会员统计服务 */
+    private final MemberStatisticsService memberStatisticsService;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
+
+    @Override
+    public boolean saveBatch(List<PlatformViewData> dataList) {
+        if (dataList == null || dataList.isEmpty()) {
+            return true;
+        }
+        platformViewMapper.insert(dataList);
+        return true;
+    }
 
     @Override
     public Long online() {
@@ -109,39 +111,6 @@ public class PlatformViewServiceImpl extends ServiceImpl<PlatformViewMapper, Pla
             result = (List<OnlineMemberVO>) object;
         }
         return this.initData(result);
-    }
-
-    /**
-     * 在线客户数据初始化
-     *
-     * @param source
-     * @return
-     */
-    private List<OnlineMemberVO> initData(List<OnlineMemberVO> source) {
-        List<OnlineMemberVO> onlineMemberVOS = new ArrayList<>();
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-
-        calendar.set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY) - statisticsProperties.getOnlineMember());
-        //循环填充数据
-        for (int i = 0; i < statisticsProperties.getOnlineMember(); i++) {
-            calendar.set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY) + 1);
-            OnlineMemberVO exitOnlineNum = null;
-            for (int j = 0; j < source.size(); j++) {
-                if (source.get(j).getDate().equals(calendar.getTime())) {
-                    exitOnlineNum = source.get(j);
-                }
-            }
-            if (exitOnlineNum == null) {
-                onlineMemberVOS.add(new OnlineMemberVO(calendar.getTime(), 0, 0));
-            } else {
-                onlineMemberVOS.add(exitOnlineNum);
-            }
-        }
-        return onlineMemberVOS;
     }
 
     @Override
@@ -214,7 +183,7 @@ public class PlatformViewServiceImpl extends ServiceImpl<PlatformViewMapper, Pla
             lambdaQueryWrapper.between(PlatformViewData::getDate, startTime, endTime);
             lambdaQueryWrapper.eq(PlatformViewData::getStoreId, StringUtils.isEmpty(queryParam.getStoreId()) ?
                     "-1" : queryParam.getStoreId());
-            List<PlatformViewData> dataList = this.list(lambdaQueryWrapper);
+            List<PlatformViewData> dataList = platformViewMapper.selectList(lambdaQueryWrapper);
             result = builderVOS(startTime, endTime, dataList);
         }
         return result;
@@ -244,17 +213,50 @@ public class PlatformViewServiceImpl extends ServiceImpl<PlatformViewMapper, Pla
             } else {
                 queryWrapper.eq("store_id", -1);
             }
-            return this.baseMapper.count(queryWrapper);
+            return platformViewMapper.count(queryWrapper);
         }
     }
 
     /**
-     * 根据查询条件，创建数据
+     * 按配置的小时窗口补齐在线人数统计数据，缺失时段默认填充 0
      *
-     * @param startDate
-     * @param endDate
-     * @param dataList
-     * @return
+     * @param source 缓存中已有的在线人数记录
+     * @return 补齐后的在线人数统计列表
+     */
+    private List<OnlineMemberVO> initData(List<OnlineMemberVO> source) {
+        List<OnlineMemberVO> onlineMemberVOS = new ArrayList<>();
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+
+        calendar.set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY) - statisticsProperties.getOnlineMember());
+        //循环填充数据
+        for (int i = 0; i < statisticsProperties.getOnlineMember(); i++) {
+            calendar.set(Calendar.HOUR_OF_DAY, calendar.get(Calendar.HOUR_OF_DAY) + 1);
+            OnlineMemberVO exitOnlineNum = null;
+            for (int j = 0; j < source.size(); j++) {
+                if (source.get(j).getDate().equals(calendar.getTime())) {
+                    exitOnlineNum = source.get(j);
+                }
+            }
+            if (exitOnlineNum == null) {
+                onlineMemberVOS.add(new OnlineMemberVO(calendar.getTime(), 0, 0));
+            } else {
+                onlineMemberVOS.add(exitOnlineNum);
+            }
+        }
+        return onlineMemberVOS;
+    }
+
+    /**
+     * 根据起止日期补齐每日平台流量统计视图
+     *
+     * @param startDate 开始日期
+     * @param endDate   结束日期
+     * @param dataList  数据库已存在的流量统计记录
+     * @return 按日补齐的流量视图列表
      */
     private List<PlatformViewVO> builderVOS(Date startDate, Date endDate, List<PlatformViewData> dataList) {
 

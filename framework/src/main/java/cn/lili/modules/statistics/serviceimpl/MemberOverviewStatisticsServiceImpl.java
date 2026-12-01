@@ -17,7 +17,7 @@ import cn.lili.modules.statistics.service.MemberStatisticsService;
 import cn.lili.modules.statistics.util.StatisticsDateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -36,14 +36,15 @@ import java.util.Map;
  * @since 2026/07/17
  */
 @Service
+@RequiredArgsConstructor
 public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatisticsService {
 
-    @Autowired
-    private MemberOverviewStatisticsMapper memberOverviewStatisticsMapper;
-    @Autowired
-    private MemberStatisticsService memberStatisticsService;
-    @Autowired
-    private MemberStatisticsMapper memberStatisticsMapper;
+    /** 会员概况统计数据访问层 */
+    private final MemberOverviewStatisticsMapper memberOverviewStatisticsMapper;
+    /** 会员统计服务 */
+    private final MemberStatisticsService memberStatisticsService;
+    /** 会员统计数据访问层 */
+    private final MemberStatisticsMapper memberStatisticsMapper;
 
     @Override
     public MemberOverviewVO overview(StatisticsQueryParam param) {
@@ -61,39 +62,6 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         vo.setPayOrderNum(OverViewMetricVO.of(cur.payOrderNum, last.payOrderNum));
         vo.setCustomerPrice(OverViewMetricVO.of(cur.customerPrice, last.customerPrice));
         return vo;
-    }
-
-    private PeriodMetrics calc(Date[] dates, String storeId) {
-        PeriodMetrics m = new PeriodMetrics();
-        QueryWrapper totalQw = Wrappers.query();
-        totalQw.eq("disabled", true);
-        totalQw.le("create_time", dates[1]);
-        m.totalMemberNum = nullToZero(memberOverviewStatisticsMapper.countMember(totalQw));
-
-        QueryWrapper newQw = Wrappers.query();
-        newQw.eq("disabled", true);
-        newQw.between("create_time", dates[0], dates[1]);
-        m.newMemberNum = nullToZero(memberOverviewStatisticsMapper.countMember(newQw));
-
-        QueryWrapper orderQw = Wrappers.query();
-        orderQw.eq("pay_status", PayStatusEnum.PAID.name());
-        orderQw.between("payment_time", dates[0], dates[1]);
-        orderQw.eq(StringUtils.isNotEmpty(storeId), "store_id", storeId);
-        m.payMemberNum = nullToZero(memberOverviewStatisticsMapper.countPayMember(orderQw));
-        m.payOrderNum = nullToZero(memberOverviewStatisticsMapper.countPayOrder(orderQw));
-        m.payAmount = nullToZero(memberOverviewStatisticsMapper.sumPayAmount(orderQw)).setScale(2, RoundingMode.HALF_UP);
-
-        QueryWrapper rechargeQw = Wrappers.query();
-        rechargeQw.eq("pay_status", PayStatusEnum.PAID.name());
-        rechargeQw.between("pay_time", dates[0], dates[1]);
-        m.rechargeMemberNum = nullToZero(memberOverviewStatisticsMapper.countRechargeMember(rechargeQw));
-
-        if (m.payMemberNum > 0) {
-            m.customerPrice = CurrencyUtil.divDecimal(m.payAmount, BigDecimal.valueOf(m.payMemberNum), 2, RoundingMode.HALF_UP);
-        } else {
-            m.customerPrice = BigDecimal.ZERO;
-        }
-        return m;
     }
 
     @Override
@@ -137,11 +105,6 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         MemberAnalysisVO vo = new MemberAnalysisVO();
         vo.setActiveMemberNum(memberStatisticsService.activeQuantity(dates[0]));
 
-        QueryWrapper orderQw = Wrappers.query();
-        orderQw.eq("pay_status", PayStatusEnum.PAID.name());
-        orderQw.between("payment_time", dates[0], dates[1]);
-        orderQw.eq(StringUtils.isNotEmpty(param.getStoreId()), "store_id", param.getStoreId());
-        // subquery uses same segment without group - rebuild simpler
         QueryWrapper payQw = Wrappers.query();
         payQw.eq("pay_status", PayStatusEnum.PAID.name());
         payQw.between("payment_time", dates[0], dates[1]);
@@ -193,6 +156,51 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         return list;
     }
 
+    /**
+     * 计算指定时间周期内的会员总数、新增、支付与充值核心指标
+     *
+     * @param dates   统计起止时间数组
+     * @param storeId 店铺 ID（为空时统计全平台）
+     * @return 周期会员指标
+     */
+    private PeriodMetrics calc(Date[] dates, String storeId) {
+        PeriodMetrics m = new PeriodMetrics();
+        QueryWrapper totalQw = Wrappers.query();
+        totalQw.eq("disabled", true);
+        totalQw.le("create_time", dates[1]);
+        m.totalMemberNum = nullToZero(memberOverviewStatisticsMapper.countMember(totalQw));
+
+        QueryWrapper newQw = Wrappers.query();
+        newQw.eq("disabled", true);
+        newQw.between("create_time", dates[0], dates[1]);
+        m.newMemberNum = nullToZero(memberOverviewStatisticsMapper.countMember(newQw));
+
+        QueryWrapper orderQw = Wrappers.query();
+        orderQw.eq("pay_status", PayStatusEnum.PAID.name());
+        orderQw.between("payment_time", dates[0], dates[1]);
+        orderQw.eq(StringUtils.isNotEmpty(storeId), "store_id", storeId);
+        m.payMemberNum = nullToZero(memberOverviewStatisticsMapper.countPayMember(orderQw));
+        m.payOrderNum = nullToZero(memberOverviewStatisticsMapper.countPayOrder(orderQw));
+        m.payAmount = nullToZero(memberOverviewStatisticsMapper.sumPayAmount(orderQw)).setScale(2, RoundingMode.HALF_UP);
+
+        QueryWrapper rechargeQw = Wrappers.query();
+        rechargeQw.eq("pay_status", PayStatusEnum.PAID.name());
+        rechargeQw.between("pay_time", dates[0], dates[1]);
+        m.rechargeMemberNum = nullToZero(memberOverviewStatisticsMapper.countRechargeMember(rechargeQw));
+
+        if (m.payMemberNum > 0) {
+            m.customerPrice = CurrencyUtil.divDecimal(m.payAmount, BigDecimal.valueOf(m.payMemberNum), 2, RoundingMode.HALF_UP);
+        } else {
+            m.customerPrice = BigDecimal.ZERO;
+        }
+        return m;
+    }
+
+    /**
+     * 计算并回填各性别分组的占比百分比
+     *
+     * @param list 性别分布列表
+     */
     private void fillProportion(List<MemberGenderDistributionVO> list) {
         long total = 0L;
         if (list == null) {
@@ -208,6 +216,12 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         }
     }
 
+    /**
+     * 对浮点数保留两位小数四舍五入
+     *
+     * @param v 原始数值
+     * @return 保留两位小数结果
+     */
     private Double round2(Double v) {
         if (v == null) {
             return 0D;
@@ -215,14 +229,29 @@ public class MemberOverviewStatisticsServiceImpl implements MemberOverviewStatis
         return Math.round(v * 100D) / 100D;
     }
 
+    /**
+     * 长整型空值兜底为 0
+     *
+     * @param v 原始数值
+     * @return 非空长整型数值
+     */
     private Long nullToZero(Long v) {
         return v == null ? 0L : v;
     }
 
+    /**
+     * 金额空值兜底为 0
+     *
+     * @param v 原始金额
+     * @return 非空金额
+     */
     private BigDecimal nullToZero(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
     }
 
+    /**
+     * 周期会员统计聚合中间对象
+     */
     private static class PeriodMetrics {
         Long totalMemberNum;
         Long newMemberNum;

@@ -3,7 +3,6 @@ package cn.lili.modules.statistics.service;
 import cn.lili.modules.member.entity.vo.MemberDistributionVO;
 import cn.lili.modules.statistics.entity.dos.MemberStatisticsData;
 import cn.lili.modules.statistics.entity.dto.StatisticsQueryParam;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.Date;
 import java.util.List;
@@ -14,7 +13,15 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2020/12/9 11:06
  */
-public interface MemberStatisticsService extends IService<MemberStatisticsData> {
+public interface MemberStatisticsService {
+
+    /**
+     * 保存会员日统计数据
+     *
+     * @param memberStatisticsData 会员统计数据
+     * @return 是否保存成功
+     */
+    boolean save(MemberStatisticsData memberStatisticsData);
 
     /**
      * 获取客户数量

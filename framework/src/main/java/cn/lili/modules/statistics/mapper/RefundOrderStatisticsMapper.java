@@ -9,6 +9,8 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.math.BigDecimal;
+
 /**
  * 退款统计数据处理层
  *
@@ -18,12 +20,21 @@ import org.apache.ibatis.annotations.Select;
 public interface RefundOrderStatisticsMapper extends BaseMapper<StoreFlow> {
 
     /**
-     * 退款统计
+     * 退款统计分页
      *
      * @param page         分页
      * @param queryWrapper 查询条件
      * @return 退款统计分页
      */
     @Select("SELECT refund_sn,store_name,member_name,name,specs,final_price FROM li_store_flow ${ew.customSqlSegment}")
-    IPage<RefundOrderStatisticsDataVO> getRefundStatisticsData(IPage<RefundOrderStatisticsDataVO> page, @Param(Constants.WRAPPER) Wrapper<RefundOrderStatisticsDataVO> queryWrapper);
+    IPage<RefundOrderStatisticsDataVO> getRefundStatisticsData(IPage<RefundOrderStatisticsDataVO> page, @Param(Constants.WRAPPER) Wrapper<StoreFlow> queryWrapper);
+
+    /**
+     * 汇总退款订单总金额
+     *
+     * @param queryWrapper 查询条件
+     * @return 退款总金额
+     */
+    @Select("SELECT SUM(final_price) FROM li_store_flow ${ew.customSqlSegment}")
+    BigDecimal sumRefundPrice(@Param(Constants.WRAPPER) Wrapper<StoreFlow> queryWrapper);
 }
