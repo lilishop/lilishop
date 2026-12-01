@@ -19,9 +19,8 @@ import cn.lili.modules.stock.entity.enums.StockFlowDirectionEnum;
 import cn.lili.modules.stock.event.StockFlowEvent;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,44 +42,23 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-@NoArgsConstructor
+@RequiredArgsConstructor
 public class GoodsSkuStockManager {
 
-    @Autowired
-    private GoodsSkuMapper goodsSkuMapper;
+    /** 商品SKU数据访问 */
+    private final GoodsSkuMapper goodsSkuMapper;
 
-    @Autowired
-    private GoodsStockAggregateSupport stockAggregates;
+    /** 商品库存汇总支持组件 */
+    private final GoodsStockAggregateSupport stockAggregates;
 
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
-    @Autowired
-    private Cache cache;
+    /** 缓存客户端 */
+    private final Cache cache;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-
-    /**
-     * 全参构造函数，用于非 Spring 托管环境及单元测试装配
-     *
-     * @param goodsSkuMapper            SKU 数据映射器
-     * @param stockAggregates              商品库存汇总组件
-     * @param promotionGoodsService     促销商品服务
-     * @param cache                     缓存客户端
-     * @param applicationEventPublisher 领域事件发布器
-     */
-    public GoodsSkuStockManager(GoodsSkuMapper goodsSkuMapper,
-                                GoodsStockAggregateSupport stockAggregates,
-                                PromotionGoodsService promotionGoodsService,
-                                Cache cache,
-                                ApplicationEventPublisher applicationEventPublisher) {
-        this.goodsSkuMapper = goodsSkuMapper;
-        this.stockAggregates = stockAggregates;
-        this.promotionGoodsService = promotionGoodsService;
-        this.cache = cache;
-        this.applicationEventPublisher = applicationEventPublisher;
-    }
+    /** 领域事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * 批量直接覆盖更新 SKU 目标库存（默认不记录业务流水）
@@ -463,7 +441,8 @@ public class GoodsSkuStockManager {
 
     /**
      * 主动库存入口锁定数据库最新行，与登记串行；其他调用保持既有缓存读取规则。
-     * @param skuId SKU ID
+     *
+     * @param skuId   SKU ID
      * @param context 来源上下文
      * @return 当前 SKU
      */
@@ -473,15 +452,18 @@ public class GoodsSkuStockManager {
         }
         GoodsSku sku = goodsSkuMapper.selectOne(new LambdaQueryWrapper<GoodsSku>()
                 .eq(GoodsSku::getId, skuId).last("FOR UPDATE"));
-        if (sku == null) { throw new ServiceException(ResultCode.GOODS_NOT_EXIST); }
+        if (sku == null) {
+            throw new ServiceException(ResultCode.GOODS_NOT_EXIST);
+        }
         return sku;
     }
 
     /**
      * 仅主动补货的0到正数变化发布同步信号，监听器与库存同事务落库，登记服务限制适用商品类型。
-     * @param skuId SKU ID
-     * @param before 原库存
-     * @param after 新库存
+     *
+     * @param skuId   SKU ID
+     * @param before  原库存
+     * @param after   新库存
      * @param context 可信业务入口上下文
      */
     private void publishArrival(String skuId, Integer before, Integer after, StockFlowContext context) {
@@ -513,4 +495,5 @@ public class GoodsSkuStockManager {
             }
         }
     }
+
 }

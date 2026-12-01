@@ -1,18 +1,15 @@
 package cn.lili.modules.goods.serviceimpl;
 
-import java.math.BigDecimal;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.NumberUtil;
 import cn.lili.cache.Cache;
-import cn.lili.cache.CachePrefix;
+import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
-import cn.lili.mybatis.util.PageUtil;
 import cn.lili.message.LiliMessageTemplate;
+import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.dos.GoodsGallery;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
@@ -20,55 +17,60 @@ import cn.lili.modules.goods.entity.dto.GoodsOperationDTO;
 import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.goods.entity.dto.GoodsSkuDTO;
 import cn.lili.modules.goods.entity.dto.GoodsSkuStockDTO;
-import cn.lili.modules.stock.entity.dto.StockFlowContext;
 import cn.lili.modules.goods.entity.enums.GoodsAuthEnum;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.entity.vos.GoodsSkuSpecVO;
 import cn.lili.modules.goods.entity.vos.GoodsSkuVO;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
-import cn.lili.modules.goods.entity.vos.SpecValueVO;
 import cn.lili.modules.goods.mapper.GoodsSkuMapper;
 import cn.lili.modules.goods.service.GoodsGalleryService;
-import cn.lili.modules.goods.support.GoodsVOAssembler;
-import cn.lili.modules.goods.support.GoodsSkuReadSupport;
-import cn.lili.modules.goods.support.GoodsSkuStatusSupport;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.goods.sku.GoodsSkuBuilder;
+import cn.lili.modules.goods.support.GoodsSkuReadSupport;
 import cn.lili.modules.goods.support.GoodsSkuSpecAssembler;
+import cn.lili.modules.goods.support.GoodsSkuStatusSupport;
 import cn.lili.modules.goods.support.GoodsSkuStockExcelSupport;
 import cn.lili.modules.goods.support.GoodsSkuStockManager;
+import cn.lili.modules.goods.support.GoodsVOAssembler;
 import cn.lili.modules.member.entity.dos.FootPrint;
-import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.modules.promotion.entity.dos.Coupon;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
 import cn.lili.modules.promotion.entity.enums.CouponGetEnum;
-import cn.lili.common.enums.PromotionTypeEnum;
-import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.modules.promotion.service.CouponService;
+import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.SingleReductionSupport;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.service.GoodsIndexService;
+import cn.lili.modules.stock.entity.dto.StockFlowContext;
+import cn.lili.mybatis.util.PageUtil;
 import cn.lili.rocketmq.tags.GoodsTagsEnum;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -79,36 +81,109 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> implements GoodsSkuService {
+@RequiredArgsConstructor
+public class GoodsSkuServiceImpl implements GoodsSkuService {
 
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private MemberCouponService memberCouponService;
-    @Autowired
-    private GoodsGalleryService goodsGalleryService;
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-    @Autowired
-    private GoodsVOAssembler goodsVOAssembler;
-    @Autowired
-    private GoodsSkuReadSupport skuReads;
-    @Autowired
-    private GoodsSkuStatusSupport skuStatus;
-    @Autowired
-    private GoodsIndexService goodsIndexService;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private GoodsSkuStockExcelSupport goodsSkuStockExcelSupport;
-    @Autowired
-    private GoodsSkuSpecAssembler goodsSkuSpecAssembler;
-    @Autowired
-    private GoodsSkuStockManager goodsSkuStockManager;
+    /** 商品SKU数据访问 */
+    private final GoodsSkuMapper goodsSkuMapper;
+
+    /** 缓存服务 */
+    private final Cache cache;
+
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
+
+    /** 商品相册服务 */
+    private final GoodsGalleryService goodsGalleryService;
+
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /** 商品视图组装器 */
+    private final GoodsVOAssembler goodsVOAssembler;
+
+    /** SKU基础查询支持组件 */
+    private final GoodsSkuReadSupport skuReads;
+
+    /** SKU状态批量更新支持组件 */
+    private final GoodsSkuStatusSupport skuStatus;
+
+    /** 商品搜索索引服务 */
+    private final GoodsIndexService goodsIndexService;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+
+    /** 优惠券服务 */
+    private final CouponService couponService;
+
+    /** SKU库存Excel导入导出支持组件 */
+    private final GoodsSkuStockExcelSupport goodsSkuStockExcelSupport;
+
+    /** SKU规格视图组装器 */
+    private final GoodsSkuSpecAssembler goodsSkuSpecAssembler;
+
+    /** SKU库存管理器 */
+    private final GoodsSkuStockManager goodsSkuStockManager;
+
+    @Override
+    public GoodsSku getById(String id) {
+        return goodsSkuMapper.selectById(id);
+    }
+
+    @Override
+    public List<GoodsSku> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().in(GoodsSku::getId, ids));
+    }
+
+    @Override
+    public List<GoodsSku> listByIdsOrSns(Collection<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery()
+                .and(w -> w.in(GoodsSku::getId, codes).or().in(GoodsSku::getSn, codes)));
+    }
+
+    @Override
+    public IPage<GoodsSku> page(IPage<GoodsSku> page, Wrapper<GoodsSku> queryWrapper) {
+        return goodsSkuMapper.selectPage(page, queryWrapper);
+    }
+
+    @Override
+    public List<GoodsSku> listByStoreId(String storeId) {
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getStoreId, storeId));
+    }
+
+    @Override
+    public long countAlertQuantity(String storeId) {
+        return goodsSkuMapper.selectCount(Wrappers.<GoodsSku>lambdaQuery()
+                .eq(CharSequenceUtil.isNotBlank(storeId), GoodsSku::getStoreId, storeId)
+                .eq(GoodsSku::getMarketEnable, GoodsStatusEnum.UPPER.name())
+                .apply("quantity < alert_quantity")
+                .gt(GoodsSku::getAlertQuantity, 0));
+    }
+
+    @Override
+    public boolean increaseQuantityDirectly(String skuId, int quantity) {
+        return goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
+                .eq(GoodsSku::getId, skuId)
+                .setSql("quantity = quantity + {0}", quantity)) > 0;
+    }
+
+    @Override
+    public boolean reduceQuantityDirectly(String skuId, int quantity) {
+        return goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
+                .eq(GoodsSku::getId, skuId)
+                .ge(GoodsSku::getQuantity, quantity)
+                .setSql("quantity = quantity - {0}", quantity)) > 0;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -121,8 +196,8 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         for (GoodsSku sku : skuList) {
             this.applyECouponQuantityOnSave(sku);
             this.extendOldSkuValue(sku);
+            goodsSkuMapper.insert(sku);
         }
-        this.saveBatch(skuList);
     }
 
     @Override
@@ -130,7 +205,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
     public void update(Goods goods, GoodsOperationDTO goodsOperationDTO) {
         // 编辑与新增使用同一构建规则，避免新增规格缺少公共字段或信任前端传入的归属信息。
         List<GoodsSku> skuList = GoodsSkuBuilder.buildBatch(goods, goodsOperationDTO.getSkuList());
-        List<GoodsSku> list = this.list(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getGoodsId, goods.getId()));
+        List<GoodsSku> list = goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getGoodsId, goods.getId()));
         List<GoodsSku> newSku = new ArrayList<>();
         List<GoodsSku> oldSku = new ArrayList<>();
         closePromotion(list, skuList);
@@ -145,18 +220,18 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         }
         this.renderGoodsSkuList(newSku, goodsOperationDTO);
         this.renderGoodsSkuList(oldSku, goodsOperationDTO);
-        if (!newSku.isEmpty()) {
-            this.saveBatch(newSku);
+        for (GoodsSku sku : newSku) {
+            goodsSkuMapper.insert(sku);
         }
-        if (!oldSku.isEmpty()) {
-            this.updateBatchById(oldSku);
+        for (GoodsSku sku : oldSku) {
+            goodsSkuMapper.updateById(sku);
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(GoodsSku goodsSku) {
-        this.updateById(goodsSku);
+        goodsSkuMapper.updateById(goodsSku);
         cache.remove(GoodsSkuService.getCacheKeys(goodsSku.getId()));
         cache.put(GoodsSkuService.getCacheKeys(goodsSku.getId()), goodsSku);
     }
@@ -221,7 +296,9 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
                         }
                     }
                 }
-                return (jsonObject.get("getType") == null || CouponGetEnum.FREE.name().equals(jsonObject.getString("getType"))) && (jsonObject.get("startTime") != null && jsonObject.getObject("startTime", Date.class).getTime() <= System.currentTimeMillis()) && (jsonObject.get("endTime") == null || jsonObject.getObject("endTime", Date.class).getTime() >= System.currentTimeMillis());
+                return (jsonObject.get("getType") == null || CouponGetEnum.FREE.name().equals(jsonObject.getString("getType")))
+                        && (jsonObject.get("startTime") != null && jsonObject.getObject("startTime", Date.class).getTime() <= System.currentTimeMillis())
+                        && (jsonObject.get("endTime") == null || jsonObject.getObject("endTime", Date.class).getTime() >= System.currentTimeMillis());
             }).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
             Optional<Map.Entry<String, Object>> containsPromotion =
@@ -274,12 +351,12 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGoodsSkuStatus(Goods goods) {
-        LambdaUpdateWrapper<GoodsSku> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(GoodsSku::getGoodsId, goods.getId());
-        updateWrapper.set(GoodsSku::getMarketEnable, goods.getMarketEnable());
-        updateWrapper.set(GoodsSku::getAuthFlag, goods.getAuthFlag());
-        updateWrapper.set(GoodsSku::getDeleteFlag, goods.getDeleteFlag());
-        this.update(updateWrapper);
+        LambdaUpdateWrapper<GoodsSku> updateWrapper = Wrappers.<GoodsSku>lambdaUpdate()
+                .eq(GoodsSku::getGoodsId, goods.getId())
+                .set(GoodsSku::getMarketEnable, goods.getMarketEnable())
+                .set(GoodsSku::getAuthFlag, goods.getAuthFlag())
+                .set(GoodsSku::getDeleteFlag, goods.getDeleteFlag());
+        goodsSkuMapper.update(null, updateWrapper);
         this.clearCacheByGoodsId(goods.getId());
     }
 
@@ -295,11 +372,10 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         if (goodsIds == null || goodsIds.isEmpty()) {
             return;
         }
-        LambdaUpdateWrapper<GoodsSku> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.in(GoodsSku::getGoodsId, goodsIds);
-        updateWrapper.set(GoodsSku::getMarketEnable, marketEnable);
-        this.update(updateWrapper);
-        List<GoodsSku> list = this.list(new LambdaQueryWrapper<GoodsSku>().in(GoodsSku::getGoodsId, goodsIds));
+        goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
+                .in(GoodsSku::getGoodsId, goodsIds)
+                .set(GoodsSku::getMarketEnable, marketEnable));
+        List<GoodsSku> list = goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().in(GoodsSku::getGoodsId, goodsIds));
         for (GoodsSku goodsSku : list) {
             this.clearCache(goodsSku.getId());
         }
@@ -317,12 +393,12 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public List<GoodsSku> getGoodsSkuListByGoodsId(String goodsId) {
-        return this.list(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getGoodsId, goodsId));
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getGoodsId, goodsId));
     }
 
     @Override
     public List<GoodsSku> listByIdsAndStoreId(List<String> skuIds, String storeId) {
-        return this.list(new LambdaQueryWrapper<GoodsSku>()
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery()
                 .in(GoodsSku::getId, skuIds)
                 .eq(GoodsSku::getStoreId, storeId)
                 .eq(GoodsSku::getDeleteFlag, false));
@@ -330,7 +406,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public List<GoodsSku> listByGoodsIdAndStoreId(String goodsId, String storeId) {
-        return this.list(new LambdaQueryWrapper<GoodsSku>()
+        return goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery()
                 .eq(GoodsSku::getGoodsId, goodsId)
                 .eq(GoodsSku::getStoreId, storeId)
                 .eq(GoodsSku::getDeleteFlag, false));
@@ -348,7 +424,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public IPage<GoodsSku> getGoodsSkuByPage(GoodsSearchParams searchParams) {
-        return this.page(PageUtil.initPage(searchParams), searchParams.queryWrapper());
+        return goodsSkuMapper.selectPage(PageUtil.initPage(searchParams), searchParams.queryWrapper());
     }
 
     @Override
@@ -368,102 +444,113 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public IPage<GoodsSkuDTO> getGoodsSkuDTOByPage(Page<GoodsSkuDTO> page, Wrapper<GoodsSkuDTO> queryWrapper) {
-        return this.baseMapper.queryByParams(page, queryWrapper);
+        return goodsSkuMapper.queryByParams(page, queryWrapper);
     }
 
     @Override
     public List<GoodsSku> getGoodsSkuByList(GoodsSearchParams searchParams) {
-        return this.list(searchParams.queryWrapper());
+        return goodsSkuMapper.selectList(searchParams.queryWrapper());
     }
 
     @Override
     public void updateStocks(List<GoodsSkuStockDTO> goodsSkuStockDTOS) {
-        getGoodsSkuStockManager().updateStocks(goodsSkuStockDTOS);
+        goodsSkuStockManager.updateStocks(goodsSkuStockDTOS);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStocks(List<GoodsSkuStockDTO> goodsSkuStockDTOS, StockFlowContext flowContext) {
-        getGoodsSkuStockManager().updateStocks(goodsSkuStockDTOS, flowContext);
+        goodsSkuStockManager.updateStocks(goodsSkuStockDTOS, flowContext);
     }
 
     @Override
     public void updateStocksByType(List<GoodsSkuStockDTO> goodsSkuStockDTOS) {
-        getGoodsSkuStockManager().updateStocksByType(goodsSkuStockDTOS);
+        goodsSkuStockManager.updateStocksByType(goodsSkuStockDTOS);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStocksByType(List<GoodsSkuStockDTO> goodsSkuStockDTOS, StockFlowContext flowContext) {
-        getGoodsSkuStockManager().updateStocksByType(goodsSkuStockDTOS, flowContext);
+        goodsSkuStockManager.updateStocksByType(goodsSkuStockDTOS, flowContext);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateAlertQuantity(GoodsSkuStockDTO goodsSkuStockDTO) {
-        getGoodsSkuStockManager().updateAlertQuantity(goodsSkuStockDTO);
+        goodsSkuStockManager.updateAlertQuantity(goodsSkuStockDTO);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void batchUpdateAlertQuantity(List<GoodsSkuStockDTO> goodsSkuStockDTOS) {
-        getGoodsSkuStockManager().batchUpdateAlertQuantity(goodsSkuStockDTOS);
+        goodsSkuStockManager.batchUpdateAlertQuantity(goodsSkuStockDTOS);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStock(String skuId, Integer quantity) {
-        getGoodsSkuStockManager().updateStock(skuId, quantity);
+        goodsSkuStockManager.updateStock(skuId, quantity);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStock(String skuId, Integer quantity, StockFlowContext flowContext) {
-        getGoodsSkuStockManager().updateStock(skuId, quantity, flowContext);
+        goodsSkuStockManager.updateStock(skuId, quantity, flowContext);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStockFromCardKeySync(String skuId, Integer quantity) {
-        getGoodsSkuStockManager().updateStockFromCardKeySync(skuId, quantity);
+        goodsSkuStockManager.updateStockFromCardKeySync(skuId, quantity);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStock(String skuId, Integer quantity, String type) {
-        getGoodsSkuStockManager().updateStock(skuId, quantity, type);
+        goodsSkuStockManager.updateStock(skuId, quantity, type);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateStock(String skuId, Integer quantity, String type, StockFlowContext flowContext) {
-        getGoodsSkuStockManager().updateStock(skuId, quantity, type, flowContext);
+        goodsSkuStockManager.updateStock(skuId, quantity, type, flowContext);
     }
 
     @Override
     public Integer getStock(String skuId) {
-        return getGoodsSkuStockManager().getStock(skuId);
+        return goodsSkuStockManager.getStock(skuId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGoodsStock(List<GoodsSku> goodsSkus) {
-        getGoodsSkuStockManager().updateGoodsStock(goodsSkus);
+        goodsSkuStockManager.updateGoodsStock(goodsSkus);
     }
 
     @Override
     public List<String> getSkuIdsByGoodsId(String goodsId) {
-        return this.baseMapper.getGoodsSkuIdByGoodsId(goodsId);
+        return goodsSkuMapper.getGoodsSkuIdByGoodsId(goodsId);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean deleteAndInsertGoodsSkus(List<GoodsSku> goodsSkus) {
-        return this.saveOrUpdateBatch(goodsSkus);
+        if (goodsSkus == null || goodsSkus.isEmpty()) {
+            return false;
+        }
+        for (GoodsSku sku : goodsSkus) {
+            if (CharSequenceUtil.isBlank(sku.getId()) || goodsSkuMapper.selectById(sku.getId()) == null) {
+                goodsSkuMapper.insert(sku);
+            } else {
+                goodsSkuMapper.updateById(sku);
+            }
+        }
+        return true;
     }
 
     @Override
     public Long countSkuNum(String storeId) {
-        return this.count(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getStoreId, storeId));
+        return goodsSkuMapper.selectCount(Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getStoreId, storeId));
     }
 
     @Override
@@ -477,12 +564,14 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public void updateGoodsSkuBuyCount(String skuId, int buyCount) {
-        this.update(new LambdaUpdateWrapper<GoodsSku>().eq(GoodsSku::getId, skuId).set(GoodsSku::getBuyCount, buyCount));
+        goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
+                .eq(GoodsSku::getId, skuId)
+                .set(GoodsSku::getBuyCount, buyCount));
     }
 
     @Override
     public void updateGoodsSkuVirtualSales(String skuId, int virtualSales) {
-        this.update(new LambdaUpdateWrapper<GoodsSku>()
+        goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
                 .eq(GoodsSku::getId, skuId)
                 .set(GoodsSku::getVirtualSales, virtualSales));
         cache.remove(GoodsSkuService.getCacheKeys(skuId));
@@ -493,7 +582,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
         if (skuIds == null || skuIds.isEmpty()) {
             return;
         }
-        this.update(new LambdaUpdateWrapper<GoodsSku>()
+        goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
                 .in(GoodsSku::getId, skuIds)
                 .set(GoodsSku::getVirtualSales, virtualSales));
         skuIds.forEach(id -> cache.remove(GoodsSkuService.getCacheKeys(id)));
@@ -501,7 +590,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public void updateGoodsSkuGrade(String goodsId, double grade, int commentNum) {
-        this.update(new LambdaUpdateWrapper<GoodsSku>()
+        goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
                 .eq(GoodsSku::getGoodsId, goodsId)
                 .set(GoodsSku::getGrade, grade)
                 .set(GoodsSku::getCommentNum, commentNum));
@@ -509,20 +598,20 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
 
     @Override
     public Integer getGoodsStock(String goodsId) {
-        return getGoodsSkuStockManager().getGoodsStock(goodsId);
+        return goodsSkuStockManager.getGoodsStock(goodsId);
     }
 
     @Override
     public Boolean freight(List<String> goodsId, String templateId) {
-        return this.update(new LambdaUpdateWrapper<GoodsSku>()
+        return goodsSkuMapper.update(null, Wrappers.<GoodsSku>lambdaUpdate()
                 .in(GoodsSku::getGoodsId, goodsId)
-                .set(GoodsSku::getFreightTemplateId, templateId));
+                .set(GoodsSku::getFreightTemplateId, templateId)) > 0;
     }
 
     /**
      * 优先使用SKU规格图片，单规格未生成规格JSON或未配置规格图片时回退到商品主图。
      *
-     * @param goodsSku 待填充图片的SKU
+     * @param goodsSku    待填充图片的SKU
      * @param goodsImages 商品主图列表，无图片时保持原值
      */
     void renderImages(GoodsSku goodsSku, List<String> goodsImages) {
@@ -546,18 +635,9 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
     }
 
     /**
-     * 获取已注入的SKU库存管理组件。
-     *
-     * @return SKU库存管理组件
-     */
-    private GoodsSkuStockManager getGoodsSkuStockManager() {
-        return this.goodsSkuStockManager;
-    }
-
-    /**
      * 关闭已从商品规格列表中删除的SKU所关联的促销。
      *
-     * @param list 保存前的SKU列表
+     * @param list    保存前的SKU列表
      * @param skuList 本次保留的SKU列表
      */
     private void closePromotion(List<GoodsSku> list, List<GoodsSku> skuList) {
@@ -569,19 +649,9 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
     }
 
     /**
-     * 委托库存组件清理SKU及商品关联的库存缓存。
-     *
-     * @param skuId SKU ID
-     * @param goodsId 商品ID
-     */
-    private void clearStockRelatedCache(String skuId, String goodsId) {
-        getGoodsSkuStockManager().clearStockRelatedCache(skuId, goodsId);
-    }
-
-    /**
      * 优先读取商品分类名称，缺失时使用索引中的分类名称路径。
      *
-     * @param goodsVO 商品详情
+     * @param goodsVO    商品详情
      * @param goodsIndex 商品索引信息
      * @return 分类名称数组，均未配置时为null
      */
@@ -602,7 +672,7 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
      * @param goodsId 商品ID
      */
     private void clearCacheByGoodsId(String goodsId) {
-        List<GoodsSku> goodsSkuList = this.list(new LambdaQueryWrapper<GoodsSku>().eq(GoodsSku::getGoodsId, goodsId));
+        List<GoodsSku> goodsSkuList = goodsSkuMapper.selectList(Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getGoodsId, goodsId));
         for (GoodsSku goodsSku : goodsSkuList) {
             this.clearCache(goodsSku.getId());
         }
@@ -652,11 +722,12 @@ public class GoodsSkuServiceImpl extends ServiceImpl<GoodsSkuMapper, GoodsSku> i
      * 消息模板已配置时异步发送消息，沿用公共发送回调。
      *
      * @param destination 消息目标主题及标签
-     * @param payload 待发送消息内容
+     * @param payload     待发送消息内容
      */
     private void asyncSendIfPresent(String destination, Object payload) {
         if (liliMessageTemplate != null) {
-            liliMessageTemplate.asyncSend(destination, payload, cn.lili.message.MessageSendCallbackBuilder.commonCallback());
+            liliMessageTemplate.asyncSend(destination, payload, MessageSendCallbackBuilder.commonCallback());
         }
     }
+
 }

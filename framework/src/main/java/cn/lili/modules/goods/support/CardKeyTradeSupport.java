@@ -1,6 +1,6 @@
 package cn.lili.modules.goods.support;
 
-import cn.lili.modules.goods.serviceimpl.CardKeyServiceImpl;
+import cn.lili.modules.goods.mapper.CardKeyMapper;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.ResultCode;
@@ -47,18 +47,17 @@ import java.util.function.IntSupplier;
 public class CardKeyTradeSupport {
 
     public static final int MAX_BUY_QUANTITY = 999;
-    public static final String GIFT_FULFILL_FAIL_CANCEL_REASON = "满赠电子卡券发放失败";
 
     /**
      * 增强订单详情（填充卡密履约状态、已交付卡密列表及满赠子单摘要）。
      *
-     * @param service 卡密服务实现
-     * @param orderDetailVO 订单详情展示对象
-     * @param orderMapper 订单映射
-     * @param orderItemService 订单项服务
+     * @param cardKeyMapper     卡密数据访问
+     * @param orderDetailVO     订单详情展示对象
+     * @param orderMapper       订单映射
+     * @param orderItemService  订单项服务
      * @param cardKeySecretUtil 卡密解密组件
      */
-    public static void enrichOrderDetail(CardKeyServiceImpl service,
+    public static void enrichOrderDetail(CardKeyMapper cardKeyMapper,
                                          OrderDetailVO orderDetailVO,
                                          OrderMapper orderMapper,
                                          OrderItemService orderItemService,
@@ -70,25 +69,25 @@ public class CardKeyTradeSupport {
         if (OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())
                 && CollUtil.isNotEmpty(orderDetailVO.getOrderItems())) {
             for (OrderItem orderItem : orderDetailVO.getOrderItems()) {
-                applyCardKeyFulfillToOrderItem(service, order, orderItem, cardKeySecretUtil);
+                applyCardKeyFulfillToOrderItem(cardKeyMapper, order, orderItem, cardKeySecretUtil);
             }
         }
         if (!isGiftECouponOrder(order) && CharSequenceUtil.isBlank(order.getParentOrderSn())) {
-            orderDetailVO.setGiftECouponOrders(loadGiftECouponSummaries(service, orderMapper, orderItemService, cardKeySecretUtil, order.getSn()));
+            orderDetailVO.setGiftECouponOrders(loadGiftECouponSummaries(cardKeyMapper, orderMapper, orderItemService, cardKeySecretUtil, order.getSn()));
         }
     }
 
     /**
      * 将卡密履约结果注入单个订单项。
      */
-    public static void applyCardKeyFulfillToOrderItem(CardKeyServiceImpl service,
+    public static void applyCardKeyFulfillToOrderItem(CardKeyMapper cardKeyMapper,
                                                      Order order,
                                                      OrderItem orderItem,
                                                      CardKeySecretUtil cardKeySecretUtil) {
         CardKeyFulfillStatusEnum status = resolveCardKeyFulfillStatus(order);
         String message = resolveCardKeyFulfillMessage(order, status);
         List<CardKeyVO> cardKeys = CardKeyFulfillStatusEnum.DELIVERED.equals(status)
-                ? listCardKeyVOByOrderItemSn(service, cardKeySecretUtil, orderItem.getSn(), true)
+                ? listCardKeyVOByOrderItemSn(cardKeyMapper, cardKeySecretUtil, orderItem.getSn(), true)
                 : new ArrayList<>();
         if (CardKeyFulfillStatusEnum.DELIVERED.equals(status) && cardKeys.isEmpty()) {
             status = CardKeyFulfillStatusEnum.FAILED;
@@ -126,11 +125,6 @@ public class CardKeyTradeSupport {
      */
     public static String resolveCardKeyFulfillMessage(Order order, CardKeyFulfillStatusEnum status) {
         if (CardKeyFulfillStatusEnum.FAILED.equals(status)) {
-            if (GIFT_FULFILL_FAIL_CANCEL_REASON.equals(order.getCancelReason())) {
-                return isGiftECouponOrder(order)
-                        ? "满赠电子卡券发放失败，赠品子单已取消，主订单不受影响"
-                        : order.getCancelReason();
-            }
             return CharSequenceUtil.blankToDefault(order.getCancelReason(), "卡密发放失败");
         }
         if (CardKeyFulfillStatusEnum.DELIVERED.equals(status)) {
@@ -148,7 +142,7 @@ public class CardKeyTradeSupport {
     /**
      * 加载主订单关联的满赠电子卡券子单概要列表。
      */
-    public static List<GiftECouponOrderSummaryVO> loadGiftECouponSummaries(CardKeyServiceImpl service,
+    public static List<GiftECouponOrderSummaryVO> loadGiftECouponSummaries(CardKeyMapper cardKeyMapper,
                                                                           OrderMapper orderMapper,
                                                                           OrderItemService orderItemService,
                                                                           CardKeySecretUtil cardKeySecretUtil,
@@ -178,7 +172,7 @@ public class CardKeyTradeSupport {
             List<CardKeyVO> cardKeys = new ArrayList<>();
             if (CardKeyFulfillStatusEnum.DELIVERED.equals(status)) {
                 for (OrderItem giftItem : giftItems) {
-                    cardKeys.addAll(listCardKeyVOByOrderItemSn(service, cardKeySecretUtil, giftItem.getSn(), true));
+                    cardKeys.addAll(listCardKeyVOByOrderItemSn(cardKeyMapper, cardKeySecretUtil, giftItem.getSn(), true));
                 }
                 if (cardKeys.isEmpty()) {
                     summary.setCardKeyFulfillStatus(CardKeyFulfillStatusEnum.FAILED.name());
@@ -196,11 +190,11 @@ public class CardKeyTradeSupport {
     /**
      * 按订单项编号查询已分配卡密列表（支持解密）。
      */
-    public static List<CardKeyVO> listCardKeyVOByOrderItemSn(CardKeyServiceImpl service,
+    public static List<CardKeyVO> listCardKeyVOByOrderItemSn(CardKeyMapper cardKeyMapper,
                                                              CardKeySecretUtil cardKeySecretUtil,
                                                              String orderItemSn,
                                                              boolean includeStatus) {
-        List<CardKey> list = service.list(new LambdaQueryWrapper<CardKey>()
+        List<CardKey> list = cardKeyMapper.selectList(new LambdaQueryWrapper<CardKey>()
                 .eq(CardKey::getOrderItemSn, orderItemSn)
                 .eq(CardKey::getStatus, CardKeyStatusEnum.ALLOCATED.name())
                 .eq(CardKey::getDeleteFlag, false)

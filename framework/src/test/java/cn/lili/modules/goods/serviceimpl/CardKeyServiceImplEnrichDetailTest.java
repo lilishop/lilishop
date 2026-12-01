@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 class CardKeyServiceImplEnrichDetailTest {
 
     private CardKeyServiceImpl cardKeyService;
+    private cn.lili.modules.goods.mapper.CardKeyMapper cardKeyMapper;
     private OrderMapper orderMapper;
     private OrderItemService orderItemService;
 
@@ -48,12 +49,12 @@ class CardKeyServiceImplEnrichDetailTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
+        cardKeyMapper = mock(cn.lili.modules.goods.mapper.CardKeyMapper.class);
         orderMapper = mock(OrderMapper.class);
         orderItemService = mock(OrderItemService.class);
-        ReflectionTestUtils.setField(cardKeyService, "orderMapper", orderMapper);
-        ReflectionTestUtils.setField(cardKeyService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(cardKeyService, "cardKeySecretUtil", new cn.lili.modules.goods.util.CardKeySecretUtil());
+        cardKeyService = new CardKeyServiceImpl(
+                cardKeyMapper, null, null, null, null, null, null,
+                new cn.lili.modules.goods.util.CardKeySecretUtil(), orderMapper, orderItemService);
     }
 
     /**
@@ -71,7 +72,7 @@ class CardKeyServiceImplEnrichDetailTest {
         cardKey.setCardSecret("secret-1");
         cardKey.setStatus(CardKeyStatusEnum.ALLOCATED.name());
         cardKey.setOrderItemSn("item-2");
-        doReturn(List.of(cardKey)).when(cardKeyService).list(any(Wrapper.class));
+        when(cardKeyMapper.selectList(any(Wrapper.class))).thenReturn(List.of(cardKey));
 
         cardKeyService.enrichOrderDetail(vo);
 
@@ -87,7 +88,7 @@ class CardKeyServiceImplEnrichDetailTest {
      */
     @Test
     void enrichOrderDetailMarksGiftSubOrderFailedWhenCancelled() {
-        Order giftOrder = giftOrder(OrderStatusEnum.CANCELLED.name(), "满赠电子卡券发放失败");
+        Order giftOrder = giftOrder(OrderStatusEnum.CANCELLED.name(), "满赠电子卡券发放失败，赠品子单已取消，主订单不受影响");
         OrderItem item = orderItem("G001", "item-1");
         OrderDetailVO vo = new OrderDetailVO(giftOrder, List.of(item), List.of(), null);
 
@@ -107,7 +108,7 @@ class CardKeyServiceImplEnrichDetailTest {
     @Test
     void enrichOrderDetailAggregatesGiftSubOrderOnParentOrder() {
         Order parent = normalOrder("P001");
-        Order gift = giftOrder(OrderStatusEnum.CANCELLED.name(), "满赠电子卡券发放失败");
+        Order gift = giftOrder(OrderStatusEnum.CANCELLED.name(), "满赠电子卡券发放失败，赠品子单已取消，主订单不受影响");
         gift.setSn("G002");
         OrderItem parentItem = orderItem("P001", "pi-1");
         OrderItem giftItem = orderItem("G002", "gi-1");

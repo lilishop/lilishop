@@ -48,11 +48,9 @@ class GoodsServiceImplCheckGoodsTest {
      */
     @BeforeEach
     void setUp() {
-        goodsService = new GoodsServiceImpl();
         settingService = mock(SettingService.class);
         storeService = mock(StoreService.class);
-        ReflectionTestUtils.setField(goodsService, "settingService", settingService);
-        ReflectionTestUtils.setField(goodsService, "storeService", storeService);
+        goodsService = new GoodsServiceImpl(null, settingService, null, null, storeService, null, null, null, null, null, null, null, null, null, null, null);
 
         GoodsSetting goodsSetting = new GoodsSetting();
         goodsSetting.setGoodsCheck(false);

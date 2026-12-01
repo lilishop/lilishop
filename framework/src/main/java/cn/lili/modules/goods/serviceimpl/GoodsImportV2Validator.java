@@ -4,12 +4,7 @@ import cn.lili.modules.goods.entity.dos.Category;
 import cn.lili.modules.goods.entity.dos.GoodsUnit;
 import cn.lili.modules.goods.entity.vos.CategoryBrandVO;
 import cn.lili.modules.goods.entity.vos.StoreGoodsLabelVO;
-import cn.lili.modules.goods.service.CategoryBrandService;
-import cn.lili.modules.goods.service.CategoryService;
-import cn.lili.modules.goods.service.GoodsUnitService;
-import cn.lili.modules.goods.service.StoreGoodsLabelService;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
-import cn.lili.modules.store.service.FreightTemplateService;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -29,24 +24,14 @@ public class GoodsImportV2Validator {
     /**
      * 校验一个商品组并做组内继承：先将首行的商品级字段继承到留空的续行，再做行级 SKU 校验与商品级字段校验。
      *
-     * @param goodsNo                商品序号（Excel 第 A 列分组标识）
-     * @param rows                   该商品组的全部数据行，首行为商品级字段来源
-     * @param categoryService        分类服务
-     * @param categoryBrandService   分类品牌服务
-     * @param freightTemplateService 运费模板服务
-     * @param goodsUnitService       计量单位服务
-     * @param storeGoodsLabelService 店铺分类服务
-     * @param storeId                当前商家店铺 ID
+     * @param goodsNo 商品序号（Excel 第 A 列分组标识）
+     * @param rows    该商品组的全部数据行，首行为商品级字段来源
+     * @param lookup  单批次导入查询缓存上下文
      * @return null 表示校验通过，否则返回含行号的失败原因
      */
     public static String validateGroup(Integer goodsNo,
                                        List<GoodsImportV2ServiceImpl.Row> rows,
-                                       CategoryService categoryService,
-                                       CategoryBrandService categoryBrandService,
-                                       FreightTemplateService freightTemplateService,
-                                       GoodsUnitService goodsUnitService,
-                                       StoreGoodsLabelService storeGoodsLabelService,
-                                       String storeId) {
+                                       GoodsImportV2LookupContext lookup) {
         if (goodsNo == null) {
             return "商品序号不能为空";
         }
@@ -61,8 +46,7 @@ public class GoodsImportV2Validator {
         if (rowError != null) {
             return rowError;
         }
-        return validateGoodsFields(first, categoryService, categoryBrandService,
-                freightTemplateService, goodsUnitService, storeGoodsLabelService, storeId);
+        return validateGoodsFields(first, lookup);
     }
 
     /**
@@ -148,12 +132,7 @@ public class GoodsImportV2Validator {
      * @return null 表示通过，否则返回含行号的失败原因
      */
     public static String validateGoodsFields(GoodsImportV2ServiceImpl.Row first,
-                                            CategoryService categoryService,
-                                            CategoryBrandService categoryBrandService,
-                                            FreightTemplateService freightTemplateService,
-                                            GoodsUnitService goodsUnitService,
-                                            StoreGoodsLabelService storeGoodsLabelService,
-                                            String storeId) {
+                                             GoodsImportV2LookupContext lookup) {
         int rowNo = first.excelRowNo;
         if (first.goodsName.isEmpty()) {
             return "第" + rowNo + "行：商品名称不能为空";
@@ -174,34 +153,33 @@ public class GoodsImportV2Validator {
             return "第" + rowNo + "行：平台分类不能为空";
         }
         String categoryId = categoryIdOf(first.categoryPath);
-        String categoryError = checkCategoryPath(categoryId, first.categoryPath, rowNo, categoryService);
+        String categoryError = checkCategoryPath(categoryId, first.categoryPath, rowNo, lookup);
         if (categoryError != null) {
             return categoryError;
         }
         if (!first.brand.isEmpty()) {
-            List<CategoryBrandVO> brands = categoryBrandService.getCategoryBrandList(categoryId);
+            List<CategoryBrandVO> brands = lookup.getCategoryBrandList(categoryId);
             if (!matchesOption(first.brand, brands, CategoryBrandVO::getId, CategoryBrandVO::getName)) {
                 return "第" + rowNo + "行：品牌不属于所选分类：" + first.brand;
             }
         }
-        if (storeId == null) {
+        if (lookup.getStoreId() == null) {
             return "当前登录用户不是商家，无法导入商品";
         }
         if (first.freightTemplate.isEmpty()) {
             return "第" + rowNo + "行：运费模板不能为空";
         }
-        List<FreightTemplateVO> freightTemplates = freightTemplateService.getFreightTemplateList(storeId);
-        if (!matchesOption(first.freightTemplate, freightTemplates, FreightTemplateVO::getId, FreightTemplateVO::getName)) {
+        if (!matchesOption(first.freightTemplate, lookup.getFreightTemplates(), FreightTemplateVO::getId, FreightTemplateVO::getName)) {
             return "第" + rowNo + "行：运费模板不存在或不属于当前店铺：" + first.freightTemplate;
         }
         if (first.goodsUnit.isEmpty()) {
             return "第" + rowNo + "行：计量单位不能为空";
         }
-        if (!matchesOption(first.goodsUnit, goodsUnitService.list(), GoodsUnit::getId, GoodsUnit::getName)) {
+        if (!matchesOption(first.goodsUnit, lookup.getGoodsUnits(), GoodsUnit::getId, GoodsUnit::getName)) {
             return "第" + rowNo + "行：计量单位不存在：" + first.goodsUnit;
         }
         if (!first.storeCategory.isEmpty()) {
-            List<StoreGoodsLabelVO> labels = storeGoodsLabelService.listByStoreId(storeId);
+            List<StoreGoodsLabelVO> labels = lookup.getStoreLabels();
             for (String item : first.storeCategory.split(",")) {
                 String label = item.trim();
                 if (label.isEmpty()) {
@@ -218,19 +196,19 @@ public class GoodsImportV2Validator {
     /**
      * 校验平台分类存在且可沿 parentId 回溯出完整的三级分类路径。
      *
-     * @param categoryId      截「-」前的分类 ID
-     * @param rawValue        Excel 原始填值，用于失败原因展示
-     * @param rowNo           首行行号
-     * @param categoryService 分类服务
+     * @param categoryId 截「-」前的分类 ID
+     * @param rawValue   Excel 原始填值，用于失败原因展示
+     * @param rowNo      首行行号
+     * @param lookup     单批次导入查询缓存上下文
      * @return null 表示通过，否则返回失败原因
      */
-    public static String checkCategoryPath(String categoryId, String rawValue, int rowNo, CategoryService categoryService) {
-        Category leaf = categoryService.getCategoryById(categoryId);
+    public static String checkCategoryPath(String categoryId, String rawValue, int rowNo, GoodsImportV2LookupContext lookup) {
+        Category leaf = lookup.getCategoryById(categoryId);
         if (leaf == null) {
             return "第" + rowNo + "行：平台分类不存在：" + rawValue;
         }
-        Category second = leaf.getParentId() == null ? null : categoryService.getCategoryById(leaf.getParentId());
-        Category top = second == null || second.getParentId() == null ? null : categoryService.getCategoryById(second.getParentId());
+        Category second = leaf.getParentId() == null ? null : lookup.getCategoryById(leaf.getParentId());
+        Category top = second == null || second.getParentId() == null ? null : lookup.getCategoryById(second.getParentId());
         if (second == null || top == null) {
             return "第" + rowNo + "行：平台分类须为三级分类：" + rawValue;
         }

@@ -5,9 +5,10 @@ import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.dos.GoodsSearchParam;
 import cn.lili.modules.goods.entity.dto.RebuildStatus;
 import cn.lili.modules.goods.mapper.GoodsMapper;
+import cn.lili.modules.goods.mapper.GoodsSearchParamMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,6 +55,7 @@ import static org.mockito.Mockito.when;
 class GoodsSearchParamRebuildTest {
 
     private GoodsSearchParamServiceImpl service;
+    private GoodsSearchParamMapper goodsSearchParamMapper;
     private GoodsMapper goodsMapper;
     private RedissonClient redissonClient;
     private RLock lock;
@@ -77,17 +79,19 @@ class GoodsSearchParamRebuildTest {
     void setUp() {
         PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
         when(transactionManager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
-        service = spy(new GoodsSearchParamServiceImpl(transactionManager));
+        goodsSearchParamMapper = mock(GoodsSearchParamMapper.class);
         goodsMapper = mock(GoodsMapper.class);
         redissonClient = mock(RedissonClient.class);
         lock = mock(RLock.class);
         cache = mock(Cache.class);
         rebuildExecutor = mock(ThreadPoolTaskExecutor.class);
-
-        ReflectionTestUtils.setField(service, "goodsMapper", goodsMapper);
-        ReflectionTestUtils.setField(service, "redissonClient", redissonClient);
-        ReflectionTestUtils.setField(service, "cache", cache);
-        ReflectionTestUtils.setField(service, "rebuildExecutor", rebuildExecutor);
+        service = spy(new GoodsSearchParamServiceImpl(
+                goodsSearchParamMapper,
+                goodsMapper,
+                redissonClient,
+                cache,
+                rebuildExecutor,
+                transactionManager));
 
         when(redissonClient.getLock(REBUILD_LOCK_KEY)).thenReturn(lock);
     }
@@ -192,10 +196,10 @@ class GoodsSearchParamRebuildTest {
         doThrow(new IllegalStateException("illegal goods params json, goodsId=g2")).when(service).rebuildByGoodsId("g2");
 
         AtomicInteger calls = new AtomicInteger();
-        List<QueryWrapper<Goods>> wrappers = new ArrayList<>();
+        List<LambdaQueryWrapper<Goods>> wrappers = new ArrayList<>();
         when(goodsMapper.selectList(any())).thenAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            QueryWrapper<Goods> wrapper = invocation.getArgument(0);
+            LambdaQueryWrapper<Goods> wrapper = invocation.getArgument(0);
             wrappers.add(wrapper);
             int n = calls.getAndIncrement();
             if (n == 0) {
@@ -241,21 +245,17 @@ class GoodsSearchParamRebuildTest {
                 [{"paramName":"内存","paramValue":"8G","isIndex":1,"sort":2}]
                 """);
         when(goodsMapper.selectById("g1")).thenReturn(goods);
-        doReturn(true).when(service).remove(any(Wrapper.class));
-        doReturn(true).when(service).saveBatch(anyCollection());
 
         int written = service.rebuildByGoodsId("g1");
 
         assertThat(written).isEqualTo(1);
         verify(goodsMapper).selectById("g1");
-        verify(service).remove(any(Wrapper.class));
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<GoodsSearchParam>> captor = ArgumentCaptor.forClass(List.class);
-        verify(service).saveBatch(captor.capture());
-        assertThat(captor.getValue()).hasSize(1);
-        assertThat(captor.getValue().get(0).getGoodsId()).isEqualTo("g1");
-        assertThat(captor.getValue().get(0).getParamName()).isEqualTo("内存");
-        assertThat(captor.getValue().get(0).getParamValue()).isEqualTo("8G");
+        verify(goodsSearchParamMapper).delete(any(Wrapper.class));
+        ArgumentCaptor<GoodsSearchParam> captor = ArgumentCaptor.forClass(GoodsSearchParam.class);
+        verify(goodsSearchParamMapper).insert(captor.capture());
+        assertThat(captor.getValue().getGoodsId()).isEqualTo("g1");
+        assertThat(captor.getValue().getParamName()).isEqualTo("内存");
+        assertThat(captor.getValue().getParamValue()).isEqualTo("8G");
     }
 
     /**
@@ -267,13 +267,12 @@ class GoodsSearchParamRebuildTest {
         goods.setId("g-bad");
         goods.setParams("{not-an-array}");
         when(goodsMapper.selectById("g-bad")).thenReturn(goods);
-        doReturn(true).when(service).remove(any(Wrapper.class));
 
         assertThatThrownBy(() -> service.rebuildByGoodsId("g-bad"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("g-bad");
-        verify(service).remove(any(Wrapper.class));
-        verify(service, never()).saveBatch(anyCollection());
+        verify(goodsSearchParamMapper).delete(any(Wrapper.class));
+        verify(goodsSearchParamMapper, never()).insert(any(GoodsSearchParam.class));
     }
 
     /**

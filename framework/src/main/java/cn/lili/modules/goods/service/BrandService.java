@@ -1,14 +1,12 @@
 package cn.lili.modules.goods.service;
 
-
 import cn.lili.modules.goods.entity.dos.Brand;
 import cn.lili.modules.goods.entity.dto.BrandPageDTO;
 import cn.lili.modules.goods.entity.vos.BrandVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 商品品牌业务层
@@ -16,7 +14,23 @@ import java.util.Map;
  * @author pikachu
  * @since 2020-02-18 16:18:56
  */
-public interface BrandService extends IService<Brand> {
+public interface BrandService {
+
+    /**
+     * 根据ID获取品牌
+     *
+     * @param id 品牌ID
+     * @return 品牌信息
+     */
+    Brand getById(String id);
+
+    /**
+     * 根据ID集合批量查询品牌
+     *
+     * @param ids 品牌ID集合
+     * @return 品牌列表
+     */
+    List<Brand> listByIds(Collection<String> ids);
 
     /**
      * 根据条件分页获取品牌列表
@@ -32,22 +46,6 @@ public interface BrandService extends IService<Brand> {
      * @param ids 品牌id
      */
     void deleteBrands(List<String> ids);
-
-    /**
-     * 根据分类ID获取品牌列表
-     *
-     * @param categoryId 分类ID
-     * @return 品牌列表
-     */
-    List<Brand> getBrandsByCategory(String categoryId);
-
-    /**
-     * 根据分类ID获取品牌列表
-     *
-     * @param categoryIds 分类ID
-     * @return 品牌列表
-     */
-    List<Map<String, Object>> getBrandsMapsByCategory(List<String> categoryIds, String columns);
 
     /**
      * 添加品牌

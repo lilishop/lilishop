@@ -13,12 +13,10 @@ import cn.lili.modules.goods.service.GoodsSearchParamService;
 import cn.lili.modules.goods.support.GoodsSearchParamParser;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
@@ -40,8 +38,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Service
-public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMapper, GoodsSearchParam>
-        implements GoodsSearchParamService {
+public class GoodsSearchParamServiceImpl implements GoodsSearchParamService {
 
     static final String REBUILD_STATUS_KEY = "lili:goods:search-param:rebuild:status";
     static final String REBUILD_LOCK_KEY = "lili:goods:search-param:rebuild:lock";
@@ -57,23 +54,46 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
         }
     }
 
-    @Autowired
-    private GoodsMapper goodsMapper;
-    @Autowired
-    private RedissonClient redissonClient;
-    @Autowired
-    private Cache<RebuildStatus> cache;
-    @Autowired
-    @Qualifier(GoodsSearchParamRebuildConfig.EXECUTOR_BEAN_NAME)
-    private ThreadPoolTaskExecutor rebuildExecutor;
+    /** 商品参数倒排数据访问 */
+    private final GoodsSearchParamMapper goodsSearchParamMapper;
+
+    /** 商品数据访问 */
+    private final GoodsMapper goodsMapper;
+
+    /** Redisson 分布式锁客户端 */
+    private final RedissonClient redissonClient;
+
+    /** 重建状态缓存 */
+    private final Cache<RebuildStatus> cache;
+
+    /** 全量重建专用线程池 */
+    private final ThreadPoolTaskExecutor rebuildExecutor;
+
+    /** 单商品重建独立事务模板 */
     private final TransactionTemplate rebuildTransaction;
 
     /**
-     * 配置单商品重建的独立事务，存在外层事务时先挂起，避免一个商品失败影响其他商品。
+     * 初始化商品参数倒排服务并配置单商品重建的独立事务（存在外层事务时先挂起，避免一个商品失败影响其他商品）。
      *
-     * @param transactionManager 商品倒排写入使用的事务管理器
+     * @param goodsSearchParamMapper 商品参数倒排数据访问
+     * @param goodsMapper            商品数据访问
+     * @param redissonClient         Redisson 分布式锁客户端
+     * @param cache                  重建状态缓存
+     * @param rebuildExecutor        全量重建专用线程池
+     * @param transactionManager     商品倒排写入使用的事务管理器
      */
-    public GoodsSearchParamServiceImpl(PlatformTransactionManager transactionManager) {
+    public GoodsSearchParamServiceImpl(
+            GoodsSearchParamMapper goodsSearchParamMapper,
+            GoodsMapper goodsMapper,
+            RedissonClient redissonClient,
+            Cache<RebuildStatus> cache,
+            @Qualifier(GoodsSearchParamRebuildConfig.EXECUTOR_BEAN_NAME) ThreadPoolTaskExecutor rebuildExecutor,
+            PlatformTransactionManager transactionManager) {
+        this.goodsSearchParamMapper = goodsSearchParamMapper;
+        this.goodsMapper = goodsMapper;
+        this.redissonClient = redissonClient;
+        this.cache = cache;
+        this.rebuildExecutor = rebuildExecutor;
         this.rebuildTransaction = new TransactionTemplate(transactionManager);
         this.rebuildTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -84,38 +104,11 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
         doSync(goodsId, paramsJson);
     }
 
-    /**
-     * 在独立事务中现读商品参数并重建倒排，读取、删除、插入整体提交或回滚。
-     * 参数非法或写入失败时回滚并抛出异常，全量任务由调用方记录失败商品后继续处理。
-     *
-     * @param goodsId 商品主键
-     * @return 写入倒排表的行数
-     */
     @Override
     public int rebuildByGoodsId(String goodsId) {
         return rebuildTransaction.execute(status -> doRebuildByGoodsId(goodsId));
     }
 
-    /**
-     * 读取当前商品参数并替换倒排数据；非法JSON抛出异常，由外层事务回滚本次修改。
-     *
-     * @param goodsId 商品主键，不存在的商品按空参数处理
-     * @return 写入倒排表的行数
-     */
-    private int doRebuildByGoodsId(String goodsId) {
-        Goods goods = goodsMapper.selectById(goodsId);
-        String paramsJson = goods == null || goods.getParams() == null ? "[]" : goods.getParams();
-        if (isIllegalParamsJson(paramsJson)) {
-            log.warn("illegal goods params json, goodsId={}", goodsId);
-            doSync(goodsId, "[]");
-            throw new IllegalStateException("illegal goods params json, goodsId=" + goodsId);
-        }
-        return doSync(goodsId, paramsJson);
-    }
-
-    /**
-     * 提交全量重建：若已有任务在跑则直接返回 busy 状态；否则写入 running 并丢进专用线程池。
-     */
     @Override
     public RebuildStatus submitRebuildAll() {
         RebuildStatus current = getRebuildStatus();
@@ -146,33 +139,57 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
     }
 
     /**
+     * 读取当前商品参数并替换倒排数据；非法JSON抛出异常，由外层事务回滚本次修改。
+     *
+     * @param goodsId 商品主键，不存在的商品按空参数处理
+     * @return 写入倒排表的行数
+     */
+    private int doRebuildByGoodsId(String goodsId) {
+        Goods goods = goodsMapper.selectById(goodsId);
+        String paramsJson = goods == null || goods.getParams() == null ? "[]" : goods.getParams();
+        if (isIllegalParamsJson(paramsJson)) {
+            log.warn("illegal goods params json, goodsId={}", goodsId);
+            doSync(goodsId, "[]");
+            throw new IllegalStateException("illegal goods params json, goodsId=" + goodsId);
+        }
+        return doSync(goodsId, paramsJson);
+    }
+
+    /**
      * 按 goods_id 物理删除后按可索引参数重建；解析结果为空则只删不插。
      *
+     * @param goodsId    商品主键
+     * @param paramsJson 商品参数 JSON
      * @return 写入行数（仅 DELETE 时为 0）
      */
     private int doSync(String goodsId, String paramsJson) {
         // 同 goodsId 串行，避免并发编辑与 rebuild 撞唯一键
         synchronized (goodsSyncLock(goodsId)) {
-            this.remove(new LambdaQueryWrapper<GoodsSearchParam>().eq(GoodsSearchParam::getGoodsId, goodsId));
+            goodsSearchParamMapper.delete(Wrappers.<GoodsSearchParam>lambdaQuery()
+                    .eq(GoodsSearchParam::getGoodsId, goodsId));
             // 只写入 isIndex=1 且 trim/去重/长度合法的项
             List<GoodsParamsItemDTO> items = GoodsSearchParamParser.parseIndexed(paramsJson);
             if (items.isEmpty()) {
                 return 0;
             }
-            List<GoodsSearchParam> rows = new ArrayList<>(items.size());
             for (GoodsParamsItemDTO item : items) {
                 GoodsSearchParam row = new GoodsSearchParam();
                 row.setGoodsId(goodsId);
                 row.setParamName(item.getParamName());
                 row.setParamValue(item.getParamValue());
                 row.setParamSort(item.getSort());
-                rows.add(row);
+                goodsSearchParamMapper.insert(row);
             }
-            this.saveBatch(rows);
-            return rows.size();
+            return items.size();
         }
     }
 
+    /**
+     * 按商品主键哈希获取分段锁对象，降低不同商品间的锁竞争。
+     *
+     * @param goodsId 商品主键
+     * @return 分段锁对象
+     */
     private static Object goodsSyncLock(String goodsId) {
         int hash = goodsId == null ? 0 : goodsId.hashCode();
         return GOODS_SYNC_STRIPES[(hash & 0x7fffffff) % GOODS_SYNC_STRIPES.length];
@@ -255,22 +272,38 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
         }
     }
 
-    /** 按 id 升序游标取下一批商品主键，不预取 params（每个商品在 rebuildByGoodsId 内现读）。 */
+    /**
+     * 按 id 升序游标取下一批商品主键，不预取 params（每个商品在 rebuildByGoodsId 内现读）。
+     *
+     * @param lastId 上一批最后一个商品ID，首批为 null
+     * @param limit  单批查询条数上限
+     * @return 商品主键列表
+     */
     private List<String> listGoodsIdsAfter(String lastId, int limit) {
-        QueryWrapper<Goods> wrapper = new QueryWrapper<>();
-        wrapper.select("id");
-        if (CharSequenceUtil.isNotEmpty(lastId)) {
-            wrapper.gt("id", lastId);
-        }
-        wrapper.orderByAsc("id");
-        wrapper.last("LIMIT " + limit);
+        LambdaQueryWrapper<Goods> wrapper = Wrappers.<Goods>lambdaQuery()
+                .select(Goods::getId)
+                .gt(CharSequenceUtil.isNotEmpty(lastId), Goods::getId, lastId)
+                .orderByAsc(Goods::getId)
+                .last("LIMIT " + limit);
         return goodsMapper.selectList(wrapper).stream().map(Goods::getId).toList();
     }
 
+    /**
+     * 将重建任务状态写入缓存并刷新过期时间。
+     *
+     * @param status 重建任务状态
+     */
     private void writeStatus(RebuildStatus status) {
         cache.put(REBUILD_STATUS_KEY, status, REBUILD_STATUS_TTL_SECONDS);
     }
 
+    /**
+     * 复制当前运行中的重建状态并覆写提示信息。
+     *
+     * @param current 当前状态
+     * @param message 提示文案
+     * @return 复制后的忙碌状态对象
+     */
     private static RebuildStatus copyBusy(RebuildStatus current, String message) {
         RebuildStatus busy = new RebuildStatus();
         busy.setRunning(true);
@@ -283,10 +316,22 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
         return busy;
     }
 
+    /**
+     * 将可空整数安全转为 int，null 视为 0。
+     *
+     * @param value 可空整数
+     * @return 转换后的数值
+     */
     private static int nullToZero(Integer value) {
         return value == null ? 0 : value;
     }
 
+    /**
+     * 判断商品参数 JSON 字符串是否为非法的 JSON 数组。
+     *
+     * @param paramsJson 参数 JSON 字符串
+     * @return 解析失败返回 true，空值或合法 JSON 数组返回 false
+     */
     private boolean isIllegalParamsJson(String paramsJson) {
         if (CharSequenceUtil.isEmpty(paramsJson)) {
             return false;
@@ -298,4 +343,5 @@ public class GoodsSearchParamServiceImpl extends ServiceImpl<GoodsSearchParamMap
             return true;
         }
     }
+
 }

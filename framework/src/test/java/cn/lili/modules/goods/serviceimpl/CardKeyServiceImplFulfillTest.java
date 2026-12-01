@@ -4,23 +4,29 @@ import cn.lili.modules.goods.entity.dos.CardKey;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.mapper.CardKeyMapper;
+import cn.lili.modules.goods.mapper.GoodsSkuMapper;
 import cn.lili.modules.goods.service.GiftFulfillmentAlertPublisher;
-import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.goods.support.CardKeyAllocationSupport;
+import cn.lili.modules.goods.support.CardKeyPoolSupport;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
+import cn.lili.modules.order.order.mapper.OrderItemMapper;
 import cn.lili.modules.order.order.mapper.OrderMapper;
-import cn.lili.modules.order.order.service.OrderItemService;
-import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.order.order.serviceimpl.ECouponFulfillmentService;
+import cn.lili.modules.order.order.support.ECouponOrderLifecycleSupport;
 import cn.lili.modules.order.trade.entity.dos.OrderLog;
 import cn.lili.modules.order.trade.service.OrderLogService;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -28,8 +34,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -42,38 +48,50 @@ import static org.mockito.Mockito.when;
 class CardKeyServiceImplFulfillTest {
 
     private CardKeyServiceImpl cardKeyService;
+    private CardKeyAllocationSupport allocationSupport;
     private OrderMapper orderMapper;
-    private OrderService orderService;
-    private OrderItemService orderItemService;
+    private ECouponOrderLifecycleSupport lifecycleSupport;
+    private OrderItemMapper orderItemMapper;
     private OrderLogService orderLogService;
     private GiftFulfillmentAlertPublisher giftFulfillmentAlertPublisher;
     private CardKeyMapper cardKeyMapper;
-    private GoodsSkuService goodsSkuService;
+    private GoodsSkuMapper goodsSkuMapper;
+    private CardKeyPoolSupport cardKeyPoolSupport;
+
+    /**
+     * 初始化当前测试使用的MyBatis-Plus实体元数据。
+     */
+    @BeforeAll
+    static void initEntityCache() {
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, CardKey.class);
+        TableInfoHelper.initTableInfo(assistant, Order.class);
+        TableInfoHelper.initTableInfo(assistant, OrderItem.class);
+    }
 
     /**
      * 初始化当前用例的模拟依赖及测试数据。
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
         orderMapper = mock(OrderMapper.class);
-        orderService = mock(OrderService.class);
-        orderItemService = mock(OrderItemService.class);
+        lifecycleSupport = mock(ECouponOrderLifecycleSupport.class);
+        orderItemMapper = mock(OrderItemMapper.class);
         orderLogService = mock(OrderLogService.class);
         giftFulfillmentAlertPublisher = mock(GiftFulfillmentAlertPublisher.class);
         cardKeyMapper = mock(CardKeyMapper.class);
-        goodsSkuService = mock(GoodsSkuService.class);
-        ReflectionTestUtils.setField(cardKeyService, "orderMapper", orderMapper);
-        ReflectionTestUtils.setField(cardKeyService, "orderService", orderService);
-        ReflectionTestUtils.setField(cardKeyService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(cardKeyService, "orderLogService", orderLogService);
-        ReflectionTestUtils.setField(cardKeyService, "giftFulfillmentAlertPublisher", giftFulfillmentAlertPublisher);
-        ReflectionTestUtils.setField(cardKeyService, "baseMapper", cardKeyMapper);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        doReturn(0L).when(cardKeyService).count(any());
-        doReturn(true).when(cardKeyService).updateById(any());
-        doNothing().when(cardKeyService).syncSkuStock(any());
-        when(orderService.systemCompleteECoupon(any())).thenReturn(true);
+        goodsSkuMapper = mock(GoodsSkuMapper.class);
+        cardKeyPoolSupport = mock(CardKeyPoolSupport.class);
+        allocationSupport = spy(new CardKeyAllocationSupport(
+                cardKeyMapper, orderMapper, orderItemMapper, goodsSkuMapper, cardKeyPoolSupport));
+        ECouponFulfillmentService fulfillmentService = new ECouponFulfillmentService(
+                orderMapper, allocationSupport, lifecycleSupport, giftFulfillmentAlertPublisher, orderLogService);
+        cardKeyService = new CardKeyServiceImpl(
+                cardKeyMapper, allocationSupport, fulfillmentService, cardKeyPoolSupport,
+                null, null, null, null, orderMapper, null);
+        when(cardKeyMapper.selectCount(any())).thenReturn(0L);
+        when(cardKeyMapper.updateById(any(CardKey.class))).thenReturn(1);
+        when(lifecycleSupport.complete(any())).thenReturn(true);
     }
 
     /**
@@ -86,8 +104,8 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("PT-001");
 
-        verify(orderService, never()).systemCompleteECoupon(any());
-        verify(orderService, never()).systemCancelECoupon(any(), any(), any(Boolean.class));
+        verify(lifecycleSupport, never()).complete(any());
+        verify(lifecycleSupport, never()).cancel(any(), any(), any(Boolean.class));
     }
 
     /**
@@ -100,7 +118,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService, never()).systemCompleteECoupon(any());
+        verify(lifecycleSupport, never()).complete(any());
     }
 
     /**
@@ -114,7 +132,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService, never()).systemCompleteECoupon(any());
+        verify(lifecycleSupport, never()).complete(any());
     }
 
     /**
@@ -128,7 +146,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService).systemCompleteECoupon("O001");
+        verify(lifecycleSupport).complete("O001");
     }
 
     /**
@@ -143,7 +161,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService).systemCompleteECoupon("O001");
+        verify(lifecycleSupport).complete("O001");
     }
 
     /**
@@ -158,7 +176,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService).systemCompleteECoupon("O001");
+        verify(lifecycleSupport).complete("O001");
     }
 
     /**
@@ -172,8 +190,8 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("G001");
 
-        verify(orderService).systemCompleteECoupon("G001");
-        verify(orderService, never()).systemCancelECoupon(any(), any(), any());
+        verify(lifecycleSupport).complete("G001");
+        verify(lifecycleSupport, never()).cancel(any(), any(), any());
     }
 
     /**
@@ -190,18 +208,18 @@ class CardKeyServiceImplFulfillTest {
         item.setSkuId("sku-gift");
         item.setNum(1);
         item.setSn("gi-1");
-        when(orderItemService.getByOrderSn("G001")).thenReturn(List.of(item));
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(item));
         GoodsSku sku = eCouponSku("sku-gift");
-        when(goodsSkuService.getById("sku-gift")).thenReturn(sku);
+        when(goodsSkuMapper.selectById("sku-gift")).thenReturn(sku);
         when(cardKeyMapper.selectForAllocate("sku-gift", 1)).thenReturn(Collections.emptyList());
-        doNothing().when(cardKeyService).voidOnSystemFailure("G001");
+        doNothing().when(allocationSupport).voidOnSystemFailure("G001");
 
         cardKeyService.fulfillAfterPayment("G001");
 
-        verify(orderService).systemCancelECoupon(eq("G001"), eq("满赠电子卡券发放失败"), eq(false));
+        verify(lifecycleSupport).cancel(eq("G001"), eq("满赠电子卡券发放失败，赠品子单已取消，主订单不受影响"), eq(false));
         verify(giftFulfillmentAlertPublisher).onGiftFulfillmentFailure(eq(gift), eq(parent), any());
         ArgumentCaptor<OrderLog> logCaptor = ArgumentCaptor.forClass(OrderLog.class);
-        verify(orderLogService, org.mockito.Mockito.atLeastOnce()).save(logCaptor.capture());
+        verify(orderLogService, atLeastOnce()).save(logCaptor.capture());
         assertThat(logCaptor.getAllValues()).anyMatch(log -> log.getMessage().contains("赠品子单已取消"));
         assertThat(logCaptor.getAllValues()).anyMatch(log -> "P001".equals(log.getOrderSn()));
     }
@@ -217,15 +235,15 @@ class CardKeyServiceImplFulfillTest {
         item.setSkuId("sku-1");
         item.setNum(1);
         item.setSn("i-1");
-        when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
-        when(goodsSkuService.getById("sku-1")).thenReturn(eCouponSku("sku-1"));
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(item));
+        when(goodsSkuMapper.selectById("sku-1")).thenReturn(eCouponSku("sku-1"));
         when(cardKeyMapper.selectForAllocate("sku-1", 1)).thenReturn(Collections.emptyList());
-        doNothing().when(cardKeyService).voidOnSystemFailure("O001");
+        doNothing().when(allocationSupport).voidOnSystemFailure("O001");
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(cardKeyService, org.mockito.Mockito.atLeastOnce()).voidOnSystemFailure("O001");
-        verify(orderService).systemCancelECoupon(eq("O001"), eq("库存不足，出库失败"), eq(true));
+        verify(allocationSupport, atLeastOnce()).voidOnSystemFailure("O001");
+        verify(lifecycleSupport).cancel(eq("O001"), eq("库存不足，出库失败"), eq(true));
     }
 
     /**
@@ -239,7 +257,7 @@ class CardKeyServiceImplFulfillTest {
 
         cardKeyService.fulfillAfterPayment("O001");
 
-        verify(orderService, never()).systemCompleteECoupon(any());
+        verify(lifecycleSupport, never()).complete(any());
     }
 
     /**
@@ -253,8 +271,8 @@ class CardKeyServiceImplFulfillTest {
         item.setSkuId(skuId);
         item.setNum(1);
         item.setSn("item-1");
-        when(orderItemService.getByOrderSn(orderSn)).thenReturn(List.of(item));
-        when(goodsSkuService.getById(skuId)).thenReturn(eCouponSku(skuId));
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(item));
+        when(goodsSkuMapper.selectById(skuId)).thenReturn(eCouponSku(skuId));
         CardKey cardKey = new CardKey();
         cardKey.setId("card-1");
         cardKey.setSkuId(skuId);
@@ -326,4 +344,5 @@ class CardKeyServiceImplFulfillTest {
         order.setMemberId("m1");
         return order;
     }
+
 }

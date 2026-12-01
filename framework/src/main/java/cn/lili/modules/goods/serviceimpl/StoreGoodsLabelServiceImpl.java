@@ -15,8 +15,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,18 +31,23 @@ import java.util.Map;
  * @since 2020-03-07 16:18:56
  */
 @Service
-public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMapper, StoreGoodsLabel> implements StoreGoodsLabelService {
+@RequiredArgsConstructor
+public class StoreGoodsLabelServiceImpl implements StoreGoodsLabelService {
 
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
+    /** 店铺商品分类数据访问 */
+    private final StoreGoodsLabelMapper storeGoodsLabelMapper;
+
+    /** 缓存服务 */
+    private final Cache cache;
+
+    @Override
+    public StoreGoodsLabel getById(String id) {
+        return storeGoodsLabelMapper.selectById(id);
+    }
 
     @Override
     public List<StoreGoodsLabelVO> listByStoreId(String storeId) {
-
-        //从缓存中获取店铺分类
+        // 从缓存中获取店铺分类
         if (cache.hasKey(CachePrefix.STORE_CATEGORY.getPrefix() + storeId)) {
             return (List<StoreGoodsLabelVO>) cache.get(CachePrefix.STORE_CATEGORY.getPrefix() + storeId);
         }
@@ -51,7 +55,7 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
         List<StoreGoodsLabel> list = list(storeId);
         List<StoreGoodsLabelVO> storeGoodsLabelVOList = new ArrayList<>();
 
-        //循环列表判断是否为顶级，如果为顶级获取下级数据
+        // 循环列表判断是否为顶级，如果为顶级获取下级数据
         list.stream()
                 .filter(storeGoodsLabel -> storeGoodsLabel.getLevel() == 0)
                 .forEach(storeGoodsLabel -> {
@@ -65,7 +69,7 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
                     storeGoodsLabelVOList.add(storeGoodsLabelVO);
                 });
 
-        //调整店铺分类排序
+        // 调整店铺分类排序
         storeGoodsLabelVOList.sort(Comparator.comparing(StoreGoodsLabelVO::getSortOrder));
 
         if (!storeGoodsLabelVOList.isEmpty()) {
@@ -74,36 +78,32 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
         return storeGoodsLabelVOList;
     }
 
-    /**
-     * 根据分类id集合获取所有店铺分类根据层级排序
-     *
-     * @param ids 商家ID
-     * @return 店铺分类列表
-     */
     @Override
     public List<StoreGoodsLabel> listByStoreIds(List<String> ids) {
-        return this.list(new LambdaQueryWrapper<StoreGoodsLabel>().in(StoreGoodsLabel::getId, ids).orderByAsc(StoreGoodsLabel::getLevel));
+        return storeGoodsLabelMapper.selectList(Wrappers.<StoreGoodsLabel>lambdaQuery()
+                .in(StoreGoodsLabel::getId, ids)
+                .orderByAsc(StoreGoodsLabel::getLevel));
     }
 
     @Override
     public List<Map<String, Object>> listMapsByStoreIds(List<String> ids, String columns) {
         QueryWrapper<StoreGoodsLabel> queryWrapper = new QueryWrapper<StoreGoodsLabel>().in("id", ids).orderByAsc("level");
         queryWrapper.select(columns);
-        return this.listMaps(queryWrapper);
+        return storeGoodsLabelMapper.selectMaps(queryWrapper);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StoreGoodsLabel addStoreGoodsLabel(StoreGoodsLabel storeGoodsLabel) {
-        //获取当前登录商家账号
+        // 获取当前登录商家账号
         AuthUser tokenUser = UserContext.getCurrentUser();
         if (tokenUser == null || CharSequenceUtil.isEmpty(tokenUser.getStoreId())) {
             throw new ServiceException(ResultCode.USER_NOT_LOGIN);
         }
         storeGoodsLabel.setStoreId(tokenUser.getStoreId());
-        //保存店铺分类
-        this.save(storeGoodsLabel);
-        //清除缓存
+        // 保存店铺分类
+        storeGoodsLabelMapper.insert(storeGoodsLabel);
+        // 清除缓存
         removeCache(storeGoodsLabel.getStoreId());
         return storeGoodsLabel;
     }
@@ -111,7 +111,7 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StoreGoodsLabel editStoreGoodsLabel(StoreGoodsLabel storeGoodsLabel) {
-        //修改当前店铺的商品分类
+        // 修改当前店铺的商品分类
         AuthUser tokenUser = UserContext.getCurrentUser();
         if (tokenUser == null || CharSequenceUtil.isEmpty(tokenUser.getStoreId())) {
             throw new ServiceException(ResultCode.USER_NOT_LOGIN);
@@ -119,24 +119,22 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
         LambdaUpdateWrapper<StoreGoodsLabel> lambdaUpdateWrapper = Wrappers.lambdaUpdate();
         lambdaUpdateWrapper.eq(StoreGoodsLabel::getStoreId, tokenUser.getStoreId());
         lambdaUpdateWrapper.eq(StoreGoodsLabel::getId, storeGoodsLabel.getId());
-        //修改店铺分类
-        this.update(storeGoodsLabel, lambdaUpdateWrapper);
-        //清除缓存
+        // 修改店铺分类
+        storeGoodsLabelMapper.update(storeGoodsLabel, lambdaUpdateWrapper);
+        // 清除缓存
         removeCache(storeGoodsLabel.getStoreId());
         return storeGoodsLabel;
     }
 
     @Override
     public void removeStoreGoodsLabel(String storeLabelId) {
-
         AuthUser tokenUser = UserContext.getCurrentUser();
         if (tokenUser == null || CharSequenceUtil.isEmpty(tokenUser.getStoreId())) {
             throw new ServiceException(ResultCode.USER_NOT_LOGIN);
         }
-        //删除店铺分类
-        this.removeById(storeLabelId);
-
-        //清除缓存
+        // 删除店铺分类
+        storeGoodsLabelMapper.deleteById(storeLabelId);
+        // 清除缓存
         removeCache(tokenUser.getStoreId());
     }
 
@@ -150,13 +148,16 @@ public class StoreGoodsLabelServiceImpl extends ServiceImpl<StoreGoodsLabelMappe
         LambdaQueryWrapper<StoreGoodsLabel> queryWrapper = Wrappers.lambdaQuery();
         queryWrapper.eq(StoreGoodsLabel::getStoreId, storeId);
         queryWrapper.orderByDesc(StoreGoodsLabel::getSortOrder);
-        return this.baseMapper.selectList(queryWrapper);
+        return storeGoodsLabelMapper.selectList(queryWrapper);
     }
 
     /**
      * 清除缓存
+     *
+     * @param storeId 店铺ID
      */
     private void removeCache(String storeId) {
         cache.remove(CachePrefix.STORE_CATEGORY.getPrefix() + storeId);
     }
+
 }

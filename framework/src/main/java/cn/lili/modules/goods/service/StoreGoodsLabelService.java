@@ -2,7 +2,6 @@ package cn.lili.modules.goods.service;
 
 import cn.lili.modules.goods.entity.dos.StoreGoodsLabel;
 import cn.lili.modules.goods.entity.vos.StoreGoodsLabelVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,15 @@ import java.util.Map;
  * @author Bulbasaur
  * @since 2020-03-07 09:24:33
  */
-public interface StoreGoodsLabelService extends IService<StoreGoodsLabel> {
+public interface StoreGoodsLabelService {
+
+    /**
+     * 根据ID查询店铺商品分类
+     *
+     * @param id 店铺商品分类ID
+     * @return 店铺商品分类
+     */
+    StoreGoodsLabel getById(String id);
 
     /**
      * 根据商家ID获取店铺分类列表
@@ -34,7 +41,8 @@ public interface StoreGoodsLabelService extends IService<StoreGoodsLabel> {
     /**
      * 根据分类id集合获取所有店铺分类根据层级排序
      *
-     * @param ids 商家ID
+     * @param ids     商家ID
+     * @param columns 查询字段
      * @return 店铺分类列表
      */
     List<Map<String, Object>> listMapsByStoreIds(List<String> ids, String columns);
@@ -58,7 +66,7 @@ public interface StoreGoodsLabelService extends IService<StoreGoodsLabel> {
     /**
      * 删除商品分类
      *
-     * @param storeLabelId 店铺 分类 ID
+     * @param storeLabelId 店铺分类 ID
      */
     void removeStoreGoodsLabel(String storeLabelId);
 

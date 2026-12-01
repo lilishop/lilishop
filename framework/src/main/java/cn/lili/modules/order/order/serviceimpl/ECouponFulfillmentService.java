@@ -120,7 +120,7 @@ public class ECouponFulfillmentService {
             log.error("满赠电子卡券子单履约失败，orderSn={}", orderSn, exception);
             allocation.voidOnSystemFailure(orderSn);
             allocation.syncOrderStock(orderSn);
-            lifecycle.cancel(orderSn, "满赠电子卡券发放失败", false);
+            lifecycle.cancel(orderSn, "满赠电子卡券发放失败，赠品子单已取消，主订单不受影响", false);
             giftAlerts.onGiftFulfillmentFailure(giftOrder, parentOrder, exception.getMessage());
             writeGiftFailureLogs(giftOrder, parentOrder, exception.getMessage());
         }

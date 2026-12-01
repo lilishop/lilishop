@@ -1,9 +1,16 @@
 package cn.lili.modules.goods.service;
 
 import cn.lili.common.exception.ServiceException;
-import cn.lili.modules.goods.entity.dos.*;
+import cn.lili.modules.goods.entity.dos.Goods;
+import cn.lili.modules.goods.entity.dos.GoodsArrivalEvent;
+import cn.lili.modules.goods.entity.dos.GoodsArrivalRegistration;
+import cn.lili.modules.goods.entity.dos.GoodsArrivalRestock;
+import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.vos.GoodsArrivalStateVO;
-import cn.lili.modules.goods.mapper.*;
+import cn.lili.modules.goods.mapper.GoodsArrivalEventMapper;
+import cn.lili.modules.goods.mapper.GoodsArrivalRegistrationMapper;
+import cn.lili.modules.goods.mapper.GoodsArrivalRestockMapper;
+import cn.lili.modules.goods.mapper.GoodsMapper;
 import cn.lili.modules.goods.support.GoodsArrivalSignal;
 import cn.lili.modules.message.entity.dos.MemberMessage;
 import cn.lili.modules.message.entity.dos.NoticeMessage;
@@ -12,50 +19,96 @@ import cn.lili.modules.message.service.MemberMessageService;
 import cn.lili.modules.message.service.NoticeMessageService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * 缺货登记及持久通知任务：主动补货同事务记录事件，每分钟分批展开并重试。
  * SKU行锁消除登记与补货竞态，登记行锁及原子提交保证站内信幂等；仅发送站内信，有效期为补货起24小时。
+ *
  * @author Bulbasaur
  * @since 2026-11-22
  */
 @Slf4j
 @Service
 public class GoodsArrivalNoticeService {
+
     public static final String SCENE = "GOODS_ARRIVAL";
+
+    /** 事件展开与通知发送使用的短事务模板 */
     private final TransactionTemplate transactions;
-    @Autowired private GoodsArrivalRegistrationMapper registrations;
-    @Autowired private GoodsArrivalEventMapper events;
-    @Autowired private GoodsArrivalRestockMapper restocks;
-    @Autowired private GoodsMapper goodsMapper;
-    @Autowired private GoodsSkuService skuService;
-    @Autowired private MemberMessageService memberMessages;
-    @Autowired private NoticeMessageService noticeTemplates;
+
+    /** 缺货登记数据访问 */
+    private final GoodsArrivalRegistrationMapper registrations;
+
+    /** 到货补货事件数据访问 */
+    private final GoodsArrivalEventMapper events;
+
+    /** 补货幂等记录数据访问 */
+    private final GoodsArrivalRestockMapper restocks;
+
+    /** 商品数据访问 */
+    private final GoodsMapper goodsMapper;
+
+    /** 商品SKU服务 */
+    private final GoodsSkuService skuService;
+
+    /** 会员站内信服务 */
+    private final MemberMessageService memberMessages;
+
+    /** 站内信模板服务 */
+    private final NoticeMessageService noticeTemplates;
 
     /**
-     * 初始化短事务执行器，事件展开与站内信发送分别提交。
-     * @param manager 事务管理器
+     * 初始化到货提醒服务及短事务执行器，事件展开与站内信发送分别提交。
+     *
+     * @param manager         事务管理器
+     * @param registrations   缺货登记数据访问
+     * @param events          到货补货事件数据访问
+     * @param restocks        补货幂等记录数据访问
+     * @param goodsMapper     商品数据访问
+     * @param skuService      商品SKU服务
+     * @param memberMessages  会员站内信服务
+     * @param noticeTemplates 站内信模板服务
      */
-    public GoodsArrivalNoticeService(PlatformTransactionManager manager) {
-        transactions = new TransactionTemplate(manager);
+    public GoodsArrivalNoticeService(
+            PlatformTransactionManager manager,
+            GoodsArrivalRegistrationMapper registrations,
+            GoodsArrivalEventMapper events,
+            GoodsArrivalRestockMapper restocks,
+            GoodsMapper goodsMapper,
+            GoodsSkuService skuService,
+            MemberMessageService memberMessages,
+            NoticeMessageService noticeTemplates) {
+        this.transactions = new TransactionTemplate(manager);
+        this.registrations = registrations;
+        this.events = events;
+        this.restocks = restocks;
+        this.goodsMapper = goodsMapper;
+        this.skuService = skuService;
+        this.memberMessages = memberMessages;
+        this.noticeTemplates = noticeTemplates;
     }
 
     /**
      * 后台主动补货入口，复用普通SKU库存服务的数量校验、缓存及商品总库存同步。
-     * @param skuId SKU ID
-     * @param quantity 增加的正整数库存
-     * @param operator 服务端当前操作人
+     *
+     * @param skuId     SKU ID
+     * @param quantity  增加的正整数库存
+     * @param operator  服务端当前操作人
      * @param requestId 网络重试复用的请求ID
      */
     @Transactional(rollbackFor = Exception.class)
@@ -75,7 +128,10 @@ public class GoodsArrivalNoticeService {
             return;
         }
         GoodsArrivalRestock operation = new GoodsArrivalRestock();
-        operation.setId(requestId); operation.setSkuId(skuId); operation.setQuantity(quantity); operation.setOperator(operator);
+        operation.setId(requestId);
+        operation.setSkuId(skuId);
+        operation.setQuantity(quantity);
+        operation.setOperator(operator);
         restocks.insert(operation);
         var context = cn.lili.modules.stock.entity.dto.StockFlowContext.of(
                 cn.lili.modules.stock.entity.enums.StockFlowTypeEnum.MANUAL_ADJUST,
@@ -91,8 +147,9 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 查询本人的有效登记。
+     *
      * @param memberId 当前会员
-     * @param skuId 规格
+     * @param skuId    规格
      * @return 登记状态
      */
     public GoodsArrivalStateVO state(String memberId, String skuId) {
@@ -102,16 +159,23 @@ public class GoodsArrivalNoticeService {
     /**
      * 锁定SKU后登记，仅提供站内信提醒，重复请求不创建新轮次或商户消息。
      * 新登记与所属店铺站内信同事务提交，消息写入失败一起回滚，客户端重试不会漏发或重复发送。
+     *
      * @param memberId 当前会员
-     * @param skuId 规格
+     * @param skuId    规格
      * @return 登记状态
      */
     @Transactional(rollbackFor = Exception.class)
     public GoodsArrivalStateVO register(String memberId, String skuId) {
         GoodsSku sku = registrations.lockSku(skuId);
-        if (!available(sku)) { throw new ServiceException("商品不可登记到货提醒"); }
-        if (active(memberId, skuId) != null) { return new GoodsArrivalStateVO(true); }
-        if (skuService.getStock(skuId) > 0) { throw new ServiceException("商品已有库存，可直接购买"); }
+        if (!available(sku)) {
+            throw new ServiceException("商品不可登记到货提醒");
+        }
+        if (active(memberId, skuId) != null) {
+            return new GoodsArrivalStateVO(true);
+        }
+        if (skuService.getStock(skuId) > 0) {
+            throw new ServiceException("商品已有库存，可直接购买");
+        }
         GoodsArrivalRegistration row = new GoodsArrivalRegistration();
         row.setId(UUID.randomUUID().toString().replace("-", ""));
         row.setMemberId(memberId);
@@ -131,15 +195,20 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 幂等取消本人的有效轮次，等待登记锁以免与站内信写入交错。
+     *
      * @param memberId 当前会员
-     * @param skuId 规格
+     * @param skuId    规格
      */
     @Transactional(rollbackFor = Exception.class)
     public void cancel(String memberId, String skuId) {
         GoodsArrivalRegistration active = active(memberId, skuId);
-        if (active == null) { return; }
+        if (active == null) {
+            return;
+        }
         GoodsArrivalRegistration row = registrations.lockRegistration(active.getId());
-        if (row.getActiveSlot() == null) { return; }
+        if (row.getActiveSlot() == null) {
+            return;
+        }
         row.setStatus("CANCELLED");
         row.setActiveSlot(null);
         registrations.updateById(row);
@@ -147,6 +216,7 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 同步监听，强制加入库存事务；事件插入失败必须令补货回滚，防止已补货却丢失触发依据。
+     *
      * @param signal 可信主动库存入口发布的信号
      */
     @EventListener
@@ -167,26 +237,51 @@ public class GoodsArrivalNoticeService {
     public void execute() {
         for (GoodsArrivalEvent event : events.selectList(new LambdaQueryWrapper<GoodsArrivalEvent>()
                 .eq(GoodsArrivalEvent::getProcessed, false).orderByAsc(GoodsArrivalEvent::getOccurredAt).last("LIMIT 20"))) {
-            try { transactions.executeWithoutResult(tx -> expand(event.getId())); }
-            catch (Exception e) { log.error("到货事件展开失败 eventId={}", event.getId(), e); }
+            try {
+                transactions.executeWithoutResult(tx -> expand(event.getId()));
+            } catch (Exception e) {
+                log.error("到货事件展开失败 eventId={}", event.getId(), e);
+            }
         }
         for (GoodsArrivalRegistration row : registrations.selectDue(new Date())) {
-            try { process(row.getId()); }
-            catch (Exception e) { log.error("到货任务处理失败 registrationId={}", row.getId(), e); }
+            try {
+                process(row.getId());
+            } catch (Exception e) {
+                log.error("到货任务处理失败 registrationId={}", row.getId(), e);
+            }
         }
     }
 
     /**
+     * 计算1、5、30分钟退避时间。
+     *
+     * @param now      失败时刻
+     * @param attempts 已尝试次数
+     * @return 下次时间
+     */
+    public static Date nextAttempt(Date now, int attempts) {
+        long minutes = attempts <= 1 ? 1 : attempts == 2 ? 5 : 30;
+        return new Date(now.getTime() + Duration.ofMinutes(minutes).toMillis());
+    }
+
+    /**
      * 每个事件最多激活100名会员；按补货时登记序号快照限定范围，不依赖跨节点时间比较。
+     *
      * @param eventId 持久事件ID
      */
     private void expand(String eventId) {
         GoodsArrivalEvent event = events.selectOne(new LambdaQueryWrapper<GoodsArrivalEvent>()
                 .eq(GoodsArrivalEvent::getId, eventId).last("FOR UPDATE"));
-        if (event == null || Boolean.TRUE.equals(event.getProcessed())) { return; }
+        if (event == null || Boolean.TRUE.equals(event.getProcessed())) {
+            return;
+        }
         Date now = new Date();
         Date expires = new Date(event.getOccurredAt().getTime() + Duration.ofHours(24).toMillis());
-        if (!now.before(expires)) { event.setProcessed(true); events.updateById(event); return; }
+        if (!now.before(expires)) {
+            event.setProcessed(true);
+            events.updateById(event);
+            return;
+        }
         List<GoodsArrivalRegistration> waiting = registrations.selectList(new LambdaQueryWrapper<GoodsArrivalRegistration>()
                 .eq(GoodsArrivalRegistration::getSkuId, event.getSkuId())
                 .in(GoodsArrivalRegistration::getStatus, "WAITING", "PROCESSING")
@@ -203,16 +298,21 @@ public class GoodsArrivalNoticeService {
             row.setNoticeNextAt(now);
             registrations.updateById(row);
         }
-        if (waiting.size() < 100) { event.setProcessed(true); events.updateById(event); }
+        if (waiting.size() < 100) {
+            event.setProcessed(true);
+            events.updateById(event);
+        }
     }
 
     /**
      * 站内信在短事务内保存，失败后单独记录重试计划，不回滚已完成的补货。
+     *
      * @param id 一轮登记ID
      */
     private void process(String id) {
-        try { transactions.executeWithoutResult(tx -> sendNotice(id)); }
-        catch (Exception e) {
+        try {
+            transactions.executeWithoutResult(tx -> sendNotice(id));
+        } catch (Exception e) {
             transactions.executeWithoutResult(tx -> {
                 GoodsArrivalRegistration row = registrations.lockRegistration(id);
                 if (row != null && "PROCESSING".equals(row.getStatus()) && retryable(row.getNoticeStatus())) {
@@ -225,14 +325,21 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 站内信及成功状态在登记行锁下同事务保存，重复调度不重复写消息。
+     *
      * @param id 登记ID
      */
     private void sendNotice(String id) {
         GoodsArrivalRegistration row = registrations.lockRegistration(id);
-        if (!eligible(row)) { return; }
-        if (!"PROCESSING".equals(row.getStatus()) || !retryable(row.getNoticeStatus()) || !due(row.getNoticeNextAt())) { return; }
+        if (!eligible(row)) {
+            return;
+        }
+        if (!"PROCESSING".equals(row.getStatus()) || !retryable(row.getNoticeStatus()) || !due(row.getNoticeNextAt())) {
+            return;
+        }
         GoodsSku sku = skuService.getById(row.getSkuId());
-        if (!checkSale(row, sku)) { return; }
+        if (!checkSale(row, sku)) {
+            return;
+        }
         NoticeMessage template = noticeTemplates.getOne(new LambdaQueryWrapper<NoticeMessage>()
                 .eq(NoticeMessage::getSceneCode, SCENE).eq(NoticeMessage::getType, "MEMBER").last("LIMIT 1"), false);
         if (template == null || !"OPEN".equals(template.getNoticeStatus())) {
@@ -255,7 +362,9 @@ public class GoodsArrivalNoticeService {
         message.setBusinessType(SCENE);
         message.setBusinessId(row.getSkuId());
         message.setMessageId(row.getGoodsId());
-        if (!memberMessages.save(message)) { throw new IllegalStateException("站内信保存失败"); }
+        if (!memberMessages.save(message)) {
+            throw new IllegalStateException("站内信保存失败");
+        }
         row.setNoticeStatus("SUCCESS");
         row.setNoticeAttempts(row.getNoticeAttempts() + 1);
         row.setStatus("NOTIFIED");
@@ -263,14 +372,16 @@ public class GoodsArrivalNoticeService {
         registrations.updateById(row);
     }
 
-
     /**
      * 校验任务期限并收尾，站内信未成功的轮次回到等待，只等待新的主动补货事件。
+     *
      * @param row 锁定登记
      * @return 是否仍在可处理状态和有效期内
      */
     private boolean eligible(GoodsArrivalRegistration row) {
-        if (row == null || !"PROCESSING".equals(row.getStatus())) { return false; }
+        if (row == null || !"PROCESSING".equals(row.getStatus())) {
+            return false;
+        }
         if (row.getExpiresAt() != null && !new Date().before(row.getExpiresAt())) {
             if (!"SUCCESS".equals(row.getNoticeStatus())) {
                 row.setStatus("WAITING");
@@ -284,6 +395,7 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 发送前复核商品和缓存可售库存；未发送时售罄退回等待下一次主动补货。
+     *
      * @param row 锁定登记
      * @param sku 当前规格
      * @return 可发送
@@ -308,12 +420,15 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 校验SPU与SKU当前上架及审核状态，首版支持使用普通SKU库存的实物和虚拟商品。
+     *
      * @param sku 当前SKU
      * @return 是否可登记/提醒
      */
     private boolean available(GoodsSku sku) {
         if (sku == null || Boolean.TRUE.equals(sku.getDeleteFlag()) || !normalStockType(sku.getGoodsType())
-                || !"UPPER".equals(sku.getMarketEnable()) || !"PASS".equals(sku.getAuthFlag())) { return false; }
+                || !"UPPER".equals(sku.getMarketEnable()) || !"PASS".equals(sku.getAuthFlag())) {
+            return false;
+        }
         Goods goods = goodsMapper.selectById(sku.getGoodsId());
         return goods != null && !Boolean.TRUE.equals(goods.getDeleteFlag())
                 && "UPPER".equals(goods.getMarketEnable()) && "PASS".equals(goods.getAuthFlag());
@@ -321,8 +436,9 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 查找本人唯一有效登记。
+     *
      * @param memberId 会员
-     * @param skuId 规格
+     * @param skuId    规格
      * @return 登记或空
      */
     private GoodsArrivalRegistration active(String memberId, String skuId) {
@@ -333,6 +449,7 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 排除卡密池和预约时段库存，其到货规则与普通SKU库存不同。
+     *
      * @param type 商品类型
      * @return 是否使用本期普通SKU库存规则
      */
@@ -340,9 +457,9 @@ public class GoodsArrivalNoticeService {
         return "PHYSICAL_GOODS".equals(type) || "VIRTUAL_GOODS".equals(type);
     }
 
-
     /**
      * 生成通知变量，不含内部价格。
+     *
      * @param sku 当前SKU
      * @return 模板参数
      */
@@ -354,7 +471,8 @@ public class GoodsArrivalNoticeService {
 
     /**
      * 保存明确失败的重试次数，上限为首次加三次重试。
-     * @param row 锁定登记
+     *
+     * @param row   锁定登记
      * @param error 失败原因
      */
     private void failNotice(GoodsArrivalRegistration row, String error) {
@@ -365,30 +483,28 @@ public class GoodsArrivalNoticeService {
     }
 
     /**
-     * 计算1、5、30分钟退避时间。
-     * @param now 失败时刻
-     * @param attempts 已尝试次数
-     * @return 下次时间
-     */
-    public static Date nextAttempt(Date now, int attempts) {
-        long minutes = attempts <= 1 ? 1 : attempts == 2 ? 5 : 30;
-        return new Date(now.getTime() + Duration.ofMinutes(minutes).toMillis());
-    }
-
-    /**
      * 判断是否可自动发送。
+     *
      * @param status 渠道状态
      * @return 仅待发送或明确可重试
      */
-    private boolean retryable(String status) { return "PENDING".equals(status) || "RETRY".equals(status); }
+    private boolean retryable(String status) {
+        return "PENDING".equals(status) || "RETRY".equals(status);
+    }
+
     /**
      * 判断是否到执行时间。
+     *
      * @param at 下次时间
      * @return 已到期
      */
-    private boolean due(Date at) { return at == null || !new Date().before(at); }
+    private boolean due(Date at) {
+        return at == null || !new Date().before(at);
+    }
+
     /**
      * 限制失败原因长度。
+     *
      * @param error 错误
      * @return 最多500字符
      */
@@ -396,4 +512,5 @@ public class GoodsArrivalNoticeService {
         String value = Objects.toString(error, "未知错误");
         return value.substring(0, Math.min(500, value.length()));
     }
+
 }

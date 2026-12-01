@@ -62,19 +62,20 @@ class GoodsImportV2ServiceImplImportTest {
      */
     @BeforeEach
     void setUp() {
-        service = new GoodsImportV2ServiceImpl();
         goodsService = mock(GoodsService.class);
         CategoryService categoryService = mock(CategoryService.class);
         CategoryBrandService categoryBrandService = mock(CategoryBrandService.class);
         FreightTemplateService freightTemplateService = mock(FreightTemplateService.class);
         GoodsUnitService goodsUnitService = mock(GoodsUnitService.class);
         StoreGoodsLabelService storeGoodsLabelService = mock(StoreGoodsLabelService.class);
-        ReflectionTestUtils.setField(service, "goodsService", goodsService);
-        ReflectionTestUtils.setField(service, "categoryService", categoryService);
-        ReflectionTestUtils.setField(service, "categoryBrandService", categoryBrandService);
-        ReflectionTestUtils.setField(service, "freightTemplateService", freightTemplateService);
-        ReflectionTestUtils.setField(service, "goodsUnitService", goodsUnitService);
-        ReflectionTestUtils.setField(service, "storeGoodsLabelService", storeGoodsLabelService);
+        service = new GoodsImportV2ServiceImpl(
+                categoryService,
+                categoryBrandService,
+                freightTemplateService,
+                goodsUnitService,
+                storeGoodsLabelService,
+                goodsService,
+                null);
 
         Category top = new Category();
         top.setId("c1");
@@ -142,7 +143,7 @@ class GoodsImportV2ServiceImplImportTest {
         assertThat(dto.getRelease()).isFalse();
         assertThat(dto.getGoodsType()).isEqualTo("PHYSICAL_GOODS");
         assertThat(dto.getGoodsName()).isEqualTo("测试商品");
-        assertThat(dto.getPrice()).isEqualTo(8.5);
+        assertThat(dto.getPrice()).isEqualByComparingTo(new BigDecimal("8.5"));
         assertThat(dto.getCategoryPath()).isEqualTo("c1,c2,c3");
         assertThat(dto.getStoreCategoryPath()).isEqualTo("s1");
         assertThat(dto.getBrandId()).isEqualTo("b1");
@@ -157,8 +158,8 @@ class GoodsImportV2ServiceImplImportTest {
         Map<String, Object> sku1 = dto.getSkuList().get(0);
         assertThat(sku1).doesNotContainKey("sn");
         assertThat(sku1.get("颜色")).isEqualTo("红色");
-        assertThat(sku1.get("price")).isEqualTo(10.5);
-        assertThat(sku1.get("cost")).isEqualTo(5.0);
+        assertThat((BigDecimal) sku1.get("price")).isEqualByComparingTo(new BigDecimal("10.5"));
+        assertThat((BigDecimal) sku1.get("cost")).isEqualByComparingTo(new BigDecimal("5.0"));
         assertThat(sku1.get("quantity")).isEqualTo(100);
         assertThat(sku1.get("weight")).isEqualTo(0.5);
         assertThat(sku1.get("alertQuantity")).isEqualTo(0);
@@ -166,7 +167,7 @@ class GoodsImportV2ServiceImplImportTest {
         Map<String, Object> sku2 = dto.getSkuList().get(1);
         assertThat(sku2).doesNotContainKey("sn");
         assertThat(sku2.get("颜色")).isEqualTo("蓝色");
-        assertThat(sku2.get("price")).isEqualTo(8.5);
+        assertThat((BigDecimal) sku2.get("price")).isEqualByComparingTo(new BigDecimal("8.5"));
     }
 
     /**

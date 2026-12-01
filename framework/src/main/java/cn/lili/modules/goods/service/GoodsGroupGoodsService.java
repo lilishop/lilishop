@@ -4,9 +4,6 @@
  */
 package cn.lili.modules.goods.service;
 
-import cn.lili.modules.goods.entity.dos.GoodsGroupGoods;
-import com.baomidou.mybatisplus.extension.service.IService;
-
 import java.util.List;
 
 /**
@@ -18,7 +15,7 @@ import java.util.List;
  * @author mike
  * @date 2026-03-30
  */
-public interface GoodsGroupGoodsService extends IService<GoodsGroupGoods> {
+public interface GoodsGroupGoodsService {
 
     /**
      * 统计指定分组下的商品数量。
@@ -34,10 +31,10 @@ public interface GoodsGroupGoodsService extends IService<GoodsGroupGoods> {
      * 具体策略由实现类决定（例如：清理旧关系并写入新关系）。
      * </p>
      *
-     * @param groupId 分组ID
+     * @param groupId  分组ID
      * @param goodsIds 商品ID列表（可包含空值/空白，会在实现层做清理）
      * @return 成功返回 {@code true}，失败返回 {@code false}
      */
     boolean updateGroupGoods(String groupId, List<String> goodsIds);
-}
 
+}

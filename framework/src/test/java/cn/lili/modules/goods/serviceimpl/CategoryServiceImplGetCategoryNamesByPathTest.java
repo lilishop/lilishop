@@ -36,7 +36,7 @@ class CategoryServiceImplGetCategoryNamesByPathTest {
      */
     @BeforeEach
     void setUp() {
-        categoryService = spy(new CategoryServiceImpl());
+        categoryService = spy(new CategoryServiceImpl(null, null, null, null, null, null, null));
     }
 
     /**

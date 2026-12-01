@@ -78,21 +78,13 @@ class GoodsServiceImplSecurityTest {
 
     @BeforeEach
     void setUp() {
-        goodsService = spy(new GoodsServiceImpl());
         skuReads = mock(GoodsSkuReadSupport.class);
         goodsMapper = mock(GoodsMapper.class);
-        ReflectionTestUtils.setField(goodsService, "baseMapper", goodsMapper);
         settingService = mock(SettingService.class);
         storeService = mock(StoreService.class);
         freightTemplateService = mock(FreightTemplateService.class);
         goodsSkuService = mock(GoodsSkuService.class);
         cache = mock(Cache.class);
-
-        ReflectionTestUtils.setField(goodsService, "settingService", settingService);
-        ReflectionTestUtils.setField(goodsService, "storeService", storeService);
-        ReflectionTestUtils.setField(goodsService, "freightTemplateService", freightTemplateService);
-        ReflectionTestUtils.setField(goodsService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(goodsService, "cache", cache);
 
         GoodsSetting goodsSetting = new GoodsSetting();
         goodsSetting.setGoodsCheck(false);
@@ -105,12 +97,18 @@ class GoodsServiceImplSecurityTest {
         storeVO.setStoreName("Current Store");
         storeVO.setSelfOperated(false);
         when(storeService.getStoreDetail()).thenReturn(storeVO);
-        ReflectionTestUtils.setField(goodsService, "goodsVOAssembler",
-                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, null, skuReads, null, null, (Cache) cache));
-        ReflectionTestUtils.setField(goodsService, "goodsMarketAuditManager",
-                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper,
-                        new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class)), goodsSkuService,
-                        (Cache) cache, null, null, null, null));
+
+        GoodsStoreMarketSupport storeMarkets = new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class));
+        cn.lili.modules.goods.support.GoodsVOAssembler voAssembler =
+                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, null, skuReads, null, null, (Cache) cache);
+        cn.lili.modules.goods.support.GoodsMarketAuditManager auditManager =
+                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper, storeMarkets, goodsSkuService,
+                        (Cache) cache, null, null, null, null);
+
+        goodsService = new GoodsServiceImpl(
+                goodsMapper, settingService, null, goodsSkuService, storeService, null,
+                null, null, freightTemplateService, (Cache) cache, null, voAssembler,
+                null, null, storeMarkets, auditManager);
     }
 
     private AuthUser currentStoreUser() {
@@ -148,11 +146,11 @@ class GoodsServiceImplSecurityTest {
         otherGoods.setStoreId(OTHER_STORE_ID);
         otherGoods.setGoodsType(GoodsTypeEnum.VIRTUAL_GOODS.name());
         otherGoods.setGoodsName("Other Goods");
-        doReturn(otherGoods).when(goodsService).getById(GOODS_ID);
+        when(goodsMapper.selectById(GOODS_ID)).thenReturn(otherGoods);
 
         GoodsOperationDTO dto = buildGoodsOperationDTO();
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,
@@ -173,9 +171,9 @@ class GoodsServiceImplSecurityTest {
 
         List<String> goodsIds = List.of("g-1", "g-2");
         // 模拟数据库统计仅查到1件属于当前店铺，少于请求数量2件
-        doReturn(1L).when(goodsService).count(any(Wrapper.class));
+        when(goodsMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,
@@ -200,7 +198,7 @@ class GoodsServiceImplSecurityTest {
 
         Date future = new Date(System.currentTimeMillis() + 3600000);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
 
             ServiceException exception = assertThrows(ServiceException.class,

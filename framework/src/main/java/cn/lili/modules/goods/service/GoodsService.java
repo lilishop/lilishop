@@ -9,8 +9,8 @@ import cn.lili.modules.goods.entity.vos.GoodsNumVO;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
 import cn.lili.modules.store.entity.dos.Store;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -19,13 +19,38 @@ import java.util.List;
  * @author pikachu
  * @since 2020-02-23 16:18:56
  */
-public interface GoodsService extends IService<Goods> {
+public interface GoodsService {
 
+    /**
+     * 根据ID查询商品
+     *
+     * @param id 商品ID
+     * @return 商品信息
+     */
+    Goods getById(String id);
+
+    /**
+     * 根据ID集合批量查询商品
+     *
+     * @param ids 商品ID集合
+     * @return 商品列表
+     */
+    List<Goods> listByIds(Collection<String> ids);
+
+    /**
+     * 根据商品ID和店铺ID查询商品
+     *
+     * @param id      商品ID
+     * @param storeId 店铺ID
+     * @return 商品信息
+     */
+    Goods getByIdAndStoreId(String id, String storeId);
 
     /**
      * 根据品牌获取商品
      *
      * @param brandIds 品牌ids
+     * @return 商品列表
      */
     List<Goods> getByBrandIds(List<String> brandIds);
 
@@ -74,7 +99,6 @@ public interface GoodsService extends IService<Goods> {
      */
     GoodsVO getGoodsVO(String goodsId);
 
-
     /**
      * 商品查询
      *
@@ -90,7 +114,6 @@ public interface GoodsService extends IService<Goods> {
      * @return 商品数量
      */
     GoodsNumVO getGoodsNumVO(GoodsSearchParams goodsSearchParams);
-
 
     /**
      * 商品查询
@@ -109,9 +132,8 @@ public interface GoodsService extends IService<Goods> {
      */
     boolean auditGoods(List<String> goodsIds, GoodsAuthEnum goodsAuthEnum);
 
-
     /**
-     * 更新商品上架状态状态
+     * 更新商品上架状态
      *
      * @param goodsIds        商品ID集合
      * @param goodsStatusEnum 更新的商品状态
@@ -120,11 +142,10 @@ public interface GoodsService extends IService<Goods> {
      */
     Boolean updateGoodsMarketAble(List<String> goodsIds, GoodsStatusEnum goodsStatusEnum, String underReason);
 
-
     /**
-     * 更新商品上架状态状态
+     * 按店铺更新商品上架状态
      *
-     * @param storeId        店铺ID
+     * @param storeId         店铺ID
      * @param goodsStatusEnum 更新的商品状态
      * @param underReason     下架原因
      * @return 更新结果
@@ -132,7 +153,7 @@ public interface GoodsService extends IService<Goods> {
     Boolean updateGoodsMarketAbleByStoreId(String storeId, GoodsStatusEnum goodsStatusEnum, String underReason);
 
     /**
-     * 更新商品上架状态状态
+     * 管理端更新商品上架状态
      *
      * @param goodsIds        商品ID集合
      * @param goodsStatusEnum 更新的商品状态
@@ -140,6 +161,7 @@ public interface GoodsService extends IService<Goods> {
      * @return 更新结果
      */
     Boolean managerUpdateGoodsMarketAble(List<String> goodsIds, GoodsStatusEnum goodsStatusEnum, String underReason);
+
     /**
      * 删除商品
      *
@@ -160,7 +182,7 @@ public interface GoodsService extends IService<Goods> {
     /**
      * 修改商品库存数量
      *
-     * @param goodsId  商品ID
+     * @param goodsId 商品ID
      */
     void updateStock(String goodsId);
 
@@ -168,7 +190,7 @@ public interface GoodsService extends IService<Goods> {
      * 更新商品评价数量
      *
      * @param goodsId 商品ID
-     * @param skuId skuID
+     * @param skuId   skuID
      */
     void updateGoodsCommentNum(String goodsId, String skuId);
 
@@ -182,13 +204,16 @@ public interface GoodsService extends IService<Goods> {
 
     /**
      * 批量更新商品的店铺信息
-     * @param store
+     *
+     * @param store 店铺信息
      */
     void updateStoreDetail(Store store);
+
     /**
      * 统计店铺的商品数量
+     *
      * @param storeId 店铺id
-     * @return
+     * @return 商品数量
      */
     long countStoreGoodsNum(String storeId);
 
@@ -225,4 +250,5 @@ public interface GoodsService extends IService<Goods> {
      * @param status  计划类型：UPPER定时上架，DOWN定时下架
      */
     void cancelGoodsMarketSchedule(String goodsId, GoodsStatusEnum status);
+
 }

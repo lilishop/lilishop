@@ -6,30 +6,34 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.CardKeyStatusEnum;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.mapper.CardKeyMapper;
-import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.goods.mapper.GoodsSkuMapper;
+import cn.lili.modules.goods.support.CardKeyAllocationSupport;
+import cn.lili.modules.goods.support.CardKeyPoolSupport;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
+import cn.lili.modules.order.order.mapper.OrderItemMapper;
 import cn.lili.modules.order.order.mapper.OrderMapper;
-import cn.lili.modules.order.order.service.OrderItemService;
-import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.order.order.serviceimpl.ECouponFulfillmentService;
+import cn.lili.modules.order.order.support.ECouponOrderLifecycleSupport;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,32 +45,45 @@ class CardKeyServiceImplReserveTest {
     private CardKeyServiceImpl cardKeyService;
     private CardKeyMapper cardKeyMapper;
     private OrderMapper orderMapper;
-    private OrderItemService orderItemService;
-    private GoodsSkuService goodsSkuService;
-    private OrderService orderService;
+    private OrderItemMapper orderItemMapper;
+    private GoodsSkuMapper goodsSkuMapper;
+    private CardKeyPoolSupport cardKeyPoolSupport;
+    private ECouponOrderLifecycleSupport lifecycleSupport;
+
+    /**
+     * 初始化当前测试使用的MyBatis-Plus实体元数据。
+     */
+    @BeforeAll
+    static void initEntityCache() {
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, CardKey.class);
+        TableInfoHelper.initTableInfo(assistant, Order.class);
+        TableInfoHelper.initTableInfo(assistant, OrderItem.class);
+    }
 
     /**
      * 初始化当前用例的模拟依赖及测试数据。
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
         cardKeyMapper = mock(CardKeyMapper.class);
         orderMapper = mock(OrderMapper.class);
-        orderItemService = mock(OrderItemService.class);
-        goodsSkuService = mock(GoodsSkuService.class);
-        orderService = mock(OrderService.class);
+        orderItemMapper = mock(OrderItemMapper.class);
+        goodsSkuMapper = mock(GoodsSkuMapper.class);
+        cardKeyPoolSupport = mock(CardKeyPoolSupport.class);
+        lifecycleSupport = mock(ECouponOrderLifecycleSupport.class);
 
-        ReflectionTestUtils.setField(cardKeyService, "baseMapper", cardKeyMapper);
-        ReflectionTestUtils.setField(cardKeyService, "orderMapper", orderMapper);
-        ReflectionTestUtils.setField(cardKeyService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(cardKeyService, "orderService", orderService);
+        CardKeyAllocationSupport allocationSupport = new CardKeyAllocationSupport(
+                cardKeyMapper, orderMapper, orderItemMapper, goodsSkuMapper, cardKeyPoolSupport);
+        ECouponFulfillmentService fulfillmentService = new ECouponFulfillmentService(
+                orderMapper, allocationSupport, lifecycleSupport, null, null);
+        cardKeyService = new CardKeyServiceImpl(
+                cardKeyMapper, allocationSupport, fulfillmentService, cardKeyPoolSupport,
+                null, null, null, null, orderMapper, null);
 
-        doReturn(true).when(cardKeyService).updateById(any(CardKey.class));
-        doReturn(true).when(cardKeyService).update(any());
-        doReturn(0L).when(cardKeyService).count(any());
-        doAnswer(invocation -> null).when(cardKeyService).syncSkuStock(any());
+        when(cardKeyMapper.updateById(any(CardKey.class))).thenReturn(1);
+        when(cardKeyMapper.update(isNull(), any())).thenReturn(1);
+        when(cardKeyMapper.selectCount(any())).thenReturn(0L);
     }
 
     /**
@@ -80,15 +97,15 @@ class CardKeyServiceImplReserveTest {
         GoodsSku sku = eCouponSku("sku-1");
 
         when(orderMapper.selectForUpdateBySn("PT-001")).thenReturn(order);
-        when(orderItemService.getByOrderSn("PT-001")).thenReturn(List.of(orderItem));
-        when(goodsSkuService.getById("sku-1")).thenReturn(sku);
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(orderItem));
+        when(goodsSkuMapper.selectById("sku-1")).thenReturn(sku);
         when(cardKeyMapper.selectForAllocate("sku-1", 1)).thenReturn(List.of(cardKey));
 
         cardKeyService.reserveByOrder("PT-001");
 
         assertThat(cardKey.getStatus()).isEqualTo(CardKeyStatusEnum.RESERVED.name());
         assertThat(cardKey.getOrderSn()).isEqualTo("PT-001");
-        verify(cardKeyService).syncSkuStock("sku-1");
+        verify(cardKeyPoolSupport).syncSkuStock("sku-1");
     }
 
     /**
@@ -105,7 +122,7 @@ class CardKeyServiceImplReserveTest {
         cardKeyService.confirmReservationAndComplete("PT-002");
 
         assertThat(reserved.getStatus()).isEqualTo(CardKeyStatusEnum.ALLOCATED.name());
-        verify(orderService).systemCompleteECoupon("PT-002");
+        verify(lifecycleSupport).complete("PT-002");
     }
 
     /**
@@ -119,9 +136,9 @@ class CardKeyServiceImplReserveTest {
 
         cardKeyService.releaseReservation("PT-003");
 
-        verify(cardKeyService).update(any());
-        verify(cardKeyService).syncSkuStock("sku-1");
-        verify(orderService, never()).systemCompleteECoupon(any());
+        verify(cardKeyMapper).update(isNull(), any());
+        verify(cardKeyPoolSupport).syncSkuStock("sku-1");
+        verify(lifecycleSupport, never()).complete(any());
     }
 
     /**
@@ -134,8 +151,8 @@ class CardKeyServiceImplReserveTest {
         GoodsSku sku = eCouponSku("sku-1");
 
         when(orderMapper.selectForUpdateBySn("PT-004")).thenReturn(order);
-        when(orderItemService.getByOrderSn("PT-004")).thenReturn(List.of(orderItem));
-        when(goodsSkuService.getById("sku-1")).thenReturn(sku);
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(orderItem));
+        when(goodsSkuMapper.selectById("sku-1")).thenReturn(sku);
         when(cardKeyMapper.selectForAllocate("sku-1", 2)).thenReturn(List.of(unusedCard("c1", "sku-1")));
 
         assertThrows(ServiceException.class, () -> cardKeyService.reserveByOrder("PT-004"));
@@ -218,4 +235,5 @@ class CardKeyServiceImplReserveTest {
         cardKey.setOrderSn(orderSn);
         return cardKey;
     }
+
 }

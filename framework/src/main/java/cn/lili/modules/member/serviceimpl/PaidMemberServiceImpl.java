@@ -485,8 +485,7 @@ public class PaidMemberServiceImpl implements PaidMemberService {
         if (codes == null || codes.isEmpty() || codes.size() > 200) {
             throw error("单次最多导入 200 个 SKU 编码且不能为空");
         }
-        List<GoodsSku> matched = skus.list(new LambdaQueryWrapper<GoodsSku>()
-                .and(w -> w.in(GoodsSku::getId, codes).or().in(GoodsSku::getSn, codes)));
+        List<GoodsSku> matched = skus.listByIdsOrSns(codes);
         Set<String> existingKeys = new HashSet<>(matched.size() * 2);
         for (GoodsSku item : matched) {
             if (item.getId() != null) {

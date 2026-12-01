@@ -1,7 +1,6 @@
 package cn.lili.modules.goods.service;
 
 import cn.lili.modules.goods.entity.dos.CategoryParameter;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -11,7 +10,7 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2025-12-21
  */
-public interface CategoryParameterService extends IService<CategoryParameter> {
+public interface CategoryParameterService {
 
     /**
      * 根据分类id查询参数信息
@@ -46,9 +45,9 @@ public interface CategoryParameterService extends IService<CategoryParameter> {
     /**
      * 保存参数分类关系
      *
-     * @param categoryIds 分类ids
      * @param parameterId 参数id
+     * @param categoryIds 分类ids
      */
     void saveCategoryParameterList(String parameterId, List<String> categoryIds);
-}
 
+}

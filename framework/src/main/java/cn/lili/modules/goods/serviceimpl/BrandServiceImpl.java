@@ -1,6 +1,5 @@
 package cn.lili.modules.goods.serviceimpl;
 
-import com.alibaba.fastjson2.JSON;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.goods.entity.dos.Brand;
@@ -14,18 +13,19 @@ import cn.lili.modules.goods.service.CategoryBrandService;
 import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.mybatis.util.PageUtil;
+import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
-
 
 /**
  * 商品品牌业务层实现
@@ -33,100 +33,98 @@ import java.util.stream.Collectors;
  * @author pikachu
  * @since 2020-02-18 16:18:56
  */
+@Slf4j
 @Service
-public class BrandServiceImpl extends ServiceImpl<BrandMapper, Brand> implements BrandService {
+@RequiredArgsConstructor
+public class BrandServiceImpl implements BrandService {
 
-    /**
-     * 分类品牌绑定
-     */
-    @Autowired
-    private CategoryBrandService categoryBrandService;
+    /** 品牌数据访问 */
+    private final BrandMapper brandMapper;
 
-    @Autowired
-    private CategoryService categoryService;
+    /** 分类品牌绑定服务 */
+    private final CategoryBrandService categoryBrandService;
 
-    @Autowired
-    private GoodsService goodsService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+
+    /** 商品服务 */
+    private final GoodsService goodsService;
+
+    @Override
+    public Brand getById(String id) {
+        return brandMapper.selectById(id);
+    }
+
+    @Override
+    public List<Brand> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return brandMapper.selectList(Wrappers.<Brand>lambdaQuery().in(Brand::getId, ids));
+    }
 
     @Override
     public IPage<Brand> getBrandsByPage(BrandPageDTO page) {
-        LambdaQueryWrapper<Brand> queryWrapper = new LambdaQueryWrapper<>();
+        LambdaQueryWrapper<Brand> queryWrapper = Wrappers.lambdaQuery();
         if (page.getName() != null) {
             queryWrapper.like(Brand::getName, page.getName());
         }
-        return this.page(PageUtil.initPage(page), queryWrapper);
-    }
-
-    @Override
-    public List<Brand> getBrandsByCategory(String categoryId) {
-        QueryWrapper<CategoryBrand> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("category_id", categoryId);
-        List<CategoryBrand> list = categoryBrandService.list(queryWrapper);
-        if (list != null && !list.isEmpty()) {
-            List<String> collect = list.stream().map(CategoryBrand::getBrandId).collect(Collectors.toList());
-            return this.list(new LambdaQueryWrapper<Brand>().in(Brand::getId, collect));
-        }
-        return new ArrayList<>();
-    }
-
-    @Override
-    public List<Map<String, Object>> getBrandsMapsByCategory(List<String> categoryIds, String columns) {
-        QueryWrapper<Brand> queryWrapper = new QueryWrapper<>();
-        queryWrapper.select(columns);
-        queryWrapper.in("id", categoryIds);
-        return this.listMaps(queryWrapper);
+        return brandMapper.selectPage(PageUtil.initPage(page), queryWrapper);
     }
 
     @Override
     public boolean addBrand(BrandVO brandVO) {
-
-        if (getOne(new LambdaQueryWrapper<Brand>().eq(Brand::getName, brandVO.getName())) != null) {
+        if (brandMapper.selectOne(Wrappers.<Brand>lambdaQuery().eq(Brand::getName, brandVO.getName())) != null) {
             throw new ServiceException(ResultCode.BRAND_NAME_EXIST_ERROR);
         }
-        return this.save(brandVO);
+        return brandMapper.insert(brandVO) > 0;
     }
 
     @Override
     public boolean updateBrand(BrandVO brandVO) {
         this.checkExist(brandVO.getId());
-        if (getOne(new LambdaQueryWrapper<Brand>().eq(Brand::getName, brandVO.getName()).ne(Brand::getId, brandVO.getId())) != null) {
+        if (brandMapper.selectOne(Wrappers.<Brand>lambdaQuery()
+                .eq(Brand::getName, brandVO.getName())
+                .ne(Brand::getId, brandVO.getId())) != null) {
             throw new ServiceException(ResultCode.BRAND_NAME_EXIST_ERROR);
         }
-        return this.updateById(brandVO);
+        return brandMapper.updateById(brandVO) > 0;
     }
 
     @Override
     public boolean brandDisable(String brandId, boolean disable) {
         Brand brand = this.checkExist(brandId);
-        //如果是要禁用，则需要先判定绑定关系
+        // 如果是要禁用，则需要先判定绑定关系
         if (Boolean.TRUE.equals(disable)) {
             List<String> ids = new ArrayList<>();
             ids.add(brandId);
             checkBind(ids);
         }
         brand.setDeleteFlag(disable);
-        return updateById(brand);
+        return brandMapper.updateById(brand) > 0;
     }
 
     @Override
     public List<Brand> listNotDeleted() {
-        return this.list(new LambdaQueryWrapper<Brand>().eq(Brand::getDeleteFlag, false));
+        return brandMapper.selectList(Wrappers.<Brand>lambdaQuery().eq(Brand::getDeleteFlag, false));
     }
 
     @Override
     public void deleteBrands(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
         checkBind(ids);
-        this.removeByIds(ids);
+        brandMapper.delete(Wrappers.<Brand>lambdaQuery().in(Brand::getId, ids));
     }
-
 
     /**
      * 校验绑定关系
      *
-     * @param brandIds 品牌Ids
+     * @param brandIds 品牌ID集合
      */
     private void checkBind(List<String> brandIds) {
-        //分了绑定关系查询
+        // 分类绑定关系查询
         List<CategoryBrand> categoryBrands = categoryBrandService.getCategoryBrandListByBrandId(brandIds);
         if (!categoryBrands.isEmpty()) {
             List<String> categoryIds = categoryBrands.stream().map(CategoryBrand::getCategoryId).collect(Collectors.toList());
@@ -134,7 +132,7 @@ public class BrandServiceImpl extends ServiceImpl<BrandMapper, Brand> implements
                     JSON.toJSONString(categoryService.getCategoryNameByIds(categoryIds)));
         }
 
-        //分了商品绑定关系查询
+        // 商品绑定关系查询
         List<Goods> goods = goodsService.getByBrandIds(brandIds);
         if (!goods.isEmpty()) {
             List<String> goodsNames = goods.stream().map(Goods::getGoodsName).collect(Collectors.toList());
@@ -144,15 +142,15 @@ public class BrandServiceImpl extends ServiceImpl<BrandMapper, Brand> implements
     }
 
     /**
-     * 校验是否存在
+     * 校验品牌是否存在
      *
      * @param brandId 品牌ID
-     * @return 品牌
+     * @return 品牌实体
      */
     private Brand checkExist(String brandId) {
         Brand brand = getById(brandId);
         if (brand == null) {
-            log.error("品牌ID为" + brandId + "的品牌不存在");
+            log.error("品牌ID为{}的品牌不存在", brandId);
             throw new ServiceException(ResultCode.BRAND_NOT_EXIST);
         }
         return brand;

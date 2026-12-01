@@ -1,8 +1,6 @@
 package cn.lili.modules.goods.service;
 
-import cn.lili.modules.goods.entity.dos.GoodsSearchParam;
 import cn.lili.modules.goods.entity.dto.RebuildStatus;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 商品参数倒排（搜索用）
@@ -10,7 +8,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Mike
  * @date 2026-09-03
  */
-public interface GoodsSearchParamService extends IService<GoodsSearchParam> {
+public interface GoodsSearchParamService {
 
     /**
      * 同事务内按 goodsId 重建倒排；paramsJson 为 null 时调用方应跳过，不要传 null 进来。
@@ -41,4 +39,5 @@ public interface GoodsSearchParamService extends IService<GoodsSearchParam> {
      * @return 当前重建状态
      */
     RebuildStatus getRebuildStatus();
+
 }

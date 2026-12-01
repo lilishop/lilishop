@@ -59,6 +59,29 @@ public class UserContextTest {
                 Assertions.assertThrows(ServiceException.class, UserContext::requireCurrentStoreId).getResultCode());
     }
 
+    /** 店铺用户校验仅放行STORE角色，未登录或非店铺角色均抛STORE_NOT_LOGIN_ERROR。 */
+    @Test
+    void requireStoreUserAllowsOnlyStoreRole() {
+        Assertions.assertEquals(ResultCode.STORE_NOT_LOGIN_ERROR,
+                Assertions.assertThrows(ServiceException.class, UserContext::requireStoreUser).getResultCode());
+
+        AuthUser member = new AuthUser();
+        member.setRole(UserEnums.MEMBER);
+        var memberAuth = new UsernamePasswordAuthenticationToken("member", null, Collections.emptyList());
+        memberAuth.setDetails(member);
+        SecurityContextHolder.getContext().setAuthentication(memberAuth);
+        Assertions.assertEquals(ResultCode.STORE_NOT_LOGIN_ERROR,
+                Assertions.assertThrows(ServiceException.class, UserContext::requireStoreUser).getResultCode());
+
+        AuthUser store = new AuthUser();
+        store.setRole(UserEnums.STORE);
+        store.setStoreId("store-1");
+        var storeAuth = new UsernamePasswordAuthenticationToken("store", null, Collections.emptyList());
+        storeAuth.setDetails(store);
+        SecurityContextHolder.getContext().setAuthentication(storeAuth);
+        Assertions.assertSame(store, UserContext.requireStoreUser());
+    }
+
     /** 店铺ID来自已登录会话，未关联店铺时保持返回null，不额外改变角色校验规则。 */
     @Test
     void requiredStoreIdUsesSessionSnapshotAndAllowsMissingStore() {

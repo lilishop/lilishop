@@ -41,7 +41,6 @@ class GoodsArrivalNoticeServiceTest {
     void setUp() {
         PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
         when(tx.getTransaction(any())).thenAnswer(inv -> new SimpleTransactionStatus());
-        service = new GoodsArrivalNoticeService(tx);
         registrations = mock(GoodsArrivalRegistrationMapper.class);
         events = mock(GoodsArrivalEventMapper.class);
         skus = mock(GoodsSkuService.class);
@@ -49,13 +48,7 @@ class GoodsArrivalNoticeServiceTest {
         restocks = mock(GoodsArrivalRestockMapper.class);
         messages = mock(MemberMessageService.class);
         templates = mock(NoticeMessageService.class);
-        ReflectionTestUtils.setField(service, "registrations", registrations);
-        ReflectionTestUtils.setField(service, "events", events);
-        ReflectionTestUtils.setField(service, "skuService", skus);
-        ReflectionTestUtils.setField(service, "goodsMapper", goods);
-        ReflectionTestUtils.setField(service, "restocks", restocks);
-        ReflectionTestUtils.setField(service, "memberMessages", messages);
-        ReflectionTestUtils.setField(service, "noticeTemplates", templates);
+        service = new GoodsArrivalNoticeService(tx, registrations, events, restocks, goods, skus, messages, templates);
         sku = new GoodsSku();
         sku.setId("sku"); sku.setGoodsId("goods"); sku.setGoodsType("PHYSICAL_GOODS");
         sku.setGoodsName("商品"); sku.setSimpleSpecs("红色 XL"); sku.setMarketEnable("UPPER"); sku.setAuthFlag("PASS");

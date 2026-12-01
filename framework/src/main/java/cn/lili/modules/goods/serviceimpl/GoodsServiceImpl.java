@@ -1,27 +1,22 @@
 package cn.lili.modules.goods.serviceimpl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
-import cn.lili.common.sensitive.SensitiveWordsHelper;
-import cn.hutool.core.collection.CollUtil;
 import cn.lili.common.sensitive.SensitiveFilterScene;
-import cn.lili.modules.goods.entity.dto.GoodsParamsItemDTO;
-import cn.lili.modules.store.entity.dos.FreightTemplate;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import cn.lili.mybatis.util.PageUtil;
-import cn.lili.message.LiliMessageTemplate;
+import cn.lili.common.sensitive.SensitiveWordsHelper;
 import cn.lili.modules.appointment.support.AppointmentGoodsMetadataSupport;
 import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.dos.GoodsGallery;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.dto.GoodsOperationDTO;
+import cn.lili.modules.goods.entity.dto.GoodsParamsItemDTO;
 import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.goods.entity.enums.GoodsAuthEnum;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
@@ -29,17 +24,20 @@ import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.entity.vos.GoodsNumVO;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
 import cn.lili.modules.goods.mapper.GoodsMapper;
-import cn.lili.modules.goods.service.*;
-import cn.lili.modules.goods.support.GoodsMarketAuditManager;
-import cn.lili.modules.goods.support.GoodsVOAssembler;
+import cn.lili.modules.goods.service.GoodsGalleryService;
+import cn.lili.modules.goods.service.GoodsSearchParamService;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.goods.support.CardKeyPoolSupport;
+import cn.lili.modules.goods.support.GoodsMarketAuditManager;
 import cn.lili.modules.goods.support.GoodsStockAggregateSupport;
-import cn.lili.modules.goods.support.GoodsStoreMetadataSupport;
 import cn.lili.modules.goods.support.GoodsStoreMarketSupport;
+import cn.lili.modules.goods.support.GoodsStoreMetadataSupport;
+import cn.lili.modules.goods.support.GoodsVOAssembler;
 import cn.lili.modules.goods.util.GoodsCodeGenerator;
-import cn.lili.modules.member.entity.dos.MemberEvaluation;
 import cn.lili.modules.member.entity.dto.EvaluationQueryParams;
 import cn.lili.modules.member.mapper.MemberEvaluationMapper;
+import cn.lili.modules.store.entity.dos.FreightTemplate;
 import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.entity.vos.StoreVO;
 import cn.lili.modules.store.service.FreightTemplateService;
@@ -49,19 +47,24 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.GoodsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import cn.lili.trigger.interfaces.TimeTrigger;
+import cn.lili.mybatis.util.PageUtil;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -71,76 +74,80 @@ import java.util.stream.Collectors;
  * @since 2020-02-23 15:18:56
  */
 @Service
-public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements GoodsService {
+@RequiredArgsConstructor
+public class GoodsServiceImpl implements GoodsService {
 
-    @Autowired
-    private SettingService settingService;
+    /** 商品数据访问 */
+    private final GoodsMapper goodsMapper;
 
-    @Autowired
-    private GoodsGalleryService goodsGalleryService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品相册服务 */
+    private final GoodsGalleryService goodsGalleryService;
 
-    @Autowired
-    private StoreService storeService;
+    /** 商品SKU服务 */
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private MemberEvaluationMapper memberEvaluationMapper;
+    /** 店铺服务 */
+    private final StoreService storeService;
 
-    @Autowired
-    private CardKeyPoolSupport cardKeyPoolSupport;
+    /** 会员评价数据访问 */
+    private final MemberEvaluationMapper memberEvaluationMapper;
 
-    @Autowired
-    private AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
+    /** 卡密池支持组件 */
+    private final CardKeyPoolSupport cardKeyPoolSupport;
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    /** 预约发品元数据支持组件 */
+    private final AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
 
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 运费模板服务 */
+    private final FreightTemplateService freightTemplateService;
 
-    @Autowired
-    private TimeTrigger timeTrigger;
+    /** 商品视图缓存 */
+    private final Cache<GoodsVO> cache;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    /** 商品参数倒排服务 */
+    private final GoodsSearchParamService goodsSearchParamService;
 
-    @Autowired
-    private FreightTemplateService freightTemplateService;
+    /** 商品视图组装器 */
+    private final GoodsVOAssembler goodsVOAssembler;
 
-    @Autowired
-    private Cache<GoodsVO> cache;
+    /** 商品库存汇总支持组件 */
+    private final GoodsStockAggregateSupport stockAggregates;
 
-    @Autowired
-    private GoodsSearchParamService goodsSearchParamService;
+    /** 店铺元数据同步支持组件 */
+    private final GoodsStoreMetadataSupport storeMetadata;
 
-    @Autowired
-    private GoodsVOAssembler goodsVOAssembler;
+    /** 按店铺上下架支持组件 */
+    private final GoodsStoreMarketSupport storeMarkets;
 
-    @Autowired
-    private GoodsStockAggregateSupport stockAggregates;
+    /** 商品审核与上下架管理器 */
+    private final GoodsMarketAuditManager goodsMarketAuditManager;
 
-    @Autowired
-    private GoodsStoreMetadataSupport storeMetadata;
-
-    @Autowired
-    private GoodsStoreMarketSupport storeMarkets;
-
-    @Autowired
-    private GoodsMarketAuditManager goodsMarketAuditManager;
-
-    private GoodsVOAssembler getGoodsVOAssembler() {
-        return this.goodsVOAssembler;
+    @Override
+    public Goods getById(String id) {
+        return goodsMapper.selectById(id);
     }
 
-    private GoodsMarketAuditManager getGoodsMarketAuditManager() {
-        return this.goodsMarketAuditManager;
+    @Override
+    public List<Goods> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return goodsMapper.selectList(Wrappers.<Goods>lambdaQuery().in(Goods::getId, ids));
+    }
+
+    @Override
+    public Goods getByIdAndStoreId(String id, String storeId) {
+        return goodsMapper.selectOne(Wrappers.<Goods>lambdaQuery()
+                .eq(Goods::getId, id)
+                .eq(Goods::getStoreId, storeId));
     }
 
     @Override
     public List<Goods> getByBrandIds(List<String> brandIds) {
-        return this.list(new LambdaQueryWrapper<Goods>().in(Goods::getBrandId, brandIds));
+        return goodsMapper.selectList(Wrappers.<Goods>lambdaQuery().in(Goods::getBrandId, brandIds));
     }
 
     @Override
@@ -151,7 +158,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
     @Override
     public long getGoodsCountByCategory(String categoryId) {
-        return this.count(new LambdaQueryWrapper<Goods>()
+        return goodsMapper.selectCount(Wrappers.<Goods>lambdaQuery()
                 .like(Goods::getCategoryPath, categoryId)
                 .eq(Goods::getDeleteFlag, false));
     }
@@ -184,7 +191,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             goods.setMarketEnable(GoodsStatusEnum.DOWN.name());
         }
 
-        this.save(goods);
+        goodsMapper.insert(goods);
         if (goods.getParams() != null) {
             goodsSearchParamService.syncByGoodsId(goods.getId(), goods.getParams());
         }
@@ -224,15 +231,15 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             goods.setMarketEnable(GoodsStatusEnum.DOWN.name());
         }
 
-        //修改商品
-        this.updateById(goods);
-        LambdaUpdateWrapper<Goods> scheduleClearWrapper = new LambdaUpdateWrapper<>();
-        scheduleClearWrapper.eq(Goods::getId, goodsId)
+        // 修改商品
+        goodsMapper.updateById(goods);
+        LambdaUpdateWrapper<Goods> scheduleClearWrapper = Wrappers.<Goods>lambdaUpdate()
+                .eq(Goods::getId, goodsId)
                 .set(Goods::getScheduledUpperTime, null)
                 .set(Goods::getScheduledUpperReason, null)
                 .set(Goods::getScheduledDownTime, null)
                 .set(Goods::getScheduledDownReason, null);
-        this.update(scheduleClearWrapper);
+        goodsMapper.update(null, scheduleClearWrapper);
         if (goods.getParams() != null) {
             goodsSearchParamService.syncByGoodsId(goods.getId(), goods.getParams());
         }
@@ -249,43 +256,27 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         cache.remove(CachePrefix.GOODS.getPrefix() + goodsId);
     }
 
-    private void filterGoodsSensitiveWords(GoodsOperationDTO goodsOperationDTO) {
-        if (goodsOperationDTO == null) {
-            return;
-        }
-        goodsOperationDTO.setGoodsName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getGoodsName()));
-        goodsOperationDTO.setSellingPoint(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getSellingPoint()));
-        goodsOperationDTO.setIntro(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getIntro()));
-        goodsOperationDTO.setMobileIntro(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getMobileIntro()));
-        if (CollUtil.isNotEmpty(goodsOperationDTO.getGoodsParamsDTOList())) {
-            for (GoodsParamsItemDTO goodsParamsItemDTO : goodsOperationDTO.getGoodsParamsDTOList()) {
-                goodsParamsItemDTO.setParamName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsParamsItemDTO.getParamName()));
-                goodsParamsItemDTO.setParamValue(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsParamsItemDTO.getParamValue()));
-            }
-        }
-    }
-
     @Override
     public GoodsVO getGoodsVO(String goodsId) {
-        return getGoodsVOAssembler().getGoodsVO(goodsId);
+        return goodsVOAssembler.getGoodsVO(goodsId);
     }
 
     @Override
     public IPage<Goods> queryByParams(GoodsSearchParams goodsSearchParams) {
-        return this.page(PageUtil.initPage(goodsSearchParams), goodsSearchParams.queryWrapper());
+        return goodsMapper.selectPage(PageUtil.initPage(goodsSearchParams), goodsSearchParams.queryWrapper());
     }
 
     @Override
     public GoodsNumVO getGoodsNumVO(GoodsSearchParams goodsSearchParams) {
         GoodsNumVO goodsNumVO = new GoodsNumVO();
         QueryWrapper<Goods> baseWrapper = goodsSearchParams.queryWrapper();
-        List<Map<String, Object>> results = this.baseMapper.selectMaps(
-            baseWrapper.select(
-                "COUNT(CASE WHEN auth_flag = 'PASS' AND market_enable = 'UPPER' THEN 1 END) as upperGoodsNum",
-                "COUNT(CASE WHEN auth_flag = 'PASS' AND market_enable = 'DOWN' THEN 1 END) as downGoodsNum",
-                "COUNT(CASE WHEN auth_flag = 'TOBEAUDITED' THEN 1 END) as auditGoodsNum",
-                "COUNT(CASE WHEN auth_flag = 'REFUSE' THEN 1 END) as refuseGoodsNum"
-            )
+        List<Map<String, Object>> results = goodsMapper.selectMaps(
+                baseWrapper.select(
+                        "COUNT(CASE WHEN auth_flag = 'PASS' AND market_enable = 'UPPER' THEN 1 END) as upperGoodsNum",
+                        "COUNT(CASE WHEN auth_flag = 'PASS' AND market_enable = 'DOWN' THEN 1 END) as downGoodsNum",
+                        "COUNT(CASE WHEN auth_flag = 'TOBEAUDITED' THEN 1 END) as auditGoodsNum",
+                        "COUNT(CASE WHEN auth_flag = 'REFUSE' THEN 1 END) as refuseGoodsNum"
+                )
         );
         if (!results.isEmpty()) {
             Map<String, Object> result = results.get(0);
@@ -304,34 +295,34 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
     @Override
     public List<Goods> queryListByParams(GoodsSearchParams goodsSearchParams) {
-        return this.list(goodsSearchParams.queryWrapper());
+        return goodsMapper.selectList(goodsSearchParams.queryWrapper());
     }
 
     @Override
     @SystemLogPoint(description = "审核商品", customerLog = "'操作的商品ID:['+#goodsIds+']，操作后商品状态:['+#goodsAuthEnum+']'")
     @Transactional(rollbackFor = Exception.class)
     public boolean auditGoods(List<String> goodsIds, GoodsAuthEnum goodsAuthEnum) {
-        return getGoodsMarketAuditManager().auditGoods(goodsIds, goodsAuthEnum);
+        return goodsMarketAuditManager.auditGoods(goodsIds, goodsAuthEnum);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @SystemLogPoint(description = "商品状态操作", customerLog = "'操作类型:['+#goodsStatusEnum+']，操作对象:['+#goodsIds+']，操作原因:['+#underReason+']'")
     public Boolean updateGoodsMarketAble(List<String> goodsIds, GoodsStatusEnum goodsStatusEnum, String underReason) {
-        return getGoodsMarketAuditManager().updateGoodsMarketAble(goodsIds, goodsStatusEnum, underReason);
+        return goodsMarketAuditManager.updateGoodsMarketAble(goodsIds, goodsStatusEnum, underReason);
     }
 
     @Override
     @SystemLogPoint(description = "店铺关闭下架商品", customerLog = "'操作类型:['+#goodsStatusEnum+']，操作对象:['+#storeId+']，操作原因:['+#underReason+']'")
     public Boolean updateGoodsMarketAbleByStoreId(String storeId, GoodsStatusEnum goodsStatusEnum, String underReason) {
-        return getGoodsMarketAuditManager().updateGoodsMarketAbleByStoreId(storeId, goodsStatusEnum, underReason);
+        return goodsMarketAuditManager.updateGoodsMarketAbleByStoreId(storeId, goodsStatusEnum, underReason);
     }
 
     @Override
     @SystemLogPoint(description = "管理员关闭下架商品", customerLog = "'操作类型:['+#goodsStatusEnum+']，操作对象:['+#goodsIds+']，操作原因:['+#underReason+']'")
     @Transactional(rollbackFor = Exception.class)
     public Boolean managerUpdateGoodsMarketAble(List<String> goodsIds, GoodsStatusEnum goodsStatusEnum, String underReason) {
-        return getGoodsMarketAuditManager().managerUpdateGoodsMarketAble(goodsIds, goodsStatusEnum, underReason);
+        return goodsMarketAuditManager.managerUpdateGoodsMarketAble(goodsIds, goodsStatusEnum, underReason);
     }
 
     @Override
@@ -342,11 +333,11 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         updateWrapper.set(Goods::getMarketEnable, GoodsStatusEnum.DOWN.name());
         updateWrapper.set(Goods::getDeleteFlag, true);
         updateWrapper.in(Goods::getId, goodsIds);
-        this.update(updateWrapper);
+        goodsMapper.update(null, updateWrapper);
 
         LambdaQueryWrapper<Goods> queryWrapper = this.getQueryWrapperByStoreAuthority();
         queryWrapper.in(Goods::getId, goodsIds);
-        List<Goods> goodsList = this.list(queryWrapper);
+        List<Goods> goodsList = goodsMapper.selectList(queryWrapper);
         List<String> goodsCacheKeys = new ArrayList<>();
         for (Goods goods : goodsList) {
             this.goodsSkuService.updateGoodsSkuStatus(goods);
@@ -370,7 +361,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             return true;
         }
 
-        AuthUser authUser = this.checkStoreAuthority();
+        AuthUser authUser = UserContext.requireStoreUser();
 
         FreightTemplate freightTemplate = freightTemplateService.getById(templateId);
         if (freightTemplate == null) {
@@ -382,7 +373,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
 
         List<String> distinctGoodsIds = goodsIds.stream().distinct().collect(Collectors.toList());
         if (authUser != null) {
-            long count = this.count(new LambdaQueryWrapper<Goods>()
+            long count = goodsMapper.selectCount(Wrappers.<Goods>lambdaQuery()
                     .in(Goods::getId, distinctGoodsIds)
                     .eq(Goods::getStoreId, authUser.getStoreId()));
             if (count != distinctGoodsIds.size()) {
@@ -399,7 +390,7 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         List<String> goodsCache = distinctGoodsIds.stream().map(item -> CachePrefix.GOODS.getPrefix() + item).collect(Collectors.toList());
         cache.multiDel(goodsCache);
         goodsSkuService.freight(distinctGoodsIds, templateId);
-        return this.update(lambdaUpdateWrapper);
+        return goodsMapper.update(null, lambdaUpdateWrapper) > 0;
     }
 
     @Override
@@ -431,14 +422,16 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
             goods.setGrade(100.0);
         }
 
-        this.updateById(goods);
+        goodsMapper.updateById(goods);
         goodsSkuService.updateGoodsSkuGrade(goodsId, goods.getGrade(), goods.getCommentNum());
         cache.remove(CachePrefix.GOODS.getPrefix() + goodsId);
     }
 
     @Override
     public void updateGoodsBuyCount(String goodsId, int buyCount) {
-        this.update(new LambdaUpdateWrapper<Goods>().eq(Goods::getId, goodsId).set(Goods::getBuyCount, buyCount));
+        goodsMapper.update(null, Wrappers.<Goods>lambdaUpdate()
+                .eq(Goods::getId, goodsId)
+                .set(Goods::getBuyCount, buyCount));
     }
 
     @Override
@@ -450,42 +443,71 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void scheduleGoodsMarket(List<String> goodsIds, GoodsStatusEnum status, Date triggerTime, String reason) {
-        getGoodsMarketAuditManager().scheduleGoodsMarket(goodsIds, status, triggerTime, reason);
+        goodsMarketAuditManager.scheduleGoodsMarket(goodsIds, status, triggerTime, reason);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void cancelGoodsMarketSchedule(String goodsId, GoodsStatusEnum status) {
-        getGoodsMarketAuditManager().cancelGoodsMarketSchedule(goodsId, status);
+        goodsMarketAuditManager.cancelGoodsMarketSchedule(goodsId, status);
     }
 
     @Override
     public long countStoreGoodsNum(String storeId) {
-        return this.count(new LambdaQueryWrapper<Goods>().eq(Goods::getStoreId, storeId));
+        return goodsMapper.selectCount(Wrappers.<Goods>lambdaQuery().eq(Goods::getStoreId, storeId));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void categoryGoodsName(String categoryId) {
-        List<Goods> list = this.list(new LambdaQueryWrapper<Goods>().like(Goods::getCategoryPath, categoryId));
-        list.parallelStream().forEach(goods -> {
-            cache.remove(CachePrefix.GOODS.getPrefix() + goods.getId());
-        });
+        List<Goods> list = goodsMapper.selectList(Wrappers.<Goods>lambdaQuery().like(Goods::getCategoryPath, categoryId));
+        list.parallelStream().forEach(goods -> cache.remove(CachePrefix.GOODS.getPrefix() + goods.getId()));
     }
 
     @Override
     public void addGoodsCommentNum(Integer commentNum, String goodsId) {
-        LambdaUpdateWrapper<Goods> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.set(Goods::getCommentNum, commentNum);
-        updateWrapper.eq(Goods::getId, goodsId);
-        this.update(updateWrapper);
+        goodsMapper.update(null, Wrappers.<Goods>lambdaUpdate()
+                .set(Goods::getCommentNum, commentNum)
+                .eq(Goods::getId, goodsId));
     }
 
+    /**
+     * 广播商品删除消息，供索引与下游缓存清理
+     *
+     * @param goodsIds 商品ID列表
+     */
     @Transactional
     public void notifyGoodsDelete(List<String> goodsIds) {
-        getGoodsMarketAuditManager().notifyGoodsDelete(goodsIds);
+        goodsMarketAuditManager.notifyGoodsDelete(goodsIds);
     }
 
+    /**
+     * 过滤商品名称、卖点、详情及参数项中的敏感词
+     *
+     * @param goodsOperationDTO 商品操作参数
+     */
+    private void filterGoodsSensitiveWords(GoodsOperationDTO goodsOperationDTO) {
+        if (goodsOperationDTO == null) {
+            return;
+        }
+        goodsOperationDTO.setGoodsName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getGoodsName()));
+        goodsOperationDTO.setSellingPoint(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getSellingPoint()));
+        goodsOperationDTO.setIntro(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getIntro()));
+        goodsOperationDTO.setMobileIntro(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsOperationDTO.getMobileIntro()));
+        if (CollUtil.isNotEmpty(goodsOperationDTO.getGoodsParamsDTOList())) {
+            for (GoodsParamsItemDTO goodsParamsItemDTO : goodsOperationDTO.getGoodsParamsDTOList()) {
+                goodsParamsItemDTO.setParamName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsParamsItemDTO.getParamName()));
+                goodsParamsItemDTO.setParamValue(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, goodsParamsItemDTO.getParamValue()));
+            }
+        }
+    }
+
+    /**
+     * 根据首张商品原图填充商品实体各尺寸展示图字段
+     *
+     * @param origin 原图地址
+     * @param goods  商品实体
+     */
     private void setGoodsGalleryParam(String origin, Goods goods) {
         GoodsGallery goodsGallery = goodsGalleryService.getGoodsGallery(origin);
         goods.setOriginal(goodsGallery.getOriginal());
@@ -493,6 +515,11 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         goods.setThumbnail(goodsGallery.getThumbnail());
     }
 
+    /**
+     * 校验商品类型、运费模板、归属店铺权限并初始化默认统计值与审核状态
+     *
+     * @param goods 待保存或更新的商品实体
+     */
     private void checkGoods(Goods goods) {
         switch (goods.getGoodsType()) {
             case "PHYSICAL_GOODS":
@@ -544,6 +571,12 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         }
     }
 
+    /**
+     * 校验商品是否存在，不存在时抛出业务异常
+     *
+     * @param goodsId 商品ID
+     * @return 商品实体
+     */
     private Goods checkExist(String goodsId) {
         Goods goods = getById(goodsId);
         if (goods == null) {
@@ -552,33 +585,24 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         return goods;
     }
 
+    /**
+     * 构造带当前登录店铺权限限定条件的更新包装器
+     *
+     * @return 绑定 storeId 的更新包装器
+     */
     private LambdaUpdateWrapper<Goods> getUpdateWrapperByStoreAuthority() {
-        LambdaUpdateWrapper<Goods> updateWrapper = new LambdaUpdateWrapper<>();
-        AuthUser authUser = this.checkStoreAuthority();
-        updateWrapper.eq(Goods::getStoreId, authUser.getStoreId());
-        return updateWrapper;
+        AuthUser authUser = UserContext.requireStoreUser();
+        return Wrappers.<Goods>lambdaUpdate().eq(Goods::getStoreId, authUser.getStoreId());
     }
 
-    private AuthUser checkStoreAuthority() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null || currentUser.getRole() == null || !currentUser.getRole().equals(UserEnums.STORE)) {
-            throw new ServiceException(ResultCode.STORE_NOT_LOGIN_ERROR);
-        }
-        return currentUser;
-    }
-
-    private AuthUser checkManagerAuthority() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null || currentUser.getRole() == null || !currentUser.getRole().equals(UserEnums.MANAGER)) {
-            throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
-        }
-        return currentUser;
-    }
-
+    /**
+     * 构造带当前登录店铺权限限定条件的查询包装器
+     *
+     * @return 绑定 storeId 的查询包装器
+     */
     private LambdaQueryWrapper<Goods> getQueryWrapperByStoreAuthority() {
-        LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        AuthUser authUser = this.checkStoreAuthority();
-        queryWrapper.eq(Goods::getStoreId, authUser.getStoreId());
-        return queryWrapper;
+        AuthUser authUser = UserContext.requireStoreUser();
+        return Wrappers.<Goods>lambdaQuery().eq(Goods::getStoreId, authUser.getStoreId());
     }
+
 }

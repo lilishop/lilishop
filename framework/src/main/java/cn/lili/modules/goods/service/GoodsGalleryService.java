@@ -1,7 +1,6 @@
 package cn.lili.modules.goods.service;
 
 import cn.lili.modules.goods.entity.dos.GoodsGallery;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -9,9 +8,10 @@ import java.util.List;
  * 商品相册业务层
  *
  * @author pikachu
- * 2020-03-13 16:18:56
+ * @since 2020-03-13 16:18:56
  */
-public interface GoodsGalleryService extends IService<GoodsGallery> {
+public interface GoodsGalleryService {
+
     /**
      * 添加商品相册
      *

@@ -13,6 +13,8 @@ import cn.lili.modules.store.entity.dos.StoreDetail;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
 import cn.lili.modules.store.service.FreightTemplateService;
 import cn.lili.modules.store.service.StoreDetailService;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.DataValidationConstraint;
 import org.apache.poi.ss.usermodel.Name;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -22,8 +24,8 @@ import org.apache.poi.xssf.usermodel.XSSFDataValidationHelper;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.stereotype.Component;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -37,25 +39,21 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2026-11-12
  */
+@Component
+@RequiredArgsConstructor
 public class GoodsImportV2TemplateSupport {
 
-    /**
-     * 模板列数（A-T 共 20 列）
-     */
+    /** 模板列数（A-T 共 20 列） */
     public static final int COLUMN_COUNT = 20;
 
-    /**
-     * 模板第 2 行的 20 列表头文案，顺序与数据行字段（A-T 列）一一对应，列错位会导致整列解析错位
-     */
+    /** 模板第 2 行的 20 列表头文案，顺序与数据行字段（A-T 列）一一对应，列错位会导致整列解析错位 */
     public static final String[] TEMPLATE_HEADERS = {
             "商品序号", "商品名称", "平台分类", "店铺分类", "品牌",
             "运费模板", "计量单位", "商品图片", "规格1名称", "规格1值",
             "规格2名称", "规格2值", "规格3名称", "规格3值", "SKU编码",
             "销售价", "成本价", "库存", "重量", "预警库存"};
 
-    /**
-     * 模板第 1 行（合并 A1:T1）的填写说明：分组规则、商品级字段只填首行、名称逗号与图片素材限制
-     */
+    /** 模板第 1 行（合并 A1:T1）的填写说明：分组规则、商品级字段只填首行、名称逗号与图片素材限制 */
     public static final String TEMPLATE_INSTRUCTION =
             "填写说明：1.一行一个SKU、同商品填相同序号（续行商品序号留空自动归属上一商品）；"
                     + "2.商品级字段只填首行（商品名称、平台分类、店铺分类、品牌、运费模板、计量单位、商品图片、规格名称），续行留空；"
@@ -63,41 +61,40 @@ public class GoodsImportV2TemplateSupport {
                     + "4.商品图片须先上传素材中心，再复制图片URL填写，多个用英文逗号分隔、首张为主图；"
                     + "5.平台分类、店铺分类、品牌、运费模板、计量单位可从下拉选择（id-名称格式）。";
 
-    /**
-     * 数据起始行下标（从 0 开始，跳过第 1 行说明与第 2 行表头）
-     */
+    /** 数据起始行下标（从 0 开始，跳过第 1 行说明与第 2 行表头） */
     public static final int DATA_START_ROW_INDEX = 2;
 
-    /**
-     * 单次导入数据行上限（不含说明行与表头），超过即整文件拒绝
-     */
+    /** 单次导入数据行上限（不含说明行与表头），超过即整文件拒绝 */
     public static final int MAX_DATA_ROWS = 2000;
 
-    /**
-     * 单次导入商品数量上限（按商品序号分组计数），超过即整文件拒绝
-     */
+    /** 单次导入商品数量上限（按商品序号分组计数），超过即整文件拒绝 */
     public static final int MAX_GOODS_COUNT = 500;
+
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+
+    /** 店铺商品分类服务 */
+    private final StoreGoodsLabelService storeGoodsLabelService;
+
+    /** 商品品牌服务 */
+    private final BrandService brandService;
+
+    /** 运费模板服务 */
+    private final FreightTemplateService freightTemplateService;
+
+    /** 商品计量单位服务 */
+    private final GoodsUnitService goodsUnitService;
+
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
 
     /**
      * 生成并写出商品批量导入模板 Excel
      *
-     * @param response               HTTP 响应对象
-     * @param storeId                当前店铺 ID
-     * @param categoryService        分类业务服务
-     * @param storeGoodsLabelService 店铺分类业务服务
-     * @param brandService           品牌业务服务
-     * @param freightTemplateService 运费模板业务服务
-     * @param goodsUnitService       计量单位业务服务
-     * @param storeDetailService     店铺详情业务服务
+     * @param response HTTP 响应对象
+     * @param storeId  当前店铺 ID
      */
-    public static void downloadTemplate(HttpServletResponse response,
-                                        String storeId,
-                                        CategoryService categoryService,
-                                        StoreGoodsLabelService storeGoodsLabelService,
-                                        BrandService brandService,
-                                        FreightTemplateService freightTemplateService,
-                                        GoodsUnitService goodsUnitService,
-                                        StoreDetailService storeDetailService) {
+    public void downloadTemplate(HttpServletResponse response, String storeId) {
         if (storeId == null) {
             throw new ServiceException("当前登录用户不是商家，无法下载商品导入模板");
         }
@@ -114,16 +111,11 @@ public class GoodsImportV2TemplateSupport {
             sheet.setColumnWidth(1, 8000);
             sheet.setColumnWidth(7, 8000);
 
-            addDropdown(workbook, sheet, "hiddenCategory",
-                    categoryOptions(storeId, storeDetailService, categoryService), 2);
-            addDropdown(workbook, sheet, "hiddenStoreCategory",
-                    storeCategoryOptions(storeId, storeGoodsLabelService), 3);
-            addDropdown(workbook, sheet, "hiddenBrand",
-                    brandOptions(brandService), 4);
-            addDropdown(workbook, sheet, "hiddenFreightTemplate",
-                    freightTemplateOptions(storeId, freightTemplateService), 5);
-            addDropdown(workbook, sheet, "hiddenGoodsUnit",
-                    goodsUnitOptions(goodsUnitService), 6);
+            addDropdown(workbook, sheet, "hiddenCategory", categoryOptions(storeId), 2);
+            addDropdown(workbook, sheet, "hiddenStoreCategory", storeCategoryOptions(storeId), 3);
+            addDropdown(workbook, sheet, "hiddenBrand", brandOptions(), 4);
+            addDropdown(workbook, sheet, "hiddenFreightTemplate", freightTemplateOptions(storeId), 5);
+            addDropdown(workbook, sheet, "hiddenGoodsUnit", goodsUnitOptions(), 6);
 
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",
@@ -137,14 +129,10 @@ public class GoodsImportV2TemplateSupport {
     /**
      * 收集平台分类下拉数据源：按店铺经营类目取分类树，遍历到第三级叶子，拼为「分类ID-名称」。
      *
-     * @param storeId            当前店铺 ID
-     * @param storeDetailService 店铺详情服务
-     * @param categoryService    分类服务
+     * @param storeId 当前店铺 ID
      * @return 叶子三级分类的 id-名称 列表；店铺经营类目未配置时为空列表
      */
-    private static List<String> categoryOptions(String storeId,
-                                                StoreDetailService storeDetailService,
-                                                CategoryService categoryService) {
+    private List<String> categoryOptions(String storeId) {
         List<String> options = new ArrayList<>();
         StoreDetail storeDetail = storeDetailService.getStoreDetail(storeId);
         if (storeDetail == null || storeDetail.getGoodsManagementCategory() == null
@@ -175,11 +163,10 @@ public class GoodsImportV2TemplateSupport {
     /**
      * 收集店铺分类下拉数据源（本店店铺分类，「ID-名称」）。
      *
-     * @param storeId                当前店铺 ID
-     * @param storeGoodsLabelService 店铺分类服务
+     * @param storeId 当前店铺 ID
      * @return 店铺分类的 id-名称 列表
      */
-    private static List<String> storeCategoryOptions(String storeId, StoreGoodsLabelService storeGoodsLabelService) {
+    private List<String> storeCategoryOptions(String storeId) {
         List<String> options = new ArrayList<>();
         for (StoreGoodsLabelVO label : storeGoodsLabelService.listByStoreId(storeId)) {
             options.add(label.getId() + "-" + label.getLabelName());
@@ -190,10 +177,9 @@ public class GoodsImportV2TemplateSupport {
     /**
      * 收集品牌下拉数据源：静态模板无法按所选分类联动，放全量品牌「ID-名称」供选择
      *
-     * @param brandService 品牌服务
      * @return 全量品牌的 id-名称 列表
      */
-    private static List<String> brandOptions(BrandService brandService) {
+    private List<String> brandOptions() {
         List<String> options = new ArrayList<>();
         for (Brand brand : brandService.listNotDeleted()) {
             options.add(brand.getId() + "-" + brand.getName());
@@ -204,11 +190,10 @@ public class GoodsImportV2TemplateSupport {
     /**
      * 收集运费模板下拉数据源（本店运费模板，「ID-名称」）。
      *
-     * @param storeId                当前店铺 ID
-     * @param freightTemplateService 运费模板服务
+     * @param storeId 当前店铺 ID
      * @return 运费模板的 id-名称 列表
      */
-    private static List<String> freightTemplateOptions(String storeId, FreightTemplateService freightTemplateService) {
+    private List<String> freightTemplateOptions(String storeId) {
         List<String> options = new ArrayList<>();
         for (FreightTemplateVO template : freightTemplateService.getFreightTemplateList(storeId)) {
             options.add(template.getId() + "-" + template.getName());
@@ -219,10 +204,9 @@ public class GoodsImportV2TemplateSupport {
     /**
      * 收集计量单位下拉数据源（平台计量单位，「ID-名称」）。
      *
-     * @param goodsUnitService 计量单位服务
      * @return 计量单位的 id-名称 列表
      */
-    private static List<String> goodsUnitOptions(GoodsUnitService goodsUnitService) {
+    private List<String> goodsUnitOptions() {
         List<String> options = new ArrayList<>();
         for (GoodsUnit goodsUnit : goodsUnitService.list()) {
             options.add(goodsUnit.getId() + "-" + goodsUnit.getName());
@@ -257,4 +241,5 @@ public class GoodsImportV2TemplateSupport {
         validation.setShowErrorBox(false);
         mainSheet.addValidationData(validation);
     }
+
 }

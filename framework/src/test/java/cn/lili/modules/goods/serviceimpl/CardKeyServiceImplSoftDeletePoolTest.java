@@ -53,10 +53,9 @@ class CardKeyServiceImplSoftDeletePoolTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
         mapper = mock(CardKeyMapper.class);
         pool = spy(new CardKeyPoolSupport(mapper, null, null, null));
-        ReflectionTestUtils.setField(cardKeyService, "cardKeyPoolSupport", pool);
+        cardKeyService = new CardKeyServiceImpl(null, null, null, pool, null, null, null, null, null, null);
         when(mapper.update(isNull(), any(Wrapper.class))).thenReturn(1);
         doNothing().when(pool).syncSkuStock(SKU_ID);
     }

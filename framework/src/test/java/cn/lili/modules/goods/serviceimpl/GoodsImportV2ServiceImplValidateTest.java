@@ -50,17 +50,19 @@ class GoodsImportV2ServiceImplValidateTest {
      */
     @BeforeEach
     void setUp() {
-        service = spy(new GoodsImportV2ServiceImpl());
         categoryService = mock(CategoryService.class);
         categoryBrandService = mock(CategoryBrandService.class);
         freightTemplateService = mock(FreightTemplateService.class);
         goodsUnitService = mock(GoodsUnitService.class);
         storeGoodsLabelService = mock(StoreGoodsLabelService.class);
-        ReflectionTestUtils.setField(service, "categoryService", categoryService);
-        ReflectionTestUtils.setField(service, "categoryBrandService", categoryBrandService);
-        ReflectionTestUtils.setField(service, "freightTemplateService", freightTemplateService);
-        ReflectionTestUtils.setField(service, "goodsUnitService", goodsUnitService);
-        ReflectionTestUtils.setField(service, "storeGoodsLabelService", storeGoodsLabelService);
+        service = spy(new GoodsImportV2ServiceImpl(
+                categoryService,
+                categoryBrandService,
+                freightTemplateService,
+                goodsUnitService,
+                storeGoodsLabelService,
+                null,
+                null));
 
         Category top = new Category();
         top.setId("c1");

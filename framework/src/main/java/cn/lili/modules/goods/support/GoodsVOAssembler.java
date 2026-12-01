@@ -12,9 +12,8 @@ import cn.lili.modules.goods.entity.vos.GoodsVO;
 import cn.lili.modules.goods.mapper.GoodsMapper;
 import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.service.GoodsGalleryService;
-import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -29,50 +28,26 @@ import java.util.List;
  * @since 2026-11-12
  */
 @Component
-@NoArgsConstructor
+@RequiredArgsConstructor
 public class GoodsVOAssembler {
 
-    @Autowired
-    private GoodsMapper goodsMapper;
+    /** 商品数据访问 */
+    private final GoodsMapper goodsMapper;
 
-    @Autowired
-    private GoodsGalleryService goodsGalleryService;
+    /** 商品相册服务 */
+    private final GoodsGalleryService goodsGalleryService;
 
-    @Autowired
-    private GoodsSkuReadSupport skuReads;
+    /** SKU基础查询组件 */
+    private final GoodsSkuReadSupport skuReads;
 
-    @Autowired
-    private CategoryService categoryService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
 
-    @Autowired
-    private AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
+    /** 预约发品元数据组件 */
+    private final AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
 
-    @Autowired
-    private Cache<GoodsVO> cache;
-
-    /**
-     * 全参构造函数，用于单元测试或非 Spring 环境灵活装配
-     *
-     * @param goodsMapper         商品数据映射器
-     * @param goodsGalleryService 商品相册服务
-     * @param skuReads             SKU基础查询组件
-     * @param categoryService     分类服务
-     * @param appointmentGoodsMetadataSupport 预约发品元数据组件
-     * @param cache               缓存客户端
-     */
-    public GoodsVOAssembler(GoodsMapper goodsMapper,
-                            GoodsGalleryService goodsGalleryService,
-                            GoodsSkuReadSupport skuReads,
-                            CategoryService categoryService,
-                            AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport,
-                            Cache<GoodsVO> cache) {
-        this.goodsMapper = goodsMapper;
-        this.goodsGalleryService = goodsGalleryService;
-        this.skuReads = skuReads;
-        this.categoryService = categoryService;
-        this.appointmentGoodsMetadataSupport = appointmentGoodsMetadataSupport;
-        this.cache = cache;
-    }
+    /** 商品视图缓存 */
+    private final Cache<GoodsVO> cache;
 
     /**
      * 获取商品视图对象，优先读取缓存，未命中时组装并写入缓存
@@ -130,4 +105,5 @@ public class GoodsVOAssembler {
         }
         return goodsVO;
     }
+
 }

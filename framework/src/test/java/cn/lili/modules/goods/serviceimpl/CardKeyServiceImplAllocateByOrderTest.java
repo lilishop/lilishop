@@ -7,13 +7,15 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.CardKeyStatusEnum;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.mapper.CardKeyMapper;
-import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.goods.mapper.GoodsSkuMapper;
+import cn.lili.modules.goods.support.CardKeyAllocationSupport;
+import cn.lili.modules.goods.support.CardKeyPoolSupport;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
+import cn.lili.modules.order.order.mapper.OrderItemMapper;
 import cn.lili.modules.order.order.mapper.OrderMapper;
-import cn.lili.modules.order.order.service.OrderItemService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -21,7 +23,6 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -32,7 +33,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -50,10 +50,12 @@ import static org.mockito.Mockito.when;
 class CardKeyServiceImplAllocateByOrderTest {
 
     private CardKeyServiceImpl cardKeyService;
+    private CardKeyAllocationSupport allocationSupport;
     private OrderMapper orderMapper;
-    private OrderItemService orderItemService;
-    private GoodsSkuService goodsSkuService;
+    private OrderItemMapper orderItemMapper;
+    private GoodsSkuMapper goodsSkuMapper;
     private CardKeyMapper cardKeyMapper;
+    private CardKeyPoolSupport cardKeyPoolSupport;
 
     /**
      * 初始化当前测试使用的MyBatis-Plus实体元数据。
@@ -63,6 +65,7 @@ class CardKeyServiceImplAllocateByOrderTest {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
         TableInfoHelper.initTableInfo(assistant, CardKey.class);
         TableInfoHelper.initTableInfo(assistant, Order.class);
+        TableInfoHelper.initTableInfo(assistant, OrderItem.class);
     }
 
     /**
@@ -70,15 +73,15 @@ class CardKeyServiceImplAllocateByOrderTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
-        orderMapper = mock(OrderMapper.class);
-        orderItemService = mock(OrderItemService.class);
-        goodsSkuService = mock(GoodsSkuService.class);
         cardKeyMapper = mock(CardKeyMapper.class);
-        ReflectionTestUtils.setField(cardKeyService, "orderMapper", orderMapper);
-        ReflectionTestUtils.setField(cardKeyService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(cardKeyService, "baseMapper", cardKeyMapper);
+        orderMapper = mock(OrderMapper.class);
+        orderItemMapper = mock(OrderItemMapper.class);
+        goodsSkuMapper = mock(GoodsSkuMapper.class);
+        cardKeyPoolSupport = mock(CardKeyPoolSupport.class);
+        allocationSupport = spy(new CardKeyAllocationSupport(
+                cardKeyMapper, orderMapper, orderItemMapper, goodsSkuMapper, cardKeyPoolSupport));
+        cardKeyService = new CardKeyServiceImpl(
+                cardKeyMapper, allocationSupport, null, cardKeyPoolSupport, null, null, null, null, orderMapper, null);
     }
 
     /**
@@ -87,14 +90,13 @@ class CardKeyServiceImplAllocateByOrderTest {
     @Test
     void allocateByOrderBindsThreeCardsForQuantityThree() {
         stubPurchaseOrderContext(3, List.of(unusedCard("ck-1"), unusedCard("ck-2"), unusedCard("ck-3")));
-        doReturn(0L).when(cardKeyService).count(any(Wrapper.class));
-        doReturn(true).when(cardKeyService).updateById(any(CardKey.class));
-        doNothing().when(cardKeyService).syncSkuStock(anyString());
+        when(cardKeyMapper.selectCount(any(Wrapper.class))).thenReturn(0L);
+        when(cardKeyMapper.updateById(any(CardKey.class))).thenReturn(1);
 
         cardKeyService.allocateByOrder("O001");
 
-        verify(cardKeyService, times(3)).updateById(any(CardKey.class));
-        verify(cardKeyService).syncSkuStock("sku-1");
+        verify(cardKeyMapper, times(3)).updateById(any(CardKey.class));
+        verify(cardKeyPoolSupport).syncSkuStock("sku-1");
     }
 
     /**
@@ -103,7 +105,7 @@ class CardKeyServiceImplAllocateByOrderTest {
     @Test
     void allocateByOrderSkipsWhenAlreadyAllocated() {
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(purchaseOrder());
-        doReturn(1L).when(cardKeyService).count(any(Wrapper.class));
+        when(cardKeyMapper.selectCount(any(Wrapper.class))).thenReturn(1L);
 
         cardKeyService.allocateByOrder("O001");
 
@@ -116,15 +118,15 @@ class CardKeyServiceImplAllocateByOrderTest {
     @Test
     void allocateByOrderRejectsInsufficientPoolAndInvokesVoidOnSystemFailure() {
         stubPurchaseOrderContext(2, List.of(unusedCard("ck-1")));
-        doReturn(0L).when(cardKeyService).count(any(Wrapper.class));
-        doNothing().when(cardKeyService).voidOnSystemFailure("O001");
+        when(cardKeyMapper.selectCount(any(Wrapper.class))).thenReturn(0L);
+        doNothing().when(allocationSupport).voidOnSystemFailure("O001");
 
         ServiceException ex = assertThrows(ServiceException.class, () -> cardKeyService.allocateByOrder("O001"));
 
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.CARD_KEY_POOL_INSUFFICIENT);
-        verify(cardKeyService).voidOnSystemFailure("O001");
-        verify(cardKeyService, never()).updateById(any(CardKey.class));
-        verify(cardKeyService, never()).syncSkuStock(anyString());
+        verify(allocationSupport).voidOnSystemFailure("O001");
+        verify(cardKeyMapper, never()).updateById(any(CardKey.class));
+        verify(cardKeyPoolSupport, never()).syncSkuStock(anyString());
     }
 
     /**
@@ -133,18 +135,18 @@ class CardKeyServiceImplAllocateByOrderTest {
     @Test
     void allocateByOrderVoidsPartialProgressWhenUpdateFailsMidAllocation() {
         stubPurchaseOrderContext(2, List.of(unusedCard("ck-1"), unusedCard("ck-2")));
-        doReturn(0L).when(cardKeyService).count(any(Wrapper.class));
-        doReturn(true).when(cardKeyService).updateById(argThat(card -> "ck-1".equals(card.getId())));
+        when(cardKeyMapper.selectCount(any(Wrapper.class))).thenReturn(0L);
+        when(cardKeyMapper.updateById(argThat((CardKey card) -> card != null && "ck-1".equals(card.getId())))).thenReturn(1);
         doThrow(new RuntimeException("update failed"))
-                .when(cardKeyService).updateById(argThat(card -> "ck-2".equals(card.getId())));
-        doNothing().when(cardKeyService).voidOnSystemFailure("O001");
+                .when(cardKeyMapper).updateById(argThat((CardKey card) -> card != null && "ck-2".equals(card.getId())));
+        doNothing().when(allocationSupport).voidOnSystemFailure("O001");
 
         RuntimeException ex = assertThrows(RuntimeException.class, () -> cardKeyService.allocateByOrder("O001"));
 
         assertThat(ex.getMessage()).isEqualTo("update failed");
-        verify(cardKeyService).voidOnSystemFailure("O001");
-        verify(cardKeyService, times(2)).updateById(any(CardKey.class));
-        verify(cardKeyService, never()).syncSkuStock(anyString());
+        verify(allocationSupport).voidOnSystemFailure("O001");
+        verify(cardKeyMapper, times(2)).updateById(any(CardKey.class));
+        verify(cardKeyPoolSupport, never()).syncSkuStock(anyString());
     }
 
     /**
@@ -155,8 +157,8 @@ class CardKeyServiceImplAllocateByOrderTest {
      */
     private void stubPurchaseOrderContext(int num, List<CardKey> poolCards) {
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(purchaseOrder());
-        when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(eCouponOrderItem(num)));
-        when(goodsSkuService.getById("sku-1")).thenReturn(eCouponSku());
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(eCouponOrderItem(num)));
+        when(goodsSkuMapper.selectById("sku-1")).thenReturn(eCouponSku());
         when(cardKeyMapper.selectForAllocate(eq("sku-1"), eq(num))).thenReturn(poolCards);
     }
 
@@ -215,4 +217,5 @@ class CardKeyServiceImplAllocateByOrderTest {
         cardKey.setDeleteFlag(false);
         return cardKey;
     }
+
 }

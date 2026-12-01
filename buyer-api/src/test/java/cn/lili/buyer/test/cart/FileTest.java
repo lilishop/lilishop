@@ -3,7 +3,7 @@ package cn.lili.buyer.test.cart;
 
 import cn.lili.modules.file.plugin.FilePlugin;
 import cn.lili.modules.goods.entity.dos.Brand;
-import cn.lili.modules.goods.service.BrandService;
+import cn.lili.modules.goods.mapper.BrandMapper;
 import com.xkcoding.http.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -30,14 +30,14 @@ class FileTest {
     private FilePlugin fileManagerPlugin;
 
     @Autowired
-    private BrandService brandService;
+    private BrandMapper brandMapper;
 
     /**
      * 迁移品牌Logo至文件存储服务并更新品牌记录。
      */
     @Test
     void test() throws Exception {
-        List<Brand> categoryList = brandService.list();
+        List<Brand> categoryList = brandMapper.selectList(null);
         for (Brand brand : categoryList) {
             try {
                 if (StringUtil.isEmpty(brand.getLogo()) || brand.getLogo().indexOf("lilishop") > 1) {
@@ -47,11 +47,11 @@ class FileTest {
                 InputStream inputStream = url.openStream();
                 //上传至第三方云服务或服务器
                 brand.setLogo(fileManagerPlugin.inputStreamUpload(inputStream, brand.getId() + ".png"));
+                brandMapper.updateById(brand);
             } catch (IOException e) {
                 log.error("上传你文件出错",e);
             }
         }
-        brandService.updateBatchById(categoryList);
     }
 
 }

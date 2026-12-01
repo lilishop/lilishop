@@ -64,8 +64,7 @@ public class InventoryCountServiceImpl implements InventoryCountService {
         count.setCountTime(new Date());
         inventoryCountMapper.insert(count);
 
-        LambdaQueryWrapper<GoodsSku> wrapper = Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getStoreId, user.getStoreId());
-        List<GoodsSku> skus = goodsSkuService.list(wrapper);
+        List<GoodsSku> skus = goodsSkuService.listByStoreId(user.getStoreId());
         List<InventoryCountItem> items = new ArrayList<>();
         for (GoodsSku sku : skus) {
             InventoryCountItem item = new InventoryCountItem();

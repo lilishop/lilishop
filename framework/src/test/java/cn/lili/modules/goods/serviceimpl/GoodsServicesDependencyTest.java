@@ -136,13 +136,8 @@ class GoodsServicesDependencyTest {
     @ValueSource(classes = {GoodsSkuStockExcelSupport.class, GoodsSkuSpecAssembler.class})
     void missingSkuComponentPreventsInitialization(Class<?> missingComponent) {
         try (var context = new AnnotationConfigApplicationContext()) {
-            Set<Class<?>> dependencies = new HashSet<>();
-            dependencies.add(GoodsSkuMapper.class);
-            for (var field : GoodsSkuServiceImpl.class.getDeclaredFields()) {
-                if (field.isAnnotationPresent(Autowired.class)) {
-                    dependencies.add(field.getType());
-                }
-            }
+            Set<Class<?>> dependencies = new HashSet<>(
+                    Arrays.asList(GoodsSkuServiceImpl.class.getDeclaredConstructors()[0].getParameterTypes()));
             dependencies.remove(missingComponent);
             dependencies.remove(ApplicationEventPublisher.class);
             for (Class<?> dependency : dependencies) {

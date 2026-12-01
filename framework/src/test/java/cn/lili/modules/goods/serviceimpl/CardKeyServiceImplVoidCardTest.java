@@ -49,6 +49,7 @@ class CardKeyServiceImplVoidCardTest {
     private static final String STORE_ID = "store-1";
 
     private CardKeyServiceImpl cardKeyService;
+    private cn.lili.modules.goods.mapper.CardKeyMapper cardKeyMapper;
     private GoodsSkuService goodsSkuService;
     private GoodsService goodsService;
     private StoreService storeService;
@@ -67,18 +68,17 @@ class CardKeyServiceImplVoidCardTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
+        cardKeyMapper = mock(cn.lili.modules.goods.mapper.CardKeyMapper.class);
         goodsSkuService = mock(GoodsSkuService.class);
         goodsService = mock(GoodsService.class);
         storeService = mock(StoreService.class);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(cardKeyService, "goodsService", goodsService);
-        ReflectionTestUtils.setField(cardKeyService, "storeService", storeService);
+        cardKeyService = spy(new CardKeyServiceImpl(
+                cardKeyMapper, null, null, null, goodsSkuService, goodsService, storeService, null, null, null));
 
         org.mockito.Mockito.when(goodsSkuService.getById(SKU_ID)).thenReturn(buildSku());
         org.mockito.Mockito.when(goodsService.getById("goods-1")).thenReturn(buildGoods());
         org.mockito.Mockito.when(storeService.getById(STORE_ID)).thenReturn(buildStore());
-        doReturn(true).when(cardKeyService).update(any());
+        org.mockito.Mockito.when(cardKeyMapper.update(org.mockito.ArgumentMatchers.isNull(), any())).thenReturn(1);
         doNothing().when(cardKeyService).syncSkuStock(SKU_ID);
     }
 
@@ -88,14 +88,14 @@ class CardKeyServiceImplVoidCardTest {
     @Test
     void voidCardMarksUnusedAsVoidedAndSyncsStock() {
         CardKey cardKey = buildUnusedCard();
-        doReturn(cardKey).when(cardKeyService).getById(CARD_ID);
+        org.mockito.Mockito.when(cardKeyMapper.selectById(CARD_ID)).thenReturn(cardKey);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(storeUser());
 
             cardKeyService.voidCard(CARD_ID);
 
-            verify(cardKeyService).update(any());
+            verify(cardKeyMapper).update(org.mockito.ArgumentMatchers.isNull(), any());
             verify(cardKeyService).syncSkuStock(SKU_ID);
         }
     }
@@ -107,9 +107,9 @@ class CardKeyServiceImplVoidCardTest {
     void voidCardRejectsNonUnusedStatus() {
         CardKey cardKey = buildUnusedCard();
         cardKey.setStatus(CardKeyStatusEnum.ALLOCATED.name());
-        doReturn(cardKey).when(cardKeyService).getById(CARD_ID);
+        org.mockito.Mockito.when(cardKeyMapper.selectById(CARD_ID)).thenReturn(cardKey);
 
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(storeUser());
 
             ServiceException ex = assertThrows(ServiceException.class, () -> cardKeyService.voidCard(CARD_ID));

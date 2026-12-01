@@ -73,10 +73,8 @@ class GoodsServiceImplDelistECouponTest {
      */
     @BeforeEach
     void setUp() {
-        goodsService = spy(new GoodsServiceImpl());
         skuReads = mock(GoodsSkuReadSupport.class);
         goodsMapper = mock(GoodsMapper.class);
-        ReflectionTestUtils.setField(goodsService, "baseMapper", goodsMapper);
         when(goodsMapper.update(org.mockito.ArgumentMatchers.<Goods>isNull(), any(Wrapper.class))).thenReturn(1);
         cardKeyService = mock(CardKeyPoolSupport.class);
         goodsSkuService = mock(GoodsSkuService.class);
@@ -86,17 +84,17 @@ class GoodsServiceImplDelistECouponTest {
         MessageTopicProperties messageTopicProperties = new MessageTopicProperties();
         messageTopicProperties.setGoodsTopic("goods-topic");
 
-        ReflectionTestUtils.setField(goodsService, "cardKeyPoolSupport", cardKeyService);
-        ReflectionTestUtils.setField(goodsService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(goodsService, "cache", cache);
-        ReflectionTestUtils.setField(goodsService, "applicationEventPublisher", applicationEventPublisher);
-        ReflectionTestUtils.setField(goodsService, "messageTopicProperties", messageTopicProperties);
-        ReflectionTestUtils.setField(goodsService, "goodsVOAssembler",
-                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, null, skuReads, null, null, (Cache) cache));
-        ReflectionTestUtils.setField(goodsService, "goodsMarketAuditManager",
-                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper,
-                        new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class)), goodsSkuService,
-                        (Cache) cache, null, messageTopicProperties, null, applicationEventPublisher));
+        GoodsStoreMarketSupport storeMarkets = new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class));
+        cn.lili.modules.goods.support.GoodsVOAssembler voAssembler =
+                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, null, skuReads, null, null, (Cache) cache);
+        cn.lili.modules.goods.support.GoodsMarketAuditManager auditManager =
+                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper, storeMarkets, goodsSkuService,
+                        (Cache) cache, null, messageTopicProperties, null, applicationEventPublisher);
+
+        goodsService = new GoodsServiceImpl(
+                goodsMapper, null, null, goodsSkuService, null, null,
+                cardKeyService, null, null, cache, null, voAssembler,
+                null, null, storeMarkets, auditManager);
     }
 
     /** 下架（DOWN）不触发 softDeletePoolOnSkuRemove。 */
@@ -133,8 +131,7 @@ class GoodsServiceImplDelistECouponTest {
         sku.setId(SKU_ID);
         sku.setGoodsId(GOODS_ID);
 
-        doReturn(true).when(goodsService).update(any());
-        doReturn(List.of(goods)).when(goodsService).list(any(Wrapper.class));
+        when(goodsMapper.selectList(any(Wrapper.class))).thenReturn(List.of(goods));
         doNothing().when(goodsSkuService).updateGoodsSkuStatus(goods);
         when(goodsSkuService.getGoodsSkuListByGoodsId(GOODS_ID)).thenReturn(List.of(sku));
 
@@ -151,8 +148,7 @@ class GoodsServiceImplDelistECouponTest {
         goods.setStoreId(STORE_ID);
         goods.setGoodsType(GoodsTypeEnum.PHYSICAL_GOODS.name());
 
-        doReturn(true).when(goodsService).update(any());
-        doReturn(List.of(goods)).when(goodsService).list(any(Wrapper.class));
+        when(goodsMapper.selectList(any(Wrapper.class))).thenReturn(List.of(goods));
         doNothing().when(goodsSkuService).updateGoodsSkuStatus(goods);
 
         withStoreUser(() -> goodsService.deleteGoods(List.of(GOODS_ID)));
@@ -166,7 +162,6 @@ class GoodsServiceImplDelistECouponTest {
      * @param goodsList 商品测试数据列表
      */
     private void stubMarketAbleUpdate(List<Goods> goodsList) {
-        doReturn(true).when(goodsService).update(any());
         doNothing().when(goodsSkuService).updateGoodsSkuStatusByGoodsIds(any(), any());
     }
 
@@ -189,7 +184,7 @@ class GoodsServiceImplDelistECouponTest {
      * @param action 待执行操作
      */
     private void withStoreUser(Runnable action) {
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(storeUser());
             action.run();
         }

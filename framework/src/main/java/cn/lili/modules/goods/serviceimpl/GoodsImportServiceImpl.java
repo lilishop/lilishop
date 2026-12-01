@@ -18,53 +18,65 @@ import cn.lili.modules.goods.service.GoodsUnitService;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
 import cn.lili.modules.store.service.FreightTemplateService;
 import cn.lili.modules.store.service.StoreDetailService;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.hssf.usermodel.DVConstraint;
 import org.apache.poi.hssf.usermodel.HSSFDataValidation;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.usermodel.*;
-
-import java.math.BigDecimal;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataValidation;
+import org.apache.poi.ss.usermodel.Name;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddressList;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.ServletOutputStream;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
+/**
+ * 商品导入业务层实现
+ *
+ * @author Bulbasaur
+ */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class GoodsImportServiceImpl implements GoodsImportService {
 
-    @Autowired
-    private FreightTemplateService freightTemplateService;
-    @Autowired
-    private StoreDetailService storeDetailService;
-    @Autowired
-    private CategoryService categoryService;
-    @Autowired
-    private GoodsUnitService goodsUnitService;
-    @Autowired
-    private GoodsService goodsService;
+    /** 运费模板服务 */
+    private final FreightTemplateService freightTemplateService;
 
-    private  static final int COLUMS = 15;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
+
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+
+    /** 商品计量单位服务 */
+    private final GoodsUnitService goodsUnitService;
+
+    /** 商品服务 */
+    private final GoodsService goodsService;
+
+    private static final int COLUMS = 15;
 
     @Override
     public void download(HttpServletResponse response) {
-//        String storeId = "1376369067769724928";
         String storeId = UserContext.requireCurrentStoreId();
-        //创建Excel工作薄对象
+        // 创建Excel工作薄对象
         Workbook workbook = new HSSFWorkbook();
-        //生成一个表格 设置：页签
+        // 生成一个表格 设置：页签
         Sheet sheet = workbook.createSheet("导入模板");
-        //创建第1行
+        // 创建第1行
         Row row0 = sheet.createRow(0);
         row0.createCell(0).setCellValue("商品名称");
         row0.createCell(1).setCellValue("商品卖点");
@@ -81,7 +93,6 @@ public class GoodsImportServiceImpl implements GoodsImportService {
         row0.createCell(12).setCellValue("详情");
         row0.createCell(13).setCellValue("规格项");
         row0.createCell(14).setCellValue("规格值");
-
 
         sheet.setColumnWidth(0, 7000);
         sheet.setColumnWidth(1, 7000);
@@ -103,9 +114,7 @@ public class GoodsImportServiceImpl implements GoodsImportService {
         List<CategoryVO> categoryVOList = this.categoryService.getStoreCategory(goodsManagementCategory.split(","));
         List<String> categoryNameList = new ArrayList<>();
 
-        //先简单写，后期优化
-        //循环三次添加值
-        //循环列表，存放ID-分类名称
+        // 循环列表，存放ID-分类名称
         for (CategoryVO categoryVO1 : categoryVOList) {
             for (CategoryVO categoryVO2 : categoryVO1.getChildren()) {
                 for (CategoryVO categoryVO3 : categoryVO2.getChildren()) {
@@ -115,34 +124,30 @@ public class GoodsImportServiceImpl implements GoodsImportService {
         }
 
         List<String> freightTemplateNameList = new ArrayList<>();
-        //循环列表，存放ID-运费模板名称
+        // 循环列表，存放ID-运费模板名称
         for (FreightTemplateVO freightTemplateVO : freightTemplateService.getFreightTemplateList(storeId)) {
             freightTemplateNameList.add(freightTemplateVO.getId() + "-" + freightTemplateVO.getName());
         }
 
-        //获取计量单位
+        // 获取计量单位
         List<String> goodsUnitList = new ArrayList<>();
         List<GoodsUnit> goodsUnitListVO = goodsUnitService.list();
         for (GoodsUnit goodsUnit : goodsUnitListVO) {
             goodsUnitList.add(goodsUnit.getId() + "-" + goodsUnit.getName());
         }
 
-        //添加分类
+        // 添加分类
         this.excelTo255(workbook, "hiddenCategoryVO", 1, categoryNameList.toArray(new String[]{}), 1, 5000, 2, 2);
-
-        //添加运费模板
+        // 添加运费模板
         this.excelTo255(workbook, "hiddenFreightTemplateVO", 2, freightTemplateNameList.toArray(new String[]{}), 1, 5000, 3, 3);
-
-        //添加计量单位
+        // 添加计量单位
         this.excelTo255(workbook, "hiddenGoodsUnit", 3, goodsUnitList.toArray(new String[]{}), 1, 5000, 4, 4);
-
-        //添加计量单位
+        // 添加发布状态
         this.excelTo255(workbook, "hiddenRelease", 4, new String[]{"上架", "仓库中"}, 1, 5000, 5, 5);
-
 
         ServletOutputStream out = null;
         try {
-            //设置公共属性，列表名称
+            // 设置公共属性，列表名称
             response.setContentType("application/vnd.ms-excel;charset=utf-8");
             response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode("下载商品导入模板", "UTF8") + ".xls");
             out = response.getOutputStream();
@@ -151,7 +156,9 @@ public class GoodsImportServiceImpl implements GoodsImportService {
             log.error("下载商品导入模板错误", e);
         } finally {
             try {
-                out.close();
+                if (out != null) {
+                    out.close();
+                }
             } catch (IOException e) {
                 log.error("下载商品导入模板关闭输出流错误", e);
             }
@@ -160,26 +167,24 @@ public class GoodsImportServiceImpl implements GoodsImportService {
 
     @Override
     public void importExcel(MultipartFile files) throws Exception {
-        InputStream inputStream;
+        InputStream inputStream = files.getInputStream();
         List<GoodsImportDTO> goodsImportDTOList = new ArrayList<>();
 
-        inputStream = files.getInputStream();
         ExcelReader excelReader = ExcelUtil.getReader(inputStream);
-        // 读取列表
-        // 检测数据-查看分类、模板、计量单位是否存在
+        // 读取列表，检测分类、模板、计量单位是否存在
         List<List<Object>> read = excelReader.read(1, excelReader.getRowCount());
         for (List<Object> objects : read) {
             GoodsImportDTO goodsImportDTO = new GoodsImportDTO();
-            if (objects.size() < COLUMS){
+            if (objects.size() < COLUMS) {
                 throw new ServiceException("请将表格内容填写完全！");
             }
             for (Object object : objects) {
-                if( CharSequenceUtil.isEmpty(object.toString()) || CharSequenceUtil.isBlank(object.toString())){
+                if (CharSequenceUtil.isEmpty(object.toString()) || CharSequenceUtil.isBlank(object.toString())) {
                     throw new ServiceException("请将表格内容填写完全！");
                 }
             }
 
-            String categoryId = null;
+            String categoryId;
             try {
                 categoryId = objects.get(2).toString().substring(0, objects.get(2).toString().indexOf("-"));
             } catch (Exception e) {
@@ -191,7 +196,7 @@ public class GoodsImportServiceImpl implements GoodsImportService {
                 throw new ServiceException("商品分类不存在：" + objects.get(2).toString().substring(objects.get(2).toString().indexOf("-")));
             }
 
-            String templateId = null;
+            String templateId;
             try {
                 templateId = objects.get(3).toString().substring(0, objects.get(3).toString().indexOf("-"));
             } catch (Exception e) {
@@ -224,37 +229,33 @@ public class GoodsImportServiceImpl implements GoodsImportService {
             goodsImportDTO.setSkuValue(objects.get(14).toString());
             goodsImportDTOList.add(goodsImportDTO);
         }
-        //添加商品
+        // 添加商品
         addGoodsList(goodsImportDTOList);
-
     }
 
     /**
-     * 添加商品
+     * 批量将导入数据转换为商品操作参数并落库
      *
-     * @param goodsImportDTOList
+     * @param goodsImportDTOList 导入商品数据列表
      */
     private void addGoodsList(List<GoodsImportDTO> goodsImportDTOList) {
-
         for (GoodsImportDTO goodsImportDTO : goodsImportDTOList) {
             GoodsOperationDTO goodsOperationDTO = new GoodsOperationDTO(goodsImportDTO);
-
-            //获取父
+            // 获取父级分类
             Category parentCategory = categoryService.getCategoryById(goodsImportDTO.getCategory().getParentId());
             goodsOperationDTO.setCategoryPath(parentCategory.getParentId() + "," + parentCategory.getId() + "," + goodsImportDTO.getCategory().getId());
-            //添加商品
+            // 添加商品
             goodsService.addGoods(goodsOperationDTO);
         }
-
     }
 
     /**
-     * 表格
+     * 写入隐藏工作表并为指定列区域绑定 Excel 下拉列表校验
      *
-     * @param workbook       表格
-     * @param sheetName      sheet名称
-     * @param sheetNameIndex 开始
-     * @param sheetData      数据
+     * @param workbook       工作簿
+     * @param sheetName      隐藏sheet名称
+     * @param sheetNameIndex 隐藏sheet序号
+     * @param sheetData      下拉选项数组
      * @param firstRow       开始行
      * @param lastRow        结束行
      * @param firstCol       开始列
@@ -262,39 +263,25 @@ public class GoodsImportServiceImpl implements GoodsImportService {
      */
     private void excelTo255(Workbook workbook, String sheetName, int sheetNameIndex, String[] sheetData,
                             int firstRow, int lastRow, int firstCol, int lastCol) {
-        //将下拉框数据放到新的sheet里，然后excle通过新的sheet数据加载下拉框数据
         Sheet hidden = workbook.createSheet(sheetName);
 
-        //创建单元格对象
-        Cell cell = null;
-        //遍历我们上面的数组，将数据取出来放到新sheet的单元格中
         for (int i = 0, length = sheetData.length; i < length; i++) {
-            //取出数组中的每个元素
             String name = sheetData[i];
-            //根据i创建相应的行对象（说明我们将会把每个元素单独放一行）
             Row row = hidden.createRow(i);
-            //创建每一行中的第一个单元格
-            cell = row.createCell(0);
-            //然后将数组中的元素赋值给这个单元格
+            Cell cell = row.createCell(0);
             cell.setCellValue(name);
         }
         // 创建名称，可被其他单元格引用
         Name namedCell = workbook.createName();
         namedCell.setNameName(sheetName);
-        // 设置名称引用的公式
         namedCell.setRefersToFormula(sheetName + "!$A$1:$A$" + (sheetData.length > 0 ? sheetData.length : 1));
-        //加载数据,将名称为hidden的sheet中的数据转换为List形式
         DVConstraint constraint = DVConstraint.createFormulaListConstraint(sheetName);
 
-        // 设置第一列的3-65534行为下拉列表
-        // (3, 65534, 2, 2) ====> (起始行,结束行,起始列,结束列)
         CellRangeAddressList regions = new CellRangeAddressList(firstRow, lastRow, firstCol, lastCol);
-        // 将设置下拉选的位置和数据的对应关系 绑定到一起
         DataValidation dataValidation = new HSSFDataValidation(regions, constraint);
 
-        //将第二个sheet设置为隐藏
         workbook.setSheetHidden(sheetNameIndex, true);
-        //将数据赋给下拉列表
         workbook.getSheetAt(0).addValidationData(dataValidation);
     }
+
 }

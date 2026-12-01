@@ -98,11 +98,19 @@ class GoodsServiceImplTest {
      */
     @BeforeEach
     void setUp() {
-        goodsService = spy(new GoodsServiceImpl());
         skuReads = mock(GoodsSkuReadSupport.class);
         goodsMapper = mock(GoodsMapper.class);
-        ReflectionTestUtils.setField(goodsService, "baseMapper", goodsMapper);
         when(goodsMapper.update(org.mockito.ArgumentMatchers.<Goods>isNull(), any(Wrapper.class))).thenReturn(1);
+        when(goodsMapper.updateById(any(Goods.class))).thenReturn(1);
+        doAnswer(invocation -> {
+            Goods goods = invocation.getArgument(0);
+            if (goods.getId() == null) {
+                goods.setId(GOODS_ID);
+            }
+            return 1;
+        }).when(goodsMapper).insert(any(Goods.class));
+        when(goodsMapper.selectById(GOODS_ID)).thenReturn(existingGoods());
+
         goodsSearchParamService = mock(GoodsSearchParamService.class);
         goodsSkuService = mock(GoodsSkuService.class);
         goodsGalleryService = mock(GoodsGalleryService.class);
@@ -110,13 +118,6 @@ class GoodsServiceImplTest {
         storeService = mock(StoreService.class);
         cache = mock(Cache.class);
         categoryService = mock(CategoryService.class);
-
-        ReflectionTestUtils.setField(goodsService, "goodsSearchParamService", goodsSearchParamService);
-        ReflectionTestUtils.setField(goodsService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(goodsService, "goodsGalleryService", goodsGalleryService);
-        ReflectionTestUtils.setField(goodsService, "settingService", settingService);
-        ReflectionTestUtils.setField(goodsService, "storeService", storeService);
-        ReflectionTestUtils.setField(goodsService, "cache", cache);
 
         GoodsSetting goodsSetting = new GoodsSetting();
         goodsSetting.setGoodsCheck(false);
@@ -131,28 +132,23 @@ class GoodsServiceImplTest {
         gallery.setThumbnail("https://img.example/t.png");
         when(goodsGalleryService.getGoodsGallery(anyString())).thenReturn(gallery);
 
-        doAnswer(invocation -> {
-            Goods goods = invocation.getArgument(0);
-            if (goods.getId() == null) {
-                goods.setId(GOODS_ID);
-            }
-            return true;
-        }).when(goodsService).save(any(Goods.class));
-        doReturn(true).when(goodsService).updateById(any(Goods.class));
-        doReturn(true).when(goodsService).update(any(Wrapper.class));
-        doNothing().when(goodsService).notifyGoodsDelete(anyList());
-        doReturn(existingGoods()).when(goodsService).getById(GOODS_ID);
-        when(goodsMapper.selectById(GOODS_ID)).thenReturn(existingGoods());
         doNothing().when(goodsSkuService).add(any(Goods.class), any(GoodsOperationDTO.class));
         doNothing().when(goodsSkuService).update(any(Goods.class), any(GoodsOperationDTO.class));
         doNothing().when(goodsGalleryService).add(anyList(), anyString());
         when(cache.remove(any())).thenReturn(true);
-        ReflectionTestUtils.setField(goodsService, "goodsVOAssembler",
-                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, goodsGalleryService, skuReads, categoryService, null, (Cache) cache));
-        ReflectionTestUtils.setField(goodsService, "goodsMarketAuditManager",
-                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper,
-                        new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class)), goodsSkuService,
-                        (Cache) cache, null, null, null, null));
+
+        GoodsStoreMarketSupport storeMarkets = new GoodsStoreMarketSupport(goodsMapper, mock(GoodsSkuStatusSupport.class));
+        cn.lili.modules.goods.support.GoodsVOAssembler voAssembler =
+                new cn.lili.modules.goods.support.GoodsVOAssembler(goodsMapper, goodsGalleryService, skuReads, categoryService, null, (Cache) cache);
+        cn.lili.modules.goods.support.GoodsMarketAuditManager auditManager =
+                new cn.lili.modules.goods.support.GoodsMarketAuditManager(goodsMapper, storeMarkets, goodsSkuService,
+                        (Cache) cache, null, null, null, null);
+
+        goodsService = spy(new GoodsServiceImpl(
+                goodsMapper, settingService, goodsGalleryService, goodsSkuService, storeService, null,
+                null, null, null, cache, goodsSearchParamService, voAssembler,
+                null, null, storeMarkets, auditManager));
+        doNothing().when(goodsService).notifyGoodsDelete(anyList());
     }
 
     /**
@@ -179,7 +175,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> saved = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).save(saved.capture());
+        verify(goodsMapper).insert(saved.capture());
         assertThat(saved.getValue().getAuthFlag()).isEqualTo(expectedAuth);
         assertThat(saved.getValue().getMarketEnable()).isEqualTo(release ? "UPPER" : "DOWN");
         verify(goodsSkuService).add(saved.getValue(), dto);
@@ -209,7 +205,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> updated = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).updateById(updated.capture());
+        verify(goodsMapper).updateById(updated.capture());
         assertThat(updated.getValue().getMarketEnable()).isEqualTo(release ? "UPPER" : "DOWN");
         assertThat(updated.getValue().getAuthFlag()).isEqualTo(expectedAuth);
         verify(goodsSkuService).update(updated.getValue(), dto);
@@ -231,7 +227,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> goodsCaptor = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).save(goodsCaptor.capture());
+        verify(goodsMapper).insert(goodsCaptor.capture());
         assertThat(goodsCaptor.getValue().getParams()).isEqualTo(expectedJson);
         verify(goodsSearchParamService).syncByGoodsId(eq(GOODS_ID), eq(expectedJson));
     }
@@ -250,7 +246,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> goodsCaptor = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).save(goodsCaptor.capture());
+        verify(goodsMapper).insert(goodsCaptor.capture());
         assertThat(goodsCaptor.getValue().getParams()).isEqualTo("[]");
         verify(goodsSearchParamService).syncByGoodsId(eq(GOODS_ID), eq("[]"));
     }
@@ -271,7 +267,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> goodsCaptor = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).updateById(goodsCaptor.capture());
+        verify(goodsMapper).updateById(goodsCaptor.capture());
         assertThat(goodsCaptor.getValue().getParams()).isEqualTo(expectedJson);
         verify(goodsSearchParamService).syncByGoodsId(eq(GOODS_ID), eq(expectedJson));
     }
@@ -290,7 +286,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> goodsCaptor = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).updateById(goodsCaptor.capture());
+        verify(goodsMapper).updateById(goodsCaptor.capture());
         assertThat(goodsCaptor.getValue().getParams()).isEqualTo("[]");
         verify(goodsSearchParamService).syncByGoodsId(eq(GOODS_ID), eq("[]"));
     }
@@ -309,7 +305,7 @@ class GoodsServiceImplTest {
         }
 
         ArgumentCaptor<Goods> goodsCaptor = ArgumentCaptor.forClass(Goods.class);
-        verify(goodsService).updateById(goodsCaptor.capture());
+        verify(goodsMapper).updateById(goodsCaptor.capture());
         assertThat(goodsCaptor.getValue().getParams()).isNull();
         verify(goodsSearchParamService, never()).syncByGoodsId(any(), any());
     }
@@ -360,9 +356,7 @@ class GoodsServiceImplTest {
         cn.lili.trigger.interfaces.TimeTrigger trigger = mock(cn.lili.trigger.interfaces.TimeTrigger.class);
         cn.lili.common.properties.MessageTopicProperties properties = new cn.lili.common.properties.MessageTopicProperties();
         properties.setPromotionTopic("promotion");
-        ReflectionTestUtils.setField(goodsService, "timeTrigger", trigger);
         ReflectionTestUtils.setField(ReflectionTestUtils.getField(goodsService, "goodsMarketAuditManager"), "timeTrigger", trigger);
-        ReflectionTestUtils.setField(goodsService, "messageTopicProperties", properties);
         ReflectionTestUtils.setField(ReflectionTestUtils.getField(goodsService, "goodsMarketAuditManager"), "messageTopicProperties", properties);
         try (MockedStatic<UserContext> context = mockStatic(UserContext.class)) {
             context.when(UserContext::getCurrentUser).thenReturn(storeUser());
@@ -395,7 +389,6 @@ class GoodsServiceImplTest {
             org.junit.jupiter.api.Assertions.assertThrows(cn.lili.common.exception.ServiceException.class,
                     () -> goodsService.cancelGoodsMarketSchedule(GOODS_ID, cn.lili.modules.goods.entity.enums.GoodsStatusEnum.UPPER));
         }
-        verify(goodsService, never()).update(any(Wrapper.class));
         verify(goodsMapper, never()).update(org.mockito.ArgumentMatchers.<Goods>isNull(), any(Wrapper.class));
         verify(cache, never()).remove(any());
     }

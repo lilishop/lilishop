@@ -6,12 +6,7 @@ import cn.lili.modules.goods.entity.dto.GoodsOperationDTO;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
 import cn.lili.modules.goods.entity.vos.CategoryBrandVO;
 import cn.lili.modules.goods.entity.vos.StoreGoodsLabelVO;
-import cn.lili.modules.goods.service.CategoryBrandService;
-import cn.lili.modules.goods.service.CategoryService;
-import cn.lili.modules.goods.service.GoodsUnitService;
-import cn.lili.modules.goods.service.StoreGoodsLabelService;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
-import cn.lili.modules.store.service.FreightTemplateService;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -31,22 +26,12 @@ public class GoodsImportV2DtoBuilder {
     /**
      * 将校验通过（已完成组内继承回填）的商品组组装为 GoodsOperationDTO。
      *
-     * @param rows                   校验通过的商品组数据行（首行为商品级字段来源）
-     * @param categoryService        分类服务
-     * @param categoryBrandService   分类品牌服务
-     * @param freightTemplateService 运费模板服务
-     * @param goodsUnitService       计量单位服务
-     * @param storeGoodsLabelService 店铺分类服务
-     * @param storeId                当前商家店铺 ID
+     * @param rows   校验通过的商品组数据行（首行为商品级字段来源）
+     * @param lookup 单批次导入查询缓存上下文
      * @return 可直接交给 goodsService.addGoods 的商品操作 DTO
      */
     public static GoodsOperationDTO buildGoodsOperationDTO(List<GoodsImportV2ServiceImpl.Row> rows,
-                                                           CategoryService categoryService,
-                                                           CategoryBrandService categoryBrandService,
-                                                           FreightTemplateService freightTemplateService,
-                                                           GoodsUnitService goodsUnitService,
-                                                           StoreGoodsLabelService storeGoodsLabelService,
-                                                           String storeId) {
+                                                           GoodsImportV2LookupContext lookup) {
         GoodsImportV2ServiceImpl.Row first = rows.get(0);
         List<String> gallery = splitImages(first.goodsImages);
         List<Map<String, Object>> skuList = new ArrayList<>(rows.size());
@@ -75,11 +60,11 @@ public class GoodsImportV2DtoBuilder {
         GoodsOperationDTO dto = new GoodsOperationDTO();
         dto.setGoodsName(first.goodsName);
         dto.setPrice(minPrice);
-        dto.setCategoryPath(resolveCategoryPath(first, categoryService));
-        dto.setStoreCategoryPath(resolveStoreCategoryPath(first.storeCategory, storeGoodsLabelService, storeId));
-        dto.setBrandId(resolveBrandId(first, categoryBrandService));
-        dto.setTemplateId(resolveTemplateId(first.freightTemplate, freightTemplateService, storeId));
-        dto.setGoodsUnit(resolveGoodsUnitName(first.goodsUnit, goodsUnitService));
+        dto.setCategoryPath(resolveCategoryPath(first, lookup));
+        dto.setStoreCategoryPath(resolveStoreCategoryPath(first.storeCategory, lookup));
+        dto.setBrandId(resolveBrandId(first, lookup));
+        dto.setTemplateId(resolveTemplateId(first.freightTemplate, lookup));
+        dto.setGoodsUnit(resolveGoodsUnitName(first.goodsUnit, lookup));
         dto.setGoodsGalleryList(gallery);
         dto.setSkuList(skuList);
         dto.setIntro("");
@@ -111,28 +96,27 @@ public class GoodsImportV2DtoBuilder {
     /**
      * 回溯平台分类的三级分类路径（一级,二级,三级 ID 逗号串）。
      *
-     * @param first           组内首行
-     * @param categoryService 分类服务
+     * @param first  组内首行
+     * @param lookup 单批次导入查询缓存上下文
      * @return 三级分类 ID 逗号串
      */
-    public static String resolveCategoryPath(GoodsImportV2ServiceImpl.Row first, CategoryService categoryService) {
-        Category leaf = categoryService.getCategoryById(GoodsImportV2Validator.categoryIdOf(first.categoryPath));
-        Category second = categoryService.getCategoryById(leaf.getParentId());
-        Category top = categoryService.getCategoryById(second.getParentId());
+    public static String resolveCategoryPath(GoodsImportV2ServiceImpl.Row first, GoodsImportV2LookupContext lookup) {
+        Category leaf = lookup.getCategoryById(GoodsImportV2Validator.categoryIdOf(first.categoryPath));
+        Category second = lookup.getCategoryById(leaf.getParentId());
+        Category top = lookup.getCategoryById(second.getParentId());
         return top.getId() + "," + second.getId() + "," + leaf.getId();
     }
 
     /**
      * 解析运费模板填值为本店运费模板 ID。
      *
-     * @param freightTemplate        运费模板列填值
-     * @param freightTemplateService 运费模板服务
-     * @param storeId                当前店铺 ID
+     * @param freightTemplate 运费模板列填值
+     * @param lookup          单批次导入查询缓存上下文
      * @return 运费模板 ID
      */
-    public static String resolveTemplateId(String freightTemplate, FreightTemplateService freightTemplateService, String storeId) {
+    public static String resolveTemplateId(String freightTemplate, GoodsImportV2LookupContext lookup) {
         FreightTemplateVO template = GoodsImportV2Validator.findOption(freightTemplate,
-                freightTemplateService.getFreightTemplateList(storeId),
+                lookup.getFreightTemplates(),
                 FreightTemplateVO::getId, FreightTemplateVO::getName);
         return template == null ? freightTemplate : template.getId();
     }
@@ -140,16 +124,16 @@ public class GoodsImportV2DtoBuilder {
     /**
      * 解析品牌填值为品牌 ID；未填品牌返回 null。
      *
-     * @param first                组内首行
-     * @param categoryBrandService 分类品牌服务
+     * @param first  组内首行
+     * @param lookup 单批次导入查询缓存上下文
      * @return 品牌 ID，未填时返回 null
      */
-    public static String resolveBrandId(GoodsImportV2ServiceImpl.Row first, CategoryBrandService categoryBrandService) {
+    public static String resolveBrandId(GoodsImportV2ServiceImpl.Row first, GoodsImportV2LookupContext lookup) {
         if (first.brand.isEmpty()) {
             return null;
         }
         CategoryBrandVO brand = GoodsImportV2Validator.findOption(first.brand,
-                categoryBrandService.getCategoryBrandList(GoodsImportV2Validator.categoryIdOf(first.categoryPath)),
+                lookup.getCategoryBrandList(GoodsImportV2Validator.categoryIdOf(first.categoryPath)),
                 CategoryBrandVO::getId, CategoryBrandVO::getName);
         return brand == null ? first.brand : brand.getId();
     }
@@ -157,28 +141,27 @@ public class GoodsImportV2DtoBuilder {
     /**
      * 解析计量单位填值为单位名称。
      *
-     * @param goodsUnit        计量单位列填值
-     * @param goodsUnitService 计量单位服务
+     * @param goodsUnit 计量单位列填值
+     * @param lookup    单批次导入查询缓存上下文
      * @return 计量单位名称
      */
-    public static String resolveGoodsUnitName(String goodsUnit, GoodsUnitService goodsUnitService) {
-        GoodsUnit unit = GoodsImportV2Validator.findOption(goodsUnit, goodsUnitService.list(), GoodsUnit::getId, GoodsUnit::getName);
+    public static String resolveGoodsUnitName(String goodsUnit, GoodsImportV2LookupContext lookup) {
+        GoodsUnit unit = GoodsImportV2Validator.findOption(goodsUnit, lookup.getGoodsUnits(), GoodsUnit::getId, GoodsUnit::getName);
         return unit == null ? goodsUnit : unit.getName();
     }
 
     /**
      * 解析店铺分类填值为本店店铺分类 ID 逗号串；未填返回 null。
      *
-     * @param storeCategory          店铺分类列填值
-     * @param storeGoodsLabelService 店铺分类服务
-     * @param storeId                当前店铺 ID
+     * @param storeCategory 店铺分类列填值
+     * @param lookup        单批次导入查询缓存上下文
      * @return 店铺分类 ID 逗号串，未填时返回 null
      */
-    public static String resolveStoreCategoryPath(String storeCategory, StoreGoodsLabelService storeGoodsLabelService, String storeId) {
+    public static String resolveStoreCategoryPath(String storeCategory, GoodsImportV2LookupContext lookup) {
         if (storeCategory.isEmpty()) {
             return null;
         }
-        List<StoreGoodsLabelVO> labels = storeGoodsLabelService.listByStoreId(storeId);
+        List<StoreGoodsLabelVO> labels = lookup.getStoreLabels();
         List<String> ids = new ArrayList<>();
         for (String item : storeCategory.split(",")) {
             String label = item.trim();
@@ -190,4 +173,5 @@ public class GoodsImportV2DtoBuilder {
         }
         return ids.isEmpty() ? null : String.join(",", ids);
     }
+
 }

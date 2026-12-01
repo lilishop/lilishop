@@ -1,10 +1,7 @@
 package cn.lili.modules.goods.support;
 
-import cn.lili.common.enums.ResultCode;
-import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
-import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
 import cn.lili.modules.goods.mapper.GoodsMapper;
@@ -21,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 public class GoodsStoreMarketSupport {
+    /** 商品存储 */
     private final GoodsMapper mapper;
+    /** SKU 状态与缓存维护组件 */
     private final GoodsSkuStatusSupport skuStatus;
 
     /**
@@ -56,7 +55,7 @@ public class GoodsStoreMarketSupport {
      * @return 商品更新影响行数大于零时为true
      */
     public Boolean updateByStoreId(String storeId, GoodsStatusEnum status, String underReason) {
-        AuthUser authUser = checkStoreAuthority();
+        AuthUser authUser = UserContext.requireStoreUser();
         LambdaUpdateWrapper<Goods> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Goods::getStoreId, authUser.getStoreId());
         updateWrapper.set(Goods::getMarketEnable, status.name());
@@ -72,19 +71,5 @@ public class GoodsStoreMarketSupport {
         boolean result = mapper.update(null, updateWrapper) > 0;
         skuStatus.updateByStoreId(storeId, status.name(), null);
         return result;
-    }
-
-    /**
-     * 校验当前登录用户为店铺身份，沿用原有角色判定和异常，不额外更改店铺归属条件。
-     *
-     * @return 当前登录店铺用户
-     * @throws ServiceException 未登录或不是店铺身份时抛出
-     */
-    public AuthUser checkStoreAuthority() {
-        AuthUser currentUser = UserContext.getCurrentUser();
-        if (currentUser == null || currentUser.getRole() == null || !currentUser.getRole().equals(UserEnums.STORE)) {
-            throw new ServiceException(ResultCode.STORE_NOT_LOGIN_ERROR);
-        }
-        return currentUser;
     }
 }

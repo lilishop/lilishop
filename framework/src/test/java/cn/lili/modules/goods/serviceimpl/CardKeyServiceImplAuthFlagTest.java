@@ -45,13 +45,11 @@ class CardKeyServiceImplAuthFlagTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = new CardKeyServiceImpl();
         goodsSkuService = mock(GoodsSkuService.class);
         goodsService = mock(GoodsService.class);
         storeService = mock(StoreService.class);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(cardKeyService, "goodsService", goodsService);
-        ReflectionTestUtils.setField(cardKeyService, "storeService", storeService);
+        cardKeyService = new CardKeyServiceImpl(
+                null, null, null, null, goodsSkuService, goodsService, storeService, null, null, null);
 
         when(goodsSkuService.getById(SKU_ID)).thenReturn(buildSku());
         when(storeService.getById(STORE_ID)).thenReturn(buildOpenStore());

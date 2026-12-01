@@ -68,19 +68,28 @@ class GoodsImportV2TemplateTest {
      */
     @BeforeEach
     void setUp() {
-        service = new GoodsImportV2ServiceImpl();
         CategoryService categoryService = mock(CategoryService.class);
         FreightTemplateService freightTemplateService = mock(FreightTemplateService.class);
         GoodsUnitService goodsUnitService = mock(GoodsUnitService.class);
         BrandService brandService = mock(BrandService.class);
         StoreGoodsLabelService storeGoodsLabelService = mock(StoreGoodsLabelService.class);
         StoreDetailService storeDetailService = mock(StoreDetailService.class);
-        ReflectionTestUtils.setField(service, "categoryService", categoryService);
-        ReflectionTestUtils.setField(service, "freightTemplateService", freightTemplateService);
-        ReflectionTestUtils.setField(service, "goodsUnitService", goodsUnitService);
-        ReflectionTestUtils.setField(service, "brandService", brandService);
-        ReflectionTestUtils.setField(service, "storeGoodsLabelService", storeGoodsLabelService);
-        ReflectionTestUtils.setField(service, "storeDetailService", storeDetailService);
+        cn.lili.modules.goods.support.GoodsImportV2TemplateSupport templateSupport =
+                new cn.lili.modules.goods.support.GoodsImportV2TemplateSupport(
+                        categoryService,
+                        storeGoodsLabelService,
+                        brandService,
+                        freightTemplateService,
+                        goodsUnitService,
+                        storeDetailService);
+        service = new GoodsImportV2ServiceImpl(
+                categoryService,
+                null,
+                freightTemplateService,
+                goodsUnitService,
+                storeGoodsLabelService,
+                null,
+                templateSupport);
 
         StoreDetail storeDetail = new StoreDetail();
         storeDetail.setGoodsManagementCategory("c1");

@@ -81,7 +81,6 @@ class GoodsSkuServiceImplECouponStockTest {
                 .goodsGalleryList(new ArrayList<>())
                 .build();
 
-        doReturn(null).when(serviceSpy).getGoodsSkuByIdFromCache((String) null);
         serviceSpy.renderGoodsSkuList(List.of(sku), dto);
 
         assertThat(sku.getQuantity()).isZero();

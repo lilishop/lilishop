@@ -21,11 +21,8 @@ import cn.lili.rocketmq.tags.GoodsTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -33,9 +30,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
-
 
 /**
  * 商品分类业务层实现
@@ -45,36 +47,46 @@ import java.util.stream.Collectors;
  */
 @Service
 @CacheConfig(cacheNames = "{CATEGORY}")
-public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> implements CategoryService {
+@RequiredArgsConstructor
+public class CategoryServiceImpl implements CategoryService {
 
-    private static final String DELETE_FLAG_COLUMN = "delete_flag";
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
+    /** 商品分类数据访问 */
+    private final CategoryMapper categoryMapper;
 
-    @Autowired
-    private CategoryBrandService categoryBrandService;
+    /** 缓存服务 */
+    private final Cache cache;
 
-    @Autowired
-    private CategoryParameterService categoryParameterService;
+    /** 分类品牌关联服务 */
+    private final CategoryBrandService categoryBrandService;
 
-    @Autowired
-    private CategorySpecificationService categorySpecificationService;
+    /** 分类参数关联服务 */
+    private final CategoryParameterService categoryParameterService;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    /** 分类规格关联服务 */
+    private final CategorySpecificationService categorySpecificationService;
 
-    /**
-     * rocketMq配置
-     */
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 领域事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    @Override
+    public Category getById(String id) {
+        return categoryMapper.selectById(id);
+    }
+
+    @Override
+    public List<Category> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return categoryMapper.selectList(Wrappers.<Category>lambdaQuery().in(Category::getId, ids));
+    }
 
     @Override
     public List<Category> dbList(String parentId) {
-        return this.list(new LambdaQueryWrapper<Category>().eq(Category::getParentId, parentId));
+        return categoryMapper.selectList(Wrappers.<Category>lambdaQuery().eq(Category::getParentId, parentId));
     }
 
     @Override
@@ -83,15 +95,11 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         return this.getById(id);
     }
 
-    /**
-     * 根据分类id集合获取所有分类根据层级排序
-     *
-     * @param ids 分类ID集合
-     * @return 商品分类列表
-     */
     @Override
     public List<Category> listByIdsOrderByLevel(List<String> ids) {
-        return this.list(new LambdaQueryWrapper<Category>().in(Category::getId, ids).orderByAsc(Category::getLevel));
+        return categoryMapper.selectList(Wrappers.<Category>lambdaQuery()
+                .in(Category::getId, ids)
+                .orderByAsc(Category::getLevel));
     }
 
     @Override
@@ -99,22 +107,22 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
         queryWrapper.select(columns);
         queryWrapper.in("id", ids).orderByAsc("level");
-        return this.listMaps(queryWrapper);
+        return categoryMapper.selectMaps(queryWrapper);
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public List<CategoryVO> categoryTree() {
         List<CategoryVO> categoryVOList = (List<CategoryVO>) cache.get(CachePrefix.CATEGORY.getPrefix());
         if (categoryVOList != null) {
             return categoryVOList;
         }
 
-        //获取全部分类
-        LambdaQueryWrapper<Category> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Category::getDeleteFlag, false);
-        List<Category> list = this.list(queryWrapper);
+        // 获取全部分类
+        List<Category> list = categoryMapper.selectList(Wrappers.<Category>lambdaQuery()
+                .eq(Category::getDeleteFlag, false));
 
-        //构造分类树
+        // 构造分类树
         categoryVOList = new ArrayList<>();
         for (Category category : list) {
             if ("0".equals(category.getParentId())) {
@@ -140,9 +148,7 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
 
     @Override
     public List<Category> firstCategory() {
-        QueryWrapper<Category> queryWrapper = Wrappers.query();
-        queryWrapper.eq("level", 0);
-        return list(queryWrapper);
+        return categoryMapper.selectList(Wrappers.<Category>lambdaQuery().eq(Category::getLevel, 0));
     }
 
     @Override
@@ -158,14 +164,13 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
 
     @Override
     public List<CategoryVO> listAllChildren(CategorySearchParams categorySearchParams) {
+        // 获取全部分类
+        List<Category> list = categoryMapper.selectList(categorySearchParams.queryWrapper());
 
-        //获取全部分类
-        List<Category> list = this.list(categorySearchParams.queryWrapper());
-
-        //构造分类树
+        // 构造分类树
         List<CategoryVO> categoryVOList = new ArrayList<>();
         for (Category category : list) {
-            if (("0").equals(category.getParentId())) {
+            if ("0".equals(category.getParentId())) {
                 CategoryVO categoryVO = new CategoryVO(category);
                 categoryVO.setChildren(findChildren(list, categoryVO));
                 categoryVOList.add(categoryVO);
@@ -175,31 +180,26 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         return categoryVOList;
     }
 
-    /**
-     * 获取指定分类的分类名称
-     *
-     * @param ids 指定分类id集合
-     * @return 分类名称集合
-     */
     @Override
+    @SuppressWarnings("unchecked")
     public List<String> getCategoryNameByIds(List<String> ids) {
         List<String> categoryName = new ArrayList<>();
         List<Category> categoryVOList = (List<Category>) cache.get(CachePrefix.CATEGORY_ARRAY.getPrefix());
-        //如果缓存中为空，则重新获取缓存
+        // 如果缓存中为空，则重新获取缓存
         if (categoryVOList == null) {
             categoryTree();
             categoryVOList = (List<Category>) cache.get(CachePrefix.CATEGORY_ARRAY.getPrefix());
         }
-        //还为空的话，直接返回
+        // 还为空的话，直接返回
         if (categoryVOList == null) {
             return new ArrayList<>();
         }
-        //循环顶级分类
+        // 循环顶级分类
         for (Category category : categoryVOList) {
-            //循环查询的id匹配
+            // 循环查询的id匹配
             for (String id : ids) {
                 if (category.getId().equals(id)) {
-                    //写入商品分类
+                    // 写入商品分类
                     categoryName.add(category.getName());
                 }
             }
@@ -226,31 +226,31 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
 
     @Override
     public List<Category> findByAllBySortOrder(Category category) {
-        QueryWrapper<Category> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(category.getLevel() != null, "level", category.getLevel())
-                .eq(CharSequenceUtil.isNotBlank(category.getName()), "name", category.getName())
-                .eq(category.getParentId() != null, "parent_id", category.getParentId())
-                .ne(category.getId() != null, "id", category.getId())
-                .eq(DELETE_FLAG_COLUMN, false)
-                .orderByAsc("sort_order");
-        return this.baseMapper.selectList(queryWrapper);
+        LambdaQueryWrapper<Category> queryWrapper = Wrappers.<Category>lambdaQuery()
+                .eq(category.getLevel() != null, Category::getLevel, category.getLevel())
+                .eq(CharSequenceUtil.isNotBlank(category.getName()), Category::getName, category.getName())
+                .eq(category.getParentId() != null, Category::getParentId, category.getParentId())
+                .ne(category.getId() != null, Category::getId, category.getId())
+                .eq(Category::getDeleteFlag, false)
+                .orderByAsc(Category::getSortOrder);
+        return categoryMapper.selectList(queryWrapper);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean saveCategory(Category category) {
-        //过滤分类名称敏感词
+        // 过滤分类名称敏感词
         category.setName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, category.getName()));
-        //判断分类佣金是否正确
+        // 判断分类佣金是否正确
         if (category.getCommissionRate() < 0) {
             throw new ServiceException(ResultCode.CATEGORY_COMMISSION_RATE_ERROR);
         }
-        //子分类与父分类的状态一致
-        if (category.getParentId() != null && !("0").equals(category.getParentId())) {
+        // 子分类与父分类的状态一致
+        if (category.getParentId() != null && !"0".equals(category.getParentId())) {
             Category parentCategory = this.getById(category.getParentId());
             category.setDeleteFlag(parentCategory.getDeleteFlag());
         }
-        this.save(category);
+        categoryMapper.insert(category);
         removeCache();
         return true;
     }
@@ -259,35 +259,32 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
     @CacheEvict(key = "#category.id")
     @Transactional(rollbackFor = Exception.class)
     public void updateCategory(Category category) {
-        //过滤分类名称敏感词
+        // 过滤分类名称敏感词
         category.setName(SensitiveWordsHelper.filter(SensitiveFilterScene.GOODS, category.getName()));
-        //判断分类佣金是否正确
+        // 判断分类佣金是否正确
         if (category.getCommissionRate() < 0) {
             throw new ServiceException(ResultCode.CATEGORY_COMMISSION_RATE_ERROR);
         }
-        //判断父分类与子分类的状态是否一致
+        // 判断父分类与子分类的状态是否一致
         if (category.getParentId() != null && !"0".equals(category.getParentId())) {
             Category parentCategory = this.getById(category.getParentId());
             if (!parentCategory.getDeleteFlag().equals(category.getDeleteFlag())) {
                 throw new ServiceException(ResultCode.CATEGORY_DELETE_FLAG_ERROR);
             }
         }
-        UpdateWrapper<Category> updateWrapper = new UpdateWrapper<>();
-        updateWrapper.eq("id", category.getId());
-        this.baseMapper.update(category, updateWrapper);
+        categoryMapper.update(category, Wrappers.<Category>lambdaUpdate().eq(Category::getId, category.getId()));
         removeCache();
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("同步商品分类名称",
                 messageTopicProperties.getGoodsTopic(), GoodsTagsEnum.CATEGORY_GOODS_NAME.name(), category.getId()));
     }
 
-
     @Override
     @CacheEvict(key = "#id")
     @Transactional(rollbackFor = Exception.class)
     public void delete(String id) {
-        this.removeById(id);
+        categoryMapper.deleteById(id);
         removeCache();
-        //删除关联关系
+        // 删除关联关系
         categoryBrandService.deleteByCategoryId(id);
         categoryParameterService.deleteByCategoryId(id);
         categorySpecificationService.deleteByCategoryId(id);
@@ -297,16 +294,16 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
     @CacheEvict(key = "#categoryId")
     @Transactional(rollbackFor = Exception.class)
     public void updateCategoryStatus(String categoryId, Boolean enableOperations) {
-        //禁用子分类
+        // 禁用子分类
         CategoryVO categoryVO = new CategoryVO(this.getById(categoryId));
         List<String> ids = new ArrayList<>();
         ids.add(categoryVO.getId());
         this.findAllChild(categoryVO);
         this.findAllChildIds(categoryVO, ids);
-        LambdaUpdateWrapper<Category> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.in(Category::getId, ids);
-        updateWrapper.set(Category::getDeleteFlag, enableOperations);
-        this.update(updateWrapper);
+        LambdaUpdateWrapper<Category> updateWrapper = Wrappers.<Category>lambdaUpdate()
+                .in(Category::getId, ids)
+                .set(Category::getDeleteFlag, enableOperations);
+        categoryMapper.update(null, updateWrapper);
         removeCache();
     }
 
@@ -326,7 +323,6 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
                 children.add(temp);
             }
         });
-
         return children;
     }
 
@@ -336,9 +332,8 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
      * @param category 分类VO
      */
     private void findAllChild(CategoryVO category) {
-        LambdaQueryWrapper<Category> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Category::getParentId, category.getId());
-        List<Category> categories = this.list(queryWrapper);
+        List<Category> categories = categoryMapper.selectList(Wrappers.<Category>lambdaQuery()
+                .eq(Category::getParentId, category.getId()));
         List<CategoryVO> categoryVOList = new ArrayList<>();
         for (Category category1 : categories) {
             categoryVOList.add(new CategoryVO(category1));
@@ -396,4 +391,5 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         cache.remove(CachePrefix.CATEGORY.getPrefix());
         cache.remove(CachePrefix.CATEGORY_ARRAY.getPrefix());
     }
+
 }

@@ -50,7 +50,7 @@ class RetailGoodsCompatibilityTest {
         assertThat(sku.getSalesModel()).isEqualTo("RETAIL");
         assertThat(request.getSalesModel()).isEqualTo("RETAIL");
         assertThat(JSON.parseObject(JSON.toJSONString(sku)).getString("salesModel")).isEqualTo("RETAIL");
-        assertThat(sku.getPrice()).isEqualTo(99D);
+        assertThat(sku.getPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(99));
     }
 
     /** 验证旧请求中的销售模式不能绕过 SKU 售价和成本价校验。 */

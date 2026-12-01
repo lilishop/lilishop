@@ -12,10 +12,10 @@ import cn.lili.modules.stock.entity.dto.StockFlowContext;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +25,7 @@ import java.util.Map;
  * @author pikachu
  * @since 2020-02-24 16:18:56
  */
-public interface GoodsSkuService extends IService<GoodsSku> {
+public interface GoodsSkuService {
 
     /**
      * 获取商品SKU缓存ID
@@ -46,6 +46,73 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     static String getStockCacheKey(String id) {
         return CachePrefix.SKU_STOCK.getPrefix() + id;
     }
+
+    /**
+     * 根据ID查询商品SKU
+     *
+     * @param id SKU ID
+     * @return 商品SKU
+     */
+    GoodsSku getById(String id);
+
+    /**
+     * 根据ID集合批量查询商品SKU
+     *
+     * @param ids SKU ID集合
+     * @return 商品SKU列表
+     */
+    List<GoodsSku> listByIds(Collection<String> ids);
+
+    /**
+     * 按ID或货号批量查询商品SKU
+     *
+     * @param codes SKU ID或货号集合
+     * @return 商品SKU列表
+     */
+    List<GoodsSku> listByIdsOrSns(Collection<String> codes);
+
+    /**
+     * 按条件分页查询商品SKU
+     *
+     * @param page         分页对象
+     * @param queryWrapper 查询条件
+     * @return 商品SKU分页结果
+     */
+    IPage<GoodsSku> page(IPage<GoodsSku> page, Wrapper<GoodsSku> queryWrapper);
+
+    /**
+     * 查询指定店铺下的全部商品SKU
+     *
+     * @param storeId 店铺ID
+     * @return 商品SKU列表
+     */
+    List<GoodsSku> listByStoreId(String storeId);
+
+    /**
+     * 统计达到库存预警的上架SKU数量（storeId为空时统计全平台）
+     *
+     * @param storeId 店铺ID（可为空）
+     * @return 预警SKU数量
+     */
+    long countAlertQuantity(String storeId);
+
+    /**
+     * 直接按SQL原子增加SKU数据库库存（供提货卡取消恢复等不改动促销库存的场景使用）
+     *
+     * @param skuId    SKU ID
+     * @param quantity 增加数量
+     * @return 是否更新成功
+     */
+    boolean increaseQuantityDirectly(String skuId, int quantity);
+
+    /**
+     * 直接按SQL原子扣减SKU数据库库存（要求当前库存不小于扣减量）
+     *
+     * @param skuId    SKU ID
+     * @param quantity 扣减数量
+     * @return 是否扣减成功
+     */
+    boolean reduceQuantityDirectly(String skuId, int quantity);
 
     /**
      * 添加商品sku
@@ -156,7 +223,7 @@ public interface GoodsSkuService extends IService<GoodsSku> {
      * 根据goodsSku组装goodsSkuVO
      *
      * @param goodsSku 商品规格
-     * @return goodsSku列表
+     * @return goodsSkuVO
      */
     GoodsSkuVO getGoodsSkuVO(GoodsSku goodsSku);
 
@@ -167,11 +234,12 @@ public interface GoodsSkuService extends IService<GoodsSku> {
      * @return 商品sku信息
      */
     IPage<GoodsSku> getGoodsSkuByPage(GoodsSearchParams searchParams);
+
     /**
      * 查询导出商品库存
      *
+     * @param response     HTTP 响应
      * @param searchParams 查询参数
-     * @return 导出商品库存
      */
     void queryExportStock(HttpServletResponse response, GoodsSearchParams searchParams);
 
@@ -184,8 +252,9 @@ public interface GoodsSkuService extends IService<GoodsSku> {
 
     /**
      * 导入商品库存
+     *
      * @param storeId 店铺ID
-     * @param files 文件
+     * @param files   文件
      */
     void importStock(String storeId, MultipartFile files);
 
@@ -261,13 +330,15 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     void updateStocksByType(List<GoodsSkuStockDTO> goodsSkuStockDTOS, StockFlowContext flowContext);
 
     /**
-     * 更新SKU预警库存
-     * @param goodsSkuStockDTOS sku库存修改实体
+     * 批量更新SKU预警库存
+     *
+     * @param goodsSkuStockDTOS sku库存修改实体列表
      */
     void batchUpdateAlertQuantity(List<GoodsSkuStockDTO> goodsSkuStockDTOS);
 
     /**
      * 更新SKU预警库存
+     *
      * @param goodsSkuStockDTO sku库存修改实体
      */
     void updateAlertQuantity(GoodsSkuStockDTO goodsSkuStockDTO);
@@ -358,7 +429,7 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     /**
      * 批量渲染商品sku
      *
-     * @param goodsSkuList SKU基础数据列表
+     * @param goodsSkuList      SKU基础数据列表
      * @param goodsOperationDTO 商品操作信息
      */
     void renderGoodsSkuList(List<GoodsSku> goodsSkuList, GoodsOperationDTO goodsOperationDTO);
@@ -366,7 +437,7 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     /**
      * 更新商品sku购买数量
      *
-     * @param skuId   skuId
+     * @param skuId    skuId
      * @param buyCount 购买数量
      */
     void updateGoodsSkuBuyCount(String skuId, int buyCount);
@@ -390,11 +461,11 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     /**
      * 更新商品sku评分
      *
-     * @param goodsId goodsId
-     * @param grade   评分
+     * @param goodsId    goodsId
+     * @param grade      评分
      * @param commentNum 评论数量
      */
-    void updateGoodsSkuGrade(String goodsId, double grade,int commentNum);
+    void updateGoodsSkuGrade(String goodsId, double grade, int commentNum);
 
     /**
      * 获取最新商品库存
@@ -407,9 +478,10 @@ public interface GoodsSkuService extends IService<GoodsSku> {
     /**
      * 更新sku运费模版
      *
-     * @param goodsId 商品id
+     * @param goodsId    商品id
      * @param templateId 运费模版id
      * @return 操作结果
      */
     Boolean freight(List<String> goodsId, String templateId);
+
 }

@@ -29,10 +29,10 @@ class GoodsArrivalManagementServiceTest {
     private GoodsArrivalNoticeService notices;
     /** 装配查询和库存服务的模拟依赖。 */
     @BeforeEach void setUp() {
-        service=new GoodsArrivalManagementService(); mapper=mock(GoodsArrivalManagementMapper.class);
-        registrations=mock(GoodsArrivalRegistrationMapper.class);notices=mock(GoodsArrivalNoticeService.class);
-        ReflectionTestUtils.setField(service,"mapper",mapper);ReflectionTestUtils.setField(service,"registrations",registrations);
-        ReflectionTestUtils.setField(service,"notices",notices);
+        mapper = mock(GoodsArrivalManagementMapper.class);
+        registrations = mock(GoodsArrivalRegistrationMapper.class);
+        notices = mock(GoodsArrivalNoticeService.class);
+        service = new GoodsArrivalManagementService(mapper, registrations, notices);
     }
     /** 商家伪造storeId不能扩大汇总或记录范围。 */
     @Test void sellerScopeAlwaysComesFromSession() {

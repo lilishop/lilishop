@@ -27,9 +27,8 @@ import cn.lili.trigger.util.DelayQueueTools;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,62 +50,32 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-@NoArgsConstructor
+@RequiredArgsConstructor
 public class GoodsMarketAuditManager {
 
-    @Autowired
-    private GoodsMapper goodsMapper;
+    /** 商品数据访问 */
+    private final GoodsMapper goodsMapper;
 
-    @Autowired
-    private GoodsStoreMarketSupport storeMarkets;
+    /** 按店铺上下架支持组件 */
+    private final GoodsStoreMarketSupport storeMarkets;
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品SKU服务 */
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private Cache<GoodsVO> cache;
+    /** 商品视图缓存 */
+    private final Cache<GoodsVO> cache;
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
 
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
 
-    @Autowired
-    private TimeTrigger timeTrigger;
+    /** 延时任务触发器 */
+    private final TimeTrigger timeTrigger;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-
-    /**
-     * 全参构造函数，用于单元测试与非 Spring 环境装配
-     *
-     * @param goodsMapper              商品映射器
-     * @param storeMarkets             按店铺上下架组件
-     * @param goodsSkuService          SKU 业务服务
-     * @param cache                    商品 VO 缓存
-     * @param liliMessageTemplate      消息发送模板
-     * @param messageTopicProperties RocketMQ 配置
-     * @param timeTrigger              延时队列调度器
-     * @param applicationEventPublisher 领域事件发布器
-     */
-    public GoodsMarketAuditManager(GoodsMapper goodsMapper,
-                                   GoodsStoreMarketSupport storeMarkets,
-                                   GoodsSkuService goodsSkuService,
-                                   Cache<GoodsVO> cache,
-                                   LiliMessageTemplate liliMessageTemplate,
-                                   MessageTopicProperties messageTopicProperties,
-                                   TimeTrigger timeTrigger,
-                                   ApplicationEventPublisher applicationEventPublisher) {
-        this.goodsMapper = goodsMapper;
-        this.storeMarkets = storeMarkets;
-        this.goodsSkuService = goodsSkuService;
-        this.cache = cache;
-        this.liliMessageTemplate = liliMessageTemplate;
-        this.messageTopicProperties = messageTopicProperties;
-        this.timeTrigger = timeTrigger;
-        this.applicationEventPublisher = applicationEventPublisher;
-    }
+    /** 领域事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * 批量审核商品并联动更新 SKU 状态与通知 MQ
@@ -232,8 +201,8 @@ public class GoodsMarketAuditManager {
         }
         AuthUser user = UserContext.getCurrentUser();
         boolean manager = user != null && user.getRole() == UserEnums.MANAGER;
-        if (!manager && checkStoreAuthority() == null) {
-            throw new ServiceException(ResultCode.STORE_NOT_LOGIN_ERROR);
+        if (!manager) {
+            UserContext.requireStoreUser();
         }
         List<String> distinctGoodsIds = goodsIds.stream().distinct().collect(Collectors.toList());
         List<Goods> oldGoodsList = this.goodsMapper.selectBatchIds(distinctGoodsIds);
@@ -296,8 +265,8 @@ public class GoodsMarketAuditManager {
     public void cancelGoodsMarketSchedule(String goodsId, GoodsStatusEnum status) {
         AuthUser user = UserContext.getCurrentUser();
         boolean manager = user != null && user.getRole() == UserEnums.MANAGER;
-        if (!manager && checkStoreAuthority() == null) {
-            throw new ServiceException(ResultCode.STORE_NOT_LOGIN_ERROR);
+        if (!manager) {
+            UserContext.requireStoreUser();
         }
         Goods goods = checkExist(goodsId);
         if (!manager && !user.getStoreId().equals(goods.getStoreId())) {
@@ -377,15 +346,6 @@ public class GoodsMarketAuditManager {
     }
 
     /**
-     * 校验当前登录用户为店铺身份
-     *
-     * @return 登录店铺用户信息
-     */
-    public AuthUser checkStoreAuthority() {
-        return storeMarkets.checkStoreAuthority();
-    }
-
-    /**
      * 校验当前登录用户为管理员身份
      *
      * @return 登录管理员用户信息
@@ -405,7 +365,7 @@ public class GoodsMarketAuditManager {
      */
     public LambdaUpdateWrapper<Goods> getUpdateWrapperByStoreAuthority() {
         LambdaUpdateWrapper<Goods> updateWrapper = new LambdaUpdateWrapper<>();
-        AuthUser authUser = this.checkStoreAuthority();
+        AuthUser authUser = UserContext.requireStoreUser();
         updateWrapper.eq(Goods::getStoreId, authUser.getStoreId());
         return updateWrapper;
     }
@@ -417,7 +377,7 @@ public class GoodsMarketAuditManager {
      */
     public LambdaQueryWrapper<Goods> getQueryWrapperByStoreAuthority() {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        AuthUser authUser = this.checkStoreAuthority();
+        AuthUser authUser = UserContext.requireStoreUser();
         queryWrapper.eq(Goods::getStoreId, authUser.getStoreId());
         return queryWrapper;
     }
@@ -435,4 +395,5 @@ public class GoodsMarketAuditManager {
         }
         return goods;
     }
+
 }

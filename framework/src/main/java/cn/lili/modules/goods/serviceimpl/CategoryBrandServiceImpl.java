@@ -1,17 +1,15 @@
 package cn.lili.modules.goods.serviceimpl;
 
-import cn.lili.modules.goods.entity.dos.CategoryBrand;
 import cn.lili.modules.goods.entity.dos.Category;
+import cn.lili.modules.goods.entity.dos.CategoryBrand;
 import cn.lili.modules.goods.entity.vos.CategoryBrandVO;
 import cn.lili.modules.goods.mapper.CategoryBrandMapper;
 import cn.lili.modules.goods.service.CategoryBrandService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -21,45 +19,50 @@ import java.util.List;
  * @since 2020-02-18 16:18:56
  */
 @Service
-public class CategoryBrandServiceImpl extends ServiceImpl<CategoryBrandMapper, CategoryBrand> implements CategoryBrandService {
+@RequiredArgsConstructor
+public class CategoryBrandServiceImpl implements CategoryBrandService {
+
+    /** 分类品牌关联数据访问 */
+    private final CategoryBrandMapper categoryBrandMapper;
 
     @Override
     public List<CategoryBrandVO> getCategoryBrandList(String categoryId) {
-        return this.baseMapper.getCategoryBrandList(categoryId);
+        return categoryBrandMapper.getCategoryBrandList(categoryId);
     }
 
     @Override
     public void deleteByCategoryId(String categoryId) {
-        this.baseMapper.delete(new LambdaUpdateWrapper<CategoryBrand>().eq(CategoryBrand::getCategoryId, categoryId));
+        categoryBrandMapper.delete(Wrappers.<CategoryBrand>lambdaQuery()
+                .eq(CategoryBrand::getCategoryId, categoryId));
     }
 
     @Override
     public List<Category> getBrandCategoryList(String brandId) {
-        return this.baseMapper.getBrandCategoryList(brandId);
+        return categoryBrandMapper.getBrandCategoryList(brandId);
     }
 
     @Override
     public void deleteByBrandId(String brandId) {
-        this.baseMapper.delete(new LambdaUpdateWrapper<CategoryBrand>().eq(CategoryBrand::getBrandId, brandId));
+        categoryBrandMapper.delete(Wrappers.<CategoryBrand>lambdaQuery()
+                .eq(CategoryBrand::getBrandId, brandId));
     }
 
     @Override
     public List<CategoryBrand> getCategoryBrandListByBrandId(List<String> brandId) {
-        return this.list(new LambdaQueryWrapper<CategoryBrand>().in(CategoryBrand::getBrandId, brandId));
+        return categoryBrandMapper.selectList(Wrappers.<CategoryBrand>lambdaQuery()
+                .in(CategoryBrand::getBrandId, brandId));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveCategoryBrandList(String categoryId, List<String> brandIds) {
-        //删除分类品牌绑定信息
+        // 删除分类品牌绑定信息
         this.deleteByCategoryId(categoryId);
-        //绑定品牌信息
-        if (!brandIds.isEmpty()) {
-            List<CategoryBrand> categoryBrands = new ArrayList<>();
+        // 绑定品牌信息
+        if (brandIds != null && !brandIds.isEmpty()) {
             for (String brandId : brandIds) {
-                categoryBrands.add(new CategoryBrand(categoryId, brandId));
+                categoryBrandMapper.insert(new CategoryBrand(categoryId, brandId));
             }
-            this.saveBatch(categoryBrands);
         }
     }
 
@@ -67,12 +70,11 @@ public class CategoryBrandServiceImpl extends ServiceImpl<CategoryBrandMapper, C
     @Transactional(rollbackFor = Exception.class)
     public void saveBrandCategoryList(String brandId, List<String> categoryIds) {
         this.deleteByBrandId(brandId);
-        if (!categoryIds.isEmpty()) {
-            List<CategoryBrand> categoryBrands = new ArrayList<>();
+        if (categoryIds != null && !categoryIds.isEmpty()) {
             for (String categoryId : categoryIds) {
-                categoryBrands.add(new CategoryBrand(categoryId, brandId));
+                categoryBrandMapper.insert(new CategoryBrand(categoryId, brandId));
             }
-            this.saveBatch(categoryBrands);
         }
     }
+
 }

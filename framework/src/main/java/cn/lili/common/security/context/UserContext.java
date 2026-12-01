@@ -6,6 +6,7 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.SecurityEnum;
+import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.security.token.SecretKeyUtil;
 import cn.lili.common.utils.SpringContextUtil;
 import cn.lili.common.utils.StringUtils;
@@ -87,6 +88,34 @@ public class UserContext {
     }
 
     /**
+     * 从已校验的服务端会话获取非空店铺ID；未登录或未关联有效店铺时直接拒绝访问。
+     *
+     * @return 非空店铺ID
+     * @throws ServiceException 未登录或店铺ID为空/空白时抛出USER_AUTHORITY_ERROR业务异常
+     */
+    public static String requireNonBlankStoreId() {
+        AuthUser user = getCurrentUser();
+        if (user == null || StringUtils.isBlank(user.getStoreId())) {
+            throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
+        }
+        return user.getStoreId();
+    }
+
+    /**
+     * 从已校验的服务端会话获取当前店铺登录用户；未登录或非店铺身份时抛出店铺未登录异常。
+     *
+     * @return 当前店铺登录用户
+     * @throws ServiceException 未登录或角色非店铺时抛出STORE_NOT_LOGIN_ERROR业务异常
+     */
+    public static AuthUser requireStoreUser() {
+        AuthUser currentUser = getCurrentUser();
+        if (currentUser == null || !UserEnums.STORE.equals(currentUser.getRole())) {
+            throw new ServiceException(ResultCode.STORE_NOT_LOGIN_ERROR);
+        }
+        return currentUser;
+    }
+
+    /**
      * 根据request获取用户信息
      *
      * @return 授权用户
@@ -153,6 +182,20 @@ public class UserContext {
     }
 
     /**
+     * 写入邀请人信息
+     */
+    public static void settingInviter(String memberId, Cache cache) {
+        if (RequestContextHolder.getRequestAttributes() != null) {
+            HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+            //邀请人id
+            String inviterId = request.getHeader(SecurityEnum.INVITER.getValue());
+            if (StringUtils.isNotEmpty(inviterId)) {
+                cache.put(CachePrefix.INVITER.getPrefix() + memberId, inviterId);
+            }
+        }
+    }
+
+    /**
      * 根据访问令牌解析用户并校验 Redis 服务端会话存活态
      *
      * @param accessToken 访问令牌
@@ -175,20 +218,6 @@ public class UserContext {
         } catch (Exception ignored) {
         }
         return authUser;
-    }
-
-    /**
-     * 写入邀请人信息
-     */
-    public static void settingInviter(String memberId, Cache cache) {
-        if (RequestContextHolder.getRequestAttributes() != null) {
-            HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
-            //邀请人id
-            String inviterId = request.getHeader(SecurityEnum.INVITER.getValue());
-            if (StringUtils.isNotEmpty(inviterId)) {
-                cache.put(CachePrefix.INVITER.getPrefix() + memberId, inviterId);
-            }
-        }
     }
 
 }

@@ -4,7 +4,6 @@ import cn.lili.modules.goods.entity.dos.Parameters;
 import cn.lili.modules.goods.entity.dto.GoodsParamsDTO;
 import cn.lili.modules.goods.entity.dto.GoodsParamsSearchDTO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -14,7 +13,15 @@ import java.util.List;
  * @author pikachu
  * @since 2020-03-02 16:18:56
  */
-public interface ParametersService extends IService<Parameters> {
+public interface ParametersService {
+
+    /**
+     * 根据ID删除商品参数
+     *
+     * @param id 参数ID
+     * @return 是否删除成功
+     */
+    boolean removeById(String id);
 
     /**
      * 商品参数分页

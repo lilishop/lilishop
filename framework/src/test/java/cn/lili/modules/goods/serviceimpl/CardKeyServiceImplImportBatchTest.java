@@ -53,6 +53,7 @@ class CardKeyServiceImplImportBatchTest {
     private static final String STORE_ID = "store-1";
 
     private CardKeyServiceImpl cardKeyService;
+    private cn.lili.modules.goods.mapper.CardKeyMapper cardKeyMapper;
     private GoodsSkuService goodsSkuService;
     private GoodsService goodsService;
     private StoreService storeService;
@@ -72,17 +73,15 @@ class CardKeyServiceImplImportBatchTest {
      */
     @BeforeEach
     void setUp() {
-        cardKeyService = spy(new CardKeyServiceImpl());
+        cardKeyMapper = mock(cn.lili.modules.goods.mapper.CardKeyMapper.class);
         goodsSkuService = mock(GoodsSkuService.class);
         goodsService = mock(GoodsService.class);
         storeService = mock(StoreService.class);
-        ReflectionTestUtils.setField(cardKeyService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(cardKeyService, "goodsService", goodsService);
-        ReflectionTestUtils.setField(cardKeyService, "storeService", storeService);
-        ReflectionTestUtils.setField(cardKeyService, "cardKeySecretUtil", new cn.lili.modules.goods.util.CardKeySecretUtil());
+        cardKeyService = spy(new CardKeyServiceImpl(
+                cardKeyMapper, null, null, null, goodsSkuService, goodsService, storeService,
+                new cn.lili.modules.goods.util.CardKeySecretUtil(), null, null));
 
         whenMocks();
-        doReturn(true).when(cardKeyService).saveBatch(any());
         doNothing().when(cardKeyService).syncSkuStock(SKU_ID);
     }
 
@@ -91,9 +90,9 @@ class CardKeyServiceImplImportBatchTest {
      */
     @Test
     void importBatchIncrementsSuccessCount() {
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(storeUser());
-            doReturn(0L).when(cardKeyService).count(any());
+            org.mockito.Mockito.when(cardKeyMapper.selectCount(any())).thenReturn(0L);
 
             CardKeyImportResultVO result = cardKeyService.importBatch(SKU_ID, List.of(
                     new CardKeyImportDTO(2, "A001", "sec-1"),
@@ -110,9 +109,9 @@ class CardKeyServiceImplImportBatchTest {
      */
     @Test
     void importBatchRejectsDuplicateCardNoInPool() {
-        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class)) {
+        try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(storeUser());
-            doReturn(1L).when(cardKeyService).count(any());
+            org.mockito.Mockito.when(cardKeyMapper.selectCount(any())).thenReturn(1L);
 
             CardKeyImportResultVO result = cardKeyService.importBatch(SKU_ID, List.of(
                     new CardKeyImportDTO(2, "A001", "sec-1")));

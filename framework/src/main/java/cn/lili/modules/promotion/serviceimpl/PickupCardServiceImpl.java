@@ -207,8 +207,7 @@ public class PickupCardServiceImpl implements PickupCardService {
                 () -> compensateStock(keys, items.stream().map(i -> String.valueOf(-i.getNum())).toArray()),
                 () -> items.forEach(i -> cache.remove(GoodsSkuService.getCacheKeys(i.getSkuId())))));
         for (var item : items) {
-            if (!goodsSkuService.update(new LambdaUpdateWrapper<GoodsSku>().eq(GoodsSku::getId, item.getSkuId())
-                    .setSql("quantity = quantity + {0}", item.getNum()))) throw error("恢复商品库存失败，请重试");
+            if (!goodsSkuService.increaseQuantityDirectly(item.getSkuId(), item.getNum())) throw error("恢复商品库存失败，请重试");
         }
         items.stream().map(cn.lili.modules.order.order.entity.dos.OrderItem::getGoodsId).distinct().sorted().forEach(stockAggregates::updateStock);
         OrderGiftCardRecord marker = new OrderGiftCardRecord();
@@ -321,8 +320,7 @@ public class PickupCardServiceImpl implements PickupCardService {
         // 固定顺序执行数据库条件扣减，不把读到的 Redis 旧值覆盖回库存缓存，也不改动促销库存。
         List<GoodsSku> skus = trade.getSkuList().stream().map(CartSkuVO::getGoodsSku).sorted(Comparator.comparing(GoodsSku::getId)).toList();
         for (GoodsSku sku : skus) {
-            if (!goodsSkuService.update(new LambdaUpdateWrapper<GoodsSku>().eq(GoodsSku::getId, sku.getId())
-                    .gt(GoodsSku::getQuantity, 0).setSql("quantity = quantity - 1")))
+            if (!goodsSkuService.reduceQuantityDirectly(sku.getId(), 1))
                 throw error("商品库存已变更，请刷新后重试");
         }
         skus.stream().map(GoodsSku::getGoodsId).distinct().sorted().forEach(stockAggregates::updateStock);

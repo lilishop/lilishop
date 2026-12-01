@@ -3,8 +3,8 @@ package cn.lili.modules.goods.serviceimpl;
 import cn.lili.modules.goods.entity.dos.CategorySpecification;
 import cn.lili.modules.goods.mapper.CategorySpecificationMapper;
 import cn.lili.modules.goods.service.CategorySpecificationService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,10 +14,16 @@ import org.springframework.stereotype.Service;
  * @since 2020-02-23 15:18:56
  */
 @Service
-public class CategorySpecificationServiceImpl extends ServiceImpl<CategorySpecificationMapper, CategorySpecification> implements CategorySpecificationService {
+@RequiredArgsConstructor
+public class CategorySpecificationServiceImpl implements CategorySpecificationService {
+
+    /** 分类规格关联数据访问 */
+    private final CategorySpecificationMapper categorySpecificationMapper;
 
     @Override
     public void deleteByCategoryId(String categoryId) {
-        this.baseMapper.delete(new LambdaQueryWrapper<CategorySpecification>().eq(CategorySpecification::getCategoryId, categoryId));
+        categorySpecificationMapper.delete(Wrappers.<CategorySpecification>lambdaQuery()
+                .eq(CategorySpecification::getCategoryId, categoryId));
     }
+
 }
