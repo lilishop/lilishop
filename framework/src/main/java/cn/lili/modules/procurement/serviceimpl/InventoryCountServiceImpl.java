@@ -11,15 +11,14 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.procurement.entity.dos.InventoryCount;
 import cn.lili.modules.procurement.entity.dos.InventoryCountItem;
-import cn.lili.modules.procurement.mapper.InventoryCountMapper;
 import cn.lili.modules.procurement.mapper.InventoryCountItemMapper;
+import cn.lili.modules.procurement.mapper.InventoryCountMapper;
 import cn.lili.modules.procurement.service.InventoryCountService;
+import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import cn.lili.mybatis.util.PageUtil;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,16 +29,25 @@ import java.util.List;
 /**
  * 盘点单业务实现
  * 生成盘点单并快照SKU库存，提供分页查询
+ *
  * @author Bulbasaur
  * @since 2025-12-18
  */
 @Service
-public class InventoryCountServiceImpl extends ServiceImpl<InventoryCountMapper, InventoryCount> implements InventoryCountService {
+@RequiredArgsConstructor
+public class InventoryCountServiceImpl implements InventoryCountService {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private InventoryCountItemMapper inventoryCountItemMapper;
+    /** 盘点单数据访问层 */
+    private final InventoryCountMapper inventoryCountMapper;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 盘点单明细数据访问层 */
+    private final InventoryCountItemMapper inventoryCountItemMapper;
+
+    @Override
+    public InventoryCount getById(String id) {
+        return inventoryCountMapper.selectById(id);
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -54,7 +62,7 @@ public class InventoryCountServiceImpl extends ServiceImpl<InventoryCountMapper,
         count.setMakerId(user.getClerkId());
         count.setMakerName(user.getUsername());
         count.setCountTime(new Date());
-        this.save(count);
+        inventoryCountMapper.insert(count);
 
         LambdaQueryWrapper<GoodsSku> wrapper = Wrappers.<GoodsSku>lambdaQuery().eq(GoodsSku::getStoreId, user.getStoreId());
         List<GoodsSku> skus = goodsSkuService.list(wrapper);
@@ -78,7 +86,7 @@ public class InventoryCountServiceImpl extends ServiceImpl<InventoryCountMapper,
             }
         }
         count.setItemTotal(items.size());
-        this.updateById(count);
+        inventoryCountMapper.updateById(count);
         return count;
     }
 
@@ -90,6 +98,6 @@ public class InventoryCountServiceImpl extends ServiceImpl<InventoryCountMapper,
             wrapper.eq(InventoryCount::getStoreId, user.getStoreId());
         }
         wrapper.orderByDesc(InventoryCount::getCreateTime);
-        return this.page(PageUtil.initPage(pageVO), wrapper);
+        return inventoryCountMapper.selectPage(PageUtil.initPage(pageVO), wrapper);
     }
 }

@@ -19,12 +19,10 @@ import cn.lili.modules.procurement.mapper.ProcurementOrderMapper;
 import cn.lili.modules.procurement.service.ProcurementOrderItemService;
 import cn.lili.modules.procurement.service.ProcurementOrderService;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,14 +38,28 @@ import java.util.stream.Collectors;
 /**
  * 采购单业务实现
  * 实现采购单的创建、提交、审核、关闭、详情与分页查询
+ *
  * @author Bulbasaur
  * @since 2025-12-18
  */
 @Service
-public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMapper, ProcurementOrder> implements ProcurementOrderService {
+@RequiredArgsConstructor
+public class ProcurementOrderServiceImpl implements ProcurementOrderService {
 
-    @Autowired
-    private ProcurementOrderItemService orderItemService;
+    /** 采购单数据访问层 */
+    private final ProcurementOrderMapper procurementOrderMapper;
+    /** 采购单明细服务 */
+    private final ProcurementOrderItemService orderItemService;
+
+    @Override
+    public ProcurementOrder getById(String id) {
+        return procurementOrderMapper.selectById(id);
+    }
+
+    @Override
+    public boolean updateById(ProcurementOrder order) {
+        return procurementOrderMapper.updateById(order) > 0;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -100,7 +112,7 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
         order.setTotalQuantity(totalQuantity);
         order.setTotalAmount(totalAmount);
 
-        this.save(order);
+        procurementOrderMapper.insert(order);
         orderItemService.saveItems(order.getId(), items);
 
         ProcurementOrderVO vo = new ProcurementOrderVO();
@@ -112,7 +124,7 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean submit(String id) {
-        ProcurementOrder order = this.getById(id);
+        ProcurementOrder order = procurementOrderMapper.selectById(id);
         if (order == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
@@ -121,13 +133,13 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
         order.setStatus(ProcurementStatusEnum.SUBMITTED.name());
-        return this.updateById(order);
+        return procurementOrderMapper.updateById(order) > 0;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean audit(String id, AuditActionDTO action) {
-        ProcurementOrder order = this.getById(id);
+        ProcurementOrder order = procurementOrderMapper.selectById(id);
         if (order == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
@@ -146,13 +158,13 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
         if (CharSequenceUtil.isNotEmpty(action.getRemark())) {
             order.setRemark(action.getRemark());
         }
-        return this.updateById(order);
+        return procurementOrderMapper.updateById(order) > 0;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean close(String id) {
-        ProcurementOrder order = this.getById(id);
+        ProcurementOrder order = procurementOrderMapper.selectById(id);
         if (order == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
@@ -162,25 +174,52 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
         order.setStatus(ProcurementStatusEnum.CLOSED.name());
-        return this.updateById(order);
+        return procurementOrderMapper.updateById(order) > 0;
     }
 
     @Override
     public ProcurementOrderVO getDetail(String id) {
-        ProcurementOrder order = this.getById(id);
+        ProcurementOrder order = procurementOrderMapper.selectById(id);
         if (order == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
         checkStoreOwner(order);
         ProcurementOrderVO vo = new ProcurementOrderVO();
         BeanUtil.copyProperties(order, vo);
-        List<ProcurementOrderItem> items = orderItemService.list(new LambdaQueryWrapper<ProcurementOrderItem>().eq(ProcurementOrderItem::getProcurementOrderId, id));
+        List<ProcurementOrderItem> items = orderItemService.listByOrderId(id);
         vo.setItems(items);
         return vo;
     }
 
+    @Override
+    public IPage<ProcurementOrder> page(ProcurementOrderSearchParams params) {
+        QueryWrapper<ProcurementOrder> wrapper = buildQueryWrapper(params, true);
+        wrapper.orderByDesc("create_time");
+        return procurementOrderMapper.selectPage(PageUtil.initPage(params), wrapper);
+    }
+
+    @Override
+    public Map<String, Long> statusCount(ProcurementOrderSearchParams params) {
+        QueryWrapper<ProcurementOrder> wrapper = buildQueryWrapper(params, false);
+        wrapper.select("status", "COUNT(1) AS cnt");
+        wrapper.groupBy("status");
+        List<Map<String, Object>> rows = procurementOrderMapper.selectMaps(wrapper);
+        Map<String, Long> result = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            Object status = row.get("status");
+            Object cnt = row.get("cnt");
+            if (status != null && cnt != null) {
+                result.put(status.toString(), ((Number) cnt).longValue());
+            }
+        }
+        return result;
+    }
+
     /**
      * 校验当前登录店员对采购单的门店归属，防止跨门店越权操作
+     *
+     * @param order 采购单
+     * @return 当前登录用户
      */
     private AuthUser checkStoreOwner(ProcurementOrder order) {
         AuthUser user = UserContext.getCurrentUser();
@@ -193,30 +232,13 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
         return user;
     }
 
-    @Override
-    public IPage<ProcurementOrder> page(ProcurementOrderSearchParams params) {
-        QueryWrapper<ProcurementOrder> wrapper = buildQueryWrapper(params, true);
-        wrapper.orderByDesc("create_time");
-        return this.page(PageUtil.initPage(params), wrapper);
-    }
-
-    @Override
-    public Map<String, Long> statusCount(ProcurementOrderSearchParams params) {
-        QueryWrapper<ProcurementOrder> wrapper = buildQueryWrapper(params, false);
-        wrapper.select("status", "COUNT(1) AS cnt");
-        wrapper.groupBy("status");
-        List<Map<String, Object>> rows = this.listMaps(wrapper);
-        Map<String, Long> result = new HashMap<>();
-        for (Map<String, Object> row : rows) {
-            Object status = row.get("status");
-            Object cnt = row.get("cnt");
-            if (status != null && cnt != null) {
-                result.put(status.toString(), ((Number) cnt).longValue());
-            }
-        }
-        return result;
-    }
-
+    /**
+     * 构造采购单条件查询包装器
+     *
+     * @param params        查询参数
+     * @param includeStatus 是否附加状态筛选条件
+     * @return 查询包装器
+     */
     private QueryWrapper<ProcurementOrder> buildQueryWrapper(ProcurementOrderSearchParams params, boolean includeStatus) {
         QueryWrapper<ProcurementOrder> wrapper = Wrappers.query();
         AuthUser user = UserContext.getCurrentUser();
@@ -242,9 +264,7 @@ public class ProcurementOrderServiceImpl extends ServiceImpl<ProcurementOrderMap
             wrapper.le("audit_time", params.getEndAuditTime());
         }
         if (CharSequenceUtil.isNotEmpty(params.getGoodsName())) {
-            List<String> orderIds = orderItemService.list(Wrappers.<ProcurementOrderItem>lambdaQuery()
-                    .like(ProcurementOrderItem::getGoodsName, params.getGoodsName()))
-                    .stream().map(ProcurementOrderItem::getProcurementOrderId).distinct().collect(Collectors.toList());
+            List<String> orderIds = orderItemService.listOrderIdsByGoodsName(params.getGoodsName());
             if (!orderIds.isEmpty()) {
                 wrapper.in("id", orderIds);
             } else {

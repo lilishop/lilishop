@@ -9,7 +9,6 @@ import cn.lili.modules.procurement.entity.params.ProcurementInboundSearchParams;
 import cn.lili.modules.procurement.service.ProcurementInboundItemService;
 import cn.lili.modules.procurement.service.ProcurementInboundService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,7 +55,6 @@ public class ProcurementInboundManagerController {
     @GetMapping("/{id}/items")
     public ResultMessage<List<ProcurementInboundItem>> items(@PathVariable String id) {
         ProcurementInbound inbound = OperationalJudgment.judgment(procurementInboundService.getById(id));
-        return ResultUtil.data(procurementInboundItemService.list(Wrappers.<ProcurementInboundItem>lambdaQuery()
-                .eq(ProcurementInboundItem::getInboundId, inbound.getId())));
+        return ResultUtil.data(procurementInboundItemService.listByInboundId(inbound.getId()));
     }
 }
