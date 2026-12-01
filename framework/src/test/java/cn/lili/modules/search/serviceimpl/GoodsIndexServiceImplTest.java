@@ -6,7 +6,6 @@ import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -47,9 +46,7 @@ class GoodsIndexServiceImplTest {
         when(promotionService.getGoodsSkuPromotionMap("store-1", "sku-1"))
                 .thenReturn(fullDiscountPromotionMap("promo-1"));
 
-        GoodsIndexServiceImpl service = new GoodsIndexServiceImpl();
-        ReflectionTestUtils.setField(service, "skuReads", goodsSkuService);
-        ReflectionTestUtils.setField(service, "skuPromotionQueries", promotionService);
+        GoodsIndexServiceImpl service = new GoodsIndexServiceImpl(goodsSkuService, null, promotionService);
 
         GoodsIndex result = service.findById("sku-1");
 
@@ -65,9 +62,7 @@ class GoodsIndexServiceImplTest {
         when(category.getCategoryNamesByPath("cat-1")).thenReturn(List.of("食品", "零食"));
         when(promotions.getGoodsSkuPromotionMap("store-1", "sku-1")).thenReturn(fullDiscountPromotionMap("promo-1"));
         when(promotions.getValidPromotionsGoodsPrice("sku-1", List.of("SECKILL", "PINTUAN", "SINGLE_REDUCTION"))).thenReturn(new BigDecimal("8.5"));
-        var service = new GoodsIndexServiceImpl();
-        ReflectionTestUtils.setField(service, "categoryService", category);
-        ReflectionTestUtils.setField(service, "skuPromotionQueries", promotions);
+        var service = new GoodsIndexServiceImpl(null, category, promotions);
 
         GoodsIndex result = service.buildGoodsIndex(sku("sku-1", "goods-1", "商品"));
 
@@ -81,9 +76,7 @@ class GoodsIndexServiceImplTest {
     void deletedSkuDoesNotLoadIndexMetadata() {
         var category = mock(CategoryService.class);
         var promotions = mock(SkuPromotionQuerySupport.class);
-        var service = new GoodsIndexServiceImpl();
-        ReflectionTestUtils.setField(service, "categoryService", category);
-        ReflectionTestUtils.setField(service, "skuPromotionQueries", promotions);
+        var service = new GoodsIndexServiceImpl(null, category, promotions);
         var deleted = sku("sku", "goods", "已删除商品");
         deleted.setDeleteFlag(true);
 

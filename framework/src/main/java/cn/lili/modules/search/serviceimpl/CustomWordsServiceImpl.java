@@ -11,7 +11,8 @@ import cn.lili.modules.search.service.CustomWordsService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,16 +22,22 @@ import java.util.List;
 
 /**
  * 自定义分词业务层实现
+ *
  * @author paulG
  * @since 2020/10/15
  **/
+@Slf4j
 @Service
-public class CustomWordsServiceImpl extends ServiceImpl<CustomWordsMapper, CustomWords> implements CustomWordsService {
+@RequiredArgsConstructor
+public class CustomWordsServiceImpl implements CustomWordsService {
+
+    /** 自定义分词数据访问 */
+    private final CustomWordsMapper customWordsMapper;
 
     @Override
     public String deploy() {
         LambdaQueryWrapper<CustomWords> queryWrapper = new LambdaQueryWrapper<CustomWords>().eq(CustomWords::getDisabled, 1);
-        List<CustomWords> list = list(queryWrapper);
+        List<CustomWords> list = customWordsMapper.selectList(queryWrapper);
 
         HttpServletResponse response = ThreadContextHolder.getHttpResponse();
         StringBuilder builder = new StringBuilder();
@@ -42,7 +49,7 @@ public class CustomWordsServiceImpl extends ServiceImpl<CustomWordsMapper, Custo
                         response.setHeader("Last-Modified", customWords.getCreateTime().toString());
                         response.setHeader("ETag", Integer.toString(list.size()));
                     } catch (Exception e) {
-                        log.error("自定义分词错误",e);
+                        log.error("自定义分词错误", e);
                     }
                     builder.append(customWords.getName());
                     flag = false;
@@ -56,39 +63,27 @@ public class CustomWordsServiceImpl extends ServiceImpl<CustomWordsMapper, Custo
         return new String(builder.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * 添加自定义分词
-     *
-     * @param customWordsVO 自定义分词信息
-     * @return 是否添加成功
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addCustomWords(CustomWordsVO customWordsVO) {
         LambdaQueryWrapper<CustomWords> queryWrapper = new LambdaQueryWrapper<CustomWords>().eq(CustomWords::getName, customWordsVO.getName());
-        CustomWords one = this.getOne(queryWrapper, false);
+        CustomWords one = customWordsMapper.selectOne(queryWrapper, false);
         if (one != null && one.getDisabled().equals(1)) {
             return false;
         } else if (one != null && !one.getDisabled().equals(1)) {
-            this.remove(queryWrapper);
+            customWordsMapper.delete(queryWrapper);
         }
         customWordsVO.setDisabled(1);
-        return this.save(customWordsVO);
+        return customWordsMapper.insert(customWordsVO) > 0;
     }
 
-    /**
-     * 删除自定义分词
-     *
-     * @param id 自定义分词id
-     * @return 是否删除成功
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteCustomWords(String id) {
-        if (this.getById(id) == null) {
+        if (customWordsMapper.selectById(id) == null) {
             throw new ServiceException(ResultCode.CUSTOM_WORDS_NOT_EXIST_ERROR);
         }
-        return this.removeById(id);
+        return customWordsMapper.deleteById(id) > 0;
     }
 
     @Override
@@ -96,46 +91,33 @@ public class CustomWordsServiceImpl extends ServiceImpl<CustomWordsMapper, Custo
     public boolean deleteBathByName(List<String> names) {
         LambdaQueryWrapper<CustomWords> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.in(CustomWords::getName, names);
-        return this.remove(queryWrapper);
+        return customWordsMapper.delete(queryWrapper) > 0;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public long insertBatchCustomWords(List<CustomWords> customWordsList) {
-        return this.baseMapper.insertIgnoreBatchAllColumn(customWordsList);
+        return customWordsMapper.insertIgnoreBatchAllColumn(customWordsList);
     }
 
-    /**
-     * 修改自定义分词
-     *
-     * @param customWordsVO 自定义分词信息
-     * @return 是否修改成功
-     */
     @Override
     public boolean updateCustomWords(CustomWordsVO customWordsVO) {
-        if (this.getById(customWordsVO.getId()) == null) {
+        if (customWordsMapper.selectById(customWordsVO.getId()) == null) {
             throw new ServiceException(ResultCode.CUSTOM_WORDS_NOT_EXIST_ERROR);
         }
-        return this.updateById(customWordsVO);
+        return customWordsMapper.updateById(customWordsVO) > 0;
     }
 
-    /**
-     * 分页查询自定义分词
-     *
-     * @param words  分词
-     * @param pageVo 分页信息
-     * @return 自定义分词分页信息
-     */
     @Override
     public IPage<CustomWords> getCustomWordsByPage(String words, PageVO pageVo) {
         LambdaQueryWrapper<CustomWords> queryWrapper = new LambdaQueryWrapper<CustomWords>().like(CustomWords::getName, words);
-        return this.page(PageUtil.initPage(pageVo), queryWrapper);
+        return customWordsMapper.selectPage(PageUtil.initPage(pageVo), queryWrapper);
     }
 
     @Override
     public boolean existWords(String words) {
         LambdaQueryWrapper<CustomWords> queryWrapper = new LambdaQueryWrapper<CustomWords>().eq(CustomWords::getName, words);
-        long count = count(queryWrapper);
+        long count = customWordsMapper.selectCount(queryWrapper);
         return count > 0;
     }
 }

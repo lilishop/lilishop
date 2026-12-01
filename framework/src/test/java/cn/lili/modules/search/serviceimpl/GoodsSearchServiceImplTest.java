@@ -4,7 +4,7 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.goods.entity.dto.GoodsSkuDTO;
 import cn.lili.modules.goods.service.GoodsSkuService;
-import cn.lili.modules.promotion.service.PromotionService;
+import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.entity.dto.GoodsSearchDTO;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -12,7 +12,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
 import java.util.List;
@@ -40,7 +39,7 @@ class GoodsSearchServiceImplTest {
     @Test
     void searchGoodsByPageUsesMysqlSkuDtoListAndReturnsGoodsIndexes() {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
-        PromotionService promotionService = mock(PromotionService.class);
+        SkuPromotionQuerySupport skuPromotionQueries = mock(SkuPromotionQuerySupport.class);
         Page<GoodsSkuDTO> skuPage = new Page<>();
         GoodsSkuDTO sku = skuDto("sku-1", "goods-1", "测试商品", "内存", "8G");
         Date spuCreateTime = new Date(1_700_000_000_000L);
@@ -48,11 +47,10 @@ class GoodsSearchServiceImplTest {
         skuPage.setRecords(List.of(sku));
         skuPage.setTotal(1);
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(skuPage);
-        when(promotionService.getGoodsSkuPromotionMap("store-1", "sku-1"))
+        when(skuPromotionQueries.getGoodsSkuPromotionMap("store-1", "sku-1"))
                 .thenReturn(fullDiscountPromotionMap("promo-1"));
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
-        ReflectionTestUtils.setField(service, "promotionService", promotionService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, skuPromotionQueries, null);
         GoodsSearchDTO searchDTO = new GoodsSearchDTO();
         searchDTO.setKeyword("测试");
         searchDTO.setCategoryId("cat-1");
@@ -93,7 +91,7 @@ class GoodsSearchServiceImplTest {
         skuPage.setRecords(List.of(skuDto("sku-memory-8g", "goods-8g", "8G商品", "内存", "8G")));
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(skuPage);
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
         GoodsSearchDTO searchDTO = new GoodsSearchDTO();
         searchDTO.setProp("内存_8G");
         PageVO pageVO = new PageVO();
@@ -119,15 +117,14 @@ class GoodsSearchServiceImplTest {
     @Test
     void searchGoodsByPageOnlyLoadsPromotionForCurrentPage() {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
-        PromotionService promotionService = mock(PromotionService.class);
+        SkuPromotionQuerySupport skuPromotionQueries = mock(SkuPromotionQuerySupport.class);
         Page<GoodsSkuDTO> skuPage = new Page<>();
         skuPage.setTotal(3);
         skuPage.setRecords(List.of(skuDto("sku-1", "goods-1", "商品1", "内存", "8G")));
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(skuPage);
-        when(promotionService.getGoodsSkuPromotionMap(any(), any())).thenReturn(Map.of());
+        when(skuPromotionQueries.getGoodsSkuPromotionMap(any(), any())).thenReturn(Map.of());
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
-        ReflectionTestUtils.setField(service, "promotionService", promotionService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, skuPromotionQueries, null);
         PageVO pageVO = new PageVO();
         pageVO.setPageNumber(1);
         pageVO.setPageSize(1);
@@ -137,9 +134,9 @@ class GoodsSearchServiceImplTest {
         Assertions.assertEquals(3, result.getTotal());
         Assertions.assertEquals(1, result.getRecords().size());
         Assertions.assertEquals("sku-1", result.getRecords().get(0).getId());
-        verify(promotionService).getGoodsSkuPromotionMap("store-1", "sku-1");
-        verify(promotionService, never()).getGoodsSkuPromotionMap("store-1", "sku-2");
-        verify(promotionService, never()).getGoodsSkuPromotionMap("store-1", "sku-3");
+        verify(skuPromotionQueries).getGoodsSkuPromotionMap("store-1", "sku-1");
+        verify(skuPromotionQueries, never()).getGoodsSkuPromotionMap("store-1", "sku-2");
+        verify(skuPromotionQueries, never()).getGoodsSkuPromotionMap("store-1", "sku-3");
     }
 
     /**
@@ -149,7 +146,7 @@ class GoodsSearchServiceImplTest {
     void searchGoodsByPagePushdownCapsPageSizeAndDoesNotAttachPageOrderItems() {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(new Page<>());
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
 
         PageVO oversized = new PageVO();
         oversized.setPageNumber(2);
@@ -177,15 +174,14 @@ class GoodsSearchServiceImplTest {
     @Test
     void searchGoodsByPagePushdownUsesMapperTotalInsteadOfMemorySize() {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
-        PromotionService promotionService = mock(PromotionService.class);
+        SkuPromotionQuerySupport skuPromotionQueries = mock(SkuPromotionQuerySupport.class);
         Page<GoodsSkuDTO> skuPage = new Page<>();
         skuPage.setTotal(88);
         skuPage.setRecords(List.of(skuDto("sku-1", "goods-1", "商品1", "内存", "8G")));
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(skuPage);
-        when(promotionService.getGoodsSkuPromotionMap(any(), any())).thenReturn(Map.of());
+        when(skuPromotionQueries.getGoodsSkuPromotionMap(any(), any())).thenReturn(Map.of());
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
-        ReflectionTestUtils.setField(service, "promotionService", promotionService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, skuPromotionQueries, null);
         PageVO pageVO = new PageVO();
         pageVO.setPageNumber(1);
         pageVO.setPageSize(1);
@@ -194,7 +190,7 @@ class GoodsSearchServiceImplTest {
 
         Assertions.assertEquals(88, result.getTotal());
         Assertions.assertEquals(1, result.getRecords().size());
-        verify(promotionService).getGoodsSkuPromotionMap("store-1", "sku-1");
+        verify(skuPromotionQueries).getGoodsSkuPromotionMap("store-1", "sku-1");
     }
 
     /**
@@ -210,7 +206,7 @@ class GoodsSearchServiceImplTest {
         skuPage.setRecords(List.of(sku));
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(skuPage);
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
         Page<GoodsIndex> result = service.searchGoodsByPage(new GoodsSearchDTO(), new PageVO());
 
         Assertions.assertEquals(spuCreateTime, result.getRecords().get(0).getReleaseTime());
@@ -236,7 +232,7 @@ class GoodsSearchServiceImplTest {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getGoodsSkuByList(any(GoodsSearchParams.class))).thenReturn(List.of(sku("sku-2", "goods-2", "指定商品")));
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
 
         List<GoodsIndex> result = service.getGoodsBySkuIds(List.of("sku-2"), null);
 

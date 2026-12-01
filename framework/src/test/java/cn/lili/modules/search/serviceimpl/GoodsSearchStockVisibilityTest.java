@@ -13,7 +13,6 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -31,9 +30,7 @@ class GoodsSearchStockVisibilityTest {
         var settings=mock(SettingService.class);var setting=new Setting();setting.setSettingValue("{\"onlyInStock\":true}");
         when(settings.get("GOODS_SETTING")).thenReturn(setting);
         when(skuService.getGoodsSkuDTOByPage(any(),any())).thenReturn(new Page<GoodsSkuDTO>(1,10,42));
-        var service=new GoodsSearchServiceImpl(skuService);
-        ReflectionTestUtils.setField(service,"stockVisibility",new GoodsStockVisibilitySupport(settings));
-        ReflectionTestUtils.setField(service,"goodsSkuMapper",skuMapper);ReflectionTestUtils.setField(service,"goodsSearchParamMapper",paramMapper);
+        var service=new GoodsSearchServiceImpl(skuService,skuMapper,paramMapper,null,null,new GoodsStockVisibilitySupport(settings));
         assertThat(service.searchGoodsByPage(new GoodsSearchDTO(),new PageVO()).getTotal()).isEqualTo(42);
         service.getSelector(new GoodsSearchDTO(),new PageVO());
         ArgumentCaptor<QueryWrapper<GoodsSkuDTO>> list=ArgumentCaptor.forClass(QueryWrapper.class),brand=ArgumentCaptor.forClass(QueryWrapper.class),category=ArgumentCaptor.forClass(QueryWrapper.class),param=ArgumentCaptor.forClass(QueryWrapper.class);

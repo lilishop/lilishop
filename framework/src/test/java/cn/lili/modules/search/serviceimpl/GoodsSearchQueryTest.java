@@ -40,7 +40,7 @@ class GoodsSearchQueryTest {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(new Page<>());
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
         PageVO pageVO = new PageVO();
         pageVO.setNotConvert(true);
         pageVO.setSort("price");
@@ -63,7 +63,7 @@ class GoodsSearchQueryTest {
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getGoodsSkuDTOByPage(any(Page.class), any())).thenReturn(new Page<>());
 
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService, null, null, null, null, null);
         PageVO pageVO = new PageVO();
         pageVO.setNotConvert(true);
         pageVO.setSort("buyCount");
@@ -134,7 +134,7 @@ class GoodsSearchQueryTest {
      */
     @Test
     void buildSharedWhereDoesNotContainOrderBy() {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class));
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class), null, null, null, null, null);
         GoodsSearchDTO searchDTO = new GoodsSearchDTO();
         searchDTO.setProp("内存_8G");
         QueryWrapper<GoodsSkuDTO> wrapper = buildSharedWhere(service, searchDTO);
@@ -148,7 +148,7 @@ class GoodsSearchQueryTest {
      */
     @Test
     void buildSharedWherePushesBrandNeAndDeleteFlag() {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class));
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class), null, null, null, null, null);
         GoodsSearchDTO searchDTO = new GoodsSearchDTO();
         searchDTO.setBrandId("brand-1@brand-2");
         searchDTO.setNeGoodsType("VIRTUAL_GOODS");
@@ -174,7 +174,7 @@ class GoodsSearchQueryTest {
      */
     @Test
     void buildSharedWhereSameNameValuesUseSingleExistsInAndCrossNameUseAndExists() {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class));
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class), null, null, null, null, null);
         GoodsSearchDTO sameName = new GoodsSearchDTO();
         sameName.setProp("内存_8G@内存_16G");
         QueryWrapper<GoodsSkuDTO> sameNameWrapper = buildSharedWhere(service, sameName);
@@ -201,7 +201,7 @@ class GoodsSearchQueryTest {
      */
     @Test
     void buildSharedWhereBindsTwelveParamValuesWithoutPlaceholderCollision() {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class));
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class), null, null, null, null, null);
         GoodsSearchDTO searchDTO = new GoodsSearchDTO();
         searchDTO.setProp(IntStream.rangeClosed(1, 12)
                 .mapToObj(i -> "内存_v" + i)
@@ -230,7 +230,7 @@ class GoodsSearchQueryTest {
      * @return 包含指定排序条件的商品查询包装器
      */
     private QueryWrapper<GoodsSkuDTO> orderedWrapper(String sort, String order, boolean notConvert) {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class));
+        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(mock(GoodsSkuService.class), null, null, null, null, null);
         QueryWrapper<GoodsSkuDTO> wrapper = buildSharedWhere(service, new GoodsSearchDTO());
         PageVO pageVO = new PageVO();
         pageVO.setNotConvert(notConvert);

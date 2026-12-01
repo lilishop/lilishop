@@ -31,7 +31,7 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -53,6 +53,7 @@ import java.util.stream.Stream;
  * 促销映射及活动价复用独立查询组件，不依赖完整促销业务服务或延迟注入。
  */
 @Service
+@RequiredArgsConstructor
 public class GoodsSearchServiceImpl implements GoodsSearchService {
 
     private static final Map<String, SortColumn> SORT_WHITELIST = Map.of(
@@ -62,21 +63,18 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
             "comment_num", new SortColumn("gs.comment_num", true)
     );
 
+    /** 商品 SKU 服务 */
     private final GoodsSkuService goodsSkuService;
-    @Autowired
-    private GoodsSkuMapper goodsSkuMapper;
-    @Autowired
-    private GoodsSearchParamMapper goodsSearchParamMapper;
-    @Autowired
-    private CategoryService categoryService;
-    @Autowired
-    private SkuPromotionQuerySupport skuPromotionQueries;
-    @Autowired
-    private GoodsStockVisibilitySupport stockVisibility;
-
-    public GoodsSearchServiceImpl(GoodsSkuService goodsSkuService) {
-        this.goodsSkuService = goodsSkuService;
-    }
+    /** 商品 SKU 数据访问 */
+    private final GoodsSkuMapper goodsSkuMapper;
+    /** 商品搜索参数数据访问 */
+    private final GoodsSearchParamMapper goodsSearchParamMapper;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+    /** SKU 促销查询支撑 */
+    private final SkuPromotionQuerySupport skuPromotionQueries;
+    /** 商品库存可见性支撑 */
+    private final GoodsStockVisibilitySupport stockVisibility;
 
     @Override
     public Page<GoodsIndex> searchGoodsByPage(GoodsSearchDTO searchDTO, PageVO pageVo) {

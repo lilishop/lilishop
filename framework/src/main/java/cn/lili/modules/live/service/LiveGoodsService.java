@@ -2,7 +2,6 @@ package cn.lili.modules.live.service;
 
 import cn.lili.modules.live.entity.dos.LiveGoods;
 import cn.lili.modules.order.order.entity.dos.Order;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -10,7 +9,15 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-public interface LiveGoodsService extends IService<LiveGoods> {
+public interface LiveGoodsService {
+
+    /**
+     * 按主键查询直播商品
+     *
+     * @param id 主键ID
+     * @return 直播商品
+     */
+    LiveGoods getById(String id);
 
     /**
      * 批量保存直播商品

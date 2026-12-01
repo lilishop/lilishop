@@ -10,9 +10,7 @@ import cn.lili.modules.live.support.LiveCouponReadSupport;
 import cn.lili.modules.live.util.MqttUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,60 +21,64 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class LiveCouponServiceImpl extends ServiceImpl<LiveCouponMapper, LiveCoupon> implements LiveCouponService {
+public class LiveCouponServiceImpl implements LiveCouponService {
 
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private MqttUtil mqttUtil;
-    @Autowired
-    private LiveCouponReadSupport couponReads;
+    /** 直播优惠券 MQTT 主题前缀 */
+    private static final String COUPON = "coupon/";
 
-    private final String COUPON = "coupon/";
+    /** 直播优惠券数据访问 */
+    private final LiveCouponMapper liveCouponMapper;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** MQTT 消息推送工具 */
+    private final MqttUtil mqttUtil;
+    /** 直播优惠券只读查询支撑 */
+    private final LiveCouponReadSupport couponReads;
+
+    @Override
+    public LiveCoupon getById(String id) {
+        return liveCouponMapper.selectById(id);
+    }
 
     @Override
     public void saveBatchLiveCoupon(List<LiveCoupon> liveCouponList) {
         //先清空，再保存
         deleteByLiveRoomId(liveCouponList.get(0).getLiveRoomId());
-        this.saveBatch(liveCouponList);
+        liveCouponMapper.insert(liveCouponList);
         sendLiveCouponMessage(liveCouponList.get(0).getLiveRoomId(), liveCouponList);
 
     }
 
     @Override
     public List<LiveCoupon> liveCouponList(String liveRoomId) {
-        return this.list(new LambdaQueryWrapper<LiveCoupon>().eq(LiveCoupon::getLiveRoomId, liveRoomId));
+        return liveCouponMapper.selectList(new LambdaQueryWrapper<LiveCoupon>().eq(LiveCoupon::getLiveRoomId, liveRoomId));
     }
 
     @Override
     public void deleteByLiveRoomId(String liveRoomId) {
-        this.remove(new LambdaQueryWrapper<LiveCoupon>().eq(LiveCoupon::getLiveRoomId, liveRoomId));
+        liveCouponMapper.delete(new LambdaQueryWrapper<LiveCoupon>().eq(LiveCoupon::getLiveRoomId, liveRoomId));
     }
 
     @Override
     public List<LiveCoupon> getByCache(String liveId) {
         Object object = cache.get(CachePrefix.LIVE_COUPON_LIST.getPrefix() + liveId);
-        if(object != null){
+        if (object != null) {
             return (List<LiveCoupon>) object;
-        }else{
+        } else {
             List<LiveCoupon> liveCouponList = liveCouponList(liveId);
             setCache(liveId, liveCouponList);
             return liveCouponList;
         }
     }
 
-    public void setCache(String liveId, List<LiveCoupon> liveCouponList) {
-        cache.put(CachePrefix.LIVE_COUPON_LIST.getPrefix() + liveId, liveCouponList);
-    }
-
     @Override
     public boolean setRecommend(String id) {
-        LiveCoupon liveCoupon = this.getById(id);
+        LiveCoupon liveCoupon = liveCouponMapper.selectById(id);
         // 取消所有商品的推荐状态
         LambdaUpdateWrapper<LiveCoupon> clearRecommend = new LambdaUpdateWrapper<>();
         clearRecommend.eq(LiveCoupon::getLiveRoomId, liveCoupon.getLiveRoomId()).eq(LiveCoupon::getRecommend, true);
         clearRecommend.set(LiveCoupon::getRecommend, false);
-        this.update(clearRecommend);
+        liveCouponMapper.update(null, clearRecommend);
         // 设置当前商品为推荐
         liveCoupon.setRecommend(true);
         return updateAndSendMqtt(liveCoupon);
@@ -84,36 +86,42 @@ public class LiveCouponServiceImpl extends ServiceImpl<LiveCouponMapper, LiveCou
 
     @Override
     public boolean cancelRecommend(String id) {
-        LiveCoupon liveCoupon = this.getById(id);
+        LiveCoupon liveCoupon = liveCouponMapper.selectById(id);
         liveCoupon.setRecommend(false);
         return updateAndSendMqtt(liveCoupon);
     }
 
     @Override
     public boolean removeLiveCoupon(List<String> ids) {
-        return this.removeByIds(ids);
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return liveCouponMapper.deleteByIds(ids) > 0;
     }
 
-    /**
-     * 复用直播领券查询，按直播间及优惠券主键读取唯一关联，多条记录时仍抛出异常。
-     *
-     * @param liveRoomId 直播间主键
-     * @param couponId 优惠券主键
-     * @return 直播券关联，不存在时为null
-     */
     @Override
     public LiveCoupon getByLiveRoomIdAndCouponId(String liveRoomId, String couponId) {
         return couponReads.getByLiveRoomIdAndCouponId(liveRoomId, couponId);
     }
 
-    private boolean updateAndSendMqtt(LiveCoupon liveCoupon) {
-        boolean update = this.updateById(liveCoupon);
-        sendLiveCouponMessage(liveCoupon.getLiveRoomId(), null);
-        return update;
+    /**
+     * 写入直播间优惠券列表缓存。
+     *
+     * @param liveId         直播间 ID
+     * @param liveCouponList 直播优惠券列表
+     */
+    public void setCache(String liveId, List<LiveCoupon> liveCouponList) {
+        cache.put(CachePrefix.LIVE_COUPON_LIST.getPrefix() + liveId, liveCouponList);
     }
 
-    void sendLiveCouponMessage(String liveRoomId, List<LiveCoupon> liveCouponList){
-        if(liveCouponList == null){
+    /**
+     * 刷新直播间优惠券缓存并通过 MQTT 推送最新列表。
+     *
+     * @param liveRoomId     直播间 ID
+     * @param liveCouponList 待推送的直播优惠券列表，为空时重新查库
+     */
+    void sendLiveCouponMessage(String liveRoomId, List<LiveCoupon> liveCouponList) {
+        if (liveCouponList == null) {
             liveCouponList = liveCouponList(liveRoomId);
         }
 
@@ -121,5 +129,17 @@ public class LiveCouponServiceImpl extends ServiceImpl<LiveCouponMapper, LiveCou
 
         String jsonStr = JSONUtil.toJsonStr(liveCouponList);
         mqttUtil.sendSensorData(COUPON + liveRoomId, jsonStr);
+    }
+
+    /**
+     * 更新直播优惠券并推送最新 MQTT 消息。
+     *
+     * @param liveCoupon 直播优惠券实体
+     * @return 是否更新成功
+     */
+    private boolean updateAndSendMqtt(LiveCoupon liveCoupon) {
+        boolean update = liveCouponMapper.updateById(liveCoupon) > 0;
+        sendLiveCouponMessage(liveCoupon.getLiveRoomId(), null);
+        return update;
     }
 }

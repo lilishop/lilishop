@@ -9,7 +9,7 @@ import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.service.GoodsIndexService;
 import com.alibaba.fastjson2.JSON;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,14 +23,15 @@ import java.util.stream.Collectors;
  * 商品索引视图服务，复用SKU读取、分类查询及独立促销查询组件，不依赖促销业务服务。
  */
 @Service
+@RequiredArgsConstructor
 public class GoodsIndexServiceImpl implements GoodsIndexService {
 
-    @Autowired
-    private GoodsSkuReadSupport skuReads;
-    @Autowired
-    private CategoryService categoryService;
-    @Autowired
-    private SkuPromotionQuerySupport skuPromotionQueries;
+    /** 商品 SKU 读取支撑 */
+    private final GoodsSkuReadSupport skuReads;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+    /** SKU 促销查询支撑 */
+    private final SkuPromotionQuerySupport skuPromotionQueries;
 
     @Override
     public GoodsIndex findById(String id) {

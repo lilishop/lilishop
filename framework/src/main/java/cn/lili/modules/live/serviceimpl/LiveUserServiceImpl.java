@@ -11,7 +11,6 @@ import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -24,14 +23,17 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> implements LiveUserService {
+public class LiveUserServiceImpl implements LiveUserService {
 
+    /** 直播间用户数据访问 */
+    private final LiveUserMapper liveUserMapper;
+    /** 缓存服务 */
     private final Cache cache;
 
     @Override
     public void editLiveUserMuteFlag(String liveUserid, Boolean muteFlag) {
-        LiveUser liveUser = this.getById(liveUserid);
-        if(liveUser != null){
+        LiveUser liveUser = liveUserMapper.selectById(liveUserid);
+        if (liveUser != null) {
             liveUser.setMuteFlag(true);
         }
         this.updateUser(liveUser);
@@ -40,7 +42,7 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
 
     @Override
     public void updateUser(LiveUser liveUser) {
-        this.updateById(liveUser);
+        liveUserMapper.updateById(liveUser);
         setLiveUserCache(liveUser);
     }
 
@@ -63,7 +65,7 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
             return existing;
         }
         try {
-            this.save(liveUser);
+            liveUserMapper.insert(liveUser);
             setLiveUserCache(liveUser);
             return liveUser;
         } catch (DataIntegrityViolationException e) {
@@ -76,30 +78,19 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
         }
     }
 
-    /**
-     * 直接从数据库查询，避免缓存与并发创建导致的重复读
-     */
-    private LiveUser findFromDb(String liveRoomId, String userId) {
-        return this.getOne(new LambdaQueryWrapper<LiveUser>()
-                .eq(LiveUser::getLiveRoomId, liveRoomId)
-                .eq(LiveUser::getUserId, userId)
-                .orderByAsc(LiveUser::getCreateTime)
-                .last("LIMIT 1"), false);
-    }
-
     @Override
     public IPage<LiveUser> queryLiveUserList(LiveUserSearchDTO liveUserSearchDTO) {
-        return this.page(PageUtil.initPage(liveUserSearchDTO), liveUserSearchDTO.getQueryWrapper());
+        return liveUserMapper.selectPage(PageUtil.initPage(liveUserSearchDTO), liveUserSearchDTO.getQueryWrapper());
     }
 
     @Override
     public List<LiveUser> getLiveUserList(LiveUserSearchDTO liveUserSearchDTO) {
-        return this.list(liveUserSearchDTO.getQueryWrapper());
+        return liveUserMapper.selectList(liveUserSearchDTO.getQueryWrapper());
     }
 
     @Override
     public Long queryLiveUserCount(String liveRoomId) {
-        return this.count(new LambdaQueryWrapper<LiveUser>().eq(LiveUser::getLiveRoomId, liveRoomId));
+        return liveUserMapper.selectCount(new LambdaQueryWrapper<LiveUser>().eq(LiveUser::getLiveRoomId, liveRoomId));
     }
 
     @Override
@@ -118,11 +109,31 @@ public class LiveUserServiceImpl extends ServiceImpl<LiveUserMapper, LiveUser> i
         updateUser(liveUser);
     }
 
+    /**
+     * 直接从数据库查询直播间用户，避免缓存与并发创建导致的重复读。
+     *
+     * @param liveRoomId 直播间 ID
+     * @param userId     用户 ID
+     * @return 直播间用户记录，不存在时返回 null
+     */
+    private LiveUser findFromDb(String liveRoomId, String userId) {
+        return liveUserMapper.selectOne(new LambdaQueryWrapper<LiveUser>()
+                .eq(LiveUser::getLiveRoomId, liveRoomId)
+                .eq(LiveUser::getUserId, userId)
+                .orderByAsc(LiveUser::getCreateTime)
+                .last("LIMIT 1"), false);
+    }
+
+    /**
+     * 刷新直播间用户详情缓存（有效期 24 小时）。
+     *
+     * @param liveUser 直播间用户
+     */
     private void setLiveUserCache(LiveUser liveUser) {
-        if(liveUser == null){
+        if (liveUser == null) {
             return;
         }
         cache.remove(CachePrefix.LIVE_USER_DETAIL.getPrefix() + liveUser.getLiveRoomId() + "_" + liveUser.getUserId());
-        cache.put(CachePrefix.LIVE_USER_DETAIL.getPrefix() + liveUser.getLiveRoomId() + "_" + liveUser.getUserId(), liveUser,86400L);
+        cache.put(CachePrefix.LIVE_USER_DETAIL.getPrefix() + liveUser.getLiveRoomId() + "_" + liveUser.getUserId(), liveUser, 86400L);
     }
 }

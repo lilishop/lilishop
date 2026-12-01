@@ -4,7 +4,6 @@ import cn.lili.modules.live.entity.dos.LiveUser;
 import cn.lili.modules.live.entity.dto.LiveUserSearchDTO;
 import cn.lili.modules.order.order.entity.dos.Order;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -12,7 +11,7 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-public interface LiveUserService extends IService<LiveUser> {
+public interface LiveUserService {
     /**
      * 编辑直播用户禁言标识
      *

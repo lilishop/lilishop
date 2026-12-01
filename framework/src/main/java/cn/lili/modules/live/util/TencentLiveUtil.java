@@ -20,11 +20,10 @@ import com.tencentcloudapi.live.v20180801.models.ForbidLiveStreamRequest;
 import com.tencentcloudapi.live.v20180801.models.ForbidLiveStreamResponse;
 import com.tencentcloudapi.live.v20180801.models.ResumeLiveStreamRequest;
 import com.tencentcloudapi.live.v20180801.models.ResumeLiveStreamResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -43,6 +42,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TencentLiveUtil {
 
     private static final char[] DIGITS_LOWER =
@@ -50,8 +50,8 @@ public class TencentLiveUtil {
 
     private static final String TIM_API_HOST = "https://console.tim.qq.com";
 
-    @Autowired
-    private SettingService settingService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     /**
      * 自定义推流地址
@@ -68,9 +68,10 @@ public class TencentLiveUtil {
     }
 
     /**
-     * 自定义拼接拉流地址
+     * 拼接带码率模板的拉流地址
      *
      * @param liveRoom 直播活动
+     * @param template 转码模板名称
      * @return 拉流地址
      */
     public String getPullUrlWithCodeRate(LiveRoom liveRoom, String template) {
@@ -78,11 +79,21 @@ public class TencentLiveUtil {
         return "https://" + liveSetting.getPullDomain() + "/" + liveSetting.getAppName() + "/" + liveSetting.getStreamName() + liveRoom.getSn() + "_" + template + ".flv";
     }
 
+    /**
+     * 生成默认拉流地址并回填到直播间对象
+     *
+     * @param liveRoom 直播活动
+     */
     public void getPullUrl(LiveRoom liveRoom) {
         LiveSetting liveSetting = getLiveSetting();
         liveRoom.setPullStreamUrl("https://" + liveSetting.getPullDomain() + "/" + liveSetting.getAppName() + "/" + liveSetting.getStreamName() + liveRoom.getSn() + ".flv");
     }
 
+    /**
+     * 创建腾讯云 IM 直播互动群组并回填群组 ID
+     *
+     * @param liveRoom 直播活动
+     */
     public void createImGroup(LiveRoom liveRoom) {
         LiveSetting liveSetting = getLiveSetting();
         String userSig = GenerateUserSig.genTestUserSig("administrator", liveSetting.getImSdkAppid(), liveSetting.getImSdkSecretKey());
@@ -109,6 +120,11 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 向直播间 IM 群组发送文本消息
+     *
+     * @param liveMessage 直播消息对象
+     */
     public void sendMessage(LiveMessage liveMessage) {
         LiveSetting liveSetting = getLiveSetting();
         String userSig = GenerateUserSig.genTestUserSig("administrator", liveSetting.getImSdkAppid(), liveSetting.getImSdkSecretKey());
@@ -139,6 +155,12 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 撤回指定用户在直播间 IM 群组内的全部消息
+     *
+     * @param userId  用户 ID
+     * @param groupId IM 群组 ID
+     */
     public void removeUserAllMessage(String userId, String groupId) {
         LiveSetting liveSetting = getLiveSetting();
         String userSig = GenerateUserSig.genTestUserSig("administrator", liveSetting.getImSdkAppid(), liveSetting.getImSdkSecretKey());
@@ -159,6 +181,11 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 禁止指定直播流推流
+     *
+     * @param liveStreamId 直播流编号（通常为直播间编号）
+     */
     public void forbidLiveStream(String liveStreamId) {
         LiveSetting liveSetting = getLiveSetting();
         try {
@@ -179,6 +206,11 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 恢复指定直播流推流
+     *
+     * @param liveStreamId 直播流编号（通常为直播间编号）
+     */
     public void resumeLiveStream(String liveStreamId) {
         LiveSetting liveSetting = getLiveSetting();
         try {
@@ -199,6 +231,16 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 发送腾讯云 IM REST API POST 请求
+     *
+     * @param path        接口路径
+     * @param liveSetting 直播系统配置
+     * @param userSig     管理员签名
+     * @param random      随机无符号整数
+     * @param bodyJson    JSON 请求体
+     * @return HTTP 响应对象
+     */
     private HttpResponse postTimRequest(String path, LiveSetting liveSetting, String userSig,
                                           long random, String bodyJson) {
         String url = TIM_API_HOST + path
@@ -214,6 +256,14 @@ public class TencentLiveUtil {
                 .execute();
     }
 
+    /**
+     * 生成腾讯云推流防盗链鉴权查询参数
+     *
+     * @param key        推流鉴权密钥
+     * @param streamName 完整流名称
+     * @param txTime     过期时间戳（秒）
+     * @return 带 txSecret 与 txTime 的查询参数串；计算异常时返回空串
+     */
     private String getSafeUrl(String key, String streamName, long txTime) {
         String input = key + streamName + Long.toHexString(txTime).toUpperCase();
         try {
@@ -226,16 +276,32 @@ public class TencentLiveUtil {
         }
     }
 
+    /**
+     * 根据直播配置构造腾讯云 API 访问凭证
+     *
+     * @return 腾讯云认证凭证
+     */
     private Credential createCredential() {
         LiveSetting liveSetting = getLiveSetting();
         return new Credential(liveSetting.getSecretId(), liveSetting.getSecretKey());
     }
 
+    /**
+     * 读取并反序列化系统直播配置
+     *
+     * @return 直播配置对象
+     */
     private LiveSetting getLiveSetting() {
         Setting setting = settingService.get(SettingEnum.LIVE_SETTING.name());
         return JSONUtil.toBean(setting.getSettingValue(), LiveSetting.class);
     }
 
+    /**
+     * 将字节数组转换为小写十六进制字符串
+     *
+     * @param data 原始字节数组
+     * @return 十六进制字符串
+     */
     private static String byteArrayToHexString(byte[] data) {
         char[] out = new char[data.length << 1];
         for (int i = 0, j = 0; i < data.length; i++) {

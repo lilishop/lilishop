@@ -10,8 +10,7 @@ import cn.lili.modules.goods.mapper.GoodsSkuMapper;
 import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.goods.serviceimpl.GoodsSearchParamServiceImpl;
-import cn.lili.modules.promotion.service.PromotionGoodsService;
-import cn.lili.modules.promotion.service.PromotionService;
+import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
 import cn.lili.modules.search.serviceimpl.GoodsSearchServiceImpl;
 import cn.lili.mybatis.mybatisplus.MyMetaObjectHandler;
 import com.baomidou.mybatisplus.annotation.DbType;
@@ -32,7 +31,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
@@ -202,25 +200,15 @@ class SearchMysqlITConfig {
     }
 
     /**
-     * 提供商品搜索使用的促销服务测试替身。
+     * 提供商品搜索使用的促销查询支撑测试替身。
      *
-     * @return 商品搜索使用的促销服务测试替身
+     * @return 商品搜索使用的促销查询支撑测试替身
      */
     @Bean
-    PromotionService promotionService() {
-        PromotionService promotionService = mock(PromotionService.class);
-        when(promotionService.getGoodsSkuPromotionMap(any(), any())).thenReturn(java.util.Collections.emptyMap());
-        return promotionService;
-    }
-
-    /**
-     * 提供促销商品关联服务测试替身。
-     *
-     * @return 促销商品关联服务测试替身
-     */
-    @Bean
-    PromotionGoodsService promotionGoodsService() {
-        return mock(PromotionGoodsService.class);
+    SkuPromotionQuerySupport skuPromotionQueries() {
+        SkuPromotionQuerySupport skuPromotionQueries = mock(SkuPromotionQuerySupport.class);
+        when(skuPromotionQueries.getGoodsSkuPromotionMap(any(), any())).thenReturn(java.util.Collections.emptyMap());
+        return skuPromotionQueries;
     }
 
     /**
@@ -244,8 +232,7 @@ class SearchMysqlITConfig {
      * @param goodsSkuMapper         商品SKU Mapper
      * @param goodsSearchParamMapper 商品参数Mapper
      * @param categoryService        分类服务
-     * @param promotionService       促销服务
-     * @param promotionGoodsService  促销商品服务
+     * @param skuPromotionQueries    SKU促销查询支撑
      * @return 使用测试依赖的商品搜索服务
      */
     @Bean
@@ -253,15 +240,15 @@ class SearchMysqlITConfig {
                                               GoodsSkuMapper goodsSkuMapper,
                                               GoodsSearchParamMapper goodsSearchParamMapper,
                                               CategoryService categoryService,
-                                              PromotionService promotionService,
-                                              PromotionGoodsService promotionGoodsService) {
-        GoodsSearchServiceImpl service = new GoodsSearchServiceImpl(goodsSkuService);
-        ReflectionTestUtils.setField(service, "goodsSkuMapper", goodsSkuMapper);
-        ReflectionTestUtils.setField(service, "goodsSearchParamMapper", goodsSearchParamMapper);
-        ReflectionTestUtils.setField(service, "categoryService", categoryService);
-        ReflectionTestUtils.setField(service, "promotionService", promotionService);
-        ReflectionTestUtils.setField(service, "promotionGoodsService", promotionGoodsService);
-        return service;
+                                              SkuPromotionQuerySupport skuPromotionQueries) {
+        return new GoodsSearchServiceImpl(
+                goodsSkuService,
+                goodsSkuMapper,
+                goodsSearchParamMapper,
+                categoryService,
+                skuPromotionQueries,
+                null
+        );
     }
 
     /**

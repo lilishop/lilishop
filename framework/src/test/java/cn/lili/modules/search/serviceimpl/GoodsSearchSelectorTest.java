@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -57,10 +56,7 @@ class GoodsSearchSelectorTest {
         when(goodsSkuMapper.selectSelectorBrands(any())).thenReturn(Collections.emptyList());
         when(goodsSkuMapper.selectSelectorCategoryPaths(any())).thenReturn(Collections.emptyList());
         when(goodsSearchParamMapper.selectSelectorParams(any(), any())).thenReturn(Collections.emptyList());
-        service = new GoodsSearchServiceImpl(goodsSkuService);
-        ReflectionTestUtils.setField(service, "goodsSkuMapper", goodsSkuMapper);
-        ReflectionTestUtils.setField(service, "goodsSearchParamMapper", goodsSearchParamMapper);
-        ReflectionTestUtils.setField(service, "categoryService", categoryService);
+        service = new GoodsSearchServiceImpl(goodsSkuService, goodsSkuMapper, goodsSearchParamMapper, categoryService, null, null);
     }
 
     /**

@@ -5,7 +5,6 @@ import cn.lili.modules.live.entity.dto.LiveRoomSearchDTO;
 import cn.lili.modules.live.entity.vos.LiveRoomDetailVO;
 import cn.lili.modules.live.entity.vos.LiveRoomVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -13,7 +12,23 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-public interface LiveRoomService extends IService<LiveRoom> {
+public interface LiveRoomService {
+
+    /**
+     * 按主键查询直播间
+     *
+     * @param id 主键ID
+     * @return 直播间
+     */
+    LiveRoom getById(String id);
+
+    /**
+     * 按主键删除直播间
+     *
+     * @param id 主键ID
+     * @return 是否删除成功
+     */
+    boolean removeById(String id);
 
     /**
      * 查询直播流分页列表

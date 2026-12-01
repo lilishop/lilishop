@@ -14,9 +14,7 @@ import cn.lili.modules.member.service.MemberService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,25 +25,26 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class LiveBlockServiceImpl extends ServiceImpl<LiveBlockMapper, LiveBlock> implements LiveBlockService {
+public class LiveBlockServiceImpl implements LiveBlockService {
 
-    @Autowired
-    private MemberService memberService;
-
-    @Autowired
-    private LiveRoomService liveRoomService;
+    /** 直播拉黑数据访问 */
+    private final LiveBlockMapper liveBlockMapper;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 直播间服务 */
+    private final LiveRoomService liveRoomService;
 
     @Override
     public List<LiveBlock> liveBlockList() {
         String storeId = UserContext.requireCurrentStoreId();
-        List<LiveBlock> liveBlocks = this.list(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
+        List<LiveBlock> liveBlocks = liveBlockMapper.selectList(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
         return liveBlocks;
     }
 
     @Override
     public IPage<LiveBlock> liveBlockPage(PageVO page) {
         String storeId = UserContext.requireCurrentStoreId();
-        IPage<LiveBlock> liveBlockPage = this.page(PageUtil.initPage(page), new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
+        IPage<LiveBlock> liveBlockPage = liveBlockMapper.selectPage(PageUtil.initPage(page), new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getStoreId, storeId));
         return liveBlockPage;
     }
 
@@ -68,7 +67,7 @@ public class LiveBlockServiceImpl extends ServiceImpl<LiveBlockMapper, LiveBlock
         liveBlock.setStoreId(liveRoom.getStoreId());
         liveBlock.setStoreName(liveRoom.getStoreName());
         liveBlock.setReason(reason);
-        this.saveOrUpdate(liveBlock);
+        liveBlockMapper.insert(liveBlock);
     }
 
     @Override
@@ -77,6 +76,6 @@ public class LiveBlockServiceImpl extends ServiceImpl<LiveBlockMapper, LiveBlock
         if (liveRoom == null) {
             throw new ServiceException(ResultCode.LIVE_ROOM_NOT_EXIST);
         }
-        this.remove(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getUserId, userId).eq(LiveBlock::getStoreId, liveRoom.getStoreId()));
+        liveBlockMapper.delete(new LambdaQueryWrapper<LiveBlock>().eq(LiveBlock::getUserId, userId).eq(LiveBlock::getStoreId, liveRoom.getStoreId()));
     }
 }

@@ -1,16 +1,9 @@
 package cn.lili.modules.search.service;
 
-import cn.lili.modules.search.entity.dos.CustomWords;
 import cn.lili.modules.search.entity.dos.HotWordsHistory;
-import cn.lili.modules.search.entity.dto.HotWordsDTO;
 import cn.lili.modules.search.entity.dto.HotWordsSearchParams;
-import cn.lili.modules.search.entity.vo.HotWordsHistoryVO;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
-import org.apache.poi.ss.formula.functions.T;
 
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
@@ -21,7 +14,15 @@ import java.util.List;
  * @version v1.0
  * 2022-04-14 09:35
  */
-public interface HotWordsHistoryService extends IService<HotWordsHistory> {
+public interface HotWordsHistoryService {
+
+    /**
+     * 批量保存历史热词记录
+     *
+     * @param entityList 历史热词集合
+     * @return 是否保存成功
+     */
+    boolean saveBatch(Collection<HotWordsHistory> entityList);
 
     /**
      * 热词统计

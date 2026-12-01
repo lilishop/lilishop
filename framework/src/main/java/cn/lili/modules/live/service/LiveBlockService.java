@@ -3,7 +3,6 @@ package cn.lili.modules.live.service;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.live.entity.dos.LiveBlock;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -11,7 +10,7 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-public interface LiveBlockService extends IService<LiveBlock> {
+public interface LiveBlockService {
     /**
      * 根据直播间ID查询拉黑用户列表
      *

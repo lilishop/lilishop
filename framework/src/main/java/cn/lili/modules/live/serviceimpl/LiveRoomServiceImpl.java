@@ -28,7 +28,6 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -41,32 +40,46 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
-public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> implements LiveRoomService {
+public class LiveRoomServiceImpl implements LiveRoomService {
 
+    /** 直播间详情缓存时长（秒） */
+    private static final Long LIVE_DETAIL_CACHE_TIME = 86400L;
+    /** 直播间 MQTT 主题前缀 */
+    private static final String LIVE_ROOM = "room/";
+
+    /** 直播间数据访问 */
+    private final LiveRoomMapper liveRoomMapper;
+    /** 缓存服务 */
     private final Cache cache;
-
+    /** 腾讯云直播工具 */
     private final TencentLiveUtil tencentLiveUtil;
-
+    /** 直播用户服务 */
     private final LiveUserService liveUserService;
-
+    /** 订单服务 */
     private final OrderService orderService;
-
-    private final Long LIVE_DETAIL_CACHE_TIME = 86400L;
-
-    private final String LIVE_ROOM = "room/";
-
+    /** MQTT 消息推送工具 */
     private final MqttUtil mqttUtil;
-
+    /** 系统设置服务 */
     private final SettingService settingService;
 
     @Override
+    public LiveRoom getById(String id) {
+        return liveRoomMapper.selectById(id);
+    }
+
+    @Override
+    public boolean removeById(String id) {
+        return liveRoomMapper.deleteById(id) > 0;
+    }
+
+    @Override
     public IPage<LiveRoom> queryPage(LiveRoomSearchDTO liveRoomSearchDTO) {
-        return this.page(PageUtil.initPage(liveRoomSearchDTO), liveRoomSearchDTO.getQueryWrapper());
+        return liveRoomMapper.selectPage(PageUtil.initPage(liveRoomSearchDTO), liveRoomSearchDTO.getQueryWrapper());
     }
 
     @Override
     public List<LiveRoom> queryList(LiveRoomSearchDTO liveRoomSearchDTO) {
-        return this.list(liveRoomSearchDTO.getQueryWrapper());
+        return liveRoomMapper.selectList(liveRoomSearchDTO.getQueryWrapper());
     }
 
     @Override
@@ -81,19 +94,19 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         //获取推流地址
         tencentLiveUtil.getPushUrl(liveRoom);
         tencentLiveUtil.getPullUrl(liveRoom);
-        return this.save(liveRoom);
+        return liveRoomMapper.insert(liveRoom) > 0;
     }
 
     @Override
     public boolean editLiveRoom(LiveRoom liveRoom) {
-        boolean update = this.updateById(liveRoom);
+        boolean update = liveRoomMapper.updateById(liveRoom) > 0;
         removeLiveRoomCache(liveRoom);
         return update;
     }
 
     @Override
-    public void startLiveRoom(String  LiveRoomId) {
-        LiveRoom liveRoom = this.getById(LiveRoomId);
+    public void startLiveRoom(String LiveRoomId) {
+        LiveRoom liveRoom = liveRoomMapper.selectById(LiveRoomId);
         // 1. 校验直播流是否存在
         if (liveRoom == null) {
             throw new ServiceException(ResultCode.LIVE_ROOM_NOT_EXIST);
@@ -104,18 +117,18 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
             throw new ServiceException(ResultCode.LIVE_ROOM_NOT_LIVING);
         }
         //创建IM群组
-        if(ObjectUtil.isNull(liveRoom.getImGroupId())){
+        if (ObjectUtil.isNull(liveRoom.getImGroupId())) {
             tencentLiveUtil.createImGroup(liveRoom);
         }
         // 6. 更新直播流状态为直播中
         liveRoom.setLiveStatus(LiveStautsEnum.LIVING.name());
-        this.updateById(liveRoom);
+        liveRoomMapper.updateById(liveRoom);
         sendLiveData(liveRoom);
     }
 
     @Override
     public void endLiveRoom(String LiveRoomId) {
-        LiveRoom liveRoom = this.getById(LiveRoomId);
+        LiveRoom liveRoom = liveRoomMapper.selectById(LiveRoomId);
         // 1. 校验直播流是否存在
         if (liveRoom == null) {
             throw new ServiceException(ResultCode.LIVE_ROOM_NOT_EXIST);
@@ -147,7 +160,7 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         }
         //直播结束切断推流
         tencentLiveUtil.forbidLiveStream(liveRoom.getId());
-        this.updateById(liveRoom);
+        liveRoomMapper.updateById(liveRoom);
         sendLiveData(liveRoom);
     }
 
@@ -165,15 +178,15 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
 
     @Override
     public boolean editLiveMessageAuth(String id, Boolean authFlag) {
-        LiveRoom liveRoom = this.getById(id);
+        LiveRoom liveRoom = liveRoomMapper.selectById(id);
         liveRoom.setAuthFlag(authFlag);
         setLiveCache(liveRoom);
-        return this.updateById(liveRoom);
+        return liveRoomMapper.updateById(liveRoom) > 0;
     }
 
     @Override
     public LiveRoomVO getLiveRoomDetailVO(String id) {
-        LiveRoom liveRoom = this.getById(id);
+        LiveRoom liveRoom = liveRoomMapper.selectById(id);
         LiveRoomVO liveRoomVO = new LiveRoomVO();
         BeanUtil.copyProperties(liveRoom, liveRoomVO);
         //从缓存获取评论人数
@@ -221,7 +234,7 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
     @Override
     public LiveRoomDetailVO queryDetail(String liveRoomId) {
         LiveRoom liveRoom = this.queryDetailByCache(liveRoomId);
-        if(liveRoom == null){
+        if (liveRoom == null) {
             return null;
         }
         LiveRoomDetailVO detailVO = new LiveRoomDetailVO();
@@ -234,26 +247,47 @@ public class LiveRoomServiceImpl extends ServiceImpl<LiveRoomMapper, LiveRoom> i
         return detailVO;
     }
 
+    /**
+     * 清除直播间详情缓存。
+     *
+     * @param liveRoom 直播间实体
+     */
     private void removeLiveRoomCache(LiveRoom liveRoom) {
         cache.remove(CachePrefix.LIVE_DETAIL.getPrefix() + liveRoom.getId());
     }
 
+    /**
+     * 优先从缓存查询直播间详情，未命中时回源数据库并写入缓存。
+     *
+     * @param id 直播间主键 ID
+     * @return 直播间实体
+     */
     private LiveRoom queryDetailByCache(String id) {
         Object liveRoomObj = cache.get(CachePrefix.LIVE_DETAIL + id);
         if (ObjectUtil.isNotNull(liveRoomObj)) {
             return (LiveRoom) liveRoomObj;
-        }else{
-            LiveRoom liveRoom = this.getById(id);
+        } else {
+            LiveRoom liveRoom = liveRoomMapper.selectById(id);
             setLiveCache(liveRoom);
             return liveRoom;
         }
     }
 
+    /**
+     * 将直播间详情写入缓存。
+     *
+     * @param liveRoom 直播间实体
+     */
     private void setLiveCache(LiveRoom liveRoom) {
         cache.put(CachePrefix.LIVE_DETAIL + liveRoom.getId(), liveRoom, LIVE_DETAIL_CACHE_TIME);
     }
 
-    private void sendLiveData(LiveRoom liveRoom){
+    /**
+     * 清除直播间详情缓存并通过 MQTT 推送最新直播间状态。
+     *
+     * @param liveRoom 直播间实体
+     */
+    private void sendLiveData(LiveRoom liveRoom) {
         //清除缓存
         cache.remove(CachePrefix.LIVE_DETAIL + liveRoom.getId());
         //发送mqtt消息

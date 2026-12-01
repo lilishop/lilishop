@@ -1,7 +1,6 @@
 package cn.lili.modules.live.service;
 
 import cn.lili.modules.live.entity.dos.LiveCoupon;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -9,7 +8,15 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-public interface LiveCouponService extends IService<LiveCoupon> {
+public interface LiveCouponService {
+
+    /**
+     * 按主键查询直播优惠券
+     *
+     * @param id 主键ID
+     * @return 直播优惠券
+     */
+    LiveCoupon getById(String id);
     /**
      * 批量保存直播优惠券
      *
