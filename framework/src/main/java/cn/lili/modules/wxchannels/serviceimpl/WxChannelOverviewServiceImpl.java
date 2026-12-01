@@ -12,10 +12,10 @@ import cn.lili.modules.wxchannels.service.WxChannelRefundService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,13 +25,17 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 视频号小店经营概览与日报导出业务实现
+ */
 @Service
+@RequiredArgsConstructor
 public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
 
-    @Autowired
-    private WxChannelOrderService orderService;
-    @Autowired
-    private WxChannelRefundService refundService;
+    /** 视频号订单服务 */
+    private final WxChannelOrderService orderService;
+    /** 视频号退单服务 */
+    private final WxChannelRefundService refundService;
 
     @Override
     public WxChannelOverviewSummaryVO summary(Long startTime, Long endTime) {
@@ -108,10 +112,22 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         }
     }
 
+    /**
+     * 将金额安全转换为 Excel 单元格数值，空值按 0 处理。
+     *
+     * @param v 金额
+     * @return 数值
+     */
     private double opt(BigDecimal v) {
         return v == null ? 0d : v.doubleValue();
     }
 
+    /**
+     * 构建视频号订单时间区间查询条件（过滤逻辑删除数据）。
+     *
+     * @param range 时间区间
+     * @return 订单查询条件
+     */
     private LambdaQueryWrapper<WxChannelOrder> rangeWrapper(DateRange range) {
         LambdaQueryWrapper<WxChannelOrder> wrapper = new LambdaQueryWrapper<>();
         wrapper.between(WxChannelOrder::getCreateTime, range.start, range.end);
@@ -119,6 +135,12 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         return wrapper;
     }
 
+    /**
+     * 构建视频号退单时间区间查询条件（过滤逻辑删除数据）。
+     *
+     * @param range 时间区间
+     * @return 退单查询条件
+     */
     private LambdaQueryWrapper<WxChannelRefund> rangeRefundWrapper(DateRange range) {
         LambdaQueryWrapper<WxChannelRefund> wrapper = new LambdaQueryWrapper<>();
         wrapper.between(WxChannelRefund::getCreateTime, range.start, range.end);
@@ -126,6 +148,13 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         return wrapper;
     }
 
+    /**
+     * 按场景汇总订单销售额；场景为空时汇总全部订单。
+     *
+     * @param src   订单列表
+     * @param scene 场景标识（LIVE/WINDOW），为空表示全部
+     * @return 订单金额合计
+     */
     private BigDecimal sum(List<WxChannelOrder> src, String scene) {
         if (src == null || src.isEmpty()) {
             return BigDecimal.ZERO;
@@ -134,6 +163,13 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
                 .map(WxChannelOrder::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /**
+     * 按场景汇总退单金额；场景为空时汇总全部退单。
+     *
+     * @param src   退单列表
+     * @param scene 场景标识（LIVE/WINDOW），为空表示全部
+     * @return 退单金额合计
+     */
     private BigDecimal sumRefund(List<WxChannelRefund> src, String scene) {
         if (src == null || src.isEmpty()) {
             return BigDecimal.ZERO;
@@ -142,14 +178,33 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
                 .map(WxChannelRefund::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /**
+     * 提取订单创建时间对应的日期键（yyyy-MM-dd）。
+     *
+     * @param o 视频号订单
+     * @return 日期字符串
+     */
     private String dayKey(WxChannelOrder o) {
         return DateUtil.formatDate(o.getCreateTime());
     }
 
+    /**
+     * 提取退单创建时间对应的日期键（yyyy-MM-dd）。
+     *
+     * @param o 视频号退单
+     * @return 日期字符串
+     */
     private String dayKeyRefund(WxChannelRefund o) {
         return DateUtil.formatDate(o.getCreateTime());
     }
 
+    /**
+     * 枚举起止时间覆盖的所有自然日列表（含首尾）。
+     *
+     * @param start 开始时间
+     * @param end   结束时间
+     * @return 日期字符串列表（yyyy-MM-dd）
+     */
     private List<String> enumerateDays(Date start, Date end) {
         LocalDate s = start.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         LocalDate e = end.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
@@ -160,6 +215,13 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         return res;
     }
 
+    /**
+     * 解析查询时间范围并对齐至起始日 00:00:00 与结束日 23:59:59.999；未传时默认近 7 天。
+     *
+     * @param startTime 开始时间戳（毫秒），可空
+     * @param endTime   结束时间戳（毫秒），可空
+     * @return 对齐后的时间区间
+     */
     private DateRange rangeOrDefault(Long startTime, Long endTime) {
         Date end = endTime == null ? new Date() : new Date(endTime);
         Calendar cal = Calendar.getInstance();
@@ -183,6 +245,9 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
         return new DateRange(start, end);
     }
 
+    /**
+     * 查询时间闭区间封装。
+     */
     private static class DateRange {
         final Date start;
         final Date end;

@@ -11,7 +11,7 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelsCategoryDTO;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelsSetting;
 import cn.lili.modules.wxchannels.service.WxChannelsApiService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -20,12 +20,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 视频号小店开放接口调用业务实现
+ */
 @Service
+@RequiredArgsConstructor
 public class WxChannelsApiServiceImpl implements WxChannelsApiService {
 
-    @Autowired
-    private SettingService settingService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
+    /** 视频号接口访问令牌本地缓存 */
     private final Map<String, String> tokenCache = new ConcurrentHashMap<>();
 
     @Override
@@ -86,6 +91,11 @@ public class WxChannelsApiServiceImpl implements WxChannelsApiService {
         return list;
     }
 
+    /**
+     * 读取系统设置中的视频号小店接入配置。
+     *
+     * @return 视频号小店配置，未配置时返回空配置对象
+     */
     private WxChannelsSetting getSetting() {
         Setting s = settingService.get(SettingEnum.WX_CHANNELS.name());
         if (s == null || s.getSettingValue() == null) {
@@ -94,6 +104,12 @@ public class WxChannelsApiServiceImpl implements WxChannelsApiService {
         return JSONUtil.toBean(s.getSettingValue(), WxChannelsSetting.class);
     }
 
+    /**
+     * 获取视频号小店接口访问令牌，命中本地缓存时直接返回。
+     *
+     * @param setting 视频号小店接入配置
+     * @return 访问令牌
+     */
     private String getToken(WxChannelsSetting setting) {
         String key = setting.getAppId();
         if (tokenCache.containsKey(key)) {

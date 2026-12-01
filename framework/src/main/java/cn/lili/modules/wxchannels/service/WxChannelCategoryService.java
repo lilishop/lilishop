@@ -5,7 +5,6 @@ import cn.lili.modules.wxchannels.entity.dos.WxChannelCategory;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelCategorySubmitDTO;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelsCategoryDTO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 视频号小店-类目申请 服务接口
@@ -19,7 +18,23 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * - status 支持 APPROVED、PENDING、REJECTED 等状态过滤；
  * - 提审入参需遵循 WxChannelCategorySubmitDTO 定义，服务层负责最大批量等业务校验。
  */
-public interface WxChannelCategoryService extends IService<WxChannelCategory> {
+public interface WxChannelCategoryService {
+
+    /**
+     * 按主键更新视频号类目申请
+     *
+     * @param entity 类目申请实体
+     * @return 是否更新成功
+     */
+    boolean updateById(WxChannelCategory entity);
+
+    /**
+     * 按主键删除视频号类目申请
+     *
+     * @param id 主键ID
+     * @return 是否删除成功
+     */
+    boolean removeById(String id);
 
     /**
      * 分页查询视频号类目申请

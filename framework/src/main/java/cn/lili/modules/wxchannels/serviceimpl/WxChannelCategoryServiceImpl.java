@@ -17,8 +17,7 @@ import cn.lili.modules.wxchannels.service.WxChannelsApiService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -27,13 +26,29 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+/**
+ * 视频号小店-类目申请业务实现
+ */
 @Service
-public class WxChannelCategoryServiceImpl extends ServiceImpl<WxChannelCategoryMapper, WxChannelCategory> implements WxChannelCategoryService {
+@RequiredArgsConstructor
+public class WxChannelCategoryServiceImpl implements WxChannelCategoryService {
 
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private WxChannelsApiService wxChannelsApiService;
+    /** 视频号类目申请数据访问 */
+    private final WxChannelCategoryMapper wxChannelCategoryMapper;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 视频号开放接口服务 */
+    private final WxChannelsApiService wxChannelsApiService;
+
+    @Override
+    public boolean updateById(WxChannelCategory entity) {
+        return wxChannelCategoryMapper.updateById(entity) > 0;
+    }
+
+    @Override
+    public boolean removeById(String id) {
+        return wxChannelCategoryMapper.deleteById(id) > 0;
+    }
 
     @Override
     public IPage<WxChannelCategory> page(PageVO page, String status) {
@@ -42,7 +57,7 @@ public class WxChannelCategoryServiceImpl extends ServiceImpl<WxChannelCategoryM
             wrapper.eq(WxChannelCategory::getStatus, status);
         }
         wrapper.orderByDesc(WxChannelCategory::getCreateTime);
-        return this.page(PageUtil.initPage(page), wrapper);
+        return wxChannelCategoryMapper.selectPage(PageUtil.initPage(page), wrapper);
     }
 
     @Override
@@ -54,7 +69,7 @@ public class WxChannelCategoryServiceImpl extends ServiceImpl<WxChannelCategoryM
             throw new ServiceException(ResultCode.ERROR);
         }
         List<WxChannelCategory> list = dto.getItems().stream().map(this::toEntity).collect(Collectors.toList());
-        this.saveBatch(list);
+        wxChannelCategoryMapper.insert(list);
     }
 
     @Override
@@ -73,6 +88,12 @@ public class WxChannelCategoryServiceImpl extends ServiceImpl<WxChannelCategoryM
         return list;
     }
 
+    /**
+     * 将单条类目提审入参转换为待审核状态的类目申请实体。
+     *
+     * @param item 单条类目提审参数
+     * @return 待审核状态的类目申请实体
+     */
     private WxChannelCategory toEntity(WxChannelCategorySubmitItemDTO item) {
         WxChannelCategory e = new WxChannelCategory();
         e.setWxCategoryId(item.getWxCategoryId());
