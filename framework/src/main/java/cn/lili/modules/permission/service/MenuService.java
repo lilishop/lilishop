@@ -4,7 +4,6 @@ import cn.lili.modules.permission.entity.dos.Menu;
 import cn.lili.modules.permission.entity.dto.MenuSearchParams;
 import cn.lili.modules.permission.entity.vo.MenuVO;
 import cn.lili.modules.permission.entity.vo.UserMenuVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.cache.annotation.CacheConfig;
 
 import java.util.List;
@@ -16,7 +15,7 @@ import java.util.List;
  * @since 2020/11/17 3:45 下午
  */
 @CacheConfig(cacheNames = "{menu}")
-public interface MenuService extends IService<Menu> {
+public interface MenuService {
 
     /**
      * 通过用户的菜单权限

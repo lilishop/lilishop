@@ -6,9 +6,8 @@ import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.permission.entity.dos.DepartmentRole;
 import cn.lili.modules.permission.mapper.DepartmentRoleMapper;
 import cn.lili.modules.permission.service.DepartmentRoleService;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,36 +20,47 @@ import java.util.List;
  * @since 2020/11/22 12:08
  */
 @Service
-public class DepartmentRoleServiceImpl extends ServiceImpl<DepartmentRoleMapper, DepartmentRole> implements DepartmentRoleService {
+@RequiredArgsConstructor
+public class DepartmentRoleServiceImpl implements DepartmentRoleService {
 
-    @Autowired
-    private Cache cache;
+    /** 部门角色数据访问层 */
+    private final DepartmentRoleMapper departmentRoleMapper;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
     @Override
     public List<DepartmentRole> listByDepartmentId(String departmentId) {
-        QueryWrapper queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("department_id", departmentId);
-        return this.baseMapper.selectList(queryWrapper);
+        return departmentRoleMapper.selectList(Wrappers.<DepartmentRole>lambdaQuery()
+                .eq(DepartmentRole::getDepartmentId, departmentId));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateByDepartmentId(String departmentId, List<DepartmentRole> departmentRoles) {
-        QueryWrapper queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("department_id", departmentId);
-        this.remove(queryWrapper);
+        departmentRoleMapper.delete(Wrappers.<DepartmentRole>lambdaQuery()
+                .eq(DepartmentRole::getDepartmentId, departmentId));
 
-        this.saveBatch(departmentRoles);
+        if (departmentRoles != null && !departmentRoles.isEmpty()) {
+            departmentRoleMapper.insert(departmentRoles);
+        }
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
     }
 
     @Override
     public void deleteByDepartment(List<String> ids) {
-        QueryWrapper queryWrapper = new QueryWrapper<>();
-        queryWrapper.in("department_id", ids);
-        this.remove(queryWrapper);
+        departmentRoleMapper.delete(Wrappers.<DepartmentRole>lambdaQuery()
+                .in(DepartmentRole::getDepartmentId, ids));
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
+    }
+
+    @Override
+    public long countByRoleIds(List<String> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return 0L;
+        }
+        return departmentRoleMapper.selectCount(Wrappers.<DepartmentRole>lambdaQuery()
+                .in(DepartmentRole::getRoleId, roleIds));
     }
 }

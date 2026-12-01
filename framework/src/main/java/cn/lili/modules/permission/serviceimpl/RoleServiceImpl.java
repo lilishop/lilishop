@@ -13,10 +13,9 @@ import cn.lili.modules.permission.service.RoleMenuService;
 import cn.lili.modules.permission.service.RoleService;
 import cn.lili.modules.permission.service.UserRoleService;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,52 +28,60 @@ import java.util.List;
  * @since 2020/11/17 3:50 下午
  */
 @Service
-public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements RoleService {
+@RequiredArgsConstructor
+public class RoleServiceImpl implements RoleService {
 
-    /**
-     * 部门角色
-     */
-    @Autowired
-    private DepartmentRoleService departmentRoleService;
-    /**
-     * 用户权限
-     */
-    @Autowired
-    private UserRoleService userRoleService;
+    /** 角色数据访问层 */
+    private final RoleMapper roleMapper;
+    /** 部门角色关联服务 */
+    private final DepartmentRoleService departmentRoleService;
+    /** 用户角色关联服务 */
+    private final UserRoleService userRoleService;
+    /** 角色菜单关联服务 */
+    private final RoleMenuService roleMenuService;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
-    @Autowired
-    private RoleMenuService roleMenuService;
-    @Autowired
-    private Cache cache;
+    @Override
+    public List<Role> list() {
+        return roleMapper.selectList(null);
+    }
+
+    @Override
+    public boolean save(Role role) {
+        return roleMapper.insert(role) > 0;
+    }
+
+    @Override
+    public boolean updateById(Role role) {
+        return roleMapper.updateById(role) > 0;
+    }
 
     @Override
     public List<Role> findByDefaultRole(Boolean defaultRole) {
-        QueryWrapper<Role> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("default_role", true);
-        return baseMapper.selectList(queryWrapper);
+        return roleMapper.selectList(Wrappers.<Role>lambdaQuery()
+                .eq(Role::getDefaultRole, true));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteRoles(List<String> roleIds) {
-        QueryWrapper queryWrapper = new QueryWrapper<>();
-        queryWrapper.in("role_id", roleIds);
-        if (departmentRoleService.count(queryWrapper) > 0) {
+        if (departmentRoleService.countByRoleIds(roleIds) > 0) {
             throw new ServiceException(ResultCode.PERMISSION_DEPARTMENT_ROLE_ERROR);
         }
-        if (userRoleService.count(queryWrapper) > 0) {
+        if (userRoleService.countByRoleIds(roleIds) > 0) {
             throw new ServiceException(ResultCode.PERMISSION_USER_ROLE_ERROR);
         }
         //删除角色
-        this.removeByIds(roleIds);
+        roleMapper.deleteByIds(roleIds);
         //删除角色与菜单关联
-        roleMenuService.remove(queryWrapper);
+        roleMenuService.deleteRoleMenu(roleIds);
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
     }
 
     @Override
     public Page<Role> getRolePage(PageVO pageVO, Role role) {
-        return this.page(PageUtil.initPage(pageVO), PageUtil.initWrapper(role));
+        return roleMapper.selectPage(PageUtil.initPage(pageVO), PageUtil.initWrapper(role));
     }
 }

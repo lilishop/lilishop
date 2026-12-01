@@ -6,9 +6,8 @@ import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.permission.entity.dos.UserRole;
 import cn.lili.modules.permission.mapper.UserRoleMapper;
 import cn.lili.modules.permission.service.UserRoleService;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,16 +21,23 @@ import java.util.List;
  * @since 2020/11/17 3:52 下午
  */
 @Service
-public class UserRoleServiceImpl extends ServiceImpl<UserRoleMapper, UserRole> implements UserRoleService {
+@RequiredArgsConstructor
+public class UserRoleServiceImpl implements UserRoleService {
 
-    @Autowired
-    private Cache cache;
+    /** 用户角色数据访问层 */
+    private final UserRoleMapper userRoleMapper;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
+
+    @Override
+    public UserRole getById(String id) {
+        return userRoleMapper.selectById(id);
+    }
 
     @Override
     public List<UserRole> listByUserId(String userId) {
-        QueryWrapper<UserRole> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("user_id", userId);
-        return this.baseMapper.selectList(queryWrapper);
+        return userRoleMapper.selectList(Wrappers.<UserRole>lambdaQuery()
+                .eq(UserRole::getUserId, userId));
     }
 
     @Override
@@ -45,16 +51,37 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleMapper, UserRole> i
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateUserRole(String userId, List<UserRole> userRoles) {
+        userRoleMapper.delete(Wrappers.<UserRole>lambdaQuery()
+                .eq(UserRole::getUserId, userId));
 
-        //删除
-        QueryWrapper<UserRole> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("user_id", userId);
-        this.remove(queryWrapper);
-
-        //保存
-        this.saveBatch(userRoles);
+        if (userRoles != null && !userRoles.isEmpty()) {
+            userRoleMapper.insert(userRoles);
+        }
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
     }
 
+    @Override
+    public void deleteByUserId(String userId) {
+        userRoleMapper.delete(Wrappers.<UserRole>lambdaQuery()
+                .eq(UserRole::getUserId, userId));
+    }
+
+    @Override
+    public void deleteByUserIds(List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return;
+        }
+        userRoleMapper.delete(Wrappers.<UserRole>lambdaQuery()
+                .in(UserRole::getUserId, userIds));
+    }
+
+    @Override
+    public long countByRoleIds(List<String> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return 0L;
+        }
+        return userRoleMapper.selectCount(Wrappers.<UserRole>lambdaQuery()
+                .in(UserRole::getRoleId, roleIds));
+    }
 }

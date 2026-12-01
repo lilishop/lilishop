@@ -6,11 +6,9 @@ import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.permission.entity.dos.RoleMenu;
 import cn.lili.modules.permission.mapper.RoleMenuMapper;
 import cn.lili.modules.permission.service.RoleMenuService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,18 +22,19 @@ import java.util.List;
  */
 @Slf4j
 @Service
-public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenu> implements RoleMenuService {
+@RequiredArgsConstructor
+public class RoleMenuServiceImpl implements RoleMenuService {
 
-    @Autowired
-    private Cache<Object> cache;
+    /** 角色菜单数据访问层 */
+    private final RoleMenuMapper roleMenuMapper;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
     @Override
     public List<RoleMenu> findByRoleId(String roleId) {
-        LambdaQueryWrapper<RoleMenu> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(RoleMenu::getRoleId, roleId);
-        return this.baseMapper.selectList(queryWrapper);
+        return roleMenuMapper.selectList(Wrappers.<RoleMenu>lambdaQuery()
+                .eq(RoleMenu::getRoleId, roleId));
     }
-
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -44,7 +43,9 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenu> i
             //删除角色已经绑定的菜单
             this.deleteRoleMenu(roleId);
             //重新保存角色菜单关系
-            this.saveBatch(roleMenus);
+            if (roleMenus != null && !roleMenus.isEmpty()) {
+                roleMenuMapper.insert(roleMenus);
+            }
 
             cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
             cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
@@ -55,23 +56,29 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenu> i
 
     @Override
     public void deleteRoleMenu(String roleId) {
-        //删除
-        QueryWrapper<RoleMenu> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("role_id", roleId);
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
-        this.remove(queryWrapper);
-        
+        roleMenuMapper.delete(Wrappers.<RoleMenu>lambdaQuery()
+                .eq(RoleMenu::getRoleId, roleId));
     }
 
     @Override
     public void deleteRoleMenu(List<String> roleId) {
-        //删除
-        QueryWrapper<RoleMenu> queryWrapper = new QueryWrapper<>();
-        queryWrapper.in("role_id", roleId);
+        if (roleId == null || roleId.isEmpty()) {
+            return;
+        }
         cache.vagueDel(CachePrefix.USER_MENU.getPrefix(UserEnums.MANAGER));
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.MANAGER));
-        this.remove(queryWrapper);
-        
+        roleMenuMapper.delete(Wrappers.<RoleMenu>lambdaQuery()
+                .in(RoleMenu::getRoleId, roleId));
+    }
+
+    @Override
+    public long countByMenuIds(List<String> menuIds) {
+        if (menuIds == null || menuIds.isEmpty()) {
+            return 0L;
+        }
+        return roleMenuMapper.selectCount(Wrappers.<RoleMenu>lambdaQuery()
+                .in(RoleMenu::getMenuId, menuIds));
     }
 }

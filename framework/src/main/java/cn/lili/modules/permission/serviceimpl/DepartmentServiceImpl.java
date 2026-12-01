@@ -6,15 +6,15 @@ import cn.lili.common.vo.SearchVO;
 import cn.lili.modules.permission.entity.dos.AdminUser;
 import cn.lili.modules.permission.entity.dos.Department;
 import cn.lili.modules.permission.entity.vo.DepartmentVO;
-import cn.lili.modules.permission.mapper.DepartmentMapper;
 import cn.lili.modules.permission.mapper.AdminUserMapper;
+import cn.lili.modules.permission.mapper.DepartmentMapper;
 import cn.lili.modules.permission.service.DepartmentRoleService;
 import cn.lili.modules.permission.service.DepartmentService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,37 +30,51 @@ import java.util.List;
  */
 @Slf4j
 @Service
-public class DepartmentServiceImpl extends ServiceImpl<DepartmentMapper, Department> implements DepartmentService {
+@RequiredArgsConstructor
+public class DepartmentServiceImpl implements DepartmentService {
 
-    @Autowired
-    private AdminUserMapper adminUserMapper;
+    /** 部门数据访问层 */
+    private final DepartmentMapper departmentMapper;
+    /** 管理员数据访问层 */
+    private final AdminUserMapper adminUserMapper;
+    /** 部门角色关联服务 */
+    private final DepartmentRoleService departmentRoleService;
 
-    @Autowired
-    private DepartmentRoleService departmentRoleService;
+    @Override
+    public Department getById(String id) {
+        return departmentMapper.selectById(id);
+    }
 
-    /**
-     * 部门下存在管理员时禁止删除，否则在同一事务内删除部门及部门角色关联。
-     * 管理员占用查询沿用原有部门ID范围和存储层逻辑删除规则，保留角色服务的缓存失效处理。
-     *
-     * @param ids 待删除的部门主键列表
-     * @throws ServiceException 部门下存在管理员时抛出
-     */
+    @Override
+    public List<Department> list() {
+        return departmentMapper.selectList(null);
+    }
+
+    @Override
+    public boolean save(Department department) {
+        return departmentMapper.insert(department) > 0;
+    }
+
+    @Override
+    public boolean updateById(Department department) {
+        return departmentMapper.updateById(department) > 0;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByIds(List<String> ids) {
-        QueryWrapper<AdminUser> queryWrapper = new QueryWrapper<>();
-        queryWrapper.in("department_id", ids);
-        if (adminUserMapper.selectCount(queryWrapper) > 0) {
+        if (adminUserMapper.selectCount(Wrappers.<AdminUser>lambdaQuery()
+                .in(AdminUser::getDepartmentId, ids)) > 0) {
             throw new ServiceException(ResultCode.PERMISSION_DEPARTMENT_DELETE_ERROR);
         }
-        this.removeByIds(ids);
+        departmentMapper.deleteByIds(ids);
         departmentRoleService.deleteByDepartment(ids);
     }
 
     @Override
     public List<DepartmentVO> tree(QueryWrapper<Department> initWrapper) {
         try {
-            List<Department> departments = this.list(initWrapper);
+            List<Department> departments = departmentMapper.selectList(initWrapper);
 
             List<DepartmentVO> all = new ArrayList<>();
             departments.forEach(item -> all.add(new DepartmentVO(item)));
@@ -85,7 +99,6 @@ public class DepartmentServiceImpl extends ServiceImpl<DepartmentMapper, Departm
         return this.tree(PageUtil.initWrapper(entity, searchVO));
     }
 
-
     /**
      * 递归初始化子树
      *
@@ -101,6 +114,4 @@ public class DepartmentServiceImpl extends ServiceImpl<DepartmentMapper, Departm
                     tree.getChildren().add(childTree);
                 });
     }
-
-
 }
