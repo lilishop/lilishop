@@ -9,6 +9,7 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.HttpUtils;
 import cn.lili.modules.message.entity.dos.ShortLink;
 import cn.lili.modules.message.service.ShortLinkService;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.HttpEntity;
@@ -18,7 +19,6 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.protocol.HTTP;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatMpCodeUtil {
 
     private static String UN_LIMIT_API = "https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=";
@@ -48,12 +49,12 @@ public class WechatMpCodeUtil {
     private static String URL_LINK_API = "https://api.weixin.qq.com/wxa/generate_urllink?access_token=";
     private static final String MP_URL_LINK_CACHE_PREFIX = "MP_URL_LINK:";
 
-    @Autowired
-    private WechatAccessTokenUtil wechatAccessTokenUtil;
-    @Autowired
-    private ShortLinkService shortLinkService;
-    @Autowired
-    private Cache<String> cache;
+    /** 微信访问令牌工具 */
+    private final WechatAccessTokenUtil wechatAccessTokenUtil;
+    /** 短链服务 */
+    private final ShortLinkService shortLinkService;
+    /** 缓存服务 */
+    private final Cache<String> cache;
 
     /**
      * 小程序 URL Link 打开版本：release / trial / develop / auto（依次尝试）

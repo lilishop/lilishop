@@ -5,7 +5,7 @@ import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.dos.OrderPackage;
 import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderPackageService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -20,11 +20,13 @@ import java.util.function.Function;
  * @since 2026-11-09
  */
 @Component
+@RequiredArgsConstructor
 public class WechatOrderShippingBuilder {
-    @Autowired
-    private OrderItemService itemService;
-    @Autowired
-    private OrderPackageService packageService;
+
+    /** 订单项服务 */
+    private final OrderItemService itemService;
+    /** 订单包裹服务 */
+    private final OrderPackageService packageService;
 
     /**
      * 生成未包含支付者、支付键及上传时间的发货快照；包裹按订单号和包裹号稳定排序。

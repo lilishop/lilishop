@@ -15,8 +15,8 @@ import cn.lili.modules.system.entity.dto.connect.dto.WechatConnectSettingItem;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,11 +28,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatAccessTokenUtil {
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private SettingService settingService;
+
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     /**
      * 获取某一平台等cgi token 用于业务调用，例如发送公众号消息

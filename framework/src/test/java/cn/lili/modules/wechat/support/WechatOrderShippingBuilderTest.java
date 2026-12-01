@@ -7,7 +7,6 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderPackageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.*;
 
@@ -28,14 +27,12 @@ class WechatOrderShippingBuilderTest {
     /** 使用内存商品与包裹依赖，不连接数据库及微信。 */
     @BeforeEach
     void setUp() {
-        builder = new WechatOrderShippingBuilder();
         packages = mock(OrderPackageService.class);
         OrderItemService items = mock(OrderItemService.class);
         OrderItem item = new OrderItem(); item.setGoodsName("测试商品");
         when(items.getByOrderSn(anyString())).thenReturn(List.of(item));
         when(packages.orderPackageList(anyString())).thenReturn(List.of());
-        ReflectionTestUtils.setField(builder, "itemService", items);
-        ReflectionTestUtils.setField(builder, "packageService", packages);
+        builder = new WechatOrderShippingBuilder(items, packages);
     }
 
     /** 多店铺同笔支付全部发货后包含所有包裹，稳定排序且明确全部发货。 */

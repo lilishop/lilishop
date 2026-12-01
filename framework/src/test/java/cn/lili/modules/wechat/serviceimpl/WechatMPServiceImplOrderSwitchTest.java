@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -57,7 +56,6 @@ class WechatMPServiceImplOrderSwitchTest {
     /** 初始化纯内存依赖，HTTP 方法默认只返回明确成功响应。 */
     @BeforeEach
     void setUp() throws Exception {
-        service = spy(new WechatMPServiceImpl());
         settings = mock(SettingService.class);
         orders = mock(OrderService.class);
         tokens = mock(WechatAccessTokenUtil.class);
@@ -72,13 +70,7 @@ class WechatMPServiceImplOrderSwitchTest {
         Connect connect = new Connect();
         connect.setUnionId("payer-openid");
         when(connects.queryConnect(any())).thenReturn(connect);
-        ReflectionTestUtils.setField(service, "settingService", settings);
-        ReflectionTestUtils.setField(service, "orderService", orders);
-        ReflectionTestUtils.setField(service, "wechatAccessTokenUtil", tokens);
-        ReflectionTestUtils.setField(service, "journal", journal);
-        ReflectionTestUtils.setField(service, "shippingBuilder", builder);
-        ReflectionTestUtils.setField(service, "redissonClient", redisson);
-        ReflectionTestUtils.setField(service, "connectService", connects);
+        service = spy(new WechatMPServiceImpl(orders, connects, tokens, settings, redisson, journal, builder));
         order = new Order();
         order.setSn("order-1"); order.setReceivableNo("wx-transaction-1"); order.setMemberId("member-1");
         order.setClientType("WECHAT_MP"); order.setPaymentMethod("WECHAT"); order.setPayStatus("PAID");

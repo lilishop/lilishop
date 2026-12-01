@@ -18,14 +18,14 @@ import cn.lili.mybatis.util.PageUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -37,30 +37,54 @@ import java.util.*;
  */
 @Service
 @Slf4j
-public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMapper, WechatMPMessage> implements WechatMPMessageService {
-    @Autowired
-    private WechatAccessTokenUtil wechatAccessTokenUtil;
+@RequiredArgsConstructor
+public class WechatMPMessageServiceImpl implements WechatMPMessageService {
 
-    /**
-     * get 获取所有的模版
-     */
-    private final String allMsgTpl = "https://api.weixin.qq.com/wxaapi/newtmpl/gettemplate?access_token=";
-    /**
-     * 获取keyid
-     */
-    private final String keywords = "https://api.weixin.qq.com/wxaapi/newtmpl/getpubtemplatekeywords?access_token=";
-    /**
-     * post 删除模版
-     */
-    private final String delMsgTpl = "https://api.weixin.qq.com/wxaapi/newtmpl/deltemplate?access_token=";
-    /**
-     * post 添加模版
-     */
-    private final String addTpl = "https://api.weixin.qq.com/wxaapi/newtmpl/addtemplate?access_token=";
+    /** get 获取所有的模版 */
+    private static final String ALL_MSG_TPL = "https://api.weixin.qq.com/wxaapi/newtmpl/gettemplate?access_token=";
+    /** 获取keyid */
+    private static final String KEYWORDS_API = "https://api.weixin.qq.com/wxaapi/newtmpl/getpubtemplatekeywords?access_token=";
+    /** post 删除模版 */
+    private static final String DEL_MSG_TPL = "https://api.weixin.qq.com/wxaapi/newtmpl/deltemplate?access_token=";
+    /** post 添加模版 */
+    private static final String ADD_TPL = "https://api.weixin.qq.com/wxaapi/newtmpl/addtemplate?access_token=";
+
+    /** 微信小程序订阅消息数据访问 */
+    private final WechatMPMessageMapper wechatMPMessageMapper;
+    /** 微信访问令牌工具 */
+    private final WechatAccessTokenUtil wechatAccessTokenUtil;
+
+    @Override
+    public WechatMPMessage getById(String id) {
+        return wechatMPMessageMapper.selectById(id);
+    }
+
+    @Override
+    public WechatMPMessage getOne(Wrapper<WechatMPMessage> queryWrapper, boolean throwEx) {
+        return wechatMPMessageMapper.selectOne(queryWrapper, throwEx);
+    }
+
+    @Override
+    public boolean save(WechatMPMessage entity) {
+        return wechatMPMessageMapper.insert(entity) > 0;
+    }
+
+    @Override
+    public boolean updateById(WechatMPMessage entity) {
+        return wechatMPMessageMapper.updateById(entity) > 0;
+    }
+
+    @Override
+    public boolean removeByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return wechatMPMessageMapper.deleteByIds(ids) > 0;
+    }
 
     @Override
     public void init() {
-        this.baseMapper.deleteAll();
+        wechatMPMessageMapper.deleteAll();
         List<WechatMPMessageData> tmpList = initData();
 
         // 1. 尝试从微信线上获取已有模板或自动在微信后台创建模板
@@ -69,7 +93,7 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
         try {
             accessToken = wechatAccessTokenUtil.cgiAccessToken(ClientTypeEnum.WECHAT_MP);
             if (StringUtils.isNotEmpty(accessToken)) {
-                String context = HttpUtil.get(allMsgTpl + accessToken);
+                String context = HttpUtil.get(ALL_MSG_TPL + accessToken);
                 log.info("获取微信线上全部订阅模版：{}", context);
                 JSONObject jsonObject = JSON.parseObject(context);
                 if (jsonObject != null && jsonObject.getIntValue("errcode") == 0 && jsonObject.containsKey("data")) {
@@ -90,7 +114,7 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
                             } else {
                                 Map<String, String> delParams = new HashMap<>(2);
                                 delParams.put("priTmplId", rPriTmplId);
-                                String delMsg = HttpUtils.doPostWithJson(delMsgTpl + accessToken, delParams);
+                                String delMsg = HttpUtils.doPostWithJson(DEL_MSG_TPL + accessToken, delParams);
                                 log.info("清理微信线上多余旧订阅模版 [{}]: {}", rTitle, delMsg);
                             }
                         }
@@ -115,7 +139,7 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
                 try {
                     Map<String, Object> params = new HashMap<>(4);
                     params.put("tid", tplData.getTid());
-                    String keywordsItems = HttpUtil.get(keywords + accessToken, params);
+                    String keywordsItems = HttpUtil.get(KEYWORDS_API + accessToken, params);
                     JSONObject kwJson = JSON.parseObject(keywordsItems);
                     if (kwJson != null && kwJson.getIntValue("errcode") == 0 && kwJson.containsKey("data")) {
                         JSONArray jsonArray = kwJson.getJSONArray("data");
@@ -139,7 +163,7 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
                             addParams.put("tid", tplData.getTid());
                             addParams.put("kidList", kids);
                             addParams.put("sceneDesc", tplData.getSceneDesc());
-                            String content = HttpUtils.doPostWithJson(addTpl + accessToken, addParams);
+                            String content = HttpUtils.doPostWithJson(ADD_TPL + accessToken, addParams);
                             log.info("自动向微信添加订阅模版参数:{}, 响应:{}", addParams, content);
                             JSONObject tplContent = JSON.parseObject(content);
                             if (tplContent != null && tplContent.containsKey("priTmplId")) {
@@ -161,16 +185,26 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
             wechatMPMessage.setEnable(true);
             wechatMPMessage.setOrderStatus(tplData.getOrderStatus());
             wechatMPMessage.setSceneCode(tplData.getSceneCode());
-            this.save(wechatMPMessage);
+            wechatMPMessageMapper.insert(wechatMPMessage);
         }
     }
 
     @Override
     public IPage<WechatMPMessage> getByPage(WechatMPMessage entity, SearchVO searchVO, PageVO pageVO) {
-        return this.page(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
+        return wechatMPMessageMapper.selectPage(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
     }
 
-    public List<WechatMPMessageData> initData() {
+    @Override
+    public List<WechatMPMessage> listEnabled() {
+        return wechatMPMessageMapper.selectList(new LambdaQueryWrapper<WechatMPMessage>().eq(WechatMPMessage::getEnable, true));
+    }
+
+    /**
+     * 构建预置的微信小程序订阅消息模板数据（7 个核心通知场景）
+     *
+     * @return 预置的小程序订阅消息模板配置列表
+     */
+    private List<WechatMPMessageData> initData() {
         List<WechatMPMessageData> msg = new ArrayList<>();
 
         // 1. 订单发货通知 (374)
@@ -258,16 +292,6 @@ public class WechatMPMessageServiceImpl extends ServiceImpl<WechatMPMessageMappe
         ));
 
         return msg;
-    }
-
-    /**
-     * 查询所有已启用的小程序消息订阅模版
-     *
-     * @return 已启用的小程序消息订阅模版列表
-     */
-    @Override
-    public List<WechatMPMessage> listEnabled() {
-        return list(new LambdaQueryWrapper<WechatMPMessage>().eq(WechatMPMessage::getEnable, true));
     }
 }
 

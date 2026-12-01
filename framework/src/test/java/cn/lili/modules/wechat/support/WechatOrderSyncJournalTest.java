@@ -21,7 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
 import java.util.List;
@@ -52,12 +51,9 @@ class WechatOrderSyncJournalTest {
     /** 使用内存 Mapper，便于检查发货和收货两类结果的更新边界。 */
     @BeforeEach
     void setUp() {
-        journal = new WechatOrderSyncJournal();
         states = mock(WechatOrderSyncMapper.class);
         orders = mock(OrderService.class);
-        ReflectionTestUtils.setField(journal, "syncMapper", states);
-        ReflectionTestUtils.setField(journal, "logMapper", mock(WechatOrderSyncLogMapper.class));
-        ReflectionTestUtils.setField(journal, "orderService", orders);
+        journal = new WechatOrderSyncJournal(states, mock(WechatOrderSyncLogMapper.class), orders);
     }
 
     /** 收货通知失败不能回退已经成功的发货同步状态。 */

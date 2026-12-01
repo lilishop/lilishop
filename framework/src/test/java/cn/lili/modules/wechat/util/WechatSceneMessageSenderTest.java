@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,15 +45,11 @@ class WechatSceneMessageSenderTest {
      */
     @BeforeEach
     void setUp() {
-        sender = spy(new WechatSceneMessageSender());
         wechatMPMessageService = mock(WechatMPMessageService.class);
         wechatMessageService = mock(WechatMessageService.class);
         connectService = mock(ConnectService.class);
         wechatAccessTokenUtil = mock(WechatAccessTokenUtil.class);
-        ReflectionTestUtils.setField(sender, "wechatMPMessageService", wechatMPMessageService);
-        ReflectionTestUtils.setField(sender, "wechatMessageService", wechatMessageService);
-        ReflectionTestUtils.setField(sender, "connectService", connectService);
-        ReflectionTestUtils.setField(sender, "wechatAccessTokenUtil", wechatAccessTokenUtil);
+        sender = spy(new WechatSceneMessageSender(wechatMPMessageService, wechatMessageService, connectService, wechatAccessTokenUtil));
         doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}").when(sender).postJson(anyString(), anyString());
     }
 

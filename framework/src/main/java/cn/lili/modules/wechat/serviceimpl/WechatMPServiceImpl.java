@@ -29,9 +29,9 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,30 +49,41 @@ import java.util.concurrent.TimeUnit;
  * @author Bulbasaur
  */
 @Service
+@RequiredArgsConstructor
 public class WechatMPServiceImpl implements WechatMPService {
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private ConnectService connectService;
-    @Autowired
-    private WechatAccessTokenUtil wechatAccessTokenUtil;
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private RedissonClient redissonClient;
-    @Autowired
-    private WechatOrderSyncJournal journal;
-    @Autowired
-    private WechatOrderShippingBuilder shippingBuilder;
 
-    /** 自动事件执行发货归集；非小程序微信支付订单直接跳过，不创建同步记录。 */
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 联合登录服务 */
+    private final ConnectService connectService;
+    /** 微信访问令牌工具 */
+    private final WechatAccessTokenUtil wechatAccessTokenUtil;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+    /** Redisson 分布式锁客户端 */
+    private final RedissonClient redissonClient;
+    /** 微信订单同步流水日志服务 */
+    private final WechatOrderSyncJournal journal;
+    /** 微信订单发货快照构建器 */
+    private final WechatOrderShippingBuilder shippingBuilder;
+
+    /**
+     * 自动事件执行发货归集；非小程序微信支付订单直接跳过，不创建同步记录。
+     *
+     * @param orderSn 订单号
+     */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void uploadShippingInfo(String orderSn) {
         execute(orderSn, "SHIPPING", null);
     }
 
-    /** 人工补报独立于自动上报开关，但必须满足平台管理员身份、支付及实际履约条件。 */
+    /**
+     * 人工补报独立于自动上报开关，但必须满足平台管理员身份、支付及实际履约条件。
+     *
+     * @param orderSn 订单号
+     * @return 同步结果（SUCCESS/SKIPPED/PENDING/FAILED）
+     */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public String retryShippingInfo(String orderSn) {
@@ -81,7 +92,11 @@ public class WechatMPServiceImpl implements WechatMPService {
         return execute(orderSn, "SHIPPING", operator);
     }
 
-    /** 仅整笔支付全部完成且发货已成功时通知收货；不会覆盖发货同步状态。 */
+    /**
+     * 仅整笔支付全部完成且发货已成功时通知收货；不会覆盖发货同步状态。
+     *
+     * @param orderSn 订单号
+     */
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void notifyConfirmReceive(String orderSn) {
@@ -89,7 +104,53 @@ public class WechatMPServiceImpl implements WechatMPService {
     }
 
     /**
+     * 调用微信接口，15 秒超时；仅令牌失效允许刷新重试一次，URL 每次重新构造。
+     * 不记录含令牌的 URL 或响应正文；仅明确 errcode=0 视作受理成功。
+     *
+     * @param path    微信接口相对路径
+     * @param request 请求体参数
+     * @return 微信接口返回的 JSON 对象
+     */
+    protected JSONObject doPostWithJson(String path, Map<String, ?> request) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String token = wechatAccessTokenUtil.cgiAccessToken(ClientTypeEnum.WECHAT_MP);
+            if (blank(token)) throw failure("MISSING_TOKEN", "未获取到小程序访问令牌，请检查配置");
+            JSONObject result = postJson(path, request, token);
+            if (result == null || !result.containsKey("errcode")) throw failure("INVALID_RESPONSE", "微信响应缺少结果码，请核查后重试");
+            String code = result.getString("errcode");
+            if ("0".equals(code)) return result;
+            if (attempt == 0 && Set.of("40001", "40014", "42001").contains(code)) {
+                wechatAccessTokenUtil.removeAccessToken(ClientTypeEnum.WECHAT_MP);
+                continue;
+            }
+            throw failure(code, "微信接口拒绝：" + safeMessage(result.getString("errmsg")));
+        }
+        throw failure("TOKEN_EXPIRED", "微信访问令牌刷新后仍失效");
+    }
+
+    /**
+     * 单次 HTTP 调用，不输出带令牌 URL 或原始响应；令牌重试由外层统一限制次数。
+     *
+     * @param path    微信接口相对路径
+     * @param request 请求体参数
+     * @param token   小程序访问令牌
+     * @return 微信接口返回的 JSON 对象
+     */
+    protected JSONObject postJson(String path, Map<String, ?> request, String token) {
+        try (HttpResponse response = HttpRequest.post("https://api.weixin.qq.com/" + path + "?access_token=" + token)
+                .timeout(15000).header("Content-Type", "application/json")
+                .body(JSON.toJSONString(request)).execute()) {
+            if (!response.isOk()) throw failure("HTTP_" + response.getStatus(), "微信接口 HTTP 请求未成功，请核查后重试");
+            return JSON.parseObject(response.body());
+        }
+    }
+
+    /**
      * 串行化同笔支付的全部操作；锁使用看门狗续期，数据库仅在日志方法内开启短事务。
+     *
+     * @param orderSn   订单号
+     * @param operation 操作类型（SHIPPING/RECEIVE）
+     * @param operator  人工操作人，自动事件时为空
      * @return SUCCESS/SKIPPED/PENDING/FAILED；手工调用方应刷新列表及日志展示具体原因
      */
     private String execute(String orderSn, String operation, AuthUser operator) {
@@ -185,7 +246,12 @@ public class WechatMPServiceImpl implements WechatMPService {
         }
     }
 
-    /** 同一微信流水的全部子订单必须属于同一支付会员、渠道且已经支付。 */
+    /**
+     * 同一微信流水的全部子订单必须属于同一支付会员、渠道且已经支付。
+     *
+     * @param order 触发同步的订单
+     * @return 同笔微信支付关联的全部子订单
+     */
     private List<Order> paymentGroup(Order order) {
         List<Order> group = orderService.list(new LambdaQueryWrapper<Order>().eq(Order::getReceivableNo, order.getReceivableNo()));
         if (group == null || group.isEmpty()) throw failure("EMPTY_GROUP", "未找到支付关联订单");
@@ -196,12 +262,21 @@ public class WechatMPServiceImpl implements WechatMPService {
         return group;
     }
 
-    /** 仅接受服务端订单的真实渠道和支付方式，不信任页面提交值。 */
+    /**
+     * 仅接受服务端订单的真实渠道和支付方式，不信任页面提交值。
+     *
+     * @param order 订单
+     * @return 是否属于微信小程序微信支付订单
+     */
     private boolean eligible(Order order) {
         return "WECHAT_MP".equals(order.getClientType()) && "WECHAT".equals(order.getPaymentMethod());
     }
 
-    /** 旧配置缺失或值为 null 时保留开启行为；只有显式 false 停止自动调用。 */
+    /**
+     * 旧配置缺失或值为 null 时保留开启行为；只有显式 false 停止自动调用。
+     *
+     * @return 是否开启微信小程序订单自动上报
+     */
     private boolean isOrderAutoUploadEnabled() {
         Setting setting = settingService.get(SettingEnum.ORDER_SETTING.name());
         if (setting == null || blank(setting.getSettingValue())) return true;
@@ -209,7 +284,11 @@ public class WechatMPServiceImpl implements WechatMPService {
         return value == null || !Boolean.FALSE.equals(value.getWechatOrderAutoUploadEnabled());
     }
 
-    /** 校验当前支付配置，只将小程序及商户标识快照写入同步表，不保存支付密钥。 */
+    /**
+     * 校验当前支付配置，只将小程序及商户标识快照写入同步表，不保存支付密钥。
+     *
+     * @return 微信支付配置
+     */
     private WechatPaymentSetting paymentSetting() {
         Setting setting = settingService.get(SettingEnum.WECHAT_PAYMENT.name());
         WechatPaymentSetting value = setting == null || blank(setting.getSettingValue()) ? null
@@ -218,7 +297,13 @@ public class WechatMPServiceImpl implements WechatMPService {
         return value;
     }
 
-    /** 查询微信物流编码；同次执行内由调用方按名称缓存，不将未匹配物流强行提交。 */
+    /**
+     * 查询微信物流编码；同次执行内由调用方按名称缓存，不将未匹配物流强行提交。
+     *
+     * @param name  商城物流公司名称
+     * @param codes 单次执行内的物流编码缓存
+     * @return 微信运力编码
+     */
     private String deliveryCode(String name, Map<String, String> codes) {
         if (codes.isEmpty()) {
             JSONObject response = doPostWithJson("cgi-bin/express/delivery/open_msg/get_delivery_list", Map.of());
@@ -236,44 +321,24 @@ public class WechatMPServiceImpl implements WechatMPService {
     }
 
     /**
-     * 调用微信接口，15 秒超时；仅令牌失效允许刷新重试一次，URL 每次重新构造。
-     * 不记录含令牌的 URL 或响应正文；仅明确 errcode=0 视作受理成功。
+     * 日志摘要仅含商城订单号和配送数量，不保留收货地址、OpenID 或完整物流请求。
+     *
+     * @param group   同笔支付关联的子订单集合
+     * @param request 发货上报请求体
+     * @return 脱敏后的同步日志摘要
      */
-    protected JSONObject doPostWithJson(String path, Map<String, ?> request) {
-        for (int attempt = 0; attempt < 2; attempt++) {
-            String token = wechatAccessTokenUtil.cgiAccessToken(ClientTypeEnum.WECHAT_MP);
-            if (blank(token)) throw failure("MISSING_TOKEN", "未获取到小程序访问令牌，请检查配置");
-            JSONObject result = postJson(path, request, token);
-            if (result == null || !result.containsKey("errcode")) throw failure("INVALID_RESPONSE", "微信响应缺少结果码，请核查后重试");
-            String code = result.getString("errcode");
-            if ("0".equals(code)) return result;
-            if (attempt == 0 && Set.of("40001", "40014", "42001").contains(code)) {
-                wechatAccessTokenUtil.removeAccessToken(ClientTypeEnum.WECHAT_MP);
-                continue;
-            }
-            throw failure(code, "微信接口拒绝：" + safeMessage(result.getString("errmsg")));
-        }
-        throw failure("TOKEN_EXPIRED", "微信访问令牌刷新后仍失效");
-    }
-
-    /** 单次 HTTP 调用，不输出带令牌 URL 或原始响应；令牌重试由外层统一限制次数。 */
-    protected JSONObject postJson(String path, Map<String, ?> request, String token) {
-        try (HttpResponse response = HttpRequest.post("https://api.weixin.qq.com/" + path + "?access_token=" + token)
-                .timeout(15000).header("Content-Type", "application/json")
-                .body(JSON.toJSONString(request)).execute()) {
-            if (!response.isOk()) throw failure("HTTP_" + response.getStatus(), "微信接口 HTTP 请求未成功，请核查后重试");
-            return JSON.parseObject(response.body());
-        }
-    }
-
-    /** 日志摘要仅含商城订单号和配送数量，不保留收货地址、OpenID 或完整物流请求。 */
     private String summary(List<Order> group, Map<String, Object> request) {
         String orders = String.join(",", group.stream().map(Order::getSn).sorted().toList());
         if (orders.length() > 1500) orders = orders.substring(0, 1500);
         return "订单=" + orders + "；配送类型=" + request.get("logistics_type") + "；包裹数=" + ((List<?>) request.get("shipping_list")).size();
     }
 
-    /** 脱敏外部错误文本，屏蔽 URL、长凭据和手机号，限制持久化长度。 */
+    /**
+     * 脱敏外部错误文本，屏蔽 URL、长凭据和手机号，限制持久化长度。
+     *
+     * @param message 原始错误文本
+     * @return 脱敏并截断后的安全文本
+     */
     private String safeMessage(String message) {
         if (message == null) return "未知接口错误";
         String safe = message.replaceAll("https?://[^\\s]+", "[链接已隐藏]")
@@ -281,17 +346,34 @@ public class WechatMPServiceImpl implements WechatMPService {
         return safe.substring(0, Math.min(500, safe.length()));
     }
 
-    /** 判断配置及流水字段是否为空。 */
+    /**
+     * 判断配置及流水字段是否为空。
+     *
+     * @param value 待校验字符串
+     * @return 为 null 或空白字符串时返回 true
+     */
     private boolean blank(String value) {
         return value == null || value.isBlank();
     }
 
-    /** 构造需人工修正的失败结果。 */
+    /**
+     * 构造需人工修正的失败结果。
+     *
+     * @param code    错误码
+     * @param message 错误说明
+     * @return 失败类型的同步异常
+     */
     private WechatOrderSyncException failure(String code, String message) {
         return new WechatOrderSyncException(code, message, false);
     }
 
-    /** 构造条件尚未满足的待上报结果。 */
+    /**
+     * 构造条件尚未满足的待上报结果。
+     *
+     * @param code    待上报原因码
+     * @param message 待上报说明
+     * @return 待上报类型的同步异常
+     */
     private WechatOrderSyncException pending(String code, String message) {
         return new WechatOrderSyncException(code, message, true);
     }

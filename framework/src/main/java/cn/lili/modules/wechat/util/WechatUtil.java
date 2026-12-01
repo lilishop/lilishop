@@ -21,6 +21,7 @@ import cn.lili.modules.system.service.SettingService;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpResponse;
@@ -30,7 +31,6 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.protocol.HTTP;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -44,8 +44,14 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 微信公众号交互工具组件。
+ * <p>
+ * 负责公众号服务器接入签名校验、带参二维码生成以及关注/扫码/取消关注等事件推送的会员绑定与自动回复处理。
+ */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatUtil {
 
     private static final String CREATE_QR_CODE_API = "https://api.weixin.qq.com/cgi-bin/qrcode/create?access_token=";
@@ -58,14 +64,14 @@ public class WechatUtil {
     private static final String XML_EVENT = "/xml/Event";
     private static final String XML_EVENT_KEY = "/xml/EventKey";
 
-    @Autowired
-    private WechatAccessTokenUtil wechatAccessTokenUtil;
-    @Autowired
-    private ConnectService connectService;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
-    @Autowired
-    private SettingService settingService;
+    /** 微信访问令牌工具 */
+    private final WechatAccessTokenUtil wechatAccessTokenUtil;
+    /** 联合登录服务 */
+    private final ConnectService connectService;
+    /** 会员成长值服务 */
+    private final MemberExperienceService memberExperienceService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     /**
      * 校验微信公众号服务器接入签名

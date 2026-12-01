@@ -14,8 +14,8 @@ import cn.lili.modules.wechat.service.WechatMPMessageService;
 import cn.lili.modules.wechat.service.WechatMessageService;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -33,16 +33,17 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatSceneMessageSender {
 
-    @Autowired
-    private WechatMPMessageService wechatMPMessageService;
-    @Autowired
-    private WechatMessageService wechatMessageService;
-    @Autowired
-    private ConnectService connectService;
-    @Autowired
-    private WechatAccessTokenUtil wechatAccessTokenUtil;
+    /** 微信小程序订阅消息服务 */
+    private final WechatMPMessageService wechatMPMessageService;
+    /** 微信公众号模板消息服务 */
+    private final WechatMessageService wechatMessageService;
+    /** 联合登录服务 */
+    private final ConnectService connectService;
+    /** 微信访问令牌工具 */
+    private final WechatAccessTokenUtil wechatAccessTokenUtil;
 
     /**
      * 发送微信公众号模板消息

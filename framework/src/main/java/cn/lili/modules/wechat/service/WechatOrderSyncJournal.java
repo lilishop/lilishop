@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,13 +32,15 @@ import java.util.stream.Collectors;
  * @since 2026-11-09
  */
 @Service
+@RequiredArgsConstructor
 public class WechatOrderSyncJournal {
-    @Autowired
-    private WechatOrderSyncMapper syncMapper;
-    @Autowired
-    private WechatOrderSyncLogMapper logMapper;
-    @Autowired
-    private OrderService orderService;
+
+    /** 微信订单同步状态数据访问 */
+    private final WechatOrderSyncMapper syncMapper;
+    /** 微信订单同步日志数据访问 */
+    private final WechatOrderSyncLogMapper logMapper;
+    /** 订单服务 */
+    private final OrderService orderService;
 
     /** 支付流水缺失时使用订单级占位键，防止不同异常订单共用空键。 */
     public static String transactionKey(Order order) {
