@@ -20,8 +20,8 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wallet.entity.dos.Recharge;
 import cn.lili.modules.wallet.service.RechargeService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,17 +33,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class RechargeCashier implements CashierExecute {
-    /**
-     * 余额
-     */
-    @Autowired
-    private RechargeService rechargeService;
-    /**
-     * 设置
-     */
-    @Autowired
-    private SettingService settingService;
+
+    /** 预存款充值服务 */
+    private final RechargeService rechargeService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
 
     @Override

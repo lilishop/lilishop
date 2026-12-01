@@ -12,8 +12,8 @@ import cn.lili.modules.payment.service.PaymentService;
 import cn.lili.modules.payment.service.RefundLogService;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,17 +25,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class BankTransferPlugin implements Payment {
-    /**
-     * 退款日志
-     */
-    @Autowired
-    private RefundLogService refundLogService;
-    /**
-     * 支付日志
-     */
-    @Autowired
-    private PaymentService paymentService;
+
+    /** 退款日志服务 */
+    private final RefundLogService refundLogService;
+    /** 支付服务 */
+    private final PaymentService paymentService;
 
     @Override
     public void refund(RefundLog refundLog) {

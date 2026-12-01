@@ -11,7 +11,6 @@ import cn.lili.modules.payment.kit.params.CashierExecute;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -36,14 +35,12 @@ class PaymentServiceImplDuplicatePaymentTest {
 
     @BeforeEach
     void setUp() {
-        paymentService = new PaymentServiceImpl();
         cashierSupport = mock(CashierSupport.class);
         orderCashier = mock(CashierExecute.class);
 
         when(orderCashier.cashierEnum()).thenReturn(CashierEnum.ORDER);
 
-        ReflectionTestUtils.setField(paymentService, "cashierSupport", cashierSupport);
-        ReflectionTestUtils.setField(paymentService, "cashierExecutes", List.of(orderCashier));
+        paymentService = new PaymentServiceImpl(List.of(orderCashier), cashierSupport);
     }
 
     /**

@@ -40,8 +40,8 @@ import com.alipay.api.response.AlipayFundTransUniTransferResponse;
 import com.alipay.api.response.AlipayTradeRefundResponse;
 import com.alipay.api.response.AlipayTradeQueryResponse;
 import com.alipay.api.response.AlipayTradeCloseResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,32 +56,19 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AliPayPlugin implements Payment {
-    /**
-     * 支付日志
-     */
-    @Autowired
-    private PaymentService paymentService;
-    /**
-     * 退款日志
-     */
-    @Autowired
-    private RefundLogService refundLogService;
-    /**
-     * 收银台
-     */
-    @Autowired
-    private CashierSupport cashierSupport;
-    /**
-     * 设置
-     */
-    @Autowired
-    private SettingService settingService;
-    /**
-     * 订单服务
-     */
-    @Autowired
-    private OrderService orderService;
+
+    /** 支付服务 */
+    private final PaymentService paymentService;
+    /** 退款日志服务 */
+    private final RefundLogService refundLogService;
+    /** 收银台支撑服务 */
+    private final CashierSupport cashierSupport;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+    /** 订单服务 */
+    private final OrderService orderService;
     @Override
     public ResultMessage<Object> h5pay(HttpServletRequest request, HttpServletResponse response, PayParam payParam) {
 
@@ -307,121 +294,6 @@ public class AliPayPlugin implements Payment {
     }
 
     /**
-     * 验证支付结果
-     *
-     * @param request 请求
-     */
-    private void checkPaymentResult(HttpServletRequest request) {
-        try {
-            AlipayPaymentSetting alipayPaymentSetting = alipayPaymentSetting();
-            //获取支付宝反馈信息
-            Map<String, String> map = AliPayApi.toMap(request);
-            // 应用在return_url附加的定位参数不属于支付宝签名字段，仅用于跳转；
-            // 成功页仍校验登录人归属和异步通知落库状态，不能凭这些参数认定支付成功。
-            map.remove("paymentSn");
-            map.remove("contextType");
-            map.remove("paidMemberSn");
-            log.info("同步回调：{}", JSONUtil.toJsonStr(map));
-            boolean verifyResult = AlipaySignature.rsaCertCheckV1(map, alipayPaymentSetting.getAlipayPublicCertPath(), "UTF-8",
-                    "RSA2");
-            if (verifyResult) {
-                log.info("支付回调通知：支付成功-参数：{}", map);
-            } else {
-                log.info("支付回调通知：支付失败-参数：{}", map);
-            }
-
-            ConnectSetting connectSetting = JSONUtil.toBean(
-                    settingService.get(SettingEnum.CONNECT_SETTING.name()).getSettingValue(), ConnectSetting.class);
-            String paidMemberSn = request.getParameter("paidMemberSn");
-            String target = paidMemberSn != null && paidMemberSn.matches("PM[0-9]+")
-                    ? "/pages/mine/paidMember?payment_sn=" + paidMemberSn : "/pages/order/myOrder?status=0";
-            String paymentSn = request.getParameter("paymentSn");
-            String contextType = request.getParameter("contextType");
-            if (verifyResult && paymentSn != null && paymentSn.matches("[A-Za-z0-9_-]{1,64}")
-                    && java.util.Set.of("ORDER", "TRADE", "RECHARGE").contains(java.util.Objects.toString(contextType, ""))) {
-                target = "/pages/cart/payment/success?paymentMethod=ALIPAY&sn=" + paymentSn + "&orderType=" + contextType;
-            }
-            ThreadContextHolder.getHttpResponse().sendRedirect(connectSetting.getWap() + target);
-        } catch (Exception e) {
-            log.error("支付回调同步通知异常", e);
-        }
-
-    }
-
-    /**
-     * 验证支付结果
-     *
-     * @param request
-     */
-    boolean verifyNotify(HttpServletRequest request) {
-        try {
-            AlipayPaymentSetting alipayPaymentSetting = alipayPaymentSetting();
-            //获取支付宝反馈信息
-            Map<String, String> map = AliPayApi.toMap(request);
-            log.info("支付回调响应：{}", JSONUtil.toJsonStr(map));
-            boolean verifyResult = AlipaySignature.rsaCertCheckV1(map, alipayPaymentSetting.getAlipayPublicCertPath(), "UTF-8",
-                    "RSA2");
-            if (!verifyResult) {
-                log.warn("支付回调通知：验签失败-参数：{}", map);
-                return false;
-            }
-            //支付完成判定
-            if (!"TRADE_FINISHED".equals(map.get("trade_status")) &&
-                    !"TRADE_SUCCESS".equals(map.get("trade_status"))) {
-                log.info("支付回调通知：非成功终态 trade_status={}", map.get("trade_status"));
-                return false;
-            }
-            // 校验 app_id 是否匹配本商户配置
-            String notifyAppId = map.get("app_id");
-            if (CharSequenceUtil.isEmpty(notifyAppId) || !notifyAppId.equals(alipayPaymentSetting.getAppId())) {
-                log.error("支付回调通知：app_id 不匹配，通知 appId={}, 系统配置 appId={}", notifyAppId, alipayPaymentSetting.getAppId());
-                return false;
-            }
-            String payParamStr = map.get("passback_params");
-            String payParamJson = java.net.URLDecoder.decode(payParamStr, "UTF-8");
-            PayParam payParam = BeanUtil.formatKeyValuePair(payParamJson, new PayParam());
-
-            String tradeNo = map.get("trade_no");
-            BigDecimal totalAmount = new BigDecimal(map.get("total_amount"));
-            PaymentSuccessParams paymentSuccessParams =
-                    new PaymentSuccessParams(PaymentMethodEnum.ALIPAY.name(), tradeNo, totalAmount, payParam);
-
-            paymentService.success(paymentSuccessParams);
-            log.info("支付回调通知：支付成功-参数：{},回调参数:{}", map, payParam);
-            return true;
-        } catch (AlipayApiException e) {
-            log.error("支付回调通知支付宝API异常", e);
-            return false;
-        } catch (java.io.UnsupportedEncodingException e) {
-            log.error("URL 解码异常", e);
-            return false;
-        } catch (Exception e) {
-            log.error("支付回调通知系统异常", e);
-            return false;
-        }
-    }
-
-    /**
-     * 修改订单支付单号与支付方式
-     *
-     * @param payParam   支付参数
-     * @param outOrderNo 第三方订单号
-     */
-    private void updateOrderPayNo(PayParam payParam, String outOrderNo) {
-        if ("ORDER".equals(payParam.getOrderType())) {
-            orderService.update(new LambdaUpdateWrapper<Order>()
-                    .eq(Order::getSn, payParam.getSn())
-                    .set(Order::getPayOrderNo, outOrderNo)
-                    .set(Order::getPaymentMethod, PaymentMethodEnum.ALIPAY.name()));
-        } else if ("TRADE".equals(payParam.getOrderType())) {
-            orderService.update(new LambdaUpdateWrapper<Order>()
-                    .eq(Order::getTradeSn, payParam.getSn())
-                    .set(Order::getPayOrderNo, outOrderNo)
-                    .set(Order::getPaymentMethod, PaymentMethodEnum.ALIPAY.name()));
-        }
-    }
-
-    /**
      * 主动查询支付宝订单状态
      *
      * @param outTradeNo 外部商户单号（对应 Order.payOrderNo）
@@ -515,6 +387,122 @@ public class AliPayPlugin implements Payment {
             }
         } catch (Exception e) {
             log.warn("支付宝关单异常，outTradeNo={}", outTradeNo, e);
+        }
+    }
+
+    /**
+     * 验证支付结果
+     *
+     * @param request 请求
+     * @return 是否验证通过并完成处理
+     */
+    boolean verifyNotify(HttpServletRequest request) {
+        try {
+            AlipayPaymentSetting alipayPaymentSetting = alipayPaymentSetting();
+            //获取支付宝反馈信息
+            Map<String, String> map = AliPayApi.toMap(request);
+            log.info("支付回调响应：{}", JSONUtil.toJsonStr(map));
+            boolean verifyResult = AlipaySignature.rsaCertCheckV1(map, alipayPaymentSetting.getAlipayPublicCertPath(), "UTF-8",
+                    "RSA2");
+            if (!verifyResult) {
+                log.warn("支付回调通知：验签失败-参数：{}", map);
+                return false;
+            }
+            //支付完成判定
+            if (!"TRADE_FINISHED".equals(map.get("trade_status")) &&
+                    !"TRADE_SUCCESS".equals(map.get("trade_status"))) {
+                log.info("支付回调通知：非成功终态 trade_status={}", map.get("trade_status"));
+                return false;
+            }
+            // 校验 app_id 是否匹配本商户配置
+            String notifyAppId = map.get("app_id");
+            if (CharSequenceUtil.isEmpty(notifyAppId) || !notifyAppId.equals(alipayPaymentSetting.getAppId())) {
+                log.error("支付回调通知：app_id 不匹配，通知 appId={}, 系统配置 appId={}", notifyAppId, alipayPaymentSetting.getAppId());
+                return false;
+            }
+            String payParamStr = map.get("passback_params");
+            String payParamJson = java.net.URLDecoder.decode(payParamStr, "UTF-8");
+            PayParam payParam = BeanUtil.formatKeyValuePair(payParamJson, new PayParam());
+
+            String tradeNo = map.get("trade_no");
+            BigDecimal totalAmount = new BigDecimal(map.get("total_amount"));
+            PaymentSuccessParams paymentSuccessParams =
+                    new PaymentSuccessParams(PaymentMethodEnum.ALIPAY.name(), tradeNo, totalAmount, payParam);
+
+            paymentService.success(paymentSuccessParams);
+            log.info("支付回调通知：支付成功-参数：{},回调参数:{}", map, payParam);
+            return true;
+        } catch (AlipayApiException e) {
+            log.error("支付回调通知支付宝API异常", e);
+            return false;
+        } catch (java.io.UnsupportedEncodingException e) {
+            log.error("URL 解码异常", e);
+            return false;
+        } catch (Exception e) {
+            log.error("支付回调通知系统异常", e);
+            return false;
+        }
+    }
+
+    /**
+     * 验证支付结果
+     *
+     * @param request 请求
+     */
+    private void checkPaymentResult(HttpServletRequest request) {
+        try {
+            AlipayPaymentSetting alipayPaymentSetting = alipayPaymentSetting();
+            //获取支付宝反馈信息
+            Map<String, String> map = AliPayApi.toMap(request);
+            // 应用在return_url附加的定位参数不属于支付宝签名字段，仅用于跳转；
+            // 成功页仍校验登录人归属和异步通知落库状态，不能凭这些参数认定支付成功。
+            map.remove("paymentSn");
+            map.remove("contextType");
+            map.remove("paidMemberSn");
+            log.info("同步回调：{}", JSONUtil.toJsonStr(map));
+            boolean verifyResult = AlipaySignature.rsaCertCheckV1(map, alipayPaymentSetting.getAlipayPublicCertPath(), "UTF-8",
+                    "RSA2");
+            if (verifyResult) {
+                log.info("支付回调通知：支付成功-参数：{}", map);
+            } else {
+                log.info("支付回调通知：支付失败-参数：{}", map);
+            }
+
+            ConnectSetting connectSetting = JSONUtil.toBean(
+                    settingService.get(SettingEnum.CONNECT_SETTING.name()).getSettingValue(), ConnectSetting.class);
+            String paidMemberSn = request.getParameter("paidMemberSn");
+            String target = paidMemberSn != null && paidMemberSn.matches("PM[0-9]+")
+                    ? "/pages/mine/paidMember?payment_sn=" + paidMemberSn : "/pages/order/myOrder?status=0";
+            String paymentSn = request.getParameter("paymentSn");
+            String contextType = request.getParameter("contextType");
+            if (verifyResult && paymentSn != null && paymentSn.matches("[A-Za-z0-9_-]{1,64}")
+                    && java.util.Set.of("ORDER", "TRADE", "RECHARGE").contains(java.util.Objects.toString(contextType, ""))) {
+                target = "/pages/cart/payment/success?paymentMethod=ALIPAY&sn=" + paymentSn + "&orderType=" + contextType;
+            }
+            ThreadContextHolder.getHttpResponse().sendRedirect(connectSetting.getWap() + target);
+        } catch (Exception e) {
+            log.error("支付回调同步通知异常", e);
+        }
+
+    }
+
+    /**
+     * 修改订单支付单号与支付方式
+     *
+     * @param payParam   支付参数
+     * @param outOrderNo 第三方订单号
+     */
+    private void updateOrderPayNo(PayParam payParam, String outOrderNo) {
+        if ("ORDER".equals(payParam.getOrderType())) {
+            orderService.update(new LambdaUpdateWrapper<Order>()
+                    .eq(Order::getSn, payParam.getSn())
+                    .set(Order::getPayOrderNo, outOrderNo)
+                    .set(Order::getPaymentMethod, PaymentMethodEnum.ALIPAY.name()));
+        } else if ("TRADE".equals(payParam.getOrderType())) {
+            orderService.update(new LambdaUpdateWrapper<Order>()
+                    .eq(Order::getTradeSn, payParam.getSn())
+                    .set(Order::getPayOrderNo, outOrderNo)
+                    .set(Order::getPaymentMethod, PaymentMethodEnum.ALIPAY.name()));
         }
     }
 

@@ -13,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,7 +30,6 @@ class RefundFailureExceptionTest {
     @Test
     @DisplayName("余额退款失败时抛出ServiceException阻断流程")
     void walletRefundThrowsExceptionOnFailure() {
-        WalletPlugin walletPlugin = new WalletPlugin();
         RedissonClient redisson = mock(RedissonClient.class);
         RLock lock = mock(RLock.class);
         when(redisson.getLock(anyString())).thenReturn(lock);
@@ -42,9 +40,7 @@ class RefundFailureExceptionTest {
         MemberWalletService memberWalletService = mock(MemberWalletService.class);
         doThrow(new RuntimeException("数据库死锁")).when(memberWalletService).increase(any(MemberWalletUpdateDTO.class));
 
-        ReflectionTestUtils.setField(walletPlugin, "redisson", redisson);
-        ReflectionTestUtils.setField(walletPlugin, "refundLogService", refundLogService);
-        ReflectionTestUtils.setField(walletPlugin, "memberWalletService", memberWalletService);
+        WalletPlugin walletPlugin = new WalletPlugin(null, refundLogService, memberWalletService, null, redisson);
 
         RefundLog refundLog = RefundLog.builder()
                 .isRefund(false)
@@ -64,10 +60,9 @@ class RefundFailureExceptionTest {
     @Test
     @DisplayName("线下转账退款保存失败时抛出ServiceException")
     void bankTransferRefundThrowsExceptionOnSaveFailure() {
-        BankTransferPlugin plugin = new BankTransferPlugin();
         RefundLogService refundLogService = mock(RefundLogService.class);
         doThrow(new RuntimeException("数据库写入失败")).when(refundLogService).save(any(RefundLog.class));
-        ReflectionTestUtils.setField(plugin, "refundLogService", refundLogService);
+        BankTransferPlugin plugin = new BankTransferPlugin(refundLogService, null);
 
         RefundLog refundLog = RefundLog.builder().build();
 
@@ -79,10 +74,9 @@ class RefundFailureExceptionTest {
     @Test
     @DisplayName("零元未实际支付退款保存失败时抛出ServiceException")
     void notActuallyPaidRefundThrowsExceptionOnSaveFailure() {
-        NotActuallyPaidPlugin plugin = new NotActuallyPaidPlugin();
         RefundLogService refundLogService = mock(RefundLogService.class);
         doThrow(new RuntimeException("数据库写入失败")).when(refundLogService).save(any(RefundLog.class));
-        ReflectionTestUtils.setField(plugin, "refundLogService", refundLogService);
+        NotActuallyPaidPlugin plugin = new NotActuallyPaidPlugin(refundLogService, null);
 
         RefundLog refundLog = RefundLog.builder().build();
 

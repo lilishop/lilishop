@@ -39,9 +39,8 @@ import cn.lili.modules.store.service.StoreService;
 import cn.lili.modules.system.entity.dto.AppointmentOrderSetting;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,44 +58,35 @@ import java.util.*;
  */
 @Slf4j
 @Service
-public class AppointmentServiceImpl extends ServiceImpl<AppointmentGoodsExtMapper, AppointmentGoodsExt>
-        implements AppointmentService {
+@RequiredArgsConstructor
+public class AppointmentServiceImpl implements AppointmentService {
 
-    @Autowired
-    private AppointmentSlotTemplateMapper slotTemplateMapper;
-
-    @Autowired
-    private AppointmentSystemFormMapper systemFormMapper;
-
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-
-    @Autowired
-    private StoreService storeService;
-
-    @Autowired
-    private AppointmentStaffSupport appointmentStaffSupport;
-
-    @Autowired
-    private AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
-
-    @Autowired
-    private AppointmentConfigSupport appointmentConfigSupport;
-
-    @Autowired
-    private AppointmentWorkOrderSupport appointmentWorkOrderSupport;
-
-    @Autowired
-    private AppointmentSlotStockSupport appointmentSlotStockSupport;
-
-    @Autowired
-    private AppointmentVerificationSupport appointmentVerificationSupport;
-
-    @Autowired
-    private AppointmentAfterSaleSupport appointmentAfterSaleSupport;
-
-    @Autowired
-    private AppointmentCheckoutSupport appointmentCheckoutSupport;
+    /** 预约商品扩展数据访问 */
+    private final AppointmentGoodsExtMapper appointmentGoodsExtMapper;
+    /** 预约时段模板数据访问 */
+    private final AppointmentSlotTemplateMapper slotTemplateMapper;
+    /** 预约系统表单数据访问 */
+    private final AppointmentSystemFormMapper systemFormMapper;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** 预约服务人员支撑 */
+    private final AppointmentStaffSupport appointmentStaffSupport;
+    /** 预约商品元数据支撑 */
+    private final AppointmentGoodsMetadataSupport appointmentGoodsMetadataSupport;
+    /** 预约配置支撑 */
+    private final AppointmentConfigSupport appointmentConfigSupport;
+    /** 预约工单支撑 */
+    private final AppointmentWorkOrderSupport appointmentWorkOrderSupport;
+    /** 预约时段库存支撑 */
+    private final AppointmentSlotStockSupport appointmentSlotStockSupport;
+    /** 预约核销支撑 */
+    private final AppointmentVerificationSupport appointmentVerificationSupport;
+    /** 预约售后退款支撑 */
+    private final AppointmentAfterSaleSupport appointmentAfterSaleSupport;
+    /** 预约下单结算支撑 */
+    private final AppointmentCheckoutSupport appointmentCheckoutSupport;
 
     @Override
     public void validateAddToCart(String skuId, Integer num, String cartType) {
@@ -206,7 +196,7 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentGoodsExtMappe
 
     @Override
     public AppointmentGoodsExtVO getGoodsExt(String goodsId) {
-        AppointmentGoodsExt ext = this.getOne(new LambdaQueryWrapper<AppointmentGoodsExt>()
+        AppointmentGoodsExt ext = appointmentGoodsExtMapper.selectOne(new LambdaQueryWrapper<AppointmentGoodsExt>()
                 .eq(AppointmentGoodsExt::getGoodsId, goodsId)
                 .eq(AppointmentGoodsExt::getDeleteFlag, false));
         if (ext == null) {

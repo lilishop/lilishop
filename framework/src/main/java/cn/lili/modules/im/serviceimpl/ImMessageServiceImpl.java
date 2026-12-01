@@ -9,17 +9,17 @@ import cn.lili.modules.im.entity.dos.ImMessage;
 import cn.lili.modules.im.entity.dto.MessageQueryParams;
 import cn.lili.modules.im.mapper.ImMessageMapper;
 import cn.lili.modules.im.service.ImMessageService;
-import cn.lili.modules.im.service.ImTalkService;
 import cn.lili.mybatis.util.PageUtil;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -32,9 +32,47 @@ import java.util.Objects;
 @Slf4j
 @Service
 @Transactional(rollbackFor = Exception.class)
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
-public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage> implements ImMessageService {
+@RequiredArgsConstructor
+public class ImMessageServiceImpl implements ImMessageService {
 
+    /** IM 消息数据访问 */
+    private final ImMessageMapper imMessageMapper;
+
+    @Override
+    public ImMessage getById(String id) {
+        return imMessageMapper.selectById(id);
+    }
+
+    @Override
+    public boolean save(ImMessage imMessage) {
+        return imMessageMapper.insert(imMessage) > 0;
+    }
+
+    @Override
+    public boolean updateById(ImMessage imMessage) {
+        return imMessageMapper.updateById(imMessage) > 0;
+    }
+
+    @Override
+    public List<ImMessage> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return imMessageMapper.selectByIds(ids);
+    }
+
+    @Override
+    public boolean removeByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return imMessageMapper.deleteByIds(ids) > 0;
+    }
+
+    @Override
+    public long count(Wrapper<ImMessage> queryWrapper) {
+        return imMessageMapper.selectCount(queryWrapper);
+    }
 
     @Override
     public void read(String talkId, String accessToken) {
@@ -43,7 +81,7 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
         updateWrapper.eq(ImMessage::getTalkId, talkId);
         updateWrapper.eq(ImMessage::getToUser, userId);
         updateWrapper.set(ImMessage::getIsRead, true);
-        this.update(updateWrapper);
+        imMessageMapper.update(null, updateWrapper);
     }
 
     @Override
@@ -52,7 +90,7 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
         LambdaQueryWrapper<ImMessage> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ImMessage::getToUser, userId);
         queryWrapper.eq(ImMessage::getIsRead, false);
-        return this.list(queryWrapper);
+        return imMessageMapper.selectList(queryWrapper);
     }
 
     @Override
@@ -62,7 +100,7 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
         queryWrapper.and(i -> i.eq(ImMessage::getToUser, userId).and(j -> j.eq(ImMessage::getFromUser, to)));
         queryWrapper.or(i -> i.eq(ImMessage::getToUser, to).and(j -> j.eq(ImMessage::getFromUser, userId)));
         queryWrapper.orderByDesc(ImMessage::getCreateTime);
-        return this.list(queryWrapper);
+        return imMessageMapper.selectList(queryWrapper);
     }
 
     @Override
@@ -71,13 +109,13 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
         LambdaQueryWrapper<ImMessage> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ImMessage::getIsRead, false);
         queryWrapper.eq(ImMessage::getToUser, userId);
-        return this.list(queryWrapper).size() > 0;
+        return imMessageMapper.selectList(queryWrapper).size() > 0;
 
     }
 
     @Override
     public List<ImMessage> getList(MessageQueryParams messageQueryParams) {
-        List<ImMessage> messageList = this.page(PageUtil.initPage(messageQueryParams), messageQueryParams.initQueryWrapper()).getRecords();
+        List<ImMessage> messageList = imMessageMapper.selectPage(PageUtil.initPage(messageQueryParams), messageQueryParams.initQueryWrapper()).getRecords();
         ListSort(messageList);
         readMessage(messageList);
         return messageList;
@@ -86,19 +124,19 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
     @Override
     public Long unreadMessageCount() {
         AuthUser currentUser = UserContext.getCurrentUser();
-        if(currentUser == null){
+        if (currentUser == null) {
             throw new ServiceException(ResultCode.USER_NOT_LOGIN);
         }
-        return this.count(new LambdaQueryWrapper<ImMessage>().eq(ImMessage::getToUser,currentUser.getId()).eq(ImMessage::getIsRead,false));
+        return imMessageMapper.selectCount(new LambdaQueryWrapper<ImMessage>().eq(ImMessage::getToUser, currentUser.getId()).eq(ImMessage::getIsRead, false));
     }
 
     @Override
     public void cleanUnreadMessage() {
         AuthUser currentUser = UserContext.getCurrentUser();
-        if(currentUser == null){
+        if (currentUser == null) {
             throw new ServiceException(ResultCode.USER_NOT_LOGIN);
         }
-        this.update(new LambdaUpdateWrapper<ImMessage>().eq(ImMessage::getToUser,currentUser.getId()).set(ImMessage::getIsRead,true));
+        imMessageMapper.update(null, new LambdaUpdateWrapper<ImMessage>().eq(ImMessage::getToUser, currentUser.getId()).set(ImMessage::getIsRead, true));
     }
 
     /**
@@ -135,19 +173,19 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
             //判断用户类型
             AuthUser authUser = Objects.requireNonNull(UserContext.getCurrentUser());
             String toUserId = "";
-            if(UserEnums.MEMBER.equals(authUser.getRole())){
+            if (UserEnums.MEMBER.equals(authUser.getRole())) {
                 toUserId = authUser.getId();
-            }else if(UserEnums.STORE.equals(authUser.getRole())){
+            } else if (UserEnums.STORE.equals(authUser.getRole())) {
                 toUserId = authUser.getStoreId();
             }
             //发送给自己的未读信息进行已读操作
             for (ImMessage imMessage : messageList) {
-                if(Boolean.FALSE.equals(imMessage.getIsRead()) && imMessage.getToUser().equals(toUserId)){
+                if (Boolean.FALSE.equals(imMessage.getIsRead()) && imMessage.getToUser().equals(toUserId)) {
                     imMessage.setIsRead(true);
                 }
             }
+            imMessageMapper.updateById(messageList);
         }
-        this.updateBatchById(messageList);
     }
 
 }

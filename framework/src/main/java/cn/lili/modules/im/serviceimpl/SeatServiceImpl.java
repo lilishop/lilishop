@@ -12,8 +12,7 @@ import cn.lili.modules.im.mapper.SeatMapper;
 import cn.lili.modules.im.service.SeatService;
 import cn.lili.modules.im.token.SeatTokenGenerate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,19 +29,18 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
-public class SeatServiceImpl extends ServiceImpl<SeatMapper, Seat> implements SeatService {
+@RequiredArgsConstructor
+public class SeatServiceImpl implements SeatService {
 
+    /** 快捷登录缓存前缀 */
+    private static final String PREFIX = "{quick_login}_";
 
-    @Autowired
-    private SeatTokenGenerate seatTokenGenerate;
-
-    @Autowired
-    private Cache<String> cache;
-
-    /**
-     * 快捷登录缓存前缀
-     */
-    private static String prefix = "{quick_login}_";
+    /** 坐席数据访问 */
+    private final SeatMapper seatMapper;
+    /** 坐席令牌生成器 */
+    private final SeatTokenGenerate seatTokenGenerate;
+    /** 缓存服务 */
+    private final Cache<String> cache;
 
 
     @Override
@@ -50,7 +48,7 @@ public class SeatServiceImpl extends ServiceImpl<SeatMapper, Seat> implements Se
 
         LambdaQueryWrapper<Seat> seatLambdaQueryWrapper = new LambdaQueryWrapper<>();
         seatLambdaQueryWrapper.eq(Seat::getTenantId, storeId);
-        List<Seat> list = this.list(seatLambdaQueryWrapper);
+        List<Seat> list = seatMapper.selectList(seatLambdaQueryWrapper);
 
         //转换模型为VO
         List<SeatVO> results = list.stream().map(item -> (SeatVO) item).collect(Collectors.toList());
@@ -80,14 +78,14 @@ public class SeatServiceImpl extends ServiceImpl<SeatMapper, Seat> implements Se
     @Override
     public String createQuickLoginCode(String username) {
         String code = UUID.randomUUID().toString();
-        cache.put(prefix + code, username, 20L);
+        cache.put(PREFIX + code, username, 20L);
         return code;
     }
 
     @Override
     public Token quickLogin(String code) {
-        String username = cache.get(prefix + code);
-        cache.remove(prefix + code);
+        String username = cache.get(PREFIX + code);
+        cache.remove(PREFIX + code);
         if (StringUtils.isEmpty(username)) {
             throw new ServiceException(ResultCode.ERROR);
         }
@@ -104,7 +102,7 @@ public class SeatServiceImpl extends ServiceImpl<SeatMapper, Seat> implements Se
     public Seat findByUsername(String username) {
         LambdaQueryWrapper<Seat> seatLambdaQueryWrapper = new LambdaQueryWrapper<>();
         seatLambdaQueryWrapper.eq(Seat::getUsername, username);
-        return this.getOne(seatLambdaQueryWrapper);
+        return seatMapper.selectOne(seatLambdaQueryWrapper);
     }
 
 

@@ -17,14 +17,14 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.service.StoreService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -36,17 +36,37 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
-public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> implements ImTalkService {
+@RequiredArgsConstructor
+public class ImTalkServiceImpl implements ImTalkService {
 
-    @Autowired
-    private MemberService memberService;
+    /** 聊天会话数据访问 */
+    private final ImTalkMapper imTalkMapper;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** IM 消息服务 */
+    private final ImMessageService imMessageService;
 
-    @Autowired
-    private StoreService storeService;
+    @Override
+    public ImTalk getById(String id) {
+        return imTalkMapper.selectById(id);
+    }
 
-    @Autowired
-    private ImMessageService imMessageService;
+    @Override
+    public List<ImTalk> list(Wrapper<ImTalk> queryWrapper) {
+        return imTalkMapper.selectList(queryWrapper);
+    }
+
+    @Override
+    public boolean updateBatchById(Collection<ImTalk> entityList) {
+        if (entityList == null || entityList.isEmpty()) {
+            return false;
+        }
+        imTalkMapper.updateById(entityList);
+        return true;
+    }
+
     @Override
     public ImTalk getTalkByUser(String userId) {
         LambdaQueryWrapper<ImTalk> queryWrapper = new LambdaQueryWrapper<>();
@@ -62,7 +82,7 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
         //小数在前保证永远是同一个对话
         String finalSelfId = selfId;
         queryWrapper.and(wq -> wq.eq(ImTalk::getUserId2, userId).eq(ImTalk::getUserId1, finalSelfId).or().eq(ImTalk::getUserId2, finalSelfId).eq(ImTalk::getUserId1, userId));
-        ImTalk imTalk = this.getOne(queryWrapper);
+        ImTalk imTalk = imTalkMapper.selectOne(queryWrapper);
         //如果没有聊天，则创建聊天
         if (imTalk == null) {
             //当自己为店铺时
@@ -86,7 +106,7 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
                     imTalk = new ImTalk(self, otherMember);
                 }
             }
-            this.save(imTalk);
+            imTalkMapper.insert(imTalk);
         }
         return imTalk;
     }
@@ -106,7 +126,7 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
         //小数在前保证永远是同一个对话
         String finalSelfId = selfId;
         queryWrapper.and(wq -> wq.eq(ImTalk::getUserId2, userId).eq(ImTalk::getUserId1, finalSelfId).or().eq(ImTalk::getUserId2, finalSelfId).eq(ImTalk::getUserId1, userId));
-        ImTalk imTalk = this.getOne(queryWrapper);
+        ImTalk imTalk = imTalkMapper.selectOne(queryWrapper);
         //如果没有聊天，则创建聊天
         if (imTalk == null) {
             //当自己为店铺时
@@ -130,29 +150,14 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
                     imTalk = new ImTalk(self, otherMember);
                 }
             }
-            this.save(imTalk);
+            imTalkMapper.insert(imTalk);
         }
         return new ImTalkVO(imTalk, currentUser.getId());
     }
 
-    /**
-     * 发起聊天后，如果聊天不可见为true，则需要修正
-     *
-     * @param imTalk 对话信息
-     */
-    private ImTalk check(ImTalk imTalk) {
-        if (imTalk.getDisable1() || imTalk.getDisable2()) {
-            imTalk.setDisable1(false);
-            imTalk.setDisable2(false);
-            this.updateById(imTalk);
-
-        }
-        return imTalk;
-    }
-
     @Override
     public void top(String id, Boolean top) {
-        ImTalk imTalk = this.getById(id);
+        ImTalk imTalk = imTalkMapper.selectById(id);
         if (imTalk.getUserId1().equals(UserContext.getCurrentUser().getId())) {
             imTalk.setTop1(top);
         } else if (imTalk.getUserId2().equals(UserContext.getCurrentUser().getId())) {
@@ -160,28 +165,28 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
         } else {
             throw new ServiceException(ResultCode.ERROR);
         }
-        this.updateById(imTalk);
+        imTalkMapper.updateById(imTalk);
     }
 
     @Override
     public void disable(String id) {
-        ImTalk imTalk = this.getById(id);
+        ImTalk imTalk = imTalkMapper.selectById(id);
         if (imTalk.getUserId1().equals(UserContext.getCurrentUser().getId())) {
             imTalk.setDisable1(true);
-            this.updateById(imTalk);
+            imTalkMapper.updateById(imTalk);
         } else if (imTalk.getUserId2().equals(UserContext.getCurrentUser().getId())) {
             imTalk.setDisable2(true);
-            this.updateById(imTalk);
+            imTalkMapper.updateById(imTalk);
         }
     }
 
     @Override
     public boolean updateLastTalkMessage(String talkId, String lastTalkMessage, java.util.Date lastTalkTime, String lastMessageType) {
-        return this.update(new LambdaUpdateWrapper<ImTalk>()
+        return imTalkMapper.update(null, new LambdaUpdateWrapper<ImTalk>()
                 .eq(ImTalk::getId, talkId)
                 .set(ImTalk::getLastTalkMessage, lastTalkMessage)
                 .set(ImTalk::getLastTalkTime, lastTalkTime)
-                .set(ImTalk::getLastMessageType, lastMessageType));
+                .set(ImTalk::getLastMessageType, lastMessageType)) > 0;
     }
 
     @Override
@@ -196,7 +201,7 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
             queryWrapper.and(wq -> wq.ne(ImTalk::getUserId1, authUser.getId()).like(ImTalk::getName1, imTalkQueryParams.getUserName()).or().ne(ImTalk::getUserId2, authUser.getId()).like(ImTalk::getName2, imTalkQueryParams.getUserName()));
         }
         queryWrapper.orderByDesc(ImTalk::getLastTalkTime);
-        List<ImTalk> imTalks = this.list(queryWrapper);
+        List<ImTalk> imTalks = imTalkMapper.selectList(queryWrapper);
         List<ImTalkVO> imTalkVOList = imTalks.stream().map(imTalk -> new ImTalkVO(imTalk, authUser.getId())).collect(Collectors.toList());
         getUnread(imTalkVOList);
         return imTalkVOList;
@@ -214,11 +219,25 @@ public class ImTalkServiceImpl extends ServiceImpl<ImTalkMapper, ImTalk> impleme
             queryWrapper.and(wq -> wq.ne(ImTalk::getUserId1, authUser.getStoreId()).like(ImTalk::getName1, imTalkQueryParams.getUserName()).or().ne(ImTalk::getUserId2, authUser.getStoreId()).like(ImTalk::getName2, imTalkQueryParams.getUserName()));
         }
         queryWrapper.orderByDesc(ImTalk::getLastTalkTime);
-        List<ImTalk> imTalks = this.list(queryWrapper);
+        List<ImTalk> imTalks = imTalkMapper.selectList(queryWrapper);
 
         List<ImTalkVO> imTalkVOList = imTalks.stream().map(imTalk -> new ImTalkVO(imTalk, authUser.getStoreId())).collect(Collectors.toList());
         getUnread(imTalkVOList);
         return imTalkVOList;
+    }
+
+    /**
+     * 发起聊天后，如果聊天不可见为true，则需要修正
+     *
+     * @param imTalk 对话信息
+     */
+    private ImTalk check(ImTalk imTalk) {
+        if (imTalk.getDisable1() || imTalk.getDisable2()) {
+            imTalk.setDisable1(false);
+            imTalk.setDisable2(false);
+            imTalkMapper.updateById(imTalk);
+        }
+        return imTalk;
     }
 
     /**

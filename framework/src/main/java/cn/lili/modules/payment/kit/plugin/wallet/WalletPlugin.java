@@ -19,10 +19,10 @@ import cn.lili.modules.wallet.entity.dto.MemberWalletUpdateDTO;
 import cn.lili.modules.wallet.entity.enums.DepositServiceTypeEnum;
 import cn.lili.modules.wallet.service.MemberWalletService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,31 +37,19 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WalletPlugin implements Payment {
 
-    /**
-     * 支付日志
-     */
-    @Autowired
-    private PaymentService paymentService;
-    /**
-     * 退款日志
-     */
-    @Autowired
-    private RefundLogService refundLogService;
-    /**
-     * 客户余额
-     */
-    @Autowired
-    private MemberWalletService memberWalletService;
-    /**
-     * 收银台
-     */
-    @Autowired
-    private CashierSupport cashierSupport;
-
-    @Autowired
-    private RedissonClient redisson;
+    /** 支付服务 */
+    private final PaymentService paymentService;
+    /** 退款日志服务 */
+    private final RefundLogService refundLogService;
+    /** 客户余额服务 */
+    private final MemberWalletService memberWalletService;
+    /** 收银台支撑服务 */
+    private final CashierSupport cashierSupport;
+    /** Redisson 分布式锁客户端 */
+    private final RedissonClient redisson;
 
     @Override
     public ResultMessage<Object> h5pay(HttpServletRequest request, HttpServletResponse response, PayParam payParam) {
@@ -98,28 +86,6 @@ public class WalletPlugin implements Payment {
     }
 
     /**
-     * 保存支付日志
-     *
-     * @param payParam 支付参数
-     */
-    private void savePaymentLog(PayParam payParam) {
-        //同一个客户如果在不同的客户端使用预存款支付，会存在同时支付，无法保证预存款的正确性，所以对客户加锁
-        RLock lock = redisson.getLock(UserContext.getCurrentUser().getId() + "");
-        lock.lock();
-        try {
-            //获取支付收银参数
-            CashierParam cashierParam = cashierSupport.cashierParam(payParam);
-            if (cashierParam.getSupport() == null || !cashierParam.getSupport().contains(PaymentMethodEnum.WALLET.name())) {
-                log.warn("余额支付被拒绝：当前客户端[{}]未启用余额支付，sn={}", payParam.getClientType(), payParam.getSn());
-                throw new ServiceException(ResultCode.PAY_NOT_SUPPORT);
-            }
-            this.callBack(payParam, cashierParam);
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    /**
      * 余额退款：按会员加锁并校验退款流水，防止订单取消、重复通知等场景同一笔退款重复入账。
      * 幂等口径为 订单编号+售后单号：取消退款售后单号固定为 ORDER_CANCEL，真实售后退款的售后单号本身唯一。
      */
@@ -150,27 +116,6 @@ public class WalletPlugin implements Payment {
         } finally {
             lock.unlock();
         }
-    }
-
-    /**
-     * 组装余额退款的变动日志详情。
-     * 订单取消退款的售后单号是占位值 ORDER_CANCEL，对客户展示为“订单取消”；
-     * 真实售后退款保留售后单号，便于按售后单核对退款来源。
-     *
-     * @param refundLog 退款日志
-     * @return 变动日志详情
-     */
-    private String buildRefundDetail(RefundLog refundLog) {
-        if ("ORDER_CANCEL".equals(refundLog.getAfterSaleNo())) {
-            return "订单[" + refundLog.getOrderSn() + "]，订单取消，退还金额[" + refundLog.getTotalAmount() + "]";
-        }
-        if (refundLog.getAfterSaleNo() != null && refundLog.getAfterSaleNo().startsWith("DUP_PAY")) {
-            return "订单[" + refundLog.getOrderSn() + "]，重复付款原路退回，退还金额[" + refundLog.getTotalAmount() + "]";
-        }
-        if (refundLog.getAfterSaleNo() != null && refundLog.getAfterSaleNo().startsWith("LATE_PAY")) {
-            return "订单[" + refundLog.getOrderSn() + "]，订单取消迟到付款原路退回，退还金额[" + refundLog.getTotalAmount() + "]";
-        }
-        return "订单[" + refundLog.getOrderSn() + "]，售后单[" + refundLog.getAfterSaleNo() + "]，退还金额[" + refundLog.getTotalAmount() + "]";
     }
 
     /**
@@ -225,6 +170,49 @@ public class WalletPlugin implements Payment {
             throw new ServiceException(ResultCode.WALLET_INSUFFICIENT);
         }
 
+    }
+
+    /**
+     * 保存支付日志
+     *
+     * @param payParam 支付参数
+     */
+    private void savePaymentLog(PayParam payParam) {
+        //同一个客户如果在不同的客户端使用预存款支付，会存在同时支付，无法保证预存款的正确性，所以对客户加锁
+        RLock lock = redisson.getLock(UserContext.getCurrentUser().getId() + "");
+        lock.lock();
+        try {
+            //获取支付收银参数
+            CashierParam cashierParam = cashierSupport.cashierParam(payParam);
+            if (cashierParam.getSupport() == null || !cashierParam.getSupport().contains(PaymentMethodEnum.WALLET.name())) {
+                log.warn("余额支付被拒绝：当前客户端[{}]未启用余额支付，sn={}", payParam.getClientType(), payParam.getSn());
+                throw new ServiceException(ResultCode.PAY_NOT_SUPPORT);
+            }
+            this.callBack(payParam, cashierParam);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * 组装余额退款的变动日志详情。
+     * 订单取消退款的售后单号是占位值 ORDER_CANCEL，对客户展示为“订单取消”；
+     * 真实售后退款保留售后单号，便于按售后单核对退款来源。
+     *
+     * @param refundLog 退款日志
+     * @return 变动日志详情
+     */
+    private String buildRefundDetail(RefundLog refundLog) {
+        if ("ORDER_CANCEL".equals(refundLog.getAfterSaleNo())) {
+            return "订单[" + refundLog.getOrderSn() + "]，订单取消，退还金额[" + refundLog.getTotalAmount() + "]";
+        }
+        if (refundLog.getAfterSaleNo() != null && refundLog.getAfterSaleNo().startsWith("DUP_PAY")) {
+            return "订单[" + refundLog.getOrderSn() + "]，重复付款原路退回，退还金额[" + refundLog.getTotalAmount() + "]";
+        }
+        if (refundLog.getAfterSaleNo() != null && refundLog.getAfterSaleNo().startsWith("LATE_PAY")) {
+            return "订单[" + refundLog.getOrderSn() + "]，订单取消迟到付款原路退回，退还金额[" + refundLog.getTotalAmount() + "]";
+        }
+        return "订单[" + refundLog.getOrderSn() + "]，售后单[" + refundLog.getAfterSaleNo() + "]，退还金额[" + refundLog.getTotalAmount() + "]";
     }
 
 }

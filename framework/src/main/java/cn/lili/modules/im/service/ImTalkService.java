@@ -3,8 +3,9 @@ package cn.lili.modules.im.service;
 import cn.lili.modules.im.entity.dos.ImTalk;
 import cn.lili.modules.im.entity.dto.IMTalkQueryParams;
 import cn.lili.modules.im.entity.vo.ImTalkVO;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
@@ -13,7 +14,31 @@ import java.util.List;
  *
  * @author Chopper
  */
-public interface ImTalkService extends IService<ImTalk> {
+public interface ImTalkService {
+
+    /**
+     * 按主键查询聊天会话
+     *
+     * @param id 会话ID
+     * @return 聊天会话
+     */
+    ImTalk getById(String id);
+
+    /**
+     * 按条件查询聊天会话列表
+     *
+     * @param queryWrapper 查询条件
+     * @return 会话列表
+     */
+    List<ImTalk> list(Wrapper<ImTalk> queryWrapper);
+
+    /**
+     * 按主键批量更新聊天会话
+     *
+     * @param entityList 会话集合
+     * @return 是否更新成功
+     */
+    boolean updateBatchById(Collection<ImTalk> entityList);
 
     /**
      * 获取与某人的聊天框

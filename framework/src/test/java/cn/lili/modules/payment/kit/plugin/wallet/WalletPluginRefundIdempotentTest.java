@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -35,15 +34,12 @@ class WalletPluginRefundIdempotentTest {
      */
     @BeforeEach
     void setUp() {
-        walletPlugin = new WalletPlugin();
         memberWalletService = mock(MemberWalletService.class);
         refundLogService = mock(RefundLogService.class);
         RedissonClient redissonClient = mock(RedissonClient.class);
         RLock lock = mock(RLock.class);
         when(redissonClient.getLock(any(String.class))).thenReturn(lock);
-        ReflectionTestUtils.setField(walletPlugin, "memberWalletService", memberWalletService);
-        ReflectionTestUtils.setField(walletPlugin, "refundLogService", refundLogService);
-        ReflectionTestUtils.setField(walletPlugin, "redisson", redissonClient);
+        walletPlugin = new WalletPlugin(null, refundLogService, memberWalletService, null, redissonClient);
     }
 
     /**

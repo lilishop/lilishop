@@ -33,16 +33,15 @@ import static org.mockito.Mockito.*;
  * @since 2026-11-25
  */
 class WechatPaymentDecimalTest {
-    private final WechatPlugin plugin = new WechatPlugin();
     private final CashierSupport cashier = mock(CashierSupport.class);
+    private final PaymentService payments = mock(PaymentService.class);
     private final WechatConfigSupport configs = mock(WechatConfigSupport.class);
+    private final WechatPlugin plugin = new WechatPlugin(cashier, payments, null, null, configs, null, null, null);
     private final WechatPaymentSetting setting = new WechatPaymentSetting();
 
     /** 注入模拟配置及收银台，任何测试均不加载真实商户配置或发送网络请求。 */
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(plugin, "cashierSupport", cashier);
-        ReflectionTestUtils.setField(plugin, "wechatConfigSupport", configs);
         when(configs.getPaymentSetting()).thenReturn(setting);
         when(configs.getWechatConfig(setting)).thenReturn(mock(Config.class));
     }
@@ -65,8 +64,6 @@ class WechatPaymentDecimalTest {
     /** 在验签解析边界模拟成功交易，验证原始整数分直达业务通知，不经过Double。 */
     @Test
     void forwardsVerifiedTransactionAmountAsDecimal() throws Exception {
-        PaymentService payments = mock(PaymentService.class);
-        ReflectionTestUtils.setField(plugin, "paymentService", payments);
         setting.setMchId("merchant");
         setting.setJsapiAppId("app");
         Transaction transaction = mock(Transaction.class, RETURNS_DEEP_STUBS);

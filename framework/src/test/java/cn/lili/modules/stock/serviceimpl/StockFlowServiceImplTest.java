@@ -15,10 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -37,7 +35,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StockFlowServiceImplTest {
 
-    @InjectMocks
     private StockFlowServiceImpl service;
 
     @Mock
@@ -46,12 +43,12 @@ class StockFlowServiceImplTest {
     @Mock
     private GoodsSkuMapper goodsSkuMapper;
 
-    /** 初始化 MyBatis 字段元数据并注入流水 Mapper，测试无需数据库。 */
+    /** 初始化 MyBatis 字段元数据并构造库存流水服务，测试无需数据库。 */
     @BeforeEach
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), StockFlow.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), GoodsSku.class);
-        ReflectionTestUtils.setField(service, "baseMapper", stockFlowMapper);
+        service = new StockFlowServiceImpl(stockFlowMapper, goodsSkuMapper);
     }
 
     /** 多条流水使用一次批量查图，商品删除不影响返回，历史名称和规格保持原样。 */

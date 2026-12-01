@@ -2,18 +2,24 @@ package cn.lili.modules.page.service;
 
 import cn.lili.modules.page.entity.dos.ArticleCategory;
 import cn.lili.modules.page.entity.vos.ArticleCategoryVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
-
 
 /**
  * 文章分类业务层
  *
- * @author Bulbasaur
- * @since 2020/11/24 17:07
+ * @author pikachu
+ * @since 2020-05-5 15:10:16
  */
-public interface ArticleCategoryService extends IService<ArticleCategory> {
+public interface ArticleCategoryService {
+
+    /**
+     * 根据 ID 查询文章分类
+     *
+     * @param id 分类 ID
+     * @return 文章分类，不存在时返回 null
+     */
+    ArticleCategory getById(String id);
 
     /**
      * 添加文章分类
@@ -34,7 +40,7 @@ public interface ArticleCategoryService extends IService<ArticleCategory> {
     /**
      * 查询所有的分类，父子关系
      *
-     * @return 文章分类
+     * @return 查询所有的分类，父子关系
      */
     List<ArticleCategoryVO> allChildren();
 
@@ -42,9 +48,7 @@ public interface ArticleCategoryService extends IService<ArticleCategory> {
      * 删除文章分类
      *
      * @param id 文章分类id
-     * @return 操作状态
+     * @return 删除结果
      */
     boolean deleteById(String id);
-
-
 }

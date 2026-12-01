@@ -1,9 +1,7 @@
 package cn.lili.modules.connect.serviceimpl;
 
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HtmlUtil;
-import cn.lili.cache.Cache;
 import cn.lili.common.enums.ClientTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
@@ -13,6 +11,8 @@ import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.token.Token;
 import cn.lili.common.utils.HttpUtils;
 import cn.lili.common.utils.UuidUtils;
+import cn.lili.message.LiliMessageTemplate;
+import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.modules.connect.entity.Connect;
 import cn.lili.modules.connect.entity.dto.AuthToken;
 import cn.lili.modules.connect.entity.dto.ConnectAuthUser;
@@ -32,23 +32,20 @@ import cn.lili.modules.system.entity.dto.connect.WechatConnectSetting;
 import cn.lili.modules.system.entity.dto.connect.dto.WechatConnectSettingItem;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.rocketmq.tags.MemberTagsEnum;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import cn.lili.message.LiliMessageTemplate;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import javax.naming.NoPermissionException;
 import java.nio.charset.StandardCharsets;
 import java.security.AlgorithmParameters;
 import java.security.Security;
@@ -62,27 +59,53 @@ import java.util.*;
  */
 @Slf4j
 @Service
-public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> implements ConnectService {
+@RequiredArgsConstructor
+public class ConnectServiceImpl implements ConnectService {
 
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private MemberService memberService;
+    /** 联合登录存储层 */
+    private final ConnectMapper connectMapper;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+    /** 客户服务 */
+    private final MemberService memberService;
+    /** 联合登录绑定支持组件 */
+    private final ConnectBindingSupport connectBindings;
+    /** 客户令牌生成器 */
+    private final MemberTokenGenerate memberTokenGenerate;
+    /** 消息队列发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
 
-    @Autowired
-    private ConnectBindingSupport connectBindings;
-    @Autowired
-    private MemberTokenGenerate memberTokenGenerate;
-    /**
-     * RocketMQ
-     */
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    /**
-     * RocketMQ配置
-     */
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    @Override
+    public Connect getOne(Wrapper<Connect> queryWrapper) {
+        return connectMapper.selectOne(queryWrapper);
+    }
+
+    @Override
+    public Connect getOne(Wrapper<Connect> queryWrapper, boolean throwEx) {
+        return connectMapper.selectOne(queryWrapper, throwEx);
+    }
+
+    @Override
+    public List<Connect> list(Wrapper<Connect> queryWrapper) {
+        return connectMapper.selectList(queryWrapper);
+    }
+
+    @Override
+    public boolean save(Connect connect) {
+        return connectMapper.insert(connect) > 0;
+    }
+
+    @Override
+    public boolean updateById(Connect connect) {
+        return connectMapper.updateById(connect) > 0;
+    }
+
+    @Override
+    public boolean remove(Wrapper<Connect> queryWrapper) {
+        return connectMapper.delete(queryWrapper) > 0;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -94,38 +117,31 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
     public void bind(String unionId, String type) {
         AuthUser authUser = Objects.requireNonNull(UserContext.getCurrentUser());
         Connect connect = new Connect(authUser.getId(), unionId, type);
-        this.save(connect);
-
-
+        connectMapper.insert(connect);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void unbind(String type) {
-
         LambdaQueryWrapper<Connect> queryWrapper = new LambdaQueryWrapper<>();
-
         queryWrapper.eq(Connect::getUserId, UserContext.getCurrentUser().getId());
         queryWrapper.eq(Connect::getUnionType, type);
-
-        this.remove(queryWrapper);
+        connectMapper.delete(queryWrapper);
     }
 
     @Override
     public List<String> bindList() {
         LambdaQueryWrapper<Connect> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Connect::getUserId, UserContext.getCurrentUser().getId());
-        List<Connect> connects = this.list(queryWrapper);
+        List<Connect> connects = connectMapper.selectList(queryWrapper);
         List<String> keys = new ArrayList<>();
         connects.forEach(item -> keys.add(item.getUnionType()));
         return keys;
     }
 
-
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Token miniProgramAutoLogin(WechatMPLoginParams params) {
-
         Map<String, String> map = new HashMap<>(3);
         //得到微信小程序联合登录信息
         JSONObject json = this.getConnect(params.getCode());
@@ -139,6 +155,72 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
 
         //微信联合登录参数
         return phoneMpBindAndLogin(map.get("sessionKey"), params, map.get("openId"), map.get("unionId"));
+    }
+
+    @Override
+    public Connect queryConnect(ConnectQueryDTO connectQueryDTO) {
+        return connectBindings.queryConnect(connectQueryDTO);
+    }
+
+    @Override
+    public void deleteByMemberId(String userId) {
+        connectBindings.deleteByMemberId(userId);
+    }
+
+    /**
+     * 成功登录，则检测cookie中的信息，进行客户绑定
+     *
+     * @param userId  用户ID
+     * @param unionId 第三方用户ID
+     * @param type    类型
+     */
+    @Override
+    public void loginBindUser(String userId, String unionId, String type) {
+        Connect existedByUnionId = this.queryConnect(
+                ConnectQueryDTO.builder().unionId(unionId).build()
+        );
+        if (existedByUnionId != null) {
+            if (!existedByUnionId.getUserId().equals(userId)) {
+                connectMapper.deleteById(existedByUnionId.getId());
+                connectMapper.insert(new Connect(userId, unionId, type));
+            } else {
+                if (!Objects.equals(existedByUnionId.getUnionType(), type)) {
+                    existedByUnionId.setUnionType(type);
+                    connectMapper.updateById(existedByUnionId);
+                }
+            }
+            return;
+        }
+        Connect connect = this.queryConnect(
+                ConnectQueryDTO.builder().unionId(unionId).unionType(type).build()
+        );
+        //如果未绑定则直接绑定
+        if (connect == null) {
+            connect = new Connect(userId, unionId, type);
+            connectMapper.insert(connect);
+            //如果已绑定不是当前用户信息则删除绑定信息，重新绑定
+        } else if (!connect.getUserId().equals(userId)) {
+            connectMapper.deleteById(connect.getId());
+            this.loginBindUser(userId, unionId, type);
+        }
+    }
+
+    /**
+     * 判断指定用户是否已绑定对应类型的联合登录账号
+     *
+     * @param userId    用户ID
+     * @param unionType 联合登录类型
+     * @return 是否已绑定
+     */
+    @Override
+    public boolean isBound(String userId, String unionType) {
+        if (StrUtil.isBlank(userId) || StrUtil.isBlank(unionType)) {
+            return false;
+        }
+        Long count = connectMapper.selectCount(new LambdaQueryWrapper<Connect>()
+                .eq(Connect::getUserId, userId)
+                .eq(Connect::getUnionType, unionType));
+        return count != null && count > 0;
     }
 
     /**
@@ -175,7 +257,6 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
             String iv = params.getIv();
             JSONObject userInfo = this.getUserInfo(encryptedData, sessionKey, iv);
 
-
             ConnectAuthUser connectAuthUser = new ConnectAuthUser();
             connectAuthUser.setUuid(openId);
             connectAuthUser.setNickname(params.getNickName());
@@ -201,70 +282,58 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
         }
     }
 
-    @Override
-    public Connect queryConnect(ConnectQueryDTO connectQueryDTO) {
-        return connectBindings.queryConnect(connectQueryDTO);
-    }
-
-    @Override
-    public void deleteByMemberId(String userId) {
-        connectBindings.deleteByMemberId(userId);
-    }
-
     /**
-     * 成功登录，则检测cookie中的信息，进行客户绑定
+     * 解密，获取微信信息。仅在密文解码边界恢复 XSS 清洗产生的 HTML 实体，
+     * 恢复后立即执行严格 Base64 解码，不将反转义后的内容用于 HTML 展示。
      *
-     * @param userId  用户ID
-     * @param unionId 第三方用户ID
-     * @param type    类型
+     * @param encryptedData 加密信息
+     * @param sessionKey    微信sessionKey
+     * @param iv            微信解密向量
+     * @return 用户信息
+     * @throws ServiceException 参数编码非法或解密失败
      */
-    @Override
-    public void loginBindUser(String userId, String unionId, String type) {
-        Connect existedByUnionId = this.queryConnect(
-                ConnectQueryDTO.builder().unionId(unionId).build()
-        );
-        if (existedByUnionId != null) {
-            if (!existedByUnionId.getUserId().equals(userId)) {
-                this.removeById(existedByUnionId.getId());
-                this.save(new Connect(userId, unionId, type));
-            } else {
-                if (!Objects.equals(existedByUnionId.getUnionType(), type)) {
-                    existedByUnionId.setUnionType(type);
-                    this.updateById(existedByUnionId);
-                }
+    public JSONObject getUserInfo(String encryptedData, String sessionKey, String iv) {
+        try {
+            // 客户端参数经过 XSS 清洗；服务端取得的 sessionKey 保持原样，禁止记录密钥和手机号明文。
+            byte[] dataByte = Base64.getDecoder().decode(HtmlUtil.unescape(encryptedData));
+            byte[] keyByte = Base64.getDecoder().decode(sessionKey);
+            byte[] ivByte = Base64.getDecoder().decode(HtmlUtil.unescape(iv));
+            //如果密钥不足16位，那么就补足
+            int base = 16;
+            if (keyByte.length % base != 0) {
+                int groups = keyByte.length / base + (keyByte.length % base != 0 ? 1 : 0);
+                byte[] temp = new byte[groups * base];
+                Arrays.fill(temp, (byte) 0);
+                System.arraycopy(keyByte, 0, temp, 0, keyByte.length);
+                keyByte = temp;
             }
-            return;
+            Security.addProvider(new BouncyCastleProvider());
+            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS7Padding");
+            SecretKeySpec spec = new SecretKeySpec(keyByte, "AES");
+            AlgorithmParameters parameters = AlgorithmParameters.getInstance("AES");
+            parameters.init(new IvParameterSpec(ivByte));
+            cipher.init(Cipher.DECRYPT_MODE, spec, parameters);
+            byte[] resultByte = cipher.doFinal(dataByte);
+            if (null != resultByte && resultByte.length > 0) {
+                String result = new String(resultByte, StandardCharsets.UTF_8);
+                return JSON.parseObject(result);
+            }
+        } catch (Exception e) {
+            log.error("解密，获取微信信息错误", e);
         }
-        Connect connect = this.queryConnect(
-                ConnectQueryDTO.builder().unionId(unionId).unionType(type).build()
-        );
-        //如果未绑定则直接绑定
-        if (connect == null) {
-            connect = new Connect(userId, unionId, type);
-            this.save(connect);
-            //如果已绑定不是当前用户信息则删除绑定信息，重新绑定
-        } else if (!connect.getUserId().equals(userId)) {
-            this.removeById(connect.getId());
-            this.loginBindUser(userId, unionId, type);
-        }
+        throw new ServiceException(ResultCode.USER_CONNECT_ERROR);
     }
-
 
     /**
      * 第三方联合登录
-     * 1.判断是否使用开放平台
-     * 1.1如果使用开放平台则使用UnionId进行登录
-     * 1.2如果不适用开放平台则使用OpenId进行登录
-     * <p>
-     * 2.用户登录后判断绑定OpenId
+     * 1.判断是否使用开放平台：使用开放平台则使用 UnionId 登录，否则使用 OpenId 登录
+     * 2.用户登录后发送第三方登录异步消息并签发令牌
      *
      * @param authUser 第三方登录封装类
      * @param longTerm 是否长时间有效
      * @return token
-     * @throws NoPermissionException 不允许操作
      */
     private Token unionLoginCallback(ConnectAuthUser authUser, boolean longTerm) {
-
         try {
             Member member = null;
             //判断是否传递手机号，如果传递手机号则使用手机号登录
@@ -273,7 +342,7 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
             }
             //如果未查到手机号的客户则使用第三方登录
             if (member == null) {
-                LambdaQueryWrapper<Connect> queryWrapper = new LambdaQueryWrapper<Connect>();
+                LambdaQueryWrapper<Connect> queryWrapper = new LambdaQueryWrapper<>();
                 //使用UnionId登录
                 if (authUser.getToken() != null && StrUtil.isNotBlank(authUser.getToken().getUnionId())) {
                     queryWrapper.eq(Connect::getUnionId, authUser.getToken().getUnionId())
@@ -286,8 +355,7 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
                 }
 
                 //查询绑定关系
-                Connect connect = this.getOne(queryWrapper);
-
+                Connect connect = connectMapper.selectOne(queryWrapper, false);
                 if (connect == null) {
                     member = memberService.autoRegister(authUser);
                 } else {
@@ -295,7 +363,7 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
                     member = memberService.getById(connect.getUserId());
                     //如果未绑定客户，则把刚才查询到的联合登录表数据删除
                     if (member == null) {
-                        this.remove(queryWrapper);
+                        connectMapper.delete(queryWrapper);
                         member = memberService.autoRegister(authUser);
                     }
                 }
@@ -307,7 +375,6 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
             memberConnectLoginMessage.setConnectAuthUser(authUser);
             String destination =
                     messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_CONNECT_LOGIN.name();
-            //发送用户第三方登录消息
             liliMessageTemplate.asyncSend(destination, JSON.toJSONString(memberConnectLoginMessage),
                     MessageSendCallbackBuilder.commonCallback());
 
@@ -325,84 +392,16 @@ public class ConnectServiceImpl extends ServiceImpl<ConnectMapper, Connect> impl
      */
     private WechatConnectSettingItem getWechatMPSetting() {
         Setting setting = settingService.get(SettingEnum.WECHAT_CONNECT.name());
-
         WechatConnectSetting wechatConnectSetting = JSON.parseObject(setting.getSettingValue(),
                 WechatConnectSetting.class);
-
         if (wechatConnectSetting == null) {
             throw new ServiceException(ResultCode.WECHAT_CONNECT_NOT_EXIST);
         }
-        //寻找对应对微信小程序登录配置
         for (WechatConnectSettingItem wechatConnectSettingItem : wechatConnectSetting.getWechatConnectSettingItems()) {
             if (wechatConnectSettingItem.getClientType().equals(ClientTypeEnum.WECHAT_MP.name())) {
                 return wechatConnectSettingItem;
             }
         }
-
         throw new ServiceException(ResultCode.WECHAT_CONNECT_NOT_EXIST);
     }
-
-
-    /**
-     * 解密，获取微信信息。仅在密文解码边界恢复 XSS 清洗产生的 HTML 实体，
-     * 恢复后立即执行严格 Base64 解码，不将反转义后的内容用于 HTML 展示。
-     *
-     * @param encryptedData 加密信息
-     * @param sessionKey    微信sessionKey
-     * @param iv            微信解密向量
-     * @return 用户信息
-     * @throws ServiceException 参数编码非法或解密失败
-     */
-    public JSONObject getUserInfo(String encryptedData, String sessionKey, String iv) {
-
-        try {
-            // 客户端参数经过 XSS 清洗；服务端取得的 sessionKey 保持原样，禁止记录密钥和手机号明文。
-            byte[] dataByte = Base64.getDecoder().decode(HtmlUtil.unescape(encryptedData));
-            byte[] keyByte = Base64.getDecoder().decode(sessionKey);
-            byte[] ivByte = Base64.getDecoder().decode(HtmlUtil.unescape(iv));
-            //如果密钥不足16位，那么就补足.  这个if 中的内容很重要
-            int base = 16;
-            if (keyByte.length % base != 0) {
-                int groups = keyByte.length / base + (keyByte.length % base != 0 ? 1 : 0);
-                byte[] temp = new byte[groups * base];
-                Arrays.fill(temp, (byte) 0);
-                System.arraycopy(keyByte, 0, temp, 0, keyByte.length);
-                keyByte = temp;
-            }
-            //初始化
-            Security.addProvider(new BouncyCastleProvider());
-            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS7Padding");
-            SecretKeySpec spec = new SecretKeySpec(keyByte, "AES");
-            AlgorithmParameters parameters = AlgorithmParameters.getInstance("AES");
-            parameters.init(new IvParameterSpec(ivByte));
-            //初始化
-            cipher.init(Cipher.DECRYPT_MODE, spec, parameters);
-            byte[] resultByte = cipher.doFinal(dataByte);
-            if (null != resultByte && resultByte.length > 0) {
-                String result = new String(resultByte, StandardCharsets.UTF_8);
-                return JSON.parseObject(result);
-            }
-        } catch (Exception e) {
-            log.error("解密，获取微信信息错误", e);
-        }
-        throw new ServiceException(ResultCode.USER_CONNECT_ERROR);
-    }
-
-    /**
-     * 判断指定用户是否已绑定对应类型的联合登录账号
-     *
-     * @param userId    用户ID
-     * @param unionType 联合登录类型
-     * @return 是否已绑定
-     */
-    @Override
-    public boolean isBound(String userId, String unionType) {
-        if (StrUtil.isBlank(userId) || StrUtil.isBlank(unionType)) {
-            return false;
-        }
-        return count(new LambdaQueryWrapper<Connect>()
-                .eq(Connect::getUserId, userId)
-                .eq(Connect::getUnionType, unionType)) > 0;
-    }
-
 }

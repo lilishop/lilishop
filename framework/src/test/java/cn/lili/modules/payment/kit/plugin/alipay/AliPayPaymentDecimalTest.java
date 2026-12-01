@@ -10,7 +10,6 @@ import com.alipay.api.response.AlipayTradeQueryResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
@@ -29,14 +28,12 @@ class AliPayPaymentDecimalTest {
     /** 高精度样本在已验签通知中保持分位，并确认未验签通知不能触发入账。 */
     @Test
     void forwardsExactSignedAmountAndRejectsUnverifiedNotification() throws Exception {
-        AliPayPlugin plugin = new AliPayPlugin();
         PaymentService payments = mock(PaymentService.class);
         SettingService settings = mock(SettingService.class);
         Setting setting = new Setting();
         setting.setSettingValue("{\"appId\":\"app\",\"alipayPublicCertPath\":\"test-cert\"}");
         when(settings.get(any())).thenReturn(setting);
-        ReflectionTestUtils.setField(plugin, "settingService", settings);
-        ReflectionTestUtils.setField(plugin, "paymentService", payments);
+        AliPayPlugin plugin = new AliPayPlugin(payments, null, null, settings, null);
         MockHttpServletRequest request = new MockHttpServletRequest();
         Map<String, String> notice = Map.of("app_id", "app", "trade_status", "TRADE_SUCCESS",
                 "trade_no", "receipt", "total_amount", "90071992547409.91",
@@ -58,7 +55,7 @@ class AliPayPaymentDecimalTest {
     /** 查单读取精确十进制，历史非法金额仍按原约定返回null，不将其改成零。 */
     @Test
     void readsExactQueryAmountAndPreservesInvalidAmountFallback() {
-        AliPayPlugin plugin = new AliPayPlugin();
+        AliPayPlugin plugin = new AliPayPlugin(null, null, null, null, null);
         AlipayTradeQueryResponse response = new AlipayTradeQueryResponse();
         response.setCode("10000");
         response.setTradeStatus("TRADE_SUCCESS");

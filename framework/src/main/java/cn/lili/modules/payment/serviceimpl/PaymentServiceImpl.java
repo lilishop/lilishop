@@ -7,8 +7,8 @@ import cn.lili.modules.payment.kit.CashierSupport;
 import cn.lili.modules.payment.kit.dto.PaymentSuccessParams;
 import cn.lili.modules.payment.kit.params.CashierExecute;
 import cn.lili.modules.payment.service.PaymentService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,16 +21,16 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
-    @Autowired
-    private List<CashierExecute> cashierExecutes;
-    @Autowired
-    private CashierSupport cashierSupport;
+    /** 收银台处理器集合 */
+    private final List<CashierExecute> cashierExecutes;
+    /** 收银台支持组件 */
+    private final CashierSupport cashierSupport;
 
     @Override
     public void success(PaymentSuccessParams paymentSuccessParams) {
-
         //支付状态
         boolean paymentResult = cashierSupport.paymentResult(paymentSuccessParams.getPayParam());
 
@@ -41,6 +41,15 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         log.debug("支付成功，第三方流水：{}", paymentSuccessParams.getReceivableNo());
+        //支付结果处理
+        for (CashierExecute cashierExecute : cashierExecutes) {
+            cashierExecute.paymentSuccess(paymentSuccessParams);
+        }
+    }
+
+    @Override
+    public void adminPaySuccess(PaymentSuccessParams paymentSuccessParams) {
+        log.debug("支付状态修改成功->银行转账");
         //支付结果处理
         for (CashierExecute cashierExecute : cashierExecutes) {
             cashierExecute.paymentSuccess(paymentSuccessParams);
@@ -81,15 +90,5 @@ public class PaymentServiceImpl implements PaymentService {
             }
         }
         log.warn("收银台重复收款且未匹配到处理器，流水号：{}", paymentSuccessParams.getReceivableNo());
-    }
-
-    @Override
-    public void adminPaySuccess(PaymentSuccessParams paymentSuccessParams) {
-
-        log.debug("支付状态修改成功->银行转账");
-        //支付结果处理
-        for (CashierExecute cashierExecute : cashierExecutes) {
-            cashierExecute.paymentSuccess(paymentSuccessParams);
-        }
     }
 }

@@ -13,7 +13,6 @@ import cn.lili.modules.wallet.entity.enums.DepositServiceTypeEnum;
 import cn.lili.modules.wallet.service.MemberWalletService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 
@@ -80,10 +79,7 @@ class WalletPaymentDecimalBridgeTest {
      * @return 支付插件
      */
     private WalletPlugin plugin(PaymentService payments, MemberWalletService wallets) {
-        WalletPlugin plugin = new WalletPlugin();
-        ReflectionTestUtils.setField(plugin, "paymentService", payments);
-        ReflectionTestUtils.setField(plugin, "memberWalletService", wallets);
-        return plugin;
+        return new WalletPlugin(payments, null, wallets, null, null);
     }
 
     /**

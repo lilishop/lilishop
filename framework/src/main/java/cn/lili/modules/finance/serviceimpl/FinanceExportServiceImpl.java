@@ -35,7 +35,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
@@ -58,20 +58,22 @@ import java.util.zip.ZipOutputStream;
  * 结算单数据复用独立查询组件，避免导出与结算业务服务相互依赖。
  */
 @Service
+@RequiredArgsConstructor
 public class FinanceExportServiceImpl implements FinanceExportService {
 
     /** 分页查询每批条数，用于流式写入 Excel，避免一次性加载全表 */
     private static final int BATCH_SIZE = 1000;
-    @Autowired
-    private BillQuerySupport billQueries;
-    @Autowired
-    private StoreFlowService storeFlowService;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private RefundLogService refundLogService;
-    @Autowired
-    private WalletLogService walletLogService;
+
+    /** 结算单查询支撑 */
+    private final BillQuerySupport billQueries;
+    /** 店铺流水服务 */
+    private final StoreFlowService storeFlowService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 退款日志服务 */
+    private final RefundLogService refundLogService;
+    /** 钱包流水服务 */
+    private final WalletLogService walletLogService;
 
     @Override
     public void exportBill(HttpServletResponse response, String billId) {

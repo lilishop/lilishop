@@ -4,7 +4,7 @@ import cn.lili.modules.stock.entity.dos.StockOutboundItem;
 import cn.lili.modules.stock.mapper.StockOutboundItemMapper;
 import cn.lili.modules.stock.service.StockOutboundItemService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,14 +18,18 @@ import java.util.List;
  * @since 2026-11-12
  */
 @Service
-public class StockOutboundItemServiceImpl extends ServiceImpl<StockOutboundItemMapper, StockOutboundItem> implements StockOutboundItemService {
+@RequiredArgsConstructor
+public class StockOutboundItemServiceImpl implements StockOutboundItemService {
+
+    /** 商家出库单明细数据访问 */
+    private final StockOutboundItemMapper stockOutboundItemMapper;
 
     @Override
     public List<StockOutboundItem> listByOutboundId(String outboundId) {
         if (outboundId == null || outboundId.isBlank()) {
             return Collections.emptyList();
         }
-        return this.list(new LambdaQueryWrapper<StockOutboundItem>()
+        return stockOutboundItemMapper.selectList(new LambdaQueryWrapper<StockOutboundItem>()
                 .eq(StockOutboundItem::getOutboundId, outboundId)
                 .orderByAsc(StockOutboundItem::getId));
     }
@@ -36,7 +40,17 @@ public class StockOutboundItemServiceImpl extends ServiceImpl<StockOutboundItemM
         if (outboundId == null || outboundId.isBlank()) {
             return false;
         }
-        return this.remove(new LambdaQueryWrapper<StockOutboundItem>()
-                .eq(StockOutboundItem::getOutboundId, outboundId));
+        return stockOutboundItemMapper.delete(new LambdaQueryWrapper<StockOutboundItem>()
+                .eq(StockOutboundItem::getOutboundId, outboundId)) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveBatch(List<StockOutboundItem> items) {
+        if (items == null || items.isEmpty()) {
+            return false;
+        }
+        stockOutboundItemMapper.insert(items);
+        return true;
     }
 }

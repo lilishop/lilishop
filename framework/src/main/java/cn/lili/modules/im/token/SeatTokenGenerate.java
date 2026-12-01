@@ -6,7 +6,7 @@ import cn.lili.common.security.token.Token;
 import cn.lili.common.security.token.TokenUtil;
 import cn.lili.common.security.token.base.AbstractTokenGenerate;
 import cn.lili.modules.im.entity.dos.Seat;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,9 +17,11 @@ import org.springframework.stereotype.Component;
  * @since 2020/11/16 10:50
  */
 @Component
+@RequiredArgsConstructor
 public class SeatTokenGenerate extends AbstractTokenGenerate<Seat> {
-    @Autowired
-    private TokenUtil tokenUtil;
+
+    /** 令牌工具 */
+    private final TokenUtil tokenUtil;
 
     @Override
     public Token createToken(Seat seat, Boolean longTerm) {

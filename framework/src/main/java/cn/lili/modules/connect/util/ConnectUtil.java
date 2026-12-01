@@ -28,8 +28,8 @@ import cn.lili.modules.system.entity.dto.connect.dto.QQConnectSettingItem;
 import cn.lili.modules.system.entity.dto.connect.dto.WechatConnectSettingItem;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,14 +47,15 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class ConnectUtil {
 
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private ConnectService connectService;
-    @Autowired
-    private SettingService settingService;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 联合登录服务 */
+    private final ConnectService connectService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     static String prefix = "/buyer/passport/connect/connect/callback/";
 

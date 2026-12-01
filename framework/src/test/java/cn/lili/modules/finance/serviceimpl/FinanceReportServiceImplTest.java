@@ -8,9 +8,9 @@ import cn.lili.modules.finance.entity.vo.SettlementLedgerVO;
 import cn.lili.modules.finance.entity.vo.StorePeriodSummaryVO;
 import cn.lili.modules.finance.entity.vo.StoreSettlementSummaryVO;
 import cn.lili.modules.finance.mapper.FinanceReportMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -35,8 +35,12 @@ class FinanceReportServiceImplTest {
     @Mock
     private FinanceReportMapper financeReportMapper;
 
-    @InjectMocks
     private FinanceReportServiceImpl financeReportService;
+
+    @BeforeEach
+    void setUp() {
+        financeReportService = new FinanceReportServiceImpl(financeReportMapper);
+    }
 
     /**
      * 验证平台区间报表查询委托Mapper执行并保持BigDecimal金额精度。

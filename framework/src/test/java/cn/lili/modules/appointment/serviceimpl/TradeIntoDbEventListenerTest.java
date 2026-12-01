@@ -1,16 +1,12 @@
 package cn.lili.modules.appointment.serviceimpl;
 
-import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.order.event.TradeIntoDbEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -21,12 +17,10 @@ import static org.mockito.Mockito.verify;
  * @author Bulbasaur
  * @since 2026-11-12
  */
-@ExtendWith(MockitoExtension.class)
 class TradeIntoDbEventListenerTest {
 
-    @Spy
-    @InjectMocks
-    private AppointmentServiceImpl appointmentService;
+    private final AppointmentServiceImpl appointmentService = spy(new AppointmentServiceImpl(
+            null, null, null, null, null, null, null, null, null, null, null, null, null));
 
     @Test
     @DisplayName("测试交易单落库事件触发预约商品结算暂存")

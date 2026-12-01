@@ -53,8 +53,8 @@ import com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest;
 import com.wechat.pay.java.service.payments.nativepay.model.PrepayResponse;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -72,31 +72,25 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatPlugin implements Payment {
 
-    @Autowired
-    private CashierSupport cashierSupport;
-
-    @Autowired
-    private PaymentService paymentService;
-
-    @Autowired
-    private ConnectService connectService;
-
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private WechatConfigSupport wechatConfigSupport;
-
-    @Autowired
-    private WechatTransferSupport wechatTransferSupport;
-
-    @Autowired
-    private WechatRefundSupport wechatRefundSupport;
-
-    @Autowired
-    private WechatOrderQuerySupport wechatOrderQuerySupport;
+    /** 收银台支撑服务 */
+    private final CashierSupport cashierSupport;
+    /** 支付服务 */
+    private final PaymentService paymentService;
+    /** 联合登录服务 */
+    private final ConnectService connectService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 微信支付配置支撑 */
+    private final WechatConfigSupport wechatConfigSupport;
+    /** 微信提现转账支撑 */
+    private final WechatTransferSupport wechatTransferSupport;
+    /** 微信退款支撑 */
+    private final WechatRefundSupport wechatRefundSupport;
+    /** 微信查单与关单支撑 */
+    private final WechatOrderQuerySupport wechatOrderQuerySupport;
 
     @Override
     public ResultMessage<Object> h5pay(HttpServletRequest request, HttpServletResponse response1, PayParam payParam) {

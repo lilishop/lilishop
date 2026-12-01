@@ -12,10 +12,9 @@ import cn.lili.modules.stock.service.StockFlowService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,10 +33,13 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class StockFlowServiceImpl extends ServiceImpl<StockFlowMapper, StockFlow> implements StockFlowService {
+@RequiredArgsConstructor
+public class StockFlowServiceImpl implements StockFlowService {
 
-    @Autowired
-    private GoodsSkuMapper goodsSkuMapper;
+    /** 库存流水数据访问 */
+    private final StockFlowMapper stockFlowMapper;
+    /** 商品 SKU 数据访问 */
+    private final GoodsSkuMapper goodsSkuMapper;
 
     @Override
     public IPage<StockFlow> page(StockFlowSearchParams params) {
@@ -69,36 +71,9 @@ public class StockFlowServiceImpl extends ServiceImpl<StockFlowMapper, StockFlow
             queryWrapper.le(StockFlow::getCreateTime, end);
         }
         queryWrapper.orderByDesc(StockFlow::getCreateTime);
-        IPage<StockFlow> result = this.page(PageUtil.initPage(params), queryWrapper);
+        IPage<StockFlow> result = stockFlowMapper.selectPage(PageUtil.initPage(params), queryWrapper);
         fillCurrentThumbnails(result.getRecords(), params.getStoreId());
         return result;
-    }
-
-    /**
-     * 按当前页 SKU 批量补充当前缩略图，避免逐行查库；不覆盖流水的商品名称和规格快照。
-     * SKU 删除或归属与流水店铺不符时不展示图片，历史流水仍正常返回。
-     *
-     * @param records 当前页库存流水
-     * @param storeId 查询限定的店铺 ID，为空时按每条流水的店铺归属校验图片
-     */
-    private void fillCurrentThumbnails(List<StockFlow> records, String storeId) {
-        List<String> skuIds = records.stream().map(StockFlow::getSkuId)
-                .filter(CharSequenceUtil::isNotEmpty).distinct().collect(Collectors.toList());
-        if (skuIds.isEmpty()) {
-            return;
-        }
-        List<GoodsSku> skus = goodsSkuMapper.selectList(new LambdaQueryWrapper<GoodsSku>()
-                .select(GoodsSku::getId, GoodsSku::getStoreId, GoodsSku::getThumbnail)
-                .in(GoodsSku::getId, skuIds)
-                .eq(CharSequenceUtil.isNotEmpty(storeId), GoodsSku::getStoreId, storeId));
-        Map<String, GoodsSku> skuMap = skus.stream()
-                .collect(Collectors.toMap(GoodsSku::getId, Function.identity()));
-        for (StockFlow record : records) {
-            GoodsSku sku = skuMap.get(record.getSkuId());
-            if (sku != null && Objects.equals(record.getStoreId(), sku.getStoreId())) {
-                record.setThumbnail(sku.getThumbnail());
-            }
-        }
     }
 
     @Override
@@ -125,12 +100,39 @@ public class StockFlowServiceImpl extends ServiceImpl<StockFlowMapper, StockFlow
         flow.setCreateTime(new Date());
 
         try {
-            this.save(flow);
+            stockFlowMapper.insert(flow);
             log.info("库存流水写入成功: skuId={}, flowType={}, bizSn={}, qty={}",
                     flow.getSkuId(), flow.getFlowType(), flow.getBizSn(), flow.getQuantity());
         } catch (DuplicateKeyException e) {
             log.warn("库存流水已存在，忽略重复消费: flowType={}, bizSn={}, skuId={}",
                     flow.getFlowType(), flow.getBizSn(), flow.getSkuId());
+        }
+    }
+
+    /**
+     * 按当前页 SKU 批量补充当前缩略图，避免逐行查库；不覆盖流水的商品名称和规格快照。
+     * SKU 删除或归属与流水店铺不符时不展示图片，历史流水仍正常返回。
+     *
+     * @param records 当前页库存流水
+     * @param storeId 查询限定的店铺 ID，为空时按每条流水的店铺归属校验图片
+     */
+    private void fillCurrentThumbnails(List<StockFlow> records, String storeId) {
+        List<String> skuIds = records.stream().map(StockFlow::getSkuId)
+                .filter(CharSequenceUtil::isNotEmpty).distinct().collect(Collectors.toList());
+        if (skuIds.isEmpty()) {
+            return;
+        }
+        List<GoodsSku> skus = goodsSkuMapper.selectList(new LambdaQueryWrapper<GoodsSku>()
+                .select(GoodsSku::getId, GoodsSku::getStoreId, GoodsSku::getThumbnail)
+                .in(GoodsSku::getId, skuIds)
+                .eq(CharSequenceUtil.isNotEmpty(storeId), GoodsSku::getStoreId, storeId));
+        Map<String, GoodsSku> skuMap = skus.stream()
+                .collect(Collectors.toMap(GoodsSku::getId, Function.identity()));
+        for (StockFlow record : records) {
+            GoodsSku sku = skuMap.get(record.getSkuId());
+            if (sku != null && Objects.equals(record.getStoreId(), sku.getStoreId())) {
+                record.setThumbnail(sku.getThumbnail());
+            }
         }
     }
 }

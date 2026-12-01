@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
  */
 class ConnectServiceImplTest {
 
-    private final ConnectServiceImpl service = new ConnectServiceImpl();
+    private final ConnectServiceImpl service = new ConnectServiceImpl(null, null, null, null, null, null, null);
 
     /**
      * 验证未经 HTML 转义的标准 Base64 授权数据仍可解密。

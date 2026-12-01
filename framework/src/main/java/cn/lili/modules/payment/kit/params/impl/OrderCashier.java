@@ -18,8 +18,8 @@ import cn.lili.modules.payment.kit.params.dto.CashierParam;
 import cn.lili.modules.system.entity.dto.BaseSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -32,17 +32,13 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class OrderCashier implements CashierExecute {
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    /**
-     * 设置
-     */
-    @Autowired
-    private SettingService settingService;
+
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     @Override
     public CashierEnum cashierEnum() {

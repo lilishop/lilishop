@@ -33,7 +33,7 @@ class AliPayPluginNotifyTest {
     @Test
     @DisplayName("支付宝回调处理成功向Response写入success")
     void notifySuccessWritesSuccess() throws Exception {
-        AliPayPlugin plugin = new AliPayPlugin() {
+        AliPayPlugin plugin = new AliPayPlugin(null, null, null, null, null) {
             @Override
             boolean verifyNotify(HttpServletRequest req) {
                 return true;
@@ -53,7 +53,7 @@ class AliPayPluginNotifyTest {
     @Test
     @DisplayName("支付宝回调处理失败向Response写入fail")
     void notifyFailureWritesFail() throws Exception {
-        AliPayPlugin plugin = new AliPayPlugin() {
+        AliPayPlugin plugin = new AliPayPlugin(null, null, null, null, null) {
             @Override
             boolean verifyNotify(HttpServletRequest req) {
                 return false;
@@ -73,7 +73,7 @@ class AliPayPluginNotifyTest {
     @Test
     @DisplayName("支付宝回调未传入response时平稳处理")
     void notifyWithoutResponseDoesNotThrow() {
-        AliPayPlugin plugin = new AliPayPlugin() {
+        AliPayPlugin plugin = new AliPayPlugin(null, null, null, null, null) {
             @Override
             boolean verifyNotify(HttpServletRequest req) {
                 return true;

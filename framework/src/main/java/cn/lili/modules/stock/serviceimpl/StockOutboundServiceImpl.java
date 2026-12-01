@@ -31,9 +31,8 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,13 +51,15 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, StockOutbound> implements StockOutboundService {
+@RequiredArgsConstructor
+public class StockOutboundServiceImpl implements StockOutboundService {
 
-    @Autowired
-    private StockOutboundItemService stockOutboundItemService;
-
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商家出库单数据访问 */
+    private final StockOutboundMapper stockOutboundMapper;
+    /** 商家出库单明细服务 */
+    private final StockOutboundItemService stockOutboundItemService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @Override
     public IPage<StockOutbound> page(StockOutboundSearchParams params) {
@@ -81,12 +82,12 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
             queryWrapper.le(StockOutbound::getCreateTime, end);
         }
         queryWrapper.orderByDesc(StockOutbound::getCreateTime);
-        return this.page(PageUtil.initPage(params), queryWrapper);
+        return stockOutboundMapper.selectPage(PageUtil.initPage(params), queryWrapper);
     }
 
     @Override
     public StockOutboundVO getDetail(String id) {
-        StockOutbound outbound = OperationalJudgment.judgment(this.getById(id));
+        StockOutbound outbound = OperationalJudgment.judgment(stockOutboundMapper.selectById(id));
         if (outbound == null) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_NOT_EXIST);
         }
@@ -120,7 +121,7 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
         outbound.setReasonName(dto.getReasonName());
         outbound.setTotalQuantity(totalQuantity);
         outbound.setRemark(dto.getRemark());
-        this.save(outbound);
+        stockOutboundMapper.insert(outbound);
 
         List<StockOutboundItem> items = buildItems(outbound.getId(), dto.getItems());
         stockOutboundItemService.saveBatch(items);
@@ -134,7 +135,7 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
     @Override
     @Transactional(rollbackFor = Exception.class)
     public StockOutboundVO updateDraft(String id, StockOutboundCreateDTO dto) {
-        StockOutbound outbound = OperationalJudgment.judgment(this.getById(id));
+        StockOutbound outbound = OperationalJudgment.judgment(stockOutboundMapper.selectById(id));
         if (outbound == null) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_NOT_EXIST);
         }
@@ -146,13 +147,13 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
         validateItems(dto.getItems());
         int totalQuantity = dto.getItems().stream().mapToInt(StockOutboundItemDTO::getQuantity).sum();
 
-        boolean updated = this.update(new LambdaUpdateWrapper<StockOutbound>()
+        boolean updated = stockOutboundMapper.update(null, new LambdaUpdateWrapper<StockOutbound>()
                 .set(StockOutbound::getReasonId, dto.getReasonId())
                 .set(StockOutbound::getReasonName, dto.getReasonName())
                 .set(StockOutbound::getRemark, dto.getRemark())
                 .set(StockOutbound::getTotalQuantity, totalQuantity)
                 .eq(StockOutbound::getId, id)
-                .in(StockOutbound::getStatus, StockOutboundStatusEnum.DRAFT.name(), StockOutboundStatusEnum.REJECTED.name()));
+                .in(StockOutbound::getStatus, StockOutboundStatusEnum.DRAFT.name(), StockOutboundStatusEnum.REJECTED.name())) > 0;
 
         if (!updated) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_STATUS_ERROR);
@@ -168,7 +169,7 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean submit(String id) {
-        StockOutbound outbound = OperationalJudgment.judgment(this.getById(id));
+        StockOutbound outbound = OperationalJudgment.judgment(stockOutboundMapper.selectById(id));
         if (outbound == null) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_NOT_EXIST);
         }
@@ -182,13 +183,13 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
             throw new ServiceException(ResultCode.PARAMS_ERROR);
         }
 
-        boolean updated = this.update(new LambdaUpdateWrapper<StockOutbound>()
+        boolean updated = stockOutboundMapper.update(null, new LambdaUpdateWrapper<StockOutbound>()
                 .set(StockOutbound::getStatus, StockOutboundStatusEnum.AUDITING.name())
                 .set(StockOutbound::getAuditBy, null)
                 .set(StockOutbound::getAuditTime, null)
                 .set(StockOutbound::getAuditRemark, null)
                 .eq(StockOutbound::getId, id)
-                .in(StockOutbound::getStatus, StockOutboundStatusEnum.DRAFT.name(), StockOutboundStatusEnum.REJECTED.name()));
+                .in(StockOutbound::getStatus, StockOutboundStatusEnum.DRAFT.name(), StockOutboundStatusEnum.REJECTED.name())) > 0;
 
         if (!updated) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_STATUS_ERROR);
@@ -199,7 +200,7 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean audit(String id, StockOutboundAuditDTO dto) {
-        StockOutbound outbound = OperationalJudgment.judgment(this.getById(id));
+        StockOutbound outbound = OperationalJudgment.judgment(stockOutboundMapper.selectById(id));
         if (outbound == null) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_NOT_EXIST);
         }
@@ -242,27 +243,27 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
                     "出库单审核通过扣减库存"
             ));
 
-            boolean updated = this.update(new LambdaUpdateWrapper<StockOutbound>()
+            boolean updated = stockOutboundMapper.update(null, new LambdaUpdateWrapper<StockOutbound>()
                     .set(StockOutbound::getStatus, StockOutboundStatusEnum.COMPLETED.name())
                     .set(StockOutbound::getAuditBy, operator)
                     .set(StockOutbound::getAuditTime, new Date())
                     .set(StockOutbound::getAuditRemark, dto.getAuditRemark())
                     .set(StockOutbound::getCompleteTime, new Date())
                     .eq(StockOutbound::getId, id)
-                    .eq(StockOutbound::getStatus, StockOutboundStatusEnum.AUDITING.name()));
+                    .eq(StockOutbound::getStatus, StockOutboundStatusEnum.AUDITING.name())) > 0;
 
             if (!updated) {
                 throw new ServiceException(ResultCode.STOCK_OUTBOUND_STATUS_ERROR);
             }
         } else {
             // 审核驳回
-            boolean updated = this.update(new LambdaUpdateWrapper<StockOutbound>()
+            boolean updated = stockOutboundMapper.update(null, new LambdaUpdateWrapper<StockOutbound>()
                     .set(StockOutbound::getStatus, StockOutboundStatusEnum.REJECTED.name())
                     .set(StockOutbound::getAuditBy, operator)
                     .set(StockOutbound::getAuditTime, new Date())
                     .set(StockOutbound::getAuditRemark, dto.getAuditRemark())
                     .eq(StockOutbound::getId, id)
-                    .eq(StockOutbound::getStatus, StockOutboundStatusEnum.AUDITING.name()));
+                    .eq(StockOutbound::getStatus, StockOutboundStatusEnum.AUDITING.name())) > 0;
 
             if (!updated) {
                 throw new ServiceException(ResultCode.STOCK_OUTBOUND_STATUS_ERROR);
@@ -274,18 +275,18 @@ public class StockOutboundServiceImpl extends ServiceImpl<StockOutboundMapper, S
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean cancel(String id) {
-        StockOutbound outbound = OperationalJudgment.judgment(this.getById(id));
+        StockOutbound outbound = OperationalJudgment.judgment(stockOutboundMapper.selectById(id));
         if (outbound == null) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_NOT_EXIST);
         }
 
-        boolean updated = this.update(new LambdaUpdateWrapper<StockOutbound>()
+        boolean updated = stockOutboundMapper.update(null, new LambdaUpdateWrapper<StockOutbound>()
                 .set(StockOutbound::getStatus, StockOutboundStatusEnum.CANCELLED.name())
                 .eq(StockOutbound::getId, id)
                 .in(StockOutbound::getStatus,
                         StockOutboundStatusEnum.DRAFT.name(),
                         StockOutboundStatusEnum.AUDITING.name(),
-                        StockOutboundStatusEnum.REJECTED.name()));
+                        StockOutboundStatusEnum.REJECTED.name())) > 0;
 
         if (!updated) {
             throw new ServiceException(ResultCode.STOCK_OUTBOUND_STATUS_ERROR);

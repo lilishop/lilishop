@@ -11,7 +11,7 @@ import cn.lili.modules.finance.mapper.FinanceReportMapper;
 import cn.lili.modules.finance.service.FinanceReportService;
 import cn.hutool.poi.excel.ExcelWriter;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -25,10 +25,11 @@ import java.util.List;
  * 未传时间时默认查询近 30 天。
  */
 @Service
+@RequiredArgsConstructor
 public class FinanceReportServiceImpl implements FinanceReportService {
 
-    @Autowired
-    private FinanceReportMapper financeReportMapper;
+    /** 财务报表数据访问 */
+    private final FinanceReportMapper financeReportMapper;
 
     @Override
     public List<PlatformPeriodReportVO> platformPeriodReport(FinanceReportSearchParams params) {

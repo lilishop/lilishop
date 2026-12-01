@@ -6,7 +6,6 @@ import cn.lili.modules.stock.entity.dto.StockOutboundCreateDTO;
 import cn.lili.modules.stock.entity.params.StockOutboundSearchParams;
 import cn.lili.modules.stock.entity.vos.StockOutboundVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 商家出库单服务接口
@@ -14,7 +13,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Bulbasaur
  * @since 2026-11-12
  */
-public interface StockOutboundService extends IService<StockOutbound> {
+public interface StockOutboundService {
 
     /**
      * 分页查询出库单列表

@@ -8,7 +8,6 @@ import com.alipay.api.internal.util.AlipaySignature;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -56,7 +55,7 @@ class AliPaySuccessReturnTest {
         Setting connect=new Setting();connect.setSettingValue(JSONUtil.toJsonStr(Map.of("wap","https://shop.example")));
         when(settings.get(SettingEnum.ALIPAY_PAYMENT.name())).thenReturn(alipay);
         when(settings.get(SettingEnum.CONNECT_SETTING.name())).thenReturn(connect);
-        AliPayPlugin plugin=new AliPayPlugin();ReflectionTestUtils.setField(plugin,"settingService",settings);
+        AliPayPlugin plugin=new AliPayPlugin(null,null,null,settings,null);
         MockHttpServletRequest request=new MockHttpServletRequest();request.setParameter("paymentSn",sn);request.setParameter("contextType",type);
         MockHttpServletResponse response=new MockHttpServletResponse();
         Map<String,String> parameters=new HashMap<>(Map.of("paymentSn",sn,"contextType",type,"out_trade_no","signed-order","sign","signed-value"));

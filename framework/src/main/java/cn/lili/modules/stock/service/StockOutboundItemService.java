@@ -1,7 +1,6 @@
 package cn.lili.modules.stock.service;
 
 import cn.lili.modules.stock.entity.dos.StockOutboundItem;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -11,7 +10,7 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2026-11-12
  */
-public interface StockOutboundItemService extends IService<StockOutboundItem> {
+public interface StockOutboundItemService {
 
     /**
      * 根据出库单ID查询所有明细项
@@ -28,4 +27,12 @@ public interface StockOutboundItemService extends IService<StockOutboundItem> {
      * @return 是否成功
      */
     boolean deleteByOutboundId(String outboundId);
+
+    /**
+     * 批量保存出库单明细项
+     *
+     * @param items 明细项列表
+     * @return 是否保存成功
+     */
+    boolean saveBatch(List<StockOutboundItem> items);
 }

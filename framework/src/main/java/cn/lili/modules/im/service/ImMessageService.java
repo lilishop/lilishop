@@ -2,8 +2,9 @@ package cn.lili.modules.im.service;
 
 import cn.lili.modules.im.entity.dos.ImMessage;
 import cn.lili.modules.im.entity.dto.MessageQueryParams;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -11,7 +12,55 @@ import java.util.List;
  *
  * @author Chopper
  */
-public interface ImMessageService extends IService<ImMessage> {
+public interface ImMessageService {
+
+    /**
+     * 按主键查询消息
+     *
+     * @param id 消息ID
+     * @return 消息记录
+     */
+    ImMessage getById(String id);
+
+    /**
+     * 保存消息
+     *
+     * @param imMessage 消息对象
+     * @return 是否保存成功
+     */
+    boolean save(ImMessage imMessage);
+
+    /**
+     * 按主键更新消息
+     *
+     * @param imMessage 消息对象
+     * @return 是否更新成功
+     */
+    boolean updateById(ImMessage imMessage);
+
+    /**
+     * 按主键集合批量查询消息
+     *
+     * @param ids 消息ID集合
+     * @return 消息列表
+     */
+    List<ImMessage> listByIds(Collection<String> ids);
+
+    /**
+     * 按主键集合批量删除消息
+     *
+     * @param ids 消息ID集合
+     * @return 是否删除成功
+     */
+    boolean removeByIds(Collection<String> ids);
+
+    /**
+     * 按条件统计消息数量
+     *
+     * @param queryWrapper 查询条件
+     * @return 消息数量
+     */
+    long count(Wrapper<ImMessage> queryWrapper);
 
     /**
      * 阅读消息

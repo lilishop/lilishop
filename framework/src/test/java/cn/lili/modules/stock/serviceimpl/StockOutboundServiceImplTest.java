@@ -25,11 +25,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -53,7 +51,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StockOutboundServiceImplTest {
 
-    @InjectMocks
     private StockOutboundServiceImpl stockOutboundService;
 
     @Mock
@@ -68,7 +65,7 @@ class StockOutboundServiceImplTest {
     @BeforeEach
     void setUp() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), StockOutbound.class);
-        ReflectionTestUtils.setField(stockOutboundService, "baseMapper", stockOutboundMapper);
+        stockOutboundService = new StockOutboundServiceImpl(stockOutboundMapper, stockOutboundItemService, goodsSkuService);
     }
 
     private AuthUser mockStoreUser(String storeId, String username) {
