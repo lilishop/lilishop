@@ -4,7 +4,6 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.store.entity.dos.FreightTemplate;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -12,13 +11,21 @@ import org.springframework.cache.annotation.Cacheable;
 import java.util.List;
 
 /**
- * 店铺地址（自提点）详细业务层
+ * 店铺运费模板业务层
  *
  * @author Bulbasaur
  * @since 2020-03-07 09:24:33
  */
 @CacheConfig(cacheNames = "{freightTemplate}")
-public interface FreightTemplateService extends IService<FreightTemplate> {
+public interface FreightTemplateService {
+
+    /**
+     * 按主键查询运费模板
+     *
+     * @param id 运费模板 ID
+     * @return 运费模板
+     */
+    FreightTemplate getById(String id);
 
     /**
      * 获取当前商家的运费模板列表

@@ -459,10 +459,7 @@ public class PaidMemberServiceImpl implements PaidMemberService {
     public IPage<GoodsSku> discountSkus(String storeScope, List<String> storeIds, GoodsSearchParams params) {
         QueryWrapper<GoodsSku> query = params.queryWrapper();
         if ("SELF".equals(storeScope)) {
-            List<String> selfIds = stores.list(new LambdaQueryWrapper<Store>()
-                    .select(Store::getId)
-                    .eq(Store::getSelfOperated, true))
-                    .stream().map(Store::getId).toList();
+            List<String> selfIds = stores.listSelfOperatedStoreIds();
             if (selfIds.isEmpty()) {
                 query.apply("1=0");
             } else {

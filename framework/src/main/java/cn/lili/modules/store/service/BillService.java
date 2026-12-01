@@ -5,10 +5,9 @@ import cn.lili.modules.store.entity.dos.Bill;
 import cn.lili.modules.store.entity.dto.BillSearchParams;
 import cn.lili.modules.store.entity.vos.BillListVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.cache.annotation.CacheConfig;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.Date;
 
 /**
@@ -18,7 +17,24 @@ import java.util.Date;
  * @since 2020/11/17 4:28 下午
  */
 @CacheConfig(cacheNames = "bill")
-public interface BillService extends IService<Bill> {
+public interface BillService {
+
+    /**
+     * 按主键查询结算单
+     *
+     * @param id 结算单 ID
+     * @return 结算单
+     */
+    Bill getById(String id);
+
+    /**
+     * 按店铺 ID 同步更新结算单中的店铺名称
+     *
+     * @param storeId   店铺 ID
+     * @param storeName 店铺名称
+     * @return 是否更新成功
+     */
+    boolean updateStoreName(String storeId, String storeName);
 
     /**
      * 生成结算单
@@ -29,12 +45,11 @@ public interface BillService extends IService<Bill> {
      */
     void createBill(String storeId, Date startTime, DateTime endTime);
 
-
     /**
      * 立即结算
      * 用于关闭商家，立即结算使用
      *
-     * @param storeId
+     * @param storeId 店铺 ID
      * @param endTime 结束时间
      */
     void immediatelyBill(String storeId, Long endTime);
@@ -64,9 +79,10 @@ public interface BillService extends IService<Bill> {
     boolean complete(String id);
 
     /**
-     * 下载结算单
-     * @response response
-     * @param id 结算单ID
+     * 下载结算单 Excel（委托财务导出服务统一导出）
+     *
+     * @param response HTTP 响应
+     * @param id       结算单ID
      */
     void download(HttpServletResponse response, String id);
 }

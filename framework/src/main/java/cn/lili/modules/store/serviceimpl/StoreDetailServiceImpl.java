@@ -1,14 +1,14 @@
 package cn.lili.modules.store.serviceimpl;
 
 import cn.hutool.core.date.DateTime;
-import cn.hutool.core.map.MapUtil;
-import com.alibaba.fastjson2.JSON;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
 import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.utils.BeanUtil;
+import cn.lili.message.LiliMessageTemplate;
+import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.modules.goods.entity.dos.Category;
 import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.support.GoodsStoreMetadataSupport;
@@ -23,20 +23,17 @@ import cn.lili.modules.store.entity.vos.StoreDetailVO;
 import cn.lili.modules.store.entity.vos.StoreManagementCategoryVO;
 import cn.lili.modules.store.entity.vos.StoreOtherVO;
 import cn.lili.modules.store.mapper.StoreDetailMapper;
-import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.modules.store.mapper.StoreMapper;
-import cn.lili.message.MessageSendCallbackBuilder;
-import cn.lili.rocketmq.tags.GoodsTagsEnum;
+import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.rocketmq.tags.StoreTagsEnum;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * 店铺详细业务层实现
@@ -46,33 +43,52 @@ import java.util.*;
  * @since 2020-03-07 16:18:56
  */
 @Service
-public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, StoreDetail> implements StoreDetailService {
+@RequiredArgsConstructor
+public class StoreDetailServiceImpl implements StoreDetailService {
 
-    @Autowired
-    private StoreMapper storeMapper;
-    /**
-     * 分类
-     */
-    @Autowired
-    private CategoryService categoryService;
+    /** 店铺详情数据访问层 */
+    private final StoreDetailMapper storeDetailMapper;
+    /** 店铺数据访问层 */
+    private final StoreMapper storeMapper;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+    /** 商品店铺元数据同步支持组件 */
+    private final GoodsStoreMetadataSupport goodsStoreMetadata;
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+    /** 平台消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
-    @Autowired
-    private GoodsStoreMetadataSupport goodsStoreMetadata;
+    @Override
+    public boolean save(StoreDetail storeDetail) {
+        return storeDetailMapper.insert(storeDetail) > 0;
+    }
 
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    @Override
+    public boolean updateById(StoreDetail storeDetail) {
+        return storeDetailMapper.updateById(storeDetail) > 0;
+    }
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    @Override
+    public boolean updateByStoreId(StoreDetail storeDetail, String storeId) {
+        return storeDetailMapper.update(storeDetail, Wrappers.<StoreDetail>lambdaQuery()
+                .eq(StoreDetail::getStoreId, storeId)) > 0;
+    }
 
-    @Autowired
-    private Cache cache;
+    @Override
+    public boolean updateSettlementDayByStoreId(String storeId, DateTime settlementDay) {
+        return storeDetailMapper.update(null, Wrappers.<StoreDetail>lambdaUpdate()
+                .eq(StoreDetail::getStoreId, storeId)
+                .set(StoreDetail::getSettlementDay, settlementDay)) > 0;
+    }
 
     @Override
     public StoreDetailVO getStoreDetailVO(String storeId) {
         StoreDetailVO storeDetailVO = (StoreDetailVO) cache.get(CachePrefix.STORE.getPrefix() + storeId);
         if (storeDetailVO == null) {
-            storeDetailVO = this.baseMapper.getStoreDetail(storeId);
+            storeDetailVO = storeDetailMapper.getStoreDetail(storeId);
             cache.put(CachePrefix.STORE.getPrefix() + storeId, storeDetailVO, 7200L);
         }
         return storeDetailVO;
@@ -80,14 +96,13 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
 
     @Override
     public StoreDetailVO getStoreDetailVOByMemberId(String memberId) {
-        return this.baseMapper.getStoreDetailByMemberId(memberId);
+        return storeDetailMapper.getStoreDetailByMemberId(memberId);
     }
 
     @Override
     public StoreDetail getStoreDetail(String storeId) {
-        LambdaQueryWrapper<StoreDetail> lambdaQueryWrapper = Wrappers.lambdaQuery();
-        lambdaQueryWrapper.eq(StoreDetail::getStoreId, storeId);
-        return this.getOne(lambdaQueryWrapper);
+        return storeDetailMapper.selectOne(Wrappers.<StoreDetail>lambdaQuery()
+                .eq(StoreDetail::getStoreId, storeId));
     }
 
     @Override
@@ -121,26 +136,20 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
         return storeMapper.updateById(store) > 0;
     }
 
-    /**
-     * 获取待结算店铺列表
-     *
-     * @param day 结算日
-     * @return 待结算店铺列表
-     */
     @Override
     public List<StoreSettlementDay> getSettlementStore(int day) {
-        return this.baseMapper.getSettlementStore(day);
+        return storeDetailMapper.getSettlementStore(day);
     }
 
     @Override
     public StoreDeliverGoodsAddressDTO getStoreDeliverGoodsAddressDto() {
         String storeId = Objects.requireNonNull(UserContext.requireCurrentStoreId());
-        return this.baseMapper.getStoreDeliverGoodsAddressDto(storeId);
+        return storeDetailMapper.getStoreDeliverGoodsAddressDto(storeId);
     }
 
     @Override
     public StoreDeliverGoodsAddressDTO getStoreDeliverGoodsAddressDto(String id) {
-        StoreDeliverGoodsAddressDTO storeDeliverGoodsAddressDto = this.baseMapper.getStoreDeliverGoodsAddressDto(id);
+        StoreDeliverGoodsAddressDTO storeDeliverGoodsAddressDto = storeDetailMapper.getStoreDeliverGoodsAddressDto(id);
         if (storeDeliverGoodsAddressDto == null) {
             storeDeliverGoodsAddressDto = new StoreDeliverGoodsAddressDTO();
         }
@@ -158,38 +167,30 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
         lambdaUpdateWrapper.set(StoreDetail::getSalesConsignorDetail, storeDeliverGoodsAddressDto.getSalesConsignorDetail());
         lambdaUpdateWrapper.eq(StoreDetail::getStoreId, storeId);
 
-
         this.removeCache(storeId);
-        return this.update(lambdaUpdateWrapper);
+        return storeDetailMapper.update(null, lambdaUpdateWrapper) > 0;
     }
 
-    /**
-     * 修改店铺的结算日
-     *
-     * @param storeId  店铺ID
-     * @param dateTime 结算日
-     */
     @Override
     public void updateSettlementDay(String storeId, DateTime dateTime) {
         this.removeCache(storeId);
-        this.baseMapper.updateSettlementDay(storeId, dateTime);
+        storeDetailMapper.updateSettlementDay(storeId, dateTime);
     }
 
     @Override
     public StoreBasicInfoVO getStoreBasicInfoDTO(String storeId) {
-        return this.baseMapper.getStoreBasicInfoDTO(storeId);
+        return storeDetailMapper.getStoreBasicInfoDTO(storeId);
     }
 
     @Override
     public StoreAfterSaleAddressDTO getStoreAfterSaleAddressDTO() {
         String storeId = UserContext.requireCurrentStoreId();
-        return this.baseMapper.getStoreAfterSaleAddressDTO(storeId);
+        return storeDetailMapper.getStoreAfterSaleAddressDTO(storeId);
     }
-
 
     @Override
     public StoreAfterSaleAddressDTO getStoreAfterSaleAddressDTO(String id) {
-        StoreAfterSaleAddressDTO storeAfterSaleAddressDTO = this.baseMapper.getStoreAfterSaleAddressDTO(id);
+        StoreAfterSaleAddressDTO storeAfterSaleAddressDTO = storeDetailMapper.getStoreAfterSaleAddressDTO(id);
         if (storeAfterSaleAddressDTO == null) {
             storeAfterSaleAddressDTO = new StoreAfterSaleAddressDTO();
         }
@@ -208,17 +209,16 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
         lambdaUpdateWrapper.eq(StoreDetail::getStoreId, storeId);
 
         this.removeCache(storeId);
-        return this.update(lambdaUpdateWrapper);
+        return storeDetailMapper.update(null, lambdaUpdateWrapper) > 0;
     }
-
 
     @Override
     public List<StoreManagementCategoryVO> goodsManagementCategory(String storeId) {
-
         //获取顶部分类列表
         List<Category> categoryList = categoryService.firstCategory();
         //获取店铺信息
-        StoreDetail storeDetail = this.getOne(new LambdaQueryWrapper<StoreDetail>().eq(StoreDetail::getStoreId, storeId));
+        StoreDetail storeDetail = storeDetailMapper.selectOne(Wrappers.<StoreDetail>lambdaQuery()
+                .eq(StoreDetail::getStoreId, storeId));
         //获取店铺分类
         String[] storeCategoryList = storeDetail.getGoodsManagementCategory().split(",");
         List<StoreManagementCategoryVO> list = new ArrayList<>();
@@ -236,17 +236,15 @@ public class StoreDetailServiceImpl extends ServiceImpl<StoreDetailMapper, Store
 
     @Override
     public StoreOtherVO getStoreOtherVO(String storeId) {
-        return this.baseMapper.getLicencePhoto(storeId);
+        return storeDetailMapper.getLicencePhoto(storeId);
     }
 
-
     /**
-     * 删除缓存
+     * 删除店铺详情缓存
      *
      * @param storeId 店铺id
      */
     private void removeCache(String storeId) {
         cache.remove(CachePrefix.STORE.getPrefix() + storeId);
     }
-
 }

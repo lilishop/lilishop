@@ -17,9 +17,8 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +32,23 @@ import java.util.List;
  * @since 2020/11/22 16:00
  */
 @Service
-public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMapper, FreightTemplate> implements FreightTemplateService {
+@RequiredArgsConstructor
+public class FreightTemplateServiceImpl implements FreightTemplateService {
 
-    @Autowired
-    private FreightTemplateChildService freightTemplateChildService;
-    @Autowired
-    private Cache cache;
-
+    /** 运费模板数据访问层 */
+    private final FreightTemplateMapper freightTemplateMapper;
+    /** 配送子模板服务 */
+    private final FreightTemplateChildService freightTemplateChildService;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
     @Override
+    public FreightTemplate getById(String id) {
+        return freightTemplateMapper.selectById(id);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
     public List<FreightTemplateVO> getFreightTemplateList(String storeId) {
         //先从缓存中获取运费模板，如果有则直接返回，如果没有则查询数据后再返回
         List<FreightTemplateVO> list = (List<FreightTemplateVO>) cache.get(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId);
@@ -52,7 +59,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         //查询运费模板
         LambdaQueryWrapper<FreightTemplate> lambdaQueryWrapper = Wrappers.lambdaQuery();
         lambdaQueryWrapper.eq(FreightTemplate::getStoreId, storeId);
-        List<FreightTemplate> freightTemplates = this.baseMapper.selectList(lambdaQueryWrapper);
+        List<FreightTemplate> freightTemplates = freightTemplateMapper.selectList(lambdaQueryWrapper);
         if (!freightTemplates.isEmpty()) {
             //如果模板不为空则查询子模板信息
             for (FreightTemplate freightTemplate : freightTemplates) {
@@ -67,21 +74,20 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         }
         cache.put(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId, list);
         return list;
-
     }
 
     @Override
     public IPage<FreightTemplate> getFreightTemplate(PageVO pageVo) {
         LambdaQueryWrapper<FreightTemplate> lambdaQueryWrapper = Wrappers.lambdaQuery();
         lambdaQueryWrapper.eq(FreightTemplate::getStoreId, UserContext.requireCurrentStoreId());
-        return this.baseMapper.selectPage(PageUtil.initPage(pageVo), lambdaQueryWrapper);
+        return freightTemplateMapper.selectPage(PageUtil.initPage(pageVo), lambdaQueryWrapper);
     }
 
     @Override
     public FreightTemplateVO getFreightTemplate(String id) {
         FreightTemplateVO freightTemplateVO = new FreightTemplateVO();
         //获取运费模板
-        FreightTemplate freightTemplate = this.getById(id);
+        FreightTemplate freightTemplate = freightTemplateMapper.selectById(id);
         if (freightTemplate != null) {
             //复制属性
             BeanUtils.copyProperties(freightTemplate, freightTemplateVO);
@@ -102,7 +108,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         //复制属性
         BeanUtils.copyProperties(freightTemplateVO, freightTemplate);
         //添加运费模板
-        this.save(freightTemplate);
+        freightTemplateMapper.insert(freightTemplate);
         //给子模板赋父模板的id
         List<FreightTemplateChild> list = new ArrayList<>();
         //如果子运费模板不为空则进行新增
@@ -132,7 +138,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         //复制属性
         BeanUtils.copyProperties(freightTemplateVO, freightTemplate);
         //修改运费模板
-        this.updateById(freightTemplate);
+        freightTemplateMapper.updateById(freightTemplate);
         //删除模板子内容
         freightTemplateChildService.removeFreightTemplate(freightTemplateVO.getId());
         //给子模板赋父模板的id
@@ -148,7 +154,6 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         return null;
     }
 
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean removeFreightTemplate(String id) {
@@ -158,7 +163,7 @@ public class FreightTemplateServiceImpl extends ServiceImpl<FreightTemplateMappe
         lambdaQueryWrapper.eq(FreightTemplate::getStoreId, storeId);
         lambdaQueryWrapper.eq(FreightTemplate::getId, id);
         //如果删除成功则删除运费模板子项
-        if (this.remove(lambdaQueryWrapper)) {
+        if (freightTemplateMapper.delete(lambdaQueryWrapper) > 0) {
             cache.remove(CachePrefix.SHIP_TEMPLATE.getPrefix() + storeId);
             return freightTemplateChildService.removeFreightTemplate(id);
         }

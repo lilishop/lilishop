@@ -3,9 +3,8 @@ package cn.lili.modules.store.serviceimpl;
 import cn.lili.modules.store.entity.dos.FreightTemplateChild;
 import cn.lili.modules.store.mapper.FreightTemplateChildMapper;
 import cn.lili.modules.store.service.FreightTemplateChildService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,28 +17,32 @@ import java.util.List;
  * @since 2020-03-07 09:24:33
  */
 @Service
-public class FreightTemplateServiceChildImpl extends ServiceImpl<FreightTemplateChildMapper, FreightTemplateChild> implements FreightTemplateChildService {
+@RequiredArgsConstructor
+public class FreightTemplateServiceChildImpl implements FreightTemplateChildService {
+
+    /** 配送子模板数据访问层 */
+    private final FreightTemplateChildMapper freightTemplateChildMapper;
 
     @Override
     public List<FreightTemplateChild> getFreightTemplateChild(String freightTemplateId) {
-        LambdaQueryWrapper<FreightTemplateChild> lambdaQueryWrapper = Wrappers.lambdaQuery();
-        lambdaQueryWrapper.eq(FreightTemplateChild::getFreightTemplateId, freightTemplateId);
-        return this.baseMapper.selectList(lambdaQueryWrapper);
+        return freightTemplateChildMapper.selectList(Wrappers.<FreightTemplateChild>lambdaQuery()
+                .eq(FreightTemplateChild::getFreightTemplateId, freightTemplateId));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean addFreightTemplateChild(List<FreightTemplateChild> freightTemplateChildren) {
-        return this.saveBatch(freightTemplateChildren);
+        if (freightTemplateChildren == null || freightTemplateChildren.isEmpty()) {
+            return true;
+        }
+        freightTemplateChildMapper.insert(freightTemplateChildren);
+        return true;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean removeFreightTemplate(String freightTemplateId) {
-        LambdaQueryWrapper<FreightTemplateChild> lambdaQueryWrapper = Wrappers.lambdaQuery();
-        lambdaQueryWrapper.eq(FreightTemplateChild::getFreightTemplateId, freightTemplateId);
-        return this.remove(lambdaQueryWrapper);
+        return freightTemplateChildMapper.delete(Wrappers.<FreightTemplateChild>lambdaQuery()
+                .eq(FreightTemplateChild::getFreightTemplateId, freightTemplateId)) > 0;
     }
-
-
 }

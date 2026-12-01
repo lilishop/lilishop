@@ -188,7 +188,7 @@ public class StoreChangeEvent implements StoreSettingChangeEvent {
         //修改客户评价中店铺名称
         memberEvaluationService.update(updateWrapper);
         //修改结算单中店铺名称
-        billService.update(updateWrapper);
+        billService.updateStoreName(store.getId(), store.getStoreName());
         //修改分销订单中店铺名称
         distributionOrderService.update(updateWrapper);
         //修改分销商品中店铺名称

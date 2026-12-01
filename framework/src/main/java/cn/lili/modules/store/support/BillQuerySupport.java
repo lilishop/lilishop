@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class BillQuerySupport {
 
+    /** 结算单数据访问层 */
     private final BillMapper mapper;
 
     /**

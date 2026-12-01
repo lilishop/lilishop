@@ -77,7 +77,7 @@ public class NoticeSendMessageListener {
         List<StoreMessage> list = new ArrayList<>();
         //发送全部商家情况
         if ("ALL".equals(message.getMessageRange())) {
-            List<Store> storeList = storeService.list(new QueryWrapper<Store>().eq("store_disable", "OPEN"));
+            List<Store> storeList = storeService.listOpenStores();
             storeList.forEach(item -> {
                 StoreMessage storeMessage = new StoreMessage();
                 storeMessage.setMessageId(message.getId());

@@ -140,8 +140,13 @@ class LotterySettlementSupportTest {
     @Test
     void billIncludesLotteryCreditExactlyOnceAlongsideNormalOrders() {
         StoreFlowService flowService = mock(StoreFlowService.class);
-        BillServiceImpl bills = new BillServiceImpl();
-        ReflectionTestUtils.setField(bills, "storeFlowService", flowService);
+        BillServiceImpl bills = new BillServiceImpl(
+                mock(cn.lili.modules.store.mapper.BillMapper.class),
+                mock(cn.lili.modules.store.service.StoreDetailService.class),
+                flowService,
+                mock(cn.lili.modules.finance.service.FinanceExportService.class),
+                mock(cn.lili.modules.store.support.BillQuerySupport.class)
+        );
         Bill income = new Bill(); income.setOrderPrice(new BigDecimal("100")); income.setBillPrice(new BigDecimal("108.20"));
         income.setLotterySettlementPrice(new BigDecimal("18.20"));
         Bill refunds = new Bill(); refunds.setBillPrice(new BigDecimal("10"));

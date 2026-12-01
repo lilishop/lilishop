@@ -8,8 +8,8 @@ import cn.lili.modules.store.entity.dto.*;
 import cn.lili.modules.store.entity.vos.StoreSearchParams;
 import cn.lili.modules.store.entity.vos.StoreVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -18,7 +18,34 @@ import java.util.List;
  * @author pikachu
  * @since 2020/11/18 11:45 上午
  */
-public interface StoreService extends IService<Store> {
+public interface StoreService {
+
+    /**
+     * 按主键查询店铺
+     *
+     * @param id 店铺 ID
+     * @return 店铺实体
+     */
+    Store getById(String id);
+
+    /**
+     * 按主键集合批量查询店铺
+     *
+     * @param ids 店铺 ID 集合
+     * @return 店铺列表
+     */
+    List<Store> listByIds(Collection<String> ids);
+
+    /**
+     * 更新店铺三项动态评分
+     *
+     * @param storeId          店铺 ID
+     * @param descriptionScore 描述相符评分
+     * @param deliveryScore    物流服务评分
+     * @param serviceScore     服务态度评分
+     * @return 是否更新成功
+     */
+    boolean updateStoreRating(String storeId, String descriptionScore, String deliveryScore, String serviceScore);
 
     /**
      * 分页条件查询
@@ -138,6 +165,13 @@ public interface StoreService extends IService<Store> {
      * @return 店铺列表（store_disable=OPEN）
      */
     List<Store> listOpenStores();
+
+    /**
+     * 获取自营店铺 ID 列表
+     *
+     * @return 自营店铺 ID 列表
+     */
+    List<String> listSelfOperatedStoreIds();
 
     /**
      * 根据客户ID获取店铺信息

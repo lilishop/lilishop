@@ -2,12 +2,10 @@ package cn.lili.timetask.handler.impl.store;
 
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.store.entity.dos.Store;
-import cn.lili.modules.store.entity.enums.StoreStatusEnum;
 import cn.lili.modules.store.service.StoreService;
 import cn.lili.timetask.handler.EveryDayExecute;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,20 +18,18 @@ import java.util.List;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class StoreExecute implements EveryDayExecute {
-    /**
-     * 店铺
-     */
-    @Autowired
-    private StoreService storeService;
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @Override
     public void execute() {
         //获取所有开启的店铺
-        List<Store> storeList = storeService.list(new LambdaQueryWrapper<Store>().eq(Store::getStoreDisable, StoreStatusEnum.OPEN.name()));
+        List<Store> storeList = storeService.listOpenStores();
 
         for (Store store : storeList) {
             try {

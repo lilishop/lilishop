@@ -1,10 +1,13 @@
 package cn.lili.modules.store;
 
 import cn.hutool.core.date.DateTime;
+import cn.lili.modules.finance.service.FinanceExportService;
 import cn.lili.modules.order.order.service.StoreFlowService;
 import cn.lili.modules.store.entity.dos.Bill;
+import cn.lili.modules.store.mapper.BillMapper;
+import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.modules.store.serviceimpl.BillServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
+import cn.lili.modules.store.support.BillQuerySupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -25,13 +28,13 @@ import static org.mockito.Mockito.when;
 class BillDecimalTest {
 
     private final StoreFlowService flowService = mock(StoreFlowService.class);
-    private final BillServiceImpl billService = new BillServiceImpl();
-
-    /** 注入模拟流水服务。 */
-    @BeforeEach
-    void setUp() {
-        ReflectionTestUtils.setField(billService, "storeFlowService", flowService);
-    }
+    private final BillServiceImpl billService = new BillServiceImpl(
+            mock(BillMapper.class),
+            mock(StoreDetailService.class),
+            flowService,
+            mock(FinanceExportService.class),
+            mock(BillQuerySupport.class)
+    );
 
     /** 结算单初始化时正确累加各入账与退款明细，最终应结金额精确等于入款结算减退款结算。 */
     @Test

@@ -8,7 +8,6 @@ import cn.lili.modules.store.entity.vos.StoreBasicInfoVO;
 import cn.lili.modules.store.entity.vos.StoreDetailVO;
 import cn.lili.modules.store.entity.vos.StoreManagementCategoryVO;
 import cn.lili.modules.store.entity.vos.StoreOtherVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -18,7 +17,41 @@ import java.util.List;
  * @author pikachu
  * @since 2020-03-07 09:24:33
  */
-public interface StoreDetailService extends IService<StoreDetail> {
+public interface StoreDetailService {
+
+    /**
+     * 新增店铺详情
+     *
+     * @param storeDetail 店铺详情
+     * @return 是否保存成功
+     */
+    boolean save(StoreDetail storeDetail);
+
+    /**
+     * 按主键更新店铺详情
+     *
+     * @param storeDetail 店铺详情
+     * @return 是否更新成功
+     */
+    boolean updateById(StoreDetail storeDetail);
+
+    /**
+     * 按店铺 ID 更新店铺详情
+     *
+     * @param storeDetail 店铺详情
+     * @param storeId     店铺 ID
+     * @return 是否更新成功
+     */
+    boolean updateByStoreId(StoreDetail storeDetail, String storeId);
+
+    /**
+     * 按店铺 ID 更新结算日
+     *
+     * @param storeId       店铺 ID
+     * @param settlementDay 结算日
+     * @return 是否更新成功
+     */
+    boolean updateSettlementDayByStoreId(String storeId, DateTime settlementDay);
     /**
      * 根据店铺ID获取店铺信息VO
      *
