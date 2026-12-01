@@ -62,15 +62,11 @@ class AfterSaleComplaintServiceTest {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "complaint-test");
         TableInfoHelper.initTableInfo(assistant, AfterSale.class);
         TableInfoHelper.initTableInfo(assistant, OrderComplaint.class);
-        service = spy(new OrderComplaintServiceImpl());
         afterSaleMapper = mock(AfterSaleMapper.class);
         complaintMapper = mock(OrderComplaintMapper.class);
         orderService = mock(OrderService.class);
         orderItemService = mock(OrderItemService.class);
-        ReflectionTestUtils.setField(service, "afterSaleMapper", afterSaleMapper);
-        ReflectionTestUtils.setField(service, "baseMapper", complaintMapper);
-        ReflectionTestUtils.setField(service, "orderService", orderService);
-        ReflectionTestUtils.setField(service, "orderItemService", orderItemService);
+        service = new OrderComplaintServiceImpl(complaintMapper, orderService, orderItemService, afterSaleMapper, null);
         AuthUser user = new AuthUser();
         user.setId("buyer");
         user.setRole(UserEnums.MEMBER);
@@ -94,7 +90,7 @@ class AfterSaleComplaintServiceTest {
         dto.setContent("对商家处理有异议");
         when(afterSaleMapper.selectOne(any())).thenReturn(afterSale);
         when(complaintMapper.selectList(any())).thenReturn(List.of());
-        doReturn(true).when(service).save(any(OrderComplaint.class));
+        when(complaintMapper.insert(any(OrderComplaint.class))).thenReturn(1);
     }
 
     /** 释放线程静态上下文，避免测试间串号。 */
@@ -194,7 +190,7 @@ class AfterSaleComplaintServiceTest {
         otherItem.setOrderSn("other-order");
         when(orderItemService.getBySn("ITEM-1")).thenReturn(otherItem);
         assertFailure(ResultCode.COMPLAINT_ORDER_ITEM_EMPTY_ERROR);
-        verify(service, never()).save(any(OrderComplaint.class));
+        verify(complaintMapper, never()).insert(any(OrderComplaint.class));
     }
 
     /** 已结束投诉不允许重新激活，否则会绕过同一售后的未结束投诉限制。 */
@@ -202,7 +198,7 @@ class AfterSaleComplaintServiceTest {
     @ValueSource(strings = {"CANCEL", "COMPLETE"})
     void closedComplaintCannotReopen(String status) {
         OrderComplaint existing = complaint(status);
-        doReturn(existing).when(service).getById("C-1");
+        when(complaintMapper.selectById("C-1")).thenReturn(existing);
         OrderComplaintOperationParams params = new OrderComplaintOperationParams();
         params.setComplainId("C-1");
         params.setComplainStatus("COMMUNICATION");
@@ -220,8 +216,8 @@ class AfterSaleComplaintServiceTest {
     void arbitrationOnlyRecordsResult(boolean legacy) {
         OrderComplaint existing = complaint("WAIT_ARBITRATION");
         if (legacy) existing.setAfterSaleSn(null);
-        doReturn(existing).when(service).getById("C-1");
-        doReturn(true).when(service).update(any(OrderComplaint.class), any(Wrapper.class));
+        when(complaintMapper.selectById("C-1")).thenReturn(existing);
+        when(complaintMapper.update(any(OrderComplaint.class), any(Wrapper.class))).thenReturn(1);
         OrderComplaintOperationParams params = new OrderComplaintOperationParams();
         params.setComplainId("C-1");
         params.setComplainStatus("COMPLETE");

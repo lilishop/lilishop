@@ -15,7 +15,7 @@ import cn.lili.modules.order.cart.render.CartRenderStep;
 import cn.lili.modules.order.order.entity.dto.PriceDetailDTO;
 import cn.lili.modules.promotion.entity.dos.KanjiaActivityGoods;
 import cn.lili.modules.promotion.entity.dos.PointsGoods;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -29,14 +29,11 @@ import java.util.Optional;
  * @see CartVO
  */
 @Service
+@RequiredArgsConstructor
 public class CommissionRender implements CartRenderStep {
 
-
-    /**
-     * 商品分类
-     */
-    @Autowired
-    private CategoryService categoryService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
 
     @Override
     public RenderStepEnums step() {

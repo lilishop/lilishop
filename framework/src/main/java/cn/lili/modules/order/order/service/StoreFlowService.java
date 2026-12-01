@@ -9,8 +9,8 @@ import cn.lili.modules.store.entity.dos.Bill;
 import cn.lili.modules.store.entity.dto.BillSearchParams;
 import cn.lili.modules.store.entity.vos.StoreFlowPayDownloadVO;
 import cn.lili.modules.store.entity.vos.StoreFlowRefundDownloadVO;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -20,7 +20,32 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/17 7:37 下午
  */
-public interface StoreFlowService extends IService<StoreFlow> {
+public interface StoreFlowService {
+
+    /**
+     * 按条件统计商家流水数量
+     *
+     * @param queryWrapper 查询条件
+     * @return 记录数
+     */
+    long count(Wrapper<StoreFlow> queryWrapper);
+
+    /**
+     * 按条件分页查询商家流水
+     *
+     * @param page         分页对象
+     * @param queryWrapper 查询条件
+     * @return 分页结果
+     */
+    IPage<StoreFlow> page(IPage<StoreFlow> page, Wrapper<StoreFlow> queryWrapper);
+
+    /**
+     * 按条件更新商家流水
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<StoreFlow> updateWrapper);
 
     /**
      * 支付订单
@@ -38,7 +63,8 @@ public interface StoreFlowService extends IService<StoreFlow> {
 
     /**
      * 订单取消
-     * @param orderSn 订单
+     *
+     * @param orderSn 订单编号
      */
     void orderCancel(String orderSn);
 
@@ -68,12 +94,12 @@ public interface StoreFlowService extends IService<StoreFlow> {
      * 根据参数查询一条数据
      *
      * @param storeFlowQueryDTO 查询参数
-     * @return 返回分页
+     * @return 商家流水
      */
     StoreFlow queryOne(StoreFlowQueryDTO storeFlowQueryDTO);
 
     /**
-     * 获取结算单地入账流水
+     * 获取结算单的入账流水
      *
      * @param storeFlowQueryDTO 查询条件
      * @return 入账流水
@@ -88,26 +114,24 @@ public interface StoreFlowService extends IService<StoreFlow> {
      */
     List<StoreFlowRefundDownloadVO> getStoreFlowRefundDownloadVO(StoreFlowQueryDTO storeFlowQueryDTO);
 
-
     /**
      * 根据结算单ID获取商家流水
      *
-     * @param pageVO 分页
      * @param id     结算单ID
      * @param type   类型
+     * @param pageVO 分页
      * @return 商家流水
      */
     IPage<StoreFlow> getStoreFlow(String id, String type, PageVO pageVO);
 
     /**
-     * 根据结算单ID获取商家流水
+     * 根据结算单ID获取分销流水
      *
-     * @param pageVO 分页
      * @param id     结算单ID
+     * @param pageVO 分页
      * @return 商家流水
      */
     IPage<StoreFlow> getDistributionFlow(String id, PageVO pageVO);
-
 
     /**
      * 获取店铺流水
@@ -125,15 +149,16 @@ public interface StoreFlowService extends IService<StoreFlow> {
     /**
      * 获取退款的流水
      *
-     * @param searchParams
-     * @return
+     * @param searchParams 账单查询参数
+     * @return 退款账单汇总
      */
     Bill getRefundBill(BillSearchParams searchParams);
+
     /**
      * 获取订单的流水
      *
-     * @param searchParams
-     * @return
+     * @param searchParams 账单查询参数
+     * @return 订单账单汇总
      */
     Bill getOrderBill(BillSearchParams searchParams);
 }

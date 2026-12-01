@@ -186,7 +186,7 @@ class CartPromotionCheckSupportTest {
         when(memberService.getUserInfo()).thenReturn(richMember);
         checkSupport.checkCart(CartTypeEnum.POINTS, cartSkuVO, "POINT-1", 1);
         assertThat(cartSkuVO.getPoint()).isEqualTo(500L);
-        assertThat(cartSkuVO.getPurchasePrice()).isEqualTo(0D);
+        assertThat(cartSkuVO.getPurchasePrice()).isEqualByComparingTo("0");
         assertThat(cartSkuVO.getPointsId()).isEqualTo("PG-1");
     }
 }

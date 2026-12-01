@@ -1,10 +1,9 @@
 package cn.lili.modules.order.order.service;
 
-import java.math.BigDecimal;
-
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.order.entity.dos.Trade;
-import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.math.BigDecimal;
 
 /**
  * 交易业务层
@@ -12,7 +11,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Chopper
  * @since 2020/11/17 7:37 下午
  */
-public interface TradeService extends IService<Trade> {
+public interface TradeService {
 
     /**
      * 创建交易
@@ -41,8 +40,8 @@ public interface TradeService extends IService<Trade> {
      * 整笔交易付款
      *
      * @param tradeSn      交易编号
-     * @param receivableNo 第三方流水号
      * @param paymentName  支付方式
+     * @param receivableNo 第三方流水号
      */
     void payTrade(String tradeSn, String paymentName, String receivableNo);
 
@@ -65,5 +64,4 @@ public interface TradeService extends IService<Trade> {
      * @param price         支付金额，单位元；空值或非正值沿用交易实付金额，原路退款仍由原渠道处理
      */
     void refundDuplicatePayment(String tradeSn, String paymentMethod, String receivableNo, BigDecimal price);
-
 }

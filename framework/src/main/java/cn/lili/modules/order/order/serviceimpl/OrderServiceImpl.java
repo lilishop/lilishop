@@ -1,5 +1,6 @@
 package cn.lili.modules.order.order.serviceimpl;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.SearchVO;
 import cn.lili.modules.appointment.support.AppointmentCheckoutSupport;
@@ -9,21 +10,37 @@ import cn.lili.modules.member.entity.dto.MemberAddressDTO;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.order.aop.OrderLogPoint;
 import cn.lili.modules.order.order.entity.dos.Order;
-import cn.lili.modules.order.order.entity.dos.OrderItem;
-import cn.lili.modules.order.order.entity.dto.*;
-import cn.lili.modules.order.order.entity.vo.*;
+import cn.lili.modules.order.order.entity.dto.OrderFulfillParamsDTO;
+import cn.lili.modules.order.order.entity.dto.OrderMessage;
+import cn.lili.modules.order.order.entity.dto.OrderSearchParams;
+import cn.lili.modules.order.order.entity.dto.OrderVerificationRecordSearchParams;
+import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
+import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
+import cn.lili.modules.order.order.entity.vo.OrderDetailVO;
+import cn.lili.modules.order.order.entity.vo.OrderNumVO;
+import cn.lili.modules.order.order.entity.vo.OrderSimpleVO;
+import cn.lili.modules.order.order.entity.vo.OrderVerificationPreviewVO;
+import cn.lili.modules.order.order.entity.vo.OrderVerificationRecordVO;
+import cn.lili.modules.order.order.entity.vo.PaymentLog;
 import cn.lili.modules.order.order.mapper.OrderMapper;
-import cn.lili.modules.order.order.service.*;
-import cn.lili.modules.order.order.support.*;
+import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.order.order.support.ECouponOrderLifecycleSupport;
+import cn.lili.modules.order.order.support.OrderCreateSupport;
+import cn.lili.modules.order.order.support.OrderDeliverySupport;
+import cn.lili.modules.order.order.support.OrderLifecycleSupport;
+import cn.lili.modules.order.order.support.OrderPaymentSupport;
+import cn.lili.modules.order.order.support.OrderPintuanSupport;
+import cn.lili.modules.order.order.support.OrderQuerySupport;
+import cn.lili.modules.order.order.support.OrderStatusSupport;
+import cn.lili.modules.order.order.support.OrderVerificationSupport;
 import cn.lili.modules.system.aspect.annotation.SystemLogPoint;
 import cn.lili.modules.system.entity.vo.Traces;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -56,165 +73,120 @@ import java.util.Map;
  */
 @Service
 @Slf4j
-public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
+@RequiredArgsConstructor
+public class OrderServiceImpl implements OrderService {
 
-    @Autowired
-    private ECouponFulfillmentService eCouponFulfillmentService;
+    /** 订单数据访问层 */
+    private final OrderMapper orderMapper;
+    /** 电子卡券履约编排服务 */
+    private final ECouponFulfillmentService eCouponFulfillmentService;
+    /** 电子卡券订单生命周期支撑 */
+    private final ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport;
+    /** 通用订单生命周期支撑 */
+    private final OrderLifecycleSupport orderLifecycleSupport;
+    /** 预约支付后履约支撑 */
+    private final AppointmentCheckoutSupport appointmentCheckoutSupport;
+    /** 订单创建支撑 */
+    private final OrderCreateSupport orderCreateSupport;
+    /** 订单查询支撑 */
+    private final OrderQuerySupport orderQuerySupport;
+    /** 订单发货履约支撑 */
+    private final OrderDeliverySupport orderDeliverySupport;
+    /** 订单核销支撑 */
+    private final OrderVerificationSupport orderVerificationSupport;
+    /** 拼团订单支撑 */
+    private final OrderPintuanSupport orderPintuanSupport;
+    /** 订单状态流转支撑 */
+    private final OrderStatusSupport orderStatusSupport;
+    /** 订单支付与退款支撑 */
+    private final OrderPaymentSupport orderPaymentSupport;
 
-    @Autowired
-    private ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport;
-
-    @Autowired
-    private OrderLifecycleSupport orderLifecycleSupport;
-
-    @Autowired
-    private AppointmentCheckoutSupport appointmentCheckoutSupport;
-
-    @Autowired
-    private OrderCreateSupport orderCreateSupport;
-    @Autowired
-    private OrderQuerySupport orderQuerySupport;
-    @Autowired
-    private OrderDeliverySupport orderDeliverySupport;
-    @Autowired
-    private OrderVerificationSupport orderVerificationSupport;
-    @Autowired
-    private OrderPintuanSupport orderPintuanSupport;
-    @Autowired
-    private OrderStatusSupport orderStatusSupport;
-    @Autowired
-    private OrderPaymentSupport orderPaymentSupport;
-
-    /**
-     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
-     *
-     * @return OrderPaymentSupport 业务组件
-     */
-    public OrderPaymentSupport getOrderPaymentSupport() {
-        return orderPaymentSupport;
+    @Override
+    public Order getById(String id) {
+        return orderMapper.selectById(id);
     }
 
-    /**
-     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
-     *
-     * @return OrderCreateSupport 业务组件
-     */
-    public OrderCreateSupport getOrderCreateSupport() {
-        return orderCreateSupport;
+    @Override
+    public Order getOne(Wrapper<Order> queryWrapper) {
+        return orderMapper.selectOne(queryWrapper);
     }
 
-    /**
-     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
-     *
-     * @return OrderQuerySupport 业务组件
-     */
-    public OrderQuerySupport getOrderQuerySupport() {
-        return orderQuerySupport;
+    @Override
+    public List<Order> list(Wrapper<Order> queryWrapper) {
+        return orderMapper.selectList(queryWrapper);
     }
 
-    /**
-     * 返回必需的订单履约组件，物流依赖由组件自身正常注入，不在运行时手动装配。
-     *
-     * @return Spring装配的订单履约组件
-     */
-    public OrderDeliverySupport getOrderDeliverySupport() {
-        return orderDeliverySupport;
+    @Override
+    public boolean createGiftOrder(Order order) {
+        return orderMapper.insert(order) > 0;
     }
 
-    public OrderVerificationSupport getOrderVerificationSupport() {
-        return orderVerificationSupport;
-    }
-
-    /**
-     * 返回必需的Spring拼团支持组件，不在业务入口手动创建实例。
-     *
-     * @return 拼团订单支持组件
-     */
-    public OrderPintuanSupport getOrderPintuanSupport() {
-        return orderPintuanSupport;
-    }
-
-    /**
-     * 获取Spring装配的必需业务组件，依赖缺失时由容器在启动阶段拒绝装配。
-     *
-     * @return OrderStatusSupport 业务组件
-     */
-    public OrderStatusSupport getOrderStatusSupport() {
-        return orderStatusSupport;
+    @Override
+    public boolean update(Wrapper<Order> updateWrapper) {
+        return orderMapper.update(null, updateWrapper) > 0;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void intoDB(TradeDTO tradeDTO) {
-        getOrderCreateSupport().intoDB(tradeDTO, this);
-    }
-
-    @SuppressWarnings("unused")
-    private void appendPhysicalGiftOrderItems(List<Order> orders, TradeDTO tradeDTO, List<OrderItem> orderItems) {
-        getOrderCreateSupport().appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
+        orderCreateSupport.intoDB(tradeDTO, this);
     }
 
     @Override
     public IPage<OrderSimpleVO> queryBuyerByParams(OrderSearchParams orderSearchParams) {
-        return getOrderQuerySupport().queryBuyerByParams(orderSearchParams, this.baseMapper);
+        return orderQuerySupport.queryBuyerByParams(orderSearchParams, this.orderMapper);
     }
 
-    /**
-     * 为微信订单入口读取本人关联订单，统一由查询支撑组件校验会员身份与可见范围。
-     *
-     * @param payOrderNo 微信支付商户单号，并非商城订单 sn
-     * @return 全部本人可见订单，不截断合并支付结果
-     */
     @Override
     public List<OrderSimpleVO> queryBuyerByPaymentNo(String payOrderNo) {
-        return getOrderQuerySupport().queryBuyerByPaymentNo(payOrderNo, this.baseMapper);
+        return orderQuerySupport.queryBuyerByPaymentNo(payOrderNo, this.orderMapper);
     }
 
     @Override
     public IPage<OrderSimpleVO> queryManageByParams(OrderSearchParams orderSearchParams) {
-        return getOrderQuerySupport().queryManageByParams(orderSearchParams, this.baseMapper);
+        return orderQuerySupport.queryManageByParams(orderSearchParams, this.orderMapper);
     }
 
     @Override
     public OrderNumVO getOrderNumVO(OrderSearchParams orderSearchParams) {
-        return getOrderQuerySupport().getOrderNumVO(orderSearchParams, this.baseMapper);
+        return orderQuerySupport.getOrderNumVO(orderSearchParams, this.orderMapper);
     }
 
     @Override
     public List<Order> queryListByParams(OrderSearchParams orderSearchParams) {
-        return getOrderQuerySupport().queryListByParams(orderSearchParams, this.baseMapper);
+        return orderQuerySupport.queryListByParams(orderSearchParams, this.orderMapper);
     }
 
     @Override
     public List<Order> queryListByPromotion(String orderPromotionType, String payStatus, String parentOrderSn, String orderSn) {
-        return getOrderQuerySupport().queryListByPromotion(orderPromotionType, payStatus, parentOrderSn, orderSn, this.baseMapper);
+        return orderQuerySupport.queryListByPromotion(orderPromotionType, payStatus, parentOrderSn, orderSn, this.orderMapper);
     }
 
     @Override
     public long queryCountByPromotion(String orderPromotionType, String payStatus, String parentOrderSn, String orderSn) {
-        return getOrderQuerySupport().queryCountByPromotion(orderPromotionType, payStatus, parentOrderSn, orderSn, this.baseMapper);
+        return orderQuerySupport.queryCountByPromotion(orderPromotionType, payStatus, parentOrderSn, orderSn, this.orderMapper);
     }
 
     @Override
     public List<Order> queryListByPromotion(String pintuanId) {
-        return getOrderQuerySupport().queryListByPromotion(pintuanId, this.baseMapper);
+        return orderQuerySupport.queryListByPromotion(pintuanId, this.orderMapper);
     }
 
     @Override
     public void queryExportOrder(HttpServletResponse response, OrderSearchParams orderSearchParams) {
-        getOrderQuerySupport().queryExportOrder(response, orderSearchParams, this.baseMapper);
+        orderQuerySupport.queryExportOrder(response, orderSearchParams, this.orderMapper);
     }
 
     @Override
     public OrderDetailVO queryDetail(String orderSn) {
-        return getOrderQuerySupport().queryDetail(orderSn, this);
+        return orderQuerySupport.queryDetail(orderSn, this);
     }
 
     @Override
     @OrderLogPoint(description = "'订单['+#orderSn+']取消，原因为：'+#reason", orderSn = "#orderSn")
     @Transactional(rollbackFor = Exception.class)
     public Order cancel(String orderSn, String reason) {
-        return getOrderStatusSupport().cancel(orderSn, reason, this);
+        return orderStatusSupport.cancel(orderSn, reason, this);
     }
 
     @Override
@@ -223,14 +195,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         orderLifecycleSupport.systemCancel(orderSn, reason, refundMoney);
     }
 
-    @SuppressWarnings("unused")
-    private BigDecimal toMoney(Double value) {
-        return getOrderPaymentSupport().toMoney(value);
-    }
-
     @Override
     public Order getBySn(String orderSn) {
-        return this.getOne(new LambdaQueryWrapper<Order>().eq(Order::getSn, orderSn));
+        return orderMapper.selectOne(new LambdaQueryWrapper<Order>().eq(Order::getSn, orderSn));
     }
 
     @Override
@@ -242,12 +209,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void payOrder(String orderSn, String paymentMethod, String receivableNo, BigDecimal price) {
-        getOrderPaymentSupport().payOrder(orderSn, paymentMethod, receivableNo, price, this);
+        orderPaymentSupport.payOrder(orderSn, paymentMethod, receivableNo, price, this);
     }
 
     @Override
     public void refundDuplicatePayment(Order order, String paymentMethod, String receivableNo) {
-        getOrderPaymentSupport().refundDuplicatePayment(order, paymentMethod, receivableNo);
+        orderPaymentSupport.refundDuplicatePayment(order, paymentMethod, receivableNo);
     }
 
     @Override
@@ -258,28 +225,28 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (order == null) {
             return;
         }
-        if (cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum.PINTUAN.name().equals(order.getOrderPromotionType())) {
-            String parentOrderSn = cn.hutool.core.text.CharSequenceUtil.isEmpty(order.getParentOrderSn()) ? orderSn : order.getParentOrderSn();
-            if (cn.lili.modules.order.order.entity.enums.OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())
+        if (OrderPromotionTypeEnum.PINTUAN.name().equals(order.getOrderPromotionType())) {
+            String parentOrderSn = CharSequenceUtil.isEmpty(order.getParentOrderSn()) ? orderSn : order.getParentOrderSn();
+            if (OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())
                     && CardKeyTradeSupport.isECouponFulfillmentEligible(order)) {
                 eCouponFulfillmentService.reserveByOrder(orderSn);
             }
             this.checkPintuanOrder(order.getPromotionId(), parentOrderSn);
             return;
         }
-        if (cn.lili.modules.order.order.entity.enums.OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())) {
+        if (OrderTypeEnum.E_COUPON.name().equals(order.getOrderType())) {
             if (CardKeyTradeSupport.isECouponFulfillmentEligible(order)) {
                 eCouponFulfillmentService.fulfillAfterPayment(orderSn);
             }
             return;
         }
-        if (cn.lili.modules.order.order.entity.enums.OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType())) {
+        if (OrderTypeEnum.APPOINTMENT.name().equals(order.getOrderType())) {
             appointmentCheckoutSupport.fulfillAfterPayment(orderSn);
             return;
         }
-        if (cn.lili.modules.order.order.entity.enums.OrderTypeEnum.NORMAL.name().equals(order.getOrderType())) {
+        if (OrderTypeEnum.NORMAL.name().equals(order.getOrderType())) {
             this.normalOrderConfirm(orderSn);
-        } else if (cn.lili.modules.order.order.entity.enums.OrderTypeEnum.VIRTUAL.name().equals(order.getOrderType())) {
+        } else if (OrderTypeEnum.VIRTUAL.name().equals(order.getOrderType())) {
             this.virtualOrderConfirm(orderSn);
         }
     }
@@ -288,68 +255,68 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @SystemLogPoint(description = "修改订单", customerLog = "'订单[' + #orderSn + ']收货信息修改，修改为'+#memberAddressDTO.consigneeDetail")
     @Transactional(rollbackFor = Exception.class)
     public Order updateConsignee(String orderSn, MemberAddressDTO memberAddressDTO) {
-        return getOrderStatusSupport().updateConsignee(orderSn, memberAddressDTO, this);
+        return orderStatusSupport.updateConsignee(orderSn, memberAddressDTO, this);
     }
 
     @Override
     @OrderLogPoint(description = "'订单['+#orderSn+']发货，发货单号['+#logisticsNo+']'", orderSn = "#orderSn")
     @Transactional(rollbackFor = Exception.class)
     public Order delivery(String orderSn, String logisticsNo, String logisticsId) {
-        return getOrderDeliverySupport().delivery(orderSn, logisticsNo, logisticsId, this, this.baseMapper);
+        return orderDeliverySupport.delivery(orderSn, logisticsNo, logisticsId, this, this.orderMapper);
     }
 
     @Override
     @OrderLogPoint(description = "'订单['+#params.orderSn+']统一发货'", orderSn = "#params.orderSn")
     @Transactional(rollbackFor = Exception.class)
     public Order fulfillOrder(OrderFulfillParamsDTO params) {
-        return getOrderDeliverySupport().fulfillOrder(params, this, this.baseMapper);
+        return orderDeliverySupport.fulfillOrder(params, this, this.orderMapper);
     }
 
     @Override
     public Order shunFengDelivery(String orderSn) {
-        return getOrderDeliverySupport().shunFengDelivery(orderSn, this, this.baseMapper);
+        return orderDeliverySupport.shunFengDelivery(orderSn, this, this.orderMapper);
     }
 
     @Override
     public Traces getTraces(String orderSn) {
-        return getOrderDeliverySupport().getTraces(orderSn, this);
+        return orderDeliverySupport.getTraces(orderSn, this);
     }
 
     @Override
     public Traces getMapTraces(String orderSn) {
-        return getOrderDeliverySupport().getMapTraces(orderSn, this);
+        return orderDeliverySupport.getMapTraces(orderSn, this);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Order take(String orderSn, String verificationCode) {
-        return getOrderVerificationSupport().take(orderSn, verificationCode, this);
+        return orderVerificationSupport.take(orderSn, verificationCode, this);
     }
 
     @Override
     public Order take(String verificationCode) {
-        return getOrderVerificationSupport().take(verificationCode, this);
+        return orderVerificationSupport.take(verificationCode, this);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String confirmVerification(String code) {
-        return getOrderVerificationSupport().confirmVerification(code, this);
+        return orderVerificationSupport.confirmVerification(code, this);
     }
 
     @Override
     public OrderVerificationPreviewVO previewVerification(String code) {
-        return getOrderVerificationSupport().previewVerification(code, this);
+        return orderVerificationSupport.previewVerification(code, this);
     }
 
     @Override
     public IPage<OrderVerificationRecordVO> verificationRecordPage(OrderVerificationRecordSearchParams params) {
-        return getOrderVerificationSupport().verificationRecordPage(params, this.baseMapper);
+        return orderVerificationSupport.verificationRecordPage(params, this.orderMapper);
     }
 
     @Override
     public Order getOrderByVerificationCode(String verificationCode) {
-        return getOrderVerificationSupport().getOrderByVerificationCode(verificationCode, this);
+        return orderVerificationSupport.getOrderByVerificationCode(verificationCode, this);
     }
 
     @Override
@@ -376,110 +343,143 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return eCouponOrderLifecycleSupport.cancel(orderSn, reason, refundMoney);
     }
 
+    /**
+     * 完成指定订单实体的收尾流程
+     *
+     * @param order   订单实体
+     * @param orderSn 订单编号
+     */
     @Transactional(rollbackFor = Exception.class)
     public void complete(Order order, String orderSn) {
-        getOrderStatusSupport().complete(order, orderSn);
+        orderStatusSupport.complete(order, orderSn);
     }
 
     @Override
     public List<Order> getByTradeSn(String tradeSn) {
-        return getOrderQuerySupport().getByTradeSn(tradeSn, this.baseMapper);
+        return orderQuerySupport.getByTradeSn(tradeSn, this.orderMapper);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void sendUpdateStatusMessage(OrderMessage orderMessage) {
-        getOrderStatusSupport().sendUpdateStatusMessage(orderMessage);
+        orderStatusSupport.sendUpdateStatusMessage(orderMessage);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteOrder(String sn) {
-        getOrderStatusSupport().deleteOrder(sn, this);
+        orderStatusSupport.deleteOrder(sn, this);
     }
 
     @Override
     public Boolean invoice(String sn) {
-        return getOrderStatusSupport().invoice(sn);
+        return orderStatusSupport.invoice(sn);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void agglomeratePintuanOrder(String pintuanId, String parentOrderSn) {
-        getOrderPintuanSupport().agglomeratePintuanOrder(pintuanId, parentOrderSn, this);
+        orderPintuanSupport.agglomeratePintuanOrder(pintuanId, parentOrderSn, this);
     }
 
     @Override
     public void getBatchDeliverList(HttpServletResponse response, List<String> logisticsName) {
-        getOrderDeliverySupport().getBatchDeliverList(response, logisticsName);
+        orderDeliverySupport.getBatchDeliverList(response, logisticsName);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void batchDeliver(MultipartFile files) {
-        getOrderDeliverySupport().batchDeliver(files, this, this.baseMapper);
+        orderDeliverySupport.batchDeliver(files, this, this.orderMapper);
     }
 
     @Override
     public BigDecimal getPaymentTotal(String orderSn) {
-        return getOrderQuerySupport().getPaymentTotal(orderSn, this);
+        return orderQuerySupport.getPaymentTotal(orderSn, this);
     }
 
     @Override
     public IPage<PaymentLog> queryPaymentLogs(IPage<PaymentLog> page, Wrapper<PaymentLog> queryWrapper) {
-        return getOrderQuerySupport().queryPaymentLogs(page, queryWrapper, this.baseMapper);
+        return orderQuerySupport.queryPaymentLogs(page, queryWrapper, this.orderMapper);
     }
 
     @Override
     public IPage<PaymentLog> queryPaymentLogs(Order order, SearchVO searchVO, PageVO pageVO) {
-        return getOrderQuerySupport().queryPaymentLogs(order, searchVO, pageVO, this.baseMapper);
+        return orderQuerySupport.queryPaymentLogs(order, searchVO, pageVO, this.orderMapper);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean checkFictitiousOrder(String pintuanId, Integer requiredNum, Boolean fictitious) {
-        return getOrderPintuanSupport().checkFictitiousOrder(pintuanId, requiredNum, fictitious, this);
-    }
-
-    @Override
-    public Order partDelivery(PartDeliveryParamsDTO partDeliveryParamsDTO) {
-        return getOrderDeliverySupport().partDelivery(partDeliveryParamsDTO, this, this.baseMapper);
+        return orderPintuanSupport.checkFictitiousOrder(pintuanId, requiredNum, fictitious, this);
     }
 
     @Override
     public Order updateSellerRemark(String orderSn, String sellerRemark) {
-        return getOrderStatusSupport().updateSellerRemark(orderSn, sellerRemark, this);
+        return orderStatusSupport.updateSellerRemark(orderSn, sellerRemark, this);
     }
 
     @Override
     public void countLiveOrderData(@RequestBody LiveRoomVO liveRoomVO) {
-        getOrderQuerySupport().countLiveOrderData(liveRoomVO, this);
+        orderQuerySupport.countLiveOrderData(liveRoomVO, this);
     }
 
+    /**
+     * 执行虚拟成团逻辑
+     *
+     * @param entry       拼团分组条目
+     * @param requiredNum 成团人数
+     */
     public void fictitiousPintuan(Map.Entry<String, List<Order>> entry, Integer requiredNum) {
-        getOrderPintuanSupport().fictitiousPintuan(entry, requiredNum, this);
+        orderPintuanSupport.fictitiousPintuan(entry, requiredNum, this);
     }
 
+    /**
+     * 发送订单状态变更消息
+     *
+     * @param order 订单实体
+     */
     public void orderStatusMessage(Order order) {
-        getOrderStatusSupport().orderStatusMessage(order, this);
+        orderStatusSupport.orderStatusMessage(order, this);
     }
 
+    /**
+     * 校验拼团订单成团进度
+     *
+     * @param pintuanId     拼团活动ID
+     * @param parentOrderSn 父级拼团订单编号
+     */
     public void checkPintuanOrder(String pintuanId, String parentOrderSn) {
-        getOrderPintuanSupport().checkPintuanOrder(pintuanId, parentOrderSn, this);
+        orderPintuanSupport.checkPintuanOrder(pintuanId, parentOrderSn, this);
     }
 
+    /**
+     * 处理拼团成团成功后的订单状态流转
+     *
+     * @param orderList 拼团订单列表
+     */
     @Transactional(rollbackFor = Exception.class)
     public void pintuanOrderSuccess(List<Order> orderList) {
-        getOrderPintuanSupport().pintuanOrderSuccess(orderList, this);
+        orderPintuanSupport.pintuanOrderSuccess(orderList, this);
     }
 
+    /**
+     * 普通实物订单支付确认
+     *
+     * @param orderSn 订单编号
+     */
     @Transactional(rollbackFor = Exception.class)
     public void normalOrderConfirm(String orderSn) {
-        getOrderStatusSupport().normalOrderConfirm(orderSn, this);
+        orderStatusSupport.normalOrderConfirm(orderSn, this);
     }
 
+    /**
+     * 虚拟订单支付确认
+     *
+     * @param orderSn 订单编号
+     */
     @Transactional(rollbackFor = Exception.class)
     public void virtualOrderConfirm(String orderSn) {
-        getOrderStatusSupport().virtualOrderConfirm(orderSn, this);
+        orderStatusSupport.virtualOrderConfirm(orderSn, this);
     }
 }

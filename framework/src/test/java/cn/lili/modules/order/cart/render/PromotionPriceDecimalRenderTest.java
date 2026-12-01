@@ -73,7 +73,7 @@ class PromotionPriceDecimalRenderTest {
         trade.setCartList(List.of(cart));
         trade.setSkuList(List.of(sku));
 
-        new FullDiscountRender().render(trade);
+        new FullDiscountRender(null).render(trade);
 
         assertThat(sku.getPriceDetailDTO().getFlowPrice()).isEqualByComparingTo(java.math.BigDecimal.valueOf(Double.valueOf(flow)));
         assertThat(sku.getPriceDetailDTO().getDiscountPriceDetail()).hasSize(1);
@@ -185,7 +185,7 @@ class PromotionPriceDecimalRenderTest {
         TradeDTO trade = new TradeDTO();
         trade.setSkuList(List.of(skus));
         trade.setCartList(List.of(cart));
-        new FullDiscountRender().render(trade);
+        new FullDiscountRender(null).render(trade);
         return cart;
     }
 }

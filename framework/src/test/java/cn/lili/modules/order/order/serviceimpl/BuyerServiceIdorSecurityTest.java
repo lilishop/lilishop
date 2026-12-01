@@ -75,6 +75,7 @@ class BuyerServiceIdorSecurityTest {
     private cn.lili.modules.message.mapper.MemberMessageMapper memberMessageMapper;
     private MemberMessageServiceImpl memberMessageService;
 
+    private cn.lili.modules.order.order.mapper.OrderComplaintMapper orderComplaintMapper;
     private OrderComplaintServiceImpl orderComplaintService;
     private OrderService orderService;
     private OrderItemService orderItemService;
@@ -105,18 +106,16 @@ class BuyerServiceIdorSecurityTest {
         userContextMock = mockStatic(UserContext.class);
         userContextMock.when(UserContext::getCurrentUser).thenReturn(user);
 
-        orderPackageService = spy(new OrderPackageServiceImpl());
         orderMapper = mock(OrderMapper.class);
-        ReflectionTestUtils.setField(orderPackageService, "orderMapper", orderMapper);
+        orderPackageService = spy(new OrderPackageServiceImpl(null, null, null, orderMapper));
 
         memberMessageMapper = mock(cn.lili.modules.message.mapper.MemberMessageMapper.class);
         memberMessageService = new MemberMessageServiceImpl(memberMessageMapper);
 
-        orderComplaintService = spy(new OrderComplaintServiceImpl());
+        orderComplaintMapper = mock(cn.lili.modules.order.order.mapper.OrderComplaintMapper.class);
         orderService = mock(OrderService.class);
         orderItemService = mock(OrderItemService.class);
-        ReflectionTestUtils.setField(orderComplaintService, "orderService", orderService);
-        ReflectionTestUtils.setField(orderComplaintService, "orderItemService", orderItemService);
+        orderComplaintService = spy(new OrderComplaintServiceImpl(orderComplaintMapper, orderService, orderItemService, null, null));
 
         memberWithdrawApplyMapper = mock(cn.lili.modules.wallet.mapper.MemberWithdrawApplyMapper.class);
         settingService = mock(SettingService.class);
@@ -203,7 +202,7 @@ class BuyerServiceIdorSecurityTest {
         dto.setAfterSaleSn("AS-1");
         ServiceException ex = assertThrows(ServiceException.class, () -> orderComplaintService.addOrderComplain(dto));
         assertThat(ex.getResultCode()).isEqualTo(ResultCode.USER_AUTHORITY_ERROR);
-        verify(orderComplaintService, never()).save(any(OrderComplaint.class));
+        verify(orderComplaintMapper, never()).insert(any(OrderComplaint.class));
     }
 
     @Test

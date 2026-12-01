@@ -60,6 +60,7 @@ import static org.mockito.Mockito.when;
 class OrderServiceImplPayOrderTest {
 
     private OrderServiceImpl orderService;
+    private OrderPaymentSupport orderPaymentSupport;
     private OrderLogService orderLogService;
     private ApplicationEventPublisher applicationEventPublisher;
     private PickupCardOrderService pickupOrders;
@@ -82,26 +83,24 @@ class OrderServiceImplPayOrderTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = spy(new OrderServiceImpl());
         orderLogService = mock(OrderLogService.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
         messageTopicProperties = mock(MessageTopicProperties.class);
         pickupOrders = mock(PickupCardOrderService.class);
 
-
         orderItemService = mock(OrderItemService.class);
         giftCardCashService = mock(GiftCardCashService.class);
-        ReflectionTestUtils.setField(orderService, "orderPaymentSupport", new OrderPaymentSupport(
+        orderPaymentSupport = new OrderPaymentSupport(
                 pickupOrders,
-                giftCardCashService, orderLogService, applicationEventPublisher));
-        ReflectionTestUtils.setField(orderService, "orderStatusSupport", new OrderStatusSupport(mock(OrderMapper.class),
+                giftCardCashService, orderLogService, applicationEventPublisher);
+        OrderStatusSupport statusSupport = new OrderStatusSupport(mock(OrderMapper.class),
                 orderItemService, orderLogService,
                 pickupOrders,
                 mock(SettingService.class), mock(LiliMessageTemplate.class), messageTopicProperties,
-                applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport()));
+                applicationEventPublisher, mock(ReceiptService.class), orderPaymentSupport, null);
+        orderService = spy(new OrderServiceImpl(null, null, null, null, null, null, null, null, null, null, statusSupport, orderPaymentSupport));
         when(messageTopicProperties.getOrderTopic()).thenReturn("order-topic");
         when(orderLogService.save(any(OrderLog.class))).thenReturn(true);
-        doReturn(true).when(orderService).updateById(any(Order.class));
         doReturn(true).when(orderService).update(any());
     }
 
@@ -234,7 +233,7 @@ class OrderServiceImplPayOrderTest {
                 orderItemService, orderLogService, pickupOrders,
                 mock(SettingService.class), mock(LiliMessageTemplate.class),
                 messageTopicProperties,
-                applicationEventPublisher, mock(ReceiptService.class), orderService.getOrderPaymentSupport());
+                applicationEventPublisher, mock(ReceiptService.class), orderPaymentSupport, null);
         ReflectionTestUtils.setField(orderService, "orderStatusSupport", statuses);
         ReflectionTestUtils.setField(orderService, "orderLifecycleSupport", new OrderLifecycleSupport(orders, statuses));
         return orders;

@@ -22,8 +22,8 @@ import cn.lili.modules.order.cart.support.CartTradeCacheSupport;
 import cn.lili.modules.order.order.entity.dos.Trade;
 import cn.lili.modules.order.order.entity.vo.ReceiptVO;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,26 +39,25 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class CartServiceImpl implements CartService {
 
-    static String errorMessage = "购物车异常，请稍后重试";
-
-    @Autowired
-    private CartTradeCacheSupport tradeCache;
-    @Autowired
-    private TradeBuilder tradeBuilder;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private CardKeyService cardKeyService;
-    @Autowired
-    private AppointmentService appointmentService;
-    @Autowired
-    private CartCouponSupport cartCouponSupport;
-    @Autowired
-    private CartPromotionCheckSupport cartPromotionCheckSupport;
-    @Autowired
-    private CartTradeSettingSupport cartTradeSettingSupport;
+    /** 购物车交易上下文缓存支撑 */
+    private final CartTradeCacheSupport tradeCache;
+    /** 交易构造器 */
+    private final TradeBuilder tradeBuilder;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+    /** 电子卡密服务 */
+    private final CardKeyService cardKeyService;
+    /** 预约服务 */
+    private final AppointmentService appointmentService;
+    /** 购物车优惠券支撑 */
+    private final CartCouponSupport cartCouponSupport;
+    /** 购物车商品促销校验支撑 */
+    private final CartPromotionCheckSupport cartPromotionCheckSupport;
+    /** 购物车交易设置支撑 */
+    private final CartTradeSettingSupport cartTradeSettingSupport;
 
     @Override
     public void add(String skuId, Integer num, String cartType, Boolean cover) {
@@ -130,7 +129,7 @@ public class CartServiceImpl implements CartService {
             throw serviceException;
         } catch (Exception e) {
             log.error("购物车渲染异常", e);
-            throw new ServiceException(errorMessage);
+            throw new ServiceException(ResultCode.CART_ERROR, "购物车异常，请稍后重试");
         }
     }
 
@@ -177,16 +176,6 @@ public class CartServiceImpl implements CartService {
             cartSkuVO.setChecked(checked);
         }
         resetTradeDTO(tradeDTO);
-    }
-
-    /**
-     * 当购物车商品发生变更时，取消已选择的优惠券
-     *
-     * @param tradeDTO 交易上下文
-     */
-    private void remoteCoupon(TradeDTO tradeDTO) {
-        tradeDTO.setPlatformCoupon(null);
-        tradeDTO.setStoreCoupons(new HashMap<>());
     }
 
     @Override
@@ -360,6 +349,22 @@ public class CartServiceImpl implements CartService {
         return cartTradeSettingSupport.buildShippingMethodList(tradeDTO);
     }
 
+    /**
+     * 当购物车商品发生变更时，取消已选择的优惠券
+     *
+     * @param tradeDTO 交易上下文
+     */
+    private void remoteCoupon(TradeDTO tradeDTO) {
+        tradeDTO.setPlatformCoupon(null);
+        tradeDTO.setStoreCoupons(new HashMap<>());
+    }
+
+    /**
+     * 解析购物车类型（严格校验枚举值，为空时默认返回 CART）
+     *
+     * @param way 购物车类型字符串
+     * @return 购物车枚举
+     */
     private CartTypeEnum resolveCartType(String way) {
         CartTypeEnum cartTypeEnum = CartTypeEnum.CART;
         if (CharSequenceUtil.isNotEmpty(way)) {

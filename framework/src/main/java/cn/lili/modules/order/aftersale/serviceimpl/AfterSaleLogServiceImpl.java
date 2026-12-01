@@ -3,9 +3,8 @@ package cn.lili.modules.order.aftersale.serviceimpl;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSaleLog;
 import cn.lili.modules.order.aftersale.mapper.AfterSaleLogMapper;
 import cn.lili.modules.order.aftersale.service.AfterSaleLogService;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,12 +16,20 @@ import java.util.List;
  * @since 2020/11/17 7:37 下午
  */
 @Service
-public class AfterSaleLogServiceImpl extends ServiceImpl<AfterSaleLogMapper, AfterSaleLog> implements AfterSaleLogService {
+@RequiredArgsConstructor
+public class AfterSaleLogServiceImpl implements AfterSaleLogService {
+
+    /** 售后日志数据访问层 */
+    private final AfterSaleLogMapper afterSaleLogMapper;
+
+    @Override
+    public boolean save(AfterSaleLog entity) {
+        return afterSaleLogMapper.insert(entity) > 0;
+    }
 
     @Override
     public List<AfterSaleLog> getAfterSaleLog(String sn) {
-        QueryWrapper queryWrapper = Wrappers.query();
-        queryWrapper.eq("sn", sn);
-        return this.list(queryWrapper);
+        return afterSaleLogMapper.selectList(Wrappers.<AfterSaleLog>lambdaQuery()
+                .eq(AfterSaleLog::getSn, sn));
     }
 }

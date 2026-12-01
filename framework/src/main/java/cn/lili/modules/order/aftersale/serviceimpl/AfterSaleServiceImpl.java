@@ -1,7 +1,5 @@
 package cn.lili.modules.order.aftersale.serviceimpl;
 
-import java.math.BigDecimal;
-
 import cn.hutool.json.JSONUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
@@ -39,17 +37,17 @@ import cn.lili.modules.system.entity.vo.Traces;
 import cn.lili.modules.system.support.LogisticsGatewaySupport;
 import cn.lili.mybatis.util.PageUtil;
 import cn.lili.rocketmq.tags.AfterSaleTagsEnum;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -61,49 +59,57 @@ import java.util.List;
  * @since 2020/11/17 7:38 下午
  */
 @Service
-public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale> implements AfterSaleService {
+@RequiredArgsConstructor
+public class AfterSaleServiceImpl implements AfterSaleService {
 
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private LogisticsGatewaySupport logisticsGateway;
-    @Autowired
-    private StoreDetailService storeDetailService;
-    @Autowired
-    private RefundSupport refundSupport;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-    @Autowired
-    private AppointmentService appointmentService;
-    @Autowired
-    private AfterSaleQuerySupport afterSaleQuerySupport;
-    @Autowired
-    private AfterSaleValidationSupport afterSaleValidationSupport;
-    @Autowired
-    private AfterSaleOrderItemSyncSupport afterSaleOrderItemSyncSupport;
+    /** 售后数据访问层 */
+    private final AfterSaleMapper afterSaleMapper;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单项服务 */
+    private final OrderItemService orderItemService;
+    /** 物流网关支持组件 */
+    private final LogisticsGatewaySupport logisticsGateway;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
+    /** 退款支撑组件 */
+    private final RefundSupport refundSupport;
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
+    /** 预约服务 */
+    private final AppointmentService appointmentService;
+    /** 售后查询支撑组件 */
+    private final AfterSaleQuerySupport afterSaleQuerySupport;
+    /** 售后校验支撑组件 */
+    private final AfterSaleValidationSupport afterSaleValidationSupport;
+    /** 售后订单项同步支撑组件 */
+    private final AfterSaleOrderItemSyncSupport afterSaleOrderItemSyncSupport;
+
+    @Override
+    public boolean update(Wrapper<AfterSale> updateWrapper) {
+        return afterSaleMapper.update(null, updateWrapper) > 0;
+    }
 
     @Override
     public IPage<AfterSaleVO> getAfterSalePages(AfterSaleSearchParams saleSearchParams) {
-        return baseMapper.queryByParams(PageUtil.initPage(saleSearchParams), saleSearchParams.queryWrapper());
+        return afterSaleMapper.queryByParams(PageUtil.initPage(saleSearchParams), saleSearchParams.queryWrapper());
     }
 
     @Override
     public AfterSaleNumVO getAfterSaleNumVO(AfterSaleSearchParams saleSearchParams) {
-        return afterSaleQuerySupport.getAfterSaleNumVO(this.baseMapper, saleSearchParams);
+        return afterSaleQuerySupport.getAfterSaleNumVO(this.afterSaleMapper, saleSearchParams);
     }
 
     @Override
     public List<AfterSale> exportAfterSaleOrder(AfterSaleSearchParams saleSearchParams) {
-        return this.list(saleSearchParams.queryWrapper());
+        return afterSaleMapper.selectList(saleSearchParams.queryWrapper());
     }
 
     @Override
     public AfterSaleVO getAfterSale(String sn) {
-        return this.baseMapper.getAfterSaleVO(sn);
+        return this.afterSaleMapper.getAfterSaleVO(sn);
     }
 
     @Override
@@ -122,11 +128,11 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         // 过滤售后原因敏感词
         afterSaleDTO.setReason(SensitiveWordsHelper.filter(SensitiveFilterScene.REASON, afterSaleDTO.getReason()));
         // 检查当前订单是否可申请售后
-        afterSaleValidationSupport.checkAfterSaleType(this.baseMapper, afterSaleDTO);
+        afterSaleValidationSupport.checkAfterSaleType(this.afterSaleMapper, afterSaleDTO);
 
         // 构建并保存售后
-        AfterSale afterSale = afterSaleValidationSupport.buildNewAfterSale(this.baseMapper, afterSaleDTO);
-        this.save(afterSale);
+        AfterSale afterSale = afterSaleValidationSupport.buildNewAfterSale(this.afterSaleMapper, afterSaleDTO);
+        afterSaleMapper.insert(afterSale);
         this.sendAfterSaleMessage(afterSale);
         afterSaleOrderItemSyncSupport.updateOrderItemAfterSaleStatus(afterSale);
         return afterSale;
@@ -143,7 +149,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         }
         AfterSaleStatusEnum afterSaleStatusEnum;
         if (serviceStatus.equals(AfterSaleStatusEnum.PASS.name())) {
-            afterSaleValidationSupport.validateReviewRefundPrice(this.baseMapper, afterSale, actualRefundPrice);
+            afterSaleValidationSupport.validateReviewRefundPrice(this.afterSaleMapper, afterSale, actualRefundPrice);
             afterSale.setActualRefundPrice(actualRefundPrice);
             if (afterSale.getServiceType().equals(AfterSaleTypeEnum.RETURN_MONEY.name())) {
                 if (afterSale.getRefundWay().equals(AfterSaleRefundWayEnum.ORIGINAL.name())) {
@@ -235,7 +241,7 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     @SystemLogPoint(description = "售后-平台退款", customerLog = "'售后-平台退款:单号['+#afterSaleSn+']，备注为['+#remark+']'")
     @Transactional(rollbackFor = Exception.class)
     public AfterSale refund(String afterSaleSn, String remark) {
-        AfterSale afterSale = OperationalJudgment.judgment(this.getOne(new LambdaQueryWrapper<AfterSale>()
+        AfterSale afterSale = OperationalJudgment.judgment(afterSaleMapper.selectOne(new LambdaQueryWrapper<AfterSale>()
                 .eq(AfterSale::getSn, afterSaleSn).last("FOR UPDATE")));
         if (!AfterSaleStatusEnum.WAIT_REFUND.name().equals(afterSale.getServiceStatus())) {
             throw new ServiceException(ResultCode.AFTER_STATUS_ERROR);
@@ -279,18 +285,6 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
         return storeDetailService.getStoreAfterSaleAddressDTO(OperationalJudgment.judgment(this.getBySn(sn)).getStoreId());
     }
 
-    private AfterSale getBySn(String sn) {
-        QueryWrapper<AfterSale> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("sn", sn);
-        return this.getOne(queryWrapper);
-    }
-
-    private void updateAfterSale(String afterSaleSn, AfterSale afterSale) {
-        LambdaUpdateWrapper<AfterSale> queryWrapper = Wrappers.lambdaUpdate();
-        queryWrapper.eq(AfterSale::getSn, afterSaleSn);
-        this.update(afterSale, queryWrapper);
-    }
-
     /**
      * 发送售后消息
      *
@@ -300,5 +294,27 @@ public class AfterSaleServiceImpl extends ServiceImpl<AfterSaleMapper, AfterSale
     public void sendAfterSaleMessage(AfterSale afterSale) {
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("发送售后单状态变更MQ消息", messageTopicProperties.getAfterSaleTopic(),
                 AfterSaleTagsEnum.AFTER_SALE_STATUS_CHANGE.name(), JSONUtil.toJsonStr(afterSale)));
+    }
+
+    /**
+     * 根据售后单号查询售后记录
+     *
+     * @param sn 售后单号
+     * @return 售后实体
+     */
+    private AfterSale getBySn(String sn) {
+        return afterSaleMapper.selectOne(Wrappers.<AfterSale>lambdaQuery().eq(AfterSale::getSn, sn));
+    }
+
+    /**
+     * 按售后单号更新售后记录
+     *
+     * @param afterSaleSn 售后单号
+     * @param afterSale   售后实体
+     */
+    private void updateAfterSale(String afterSaleSn, AfterSale afterSale) {
+        LambdaUpdateWrapper<AfterSale> queryWrapper = Wrappers.lambdaUpdate();
+        queryWrapper.eq(AfterSale::getSn, afterSaleSn);
+        afterSaleMapper.update(afterSale, queryWrapper);
     }
 }

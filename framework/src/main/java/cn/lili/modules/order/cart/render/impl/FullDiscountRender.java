@@ -21,7 +21,7 @@ import cn.lili.modules.promotion.entity.dto.FullDiscountGiftItem;
 import cn.lili.modules.promotion.entity.dto.FullDiscountRuleDTO;
 import cn.lili.modules.promotion.entity.enums.FullDiscountTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -51,10 +51,11 @@ import java.util.stream.Collectors;
  * @since 2020-04-01 10:27 上午
  */
 @Service
+@RequiredArgsConstructor
 public class FullDiscountRender implements CartRenderStep {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @Override
     public RenderStepEnums step() {

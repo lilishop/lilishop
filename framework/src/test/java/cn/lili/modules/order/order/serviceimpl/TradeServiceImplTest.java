@@ -25,8 +25,9 @@ import static org.mockito.Mockito.*;
  * @since 2026-11-13
  */
 class TradeServiceImplTest {
+    private final cn.lili.modules.order.order.mapper.TradeMapper tradeMapper = mock(cn.lili.modules.order.order.mapper.TradeMapper.class);
     private final OrderService orders = mock(OrderService.class);
-    private final TradeServiceImpl service = spy(new TradeServiceImpl());
+    private final TradeServiceImpl service = new TradeServiceImpl(tradeMapper, null, null, orders, null, null, null, null, null, null, null, null);
     private final Trade trade = new Trade();
 
     /** 准备应付100元的交易及订单服务依赖，交易保存使用模拟对象验证调用。 */
@@ -35,19 +36,18 @@ class TradeServiceImplTest {
         trade.setSn("trade");
         trade.setFlowPrice(java.math.BigDecimal.valueOf(100D));
         trade.setPayStatus(PayStatusEnum.UNPAID.name());
-        ReflectionTestUtils.setField(service, "orderService", orders);
-        doReturn(trade).when(service).getBySn("trade");
-        doReturn(true).when(service).saveOrUpdate(any(Trade.class));
+        when(tradeMapper.selectOne(any())).thenReturn(trade);
+        when(tradeMapper.updateById(any(Trade.class))).thenReturn(1);
     }
 
     /** 验证交易不存在时拒绝支付，禁止继续查询或更新订单。 */
     @Test
     void missingTradeDoesNotAttemptOrderPayment() {
-        doReturn(null).when(service).getBySn("trade");
+        when(tradeMapper.selectOne(any())).thenReturn(null);
         assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100")))
                 .isInstanceOf(ServiceException.class);
         verifyNoInteractions(orders);
-        verify(service, never()).saveOrUpdate(any(Trade.class));
+        verify(tradeMapper, never()).updateById(any(Trade.class));
     }
 
     /** 验证金额按两位小数四舍五入后不一致时拒绝入账，不修改交易支付状态。 */
@@ -58,7 +58,7 @@ class TradeServiceImplTest {
                         error -> assertThat(error.getResultCode()).isEqualTo(ResultCode.PAY_INCONSISTENT_ERROR));
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.UNPAID.name());
         verifyNoInteractions(orders);
-        verify(service, never()).saveOrUpdate(any(Trade.class));
+        verify(tradeMapper, never()).updateById(any(Trade.class));
     }
 
     /** 验证通知金额核验通过后，按每个子订单自身应付金额入账，最后标记交易已支付。 */
@@ -74,10 +74,10 @@ class TradeServiceImplTest {
 
         service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100.004"));
 
-        var sequence = inOrder(orders, service);
+        var sequence = inOrder(orders, tradeMapper);
         sequence.verify(orders).payOrder("first", "WECHAT", "receipt", first.getFlowPrice());
         sequence.verify(orders).payOrder("second", "WECHAT", "receipt", second.getFlowPrice());
-        sequence.verify(service).saveOrUpdate(trade);
+        sequence.verify(tradeMapper).updateById(trade);
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.PAID.name());
     }
 
@@ -93,7 +93,7 @@ class TradeServiceImplTest {
 
         assertThatThrownBy(() -> service.payTrade("trade", "WECHAT", "receipt", new java.math.BigDecimal("100"))).isSameAs(failure);
         assertThat(trade.getPayStatus()).isEqualTo(PayStatusEnum.UNPAID.name());
-        verify(service, never()).saveOrUpdate(any(Trade.class));
+        verify(tradeMapper, never()).updateById(any(Trade.class));
     }
 
     /** 验证纯十进制回调及子单入账不丢失分位，仅作为计算精度样本，不代表数据库金额上限。 */

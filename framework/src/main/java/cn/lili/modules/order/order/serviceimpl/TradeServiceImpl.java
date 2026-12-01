@@ -1,7 +1,5 @@
 package cn.lili.modules.order.order.serviceimpl;
 
-import java.math.BigDecimal;
-
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
@@ -9,8 +7,12 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.properties.MessageTopicProperties;
+import cn.lili.common.security.enums.UserEnums;
+import cn.lili.common.utils.SnowFlake;
+import cn.lili.common.utils.SpringContextUtil;
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.goods.service.CardKeyService;
+import cn.lili.modules.member.entity.enums.PointSourceEnum;
 import cn.lili.modules.member.entity.enums.PointTypeEnum;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.order.cart.entity.dto.MemberCouponDTO;
@@ -24,26 +26,24 @@ import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.modules.order.order.mapper.TradeMapper;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.order.service.TradeService;
-import cn.lili.modules.promotion.service.CouponService;
-import cn.lili.modules.promotion.service.KanjiaActivityService;
-import cn.lili.modules.promotion.service.MemberCouponService;
-import cn.lili.rocketmq.tags.OrderTagsEnum;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import cn.lili.common.security.enums.UserEnums;
-import cn.lili.common.utils.SnowFlake;
-import cn.lili.common.utils.SpringContextUtil;
 import cn.lili.modules.order.trade.entity.dos.OrderLog;
 import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.payment.entity.RefundLog;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.payment.kit.Payment;
+import cn.lili.modules.promotion.service.CouponService;
+import cn.lili.modules.promotion.service.KanjiaActivityService;
+import cn.lili.modules.promotion.service.MemberCouponService;
+import cn.lili.rocketmq.tags.OrderTagsEnum;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -58,91 +58,63 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements TradeService {
+@RequiredArgsConstructor
+public class TradeServiceImpl implements TradeService {
 
-    @Autowired
-    private OrderLogService orderLogService;
-    @Autowired
-    private Cache<Object> cache;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private MemberCouponService memberCouponService;
-    @Autowired
-    private KanjiaActivityService kanjiaActivityService;
-    @Autowired
-    private CardKeyService cardKeyService;
-    @Autowired
-    private AppointmentService appointmentService;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    /** 交易数据访问层 */
+    private final TradeMapper tradeMapper;
+    /** 订单日志服务 */
+    private final OrderLogService orderLogService;
+    /** 缓存 */
+    private final Cache<Object> cache;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 优惠券服务 */
+    private final CouponService couponService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
+    /** 砍价活动服务 */
+    private final KanjiaActivityService kanjiaActivityService;
+    /** 电子卡密服务 */
+    private final CardKeyService cardKeyService;
+    /** 预约服务 */
+    private final AppointmentService appointmentService;
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Trade createTrade(TradeDTO tradeDTO) {
-        //创建订单预校验
+        // 创建订单预校验
         createTradeCheck(tradeDTO);
         Trade trade = new Trade(tradeDTO);
         String key = CachePrefix.TRADE.getPrefix() + trade.getSn();
-        //优惠券预处理
+        // 优惠券预处理
         couponPretreatment(tradeDTO);
-        //积分预处理
+        // 积分预处理
         pointPretreatment(tradeDTO);
-        //添加交易
-        this.save(trade);
-        //添加订单
+        // 添加交易
+        tradeMapper.insert(trade);
+        // 添加订单
         orderService.intoDB(tradeDTO);
-        //砍价订单处理
+        // 砍价订单处理
         kanjiaPretreatment(tradeDTO);
-        //写入缓存，给消费者调用
+        // 写入缓存，给消费者调用
         cache.put(key, JSONUtil.toJsonStr(tradeDTO));
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("订单创建消息", messageTopicProperties.getOrderTopic(),
                 OrderTagsEnum.ORDER_CREATE.name(), key));
         return trade;
     }
 
-    /**
-     * 创建交易入库前校验。
-     * <ul>
-     *   <li>E_COUPON：{@link CardKeyService#validateTradeForECoupon}（混单/促销/卡池/金额等）</li>
-     *   <li>收货地址：由 {@link cn.lili.modules.order.cart.service.CartServiceImpl#createTrade} 在渲染前校验</li>
-     *   <li>本方法：勾选状态、E_COUPON 跳过后续物流校验、实物配送区域与自提门店</li>
-     * </ul>
-     *
-     * @param tradeDTO 购物车视图
-     */
-    private void createTradeCheck(TradeDTO tradeDTO) {
-        cardKeyService.validateTradeForECoupon(tradeDTO);
-        appointmentService.validateTrade(tradeDTO);
-        if (tradeDTO.getCartList().stream().noneMatch(CartVO::getChecked)) {
-            throw new ServiceException(ResultCode.ORDER_NOT_EXIST_VALID);
-        }
-        if (cardKeyService.isECouponOnlyTrade(tradeDTO) || appointmentService.isAppointmentOnlyTrade(tradeDTO)) {
-            return;
-        }
-        if (!tradeDTO.getCartTypeEnum().equals(CartTypeEnum.VIRTUAL) && tradeDTO.getStoreAddress() == null) {
-            if (tradeDTO.getNotSupportFreight() != null && !tradeDTO.getNotSupportFreight().isEmpty()) {
-                StringBuilder stringBuilder = new StringBuilder("包含商品有-");
-                tradeDTO.getNotSupportFreight().forEach(sku -> stringBuilder.append(sku.getGoodsSku().getGoodsName()));
-                throw new ServiceException(ResultCode.ORDER_NOT_SUPPORT_DISTRIBUTION, stringBuilder.toString());
-            }
-            if (tradeDTO.getCartList().stream().allMatch(item -> item.getDeliveryMethod().equals(DeliveryMethodEnum.SELF_PICK_UP.name()))) {
-                throw new ServiceException(ResultCode.STORE_ADDRESS_NOT_EXIST);
-            }
-        }
-    }
-
     @Override
     public Trade getBySn(String sn) {
         LambdaQueryWrapper<Trade> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Trade::getSn, sn);
-        return this.getOne(queryWrapper);
+        return tradeMapper.selectOne(queryWrapper);
     }
 
     @Override
@@ -160,8 +132,8 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
             throw new ServiceException(ResultCode.ORDER_NOT_EXIST);
         }
         if (price != null) {
-            java.math.BigDecimal paidAmount = price.setScale(2, java.math.RoundingMode.HALF_UP);
-            java.math.BigDecimal tradeAmount = trade.getFlowPrice().setScale(2, java.math.RoundingMode.HALF_UP);
+            BigDecimal paidAmount = price.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal tradeAmount = trade.getFlowPrice().setScale(2, RoundingMode.HALF_UP);
             if (paidAmount.compareTo(tradeAmount) != 0) {
                 log.error("交易[{}]支付金额不一致，拒绝入账：通知金额={}, 交易应付金额={}",
                         tradeSn, paidAmount, tradeAmount);
@@ -175,8 +147,7 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
             orderService.payOrder(order.getSn(), paymentName, receivableNo, order.getFlowPrice());
         }
         trade.setPayStatus(PayStatusEnum.PAID.name());
-        this.saveOrUpdate(trade);
-
+        tradeMapper.updateById(trade);
     }
 
     @Override
@@ -229,6 +200,37 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
     }
 
     /**
+     * 创建交易入库前校验。
+     * <ul>
+     *   <li>E_COUPON：{@link CardKeyService#validateTradeForECoupon}（混单/促销/卡池/金额等）</li>
+     *   <li>收货地址：由 {@link cn.lili.modules.order.cart.service.CartServiceImpl#createTrade} 在渲染前校验</li>
+     *   <li>本方法：勾选状态、E_COUPON 跳过后续物流校验、实物配送区域与自提门店</li>
+     * </ul>
+     *
+     * @param tradeDTO 购物车视图
+     */
+    private void createTradeCheck(TradeDTO tradeDTO) {
+        cardKeyService.validateTradeForECoupon(tradeDTO);
+        appointmentService.validateTrade(tradeDTO);
+        if (tradeDTO.getCartList().stream().noneMatch(CartVO::getChecked)) {
+            throw new ServiceException(ResultCode.ORDER_NOT_EXIST_VALID);
+        }
+        if (cardKeyService.isECouponOnlyTrade(tradeDTO) || appointmentService.isAppointmentOnlyTrade(tradeDTO)) {
+            return;
+        }
+        if (!tradeDTO.getCartTypeEnum().equals(CartTypeEnum.VIRTUAL) && tradeDTO.getStoreAddress() == null) {
+            if (tradeDTO.getNotSupportFreight() != null && !tradeDTO.getNotSupportFreight().isEmpty()) {
+                StringBuilder stringBuilder = new StringBuilder("包含商品有-");
+                tradeDTO.getNotSupportFreight().forEach(sku -> stringBuilder.append(sku.getGoodsSku().getGoodsName()));
+                throw new ServiceException(ResultCode.ORDER_NOT_SUPPORT_DISTRIBUTION, stringBuilder.toString());
+            }
+            if (tradeDTO.getCartList().stream().allMatch(item -> item.getDeliveryMethod().equals(DeliveryMethodEnum.SELF_PICK_UP.name()))) {
+                throw new ServiceException(ResultCode.STORE_ADDRESS_NOT_EXIST);
+            }
+        }
+    }
+
+    /**
      * 优惠券预处理
      * 下单同时，扣除优惠券
      *
@@ -254,7 +256,7 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
      * @param tradeDTO 购物车视图
      */
     private void pointPretreatment(TradeDTO tradeDTO) {
-        //需要支付积分
+        // 需要支付积分
         if (tradeDTO.getPriceDetailDTO() != null
                 && tradeDTO.getPriceDetailDTO().getPayPoint() != null
                 && tradeDTO.getPriceDetailDTO().getPayPoint() > 0) {
@@ -265,7 +267,7 @@ public class TradeServiceImpl extends ServiceImpl<TradeMapper, Trade> implements
             boolean result = memberService.updateMemberPoint(tradeDTO.getPriceDetailDTO().getPayPoint(), PointTypeEnum.REDUCE.name(),
                     tradeDTO.getMemberId(),
                     "订单【" + orderSns + "】创建，积分扣减",
-                    cn.lili.modules.member.entity.enums.PointSourceEnum.ORDER_PAY.name());
+                    PointSourceEnum.ORDER_PAY.name());
             if (!result) {
                 throw new ServiceException(ResultCode.PAY_POINT_ENOUGH);
             }

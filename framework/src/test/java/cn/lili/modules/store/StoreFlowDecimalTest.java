@@ -29,14 +29,12 @@ import static org.mockito.Mockito.*;
  */
 class StoreFlowDecimalTest {
 
-    private final StoreFlowServiceImpl service = spy(new StoreFlowServiceImpl());
     private final StoreFlowMapper mapper = mock(StoreFlowMapper.class);
+    private final StoreFlowServiceImpl service = new StoreFlowServiceImpl(mapper, null, null, mock(RefundLogService.class), null, null, null);
 
     /** 初始化服务与模拟依赖，隔离数据库连接。 */
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "refundLogService", mock(RefundLogService.class));
     }
 
     /** 订单创建入账流水时，各明细金额直接承接价格明细BigDecimal值，不丢失分位精度。 */
@@ -104,10 +102,10 @@ class StoreFlowDecimalTest {
         payFlow.setFullRefund(false);
         payFlow.setProfitSharing("{}");
 
-        doReturn(payFlow).when(service).getOne(any());
-        doReturn(0L).when(service).count(any());
-        doReturn(true).when(service).save(any(StoreFlow.class));
-        doReturn(true).when(service).updateById(any(StoreFlow.class));
+        when(mapper.selectOne(any())).thenReturn(payFlow);
+        when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.insert(any(StoreFlow.class))).thenReturn(1);
+        when(mapper.updateById(any(StoreFlow.class))).thenReturn(1);
         when(mapper.getRefundNum("OI2001")).thenReturn(0);
 
         AfterSale afterSale = new AfterSale();
@@ -119,7 +117,7 @@ class StoreFlowDecimalTest {
         service.refundOrder(afterSale);
 
         ArgumentCaptor<StoreFlow> captor = ArgumentCaptor.forClass(StoreFlow.class);
-        verify(service).save(captor.capture());
+        verify(mapper).insert(captor.capture());
         StoreFlow refundFlow = captor.getValue();
 
         assertThat(refundFlow.getFinalPrice()).isEqualByComparingTo("10.00");

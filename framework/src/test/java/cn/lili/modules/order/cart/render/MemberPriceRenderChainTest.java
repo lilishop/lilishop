@@ -32,7 +32,7 @@ import static org.mockito.Mockito.*;
  */
 class MemberPriceRenderChainTest {
     /** 使用真实执行器，避免只校验数组而漏掉价格覆盖。 */
-    private final TradeBuilder builder = new TradeBuilder();
+    private TradeBuilder builder;
     /** 隔离会员资格查询，价格计算仍使用真实渲染器。 */
     private final PaidMemberService members = mock(PaidMemberService.class);
     /** 隔离当前活动查询。 */
@@ -56,12 +56,11 @@ class MemberPriceRenderChainTest {
         trade.setSkuList(new ArrayList<>(List.of(item))); trade.setCartList(new ArrayList<>(List.of(cart)));
         var skuService = mock(GoodsSkuService.class); when(skuService.getGoodsSkuByIdFromCache("sku")).thenReturn(sku);
         when(promotions.getCurrentGoodsPromotion(any(),anyString())).thenReturn(activity);
-        var check = new CheckDataRender(); ReflectionTestUtils.setField(check,"goodsSkuService",skuService);
-        ReflectionTestUtils.setField(check,"promotionGoodsService",promotions);
-        var member = new PaidMemberRender(); ReflectionTestUtils.setField(member,"service",members);
-        var promotion = new SkuPromotionRender(); ReflectionTestUtils.setField(promotion,"cache",mock(Cache.class));
-        var full = new FullDiscountRender();
-        ReflectionTestUtils.setField(builder,"cartRenderSteps",List.of(new CheckedFilterRender(),check,member,promotion,full,new CartPriceRender()));
+        var check = new CheckDataRender(skuService, null, null, promotions);
+        var member = new PaidMemberRender(members);
+        var promotion = new SkuPromotionRender(null, null, null, null, null, mock(Cache.class));
+        var full = new FullDiscountRender(null);
+        builder = new TradeBuilder(List.of(new CheckedFilterRender(), check, member, promotion, full, new CartPriceRender()), null, null, null);
         var order = new PaidMemberOrder(); order.setId("membership"); order.setConfigVersion("version");
         var config = new PaidMemberSetting(); when(members.active("member")).thenReturn(order);
         when(members.snapshot(order)).thenReturn(config); when(members.discount(config,sku)).thenReturn(new BigDecimal("8.8"));

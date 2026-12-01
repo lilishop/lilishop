@@ -46,10 +46,10 @@ class PaymentNotificationValidationTest {
     @Test
     @DisplayName("普通订单入账金额不一致拦截测试")
     void payOrderRejectsMismatchedAmount() {
-        OrderServiceImpl orderService = spy(new OrderServiceImpl());
-        ReflectionTestUtils.setField(orderService, "orderPaymentSupport", new OrderPaymentSupport(
+        OrderPaymentSupport paymentSupport = new OrderPaymentSupport(
                 mock(PickupCardOrderService.class), mock(GiftCardCashService.class), mock(OrderLogService.class),
-                mock(ApplicationEventPublisher.class)));
+                mock(ApplicationEventPublisher.class));
+        OrderServiceImpl orderService = spy(new OrderServiceImpl(null, null, null, null, null, null, null, null, null, null, null, paymentSupport));
         Order order = new Order();
         order.setSn("O1001");
         order.setFlowPrice(java.math.BigDecimal.valueOf(100.0));
@@ -73,9 +73,8 @@ class PaymentNotificationValidationTest {
     @Test
     @DisplayName("整笔交易入账金额不一致拦截测试")
     void payTradeRejectsMismatchedAmount() {
-        TradeServiceImpl tradeService = spy(new TradeServiceImpl());
         OrderService orderService = mock(OrderService.class);
-        ReflectionTestUtils.setField(tradeService, "orderService", orderService);
+        TradeServiceImpl tradeService = spy(new TradeServiceImpl(null, null, null, orderService, null, null, null, null, null, null, null, null));
 
         Trade trade = new Trade();
         trade.setSn("T1001");

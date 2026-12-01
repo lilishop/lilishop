@@ -40,7 +40,6 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
 import cn.lili.modules.promotion.support.LotteryOrderSupport;
 
 import java.util.ArrayList;
@@ -63,28 +62,28 @@ public class OrderStatusSupport {
 
     private static final String ORDER_SN_COLUMN = "order_sn";
 
-    @Autowired
-    private LotteryOrderSupport lotteryOrders;
-
+    /** 订单数据访问层 */
     private final OrderMapper orderMapper;
-
+    /** 订单项服务 */
     private final OrderItemService orderItemService;
-
+    /** 订单日志服务 */
     private final OrderLogService orderLogService;
-
+    /** 提货卡订单服务 */
     private final PickupCardOrderService pickupCardOrderService;
-
+    /** 系统设置服务 */
     private final SettingService settingService;
-
+    /** 消息发送模板 */
     private final LiliMessageTemplate liliMessageTemplate;
-
+    /** 消息主题配置 */
     private final MessageTopicProperties messageTopicProperties;
-
+    /** 应用事件发布器 */
     private final ApplicationEventPublisher applicationEventPublisher;
-
+    /** 发票服务 */
     private final ReceiptService receiptService;
-
+    /** 订单支付与退款支撑 */
     private final OrderPaymentSupport orderPaymentSupport;
+    /** 抽奖订单履约支撑 */
+    private final LotteryOrderSupport lotteryOrders;
 
     /**
      * 买家或商户主动取消订单
@@ -118,7 +117,10 @@ public class OrderStatusSupport {
 
             order.setOrderStatus(OrderStatusEnum.CANCELLED.name());
             order.setCancelReason(reason);
-            orderService.updateById(order);
+            orderService.update(new LambdaUpdateWrapper<Order>()
+                    .eq(Order::getSn, order.getSn())
+                    .set(Order::getOrderStatus, OrderStatusEnum.CANCELLED.name())
+                    .set(Order::getCancelReason, reason));
 
             boolean isPaid = PayStatusEnum.PAID.name().equals(order.getPayStatus());
             boolean isPickupOrder = pickupCardOrderService.isPickupOrder(order.getSn());
@@ -369,7 +371,9 @@ public class OrderStatusSupport {
     public Order updateSellerRemark(String orderSn, String sellerRemark, OrderService orderService) {
         Order order = OperationalJudgment.judgment(orderService.getBySn(orderSn));
         order.setSellerRemark(sellerRemark);
-        orderService.updateById(order);
+        orderService.update(new LambdaUpdateWrapper<Order>()
+                .eq(Order::getSn, orderSn)
+                .set(Order::getSellerRemark, sellerRemark));
         return order;
     }
 
@@ -386,7 +390,13 @@ public class OrderStatusSupport {
         if ("LOTTERY".equals(order.getOrderPromotionType())) throw new ServiceException(ResultCode.PARAMS_ERROR, "奖品收货地址已冻结，不允许修改");
         String message = "订单[" + orderSn + "]收货地址修改，由[" + order.getConsigneeDetail() + "]修改为[" + memberAddressDTO.getConsigneeDetail() + "]";
         BeanUtil.copyProperties(memberAddressDTO, order);
-        orderService.updateById(order);
+        orderService.update(new LambdaUpdateWrapper<Order>()
+                .eq(Order::getSn, orderSn)
+                .set(Order::getConsigneeName, memberAddressDTO.getConsigneeName())
+                .set(Order::getConsigneeMobile, memberAddressDTO.getConsigneeMobile())
+                .set(Order::getConsigneeAddressPath, memberAddressDTO.getConsigneeAddressPath())
+                .set(Order::getConsigneeAddressIdPath, memberAddressDTO.getConsigneeAddressIdPath())
+                .set(Order::getConsigneeDetail, memberAddressDTO.getConsigneeDetail()));
 
         OrderLog orderLog = new OrderLog(orderSn, UserContext.getCurrentUser().getId(),
                 UserContext.getCurrentUser().getRole().getRole(),

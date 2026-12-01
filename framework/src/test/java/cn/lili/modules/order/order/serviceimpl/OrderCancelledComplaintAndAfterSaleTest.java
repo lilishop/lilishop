@@ -57,22 +57,26 @@ class OrderCancelledComplaintAndAfterSaleTest {
      */
     @BeforeEach
     void setUp() {
-        orderComplaintService = new OrderComplaintServiceImpl();
-        afterSaleService = new AfterSaleServiceImpl();
         orderService = mock(OrderService.class);
         orderItemService = mock(OrderItemService.class);
         pickupCardOrderService = mock(PickupCardOrderService.class);
         appointmentService = mock(AppointmentService.class);
 
-        ReflectionTestUtils.setField(orderComplaintService, "orderService", orderService);
-        ReflectionTestUtils.setField(orderComplaintService, "orderItemService", orderItemService);
-
-        ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
-        ReflectionTestUtils.setField(afterSaleService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointmentService);
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
-                new AfterSaleValidationSupport(orderService, orderItemService, appointmentService, pickupCardOrderService));
+        orderComplaintService = new OrderComplaintServiceImpl(null, orderService, orderItemService, null, null);
+        afterSaleService = new AfterSaleServiceImpl(
+                null,
+                orderService,
+                orderItemService,
+                null,
+                null,
+                null,
+                null,
+                null,
+                appointmentService,
+                new AfterSaleQuerySupport(),
+                new AfterSaleValidationSupport(orderService, orderItemService, appointmentService, pickupCardOrderService),
+                null
+        );
 
         userContextMockedStatic = mockStatic(UserContext.class);
         AuthUser authUser = new AuthUser("test_user", "member_1", "test_user", "1", UserEnums.MEMBER);

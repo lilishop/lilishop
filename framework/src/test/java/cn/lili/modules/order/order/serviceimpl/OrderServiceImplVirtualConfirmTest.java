@@ -47,10 +47,8 @@ class OrderServiceImplVirtualConfirmTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = spy(new OrderServiceImpl());
         fulfillmentService = mock(ECouponFulfillmentService.class);
-        ReflectionTestUtils.setField(orderService, "eCouponFulfillmentService", fulfillmentService);
-        ReflectionTestUtils.setField(orderService, "orderStatusSupport", new OrderStatusSupport(
+        OrderStatusSupport statusSupport = new OrderStatusSupport(
                 mock(cn.lili.modules.order.order.mapper.OrderMapper.class),
                 mock(cn.lili.modules.order.order.service.OrderItemService.class),
                 mock(cn.lili.modules.order.trade.service.OrderLogService.class),
@@ -60,7 +58,9 @@ class OrderServiceImplVirtualConfirmTest {
                 mock(cn.lili.common.properties.MessageTopicProperties.class),
                 mock(org.springframework.context.ApplicationEventPublisher.class),
                 mock(cn.lili.modules.order.order.service.ReceiptService.class),
-                mock(cn.lili.modules.order.order.support.OrderPaymentSupport.class)));
+                mock(cn.lili.modules.order.order.support.OrderPaymentSupport.class),
+                null);
+        orderService = spy(new OrderServiceImpl(null, fulfillmentService, null, null, null, null, null, null, null, null, statusSupport, null));
     }
 
     /** E_COUPON 误入 virtualOrderConfirm 时不转发履约、不写 TAKE。 */

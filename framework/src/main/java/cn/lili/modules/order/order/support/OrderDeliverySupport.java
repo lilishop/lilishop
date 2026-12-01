@@ -32,6 +32,7 @@ import cn.lili.modules.system.entity.dos.Logistics;
 import cn.lili.modules.system.entity.vo.Traces;
 import cn.lili.modules.system.support.LogisticsGatewaySupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,7 +40,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.util.CellRangeAddressList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
 import cn.lili.modules.promotion.support.LotteryOrderSupport;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -66,22 +66,22 @@ public class OrderDeliverySupport {
     private static final String ORDER_SN_COLUMN = "order_sn";
     private static final int MAX_DELIVERY_REMARK_LENGTH = 500;
 
-    @Autowired
-    private LotteryOrderSupport lotteryOrders;
-
+    /** 订单项服务 */
     private final OrderItemService orderItemService;
-
+    /** 订单包裹服务 */
     private final OrderPackageService orderPackageService;
-
+    /** 订单包裹项服务 */
     private final OrderPackageItemService orderPackageItemService;
-
+    /** 物流网关支撑 */
     private final LogisticsGatewaySupport logisticsGateway;
-
+    /** 订单日志服务 */
     private final OrderLogService orderLogService;
-
+    /** 店铺详情服务 */
     private final StoreDetailService storeDetailService;
-
+    /** 提货卡订单服务 */
     private final PickupCardOrderService pickupCardOrderService;
+    /** 抽奖订单履约支撑 */
+    private final LotteryOrderSupport lotteryOrders;
 
     /**
      * 普通整单发货
@@ -206,7 +206,10 @@ public class OrderDeliverySupport {
                 || DeliverStatusEnum.UNDELIVERED.name().equals(order.getDeliverStatus())) {
             order.setDeliverStatus(DeliverStatusEnum.PARTS_DELIVERED.name());
             order.setOrderStatus(OrderStatusEnum.PARTS_DELIVERED.name());
-            orderService.updateById(order);
+            orderService.update(new LambdaUpdateWrapper<Order>()
+                    .eq(Order::getSn, order.getSn())
+                    .set(Order::getDeliverStatus, DeliverStatusEnum.PARTS_DELIVERED.name())
+                    .set(Order::getOrderStatus, OrderStatusEnum.PARTS_DELIVERED.name()));
         }
         return order;
     }
@@ -342,36 +345,6 @@ public class OrderDeliverySupport {
                 throw new ServiceException("物流公司：'" + orderBatchDeliverDTO.getLogisticsName() + " '不存在");
             }
         }
-    }
-
-    /**
-     * 部分拆包发货参数转换适配
-     *
-     * @param partDeliveryParamsDTO 拆单发货参数
-     * @param orderService          订单服务接口
-     * @param orderMapper           订单持久层映射器
-     * @return 发货后的订单
-     */
-    public Order partDelivery(PartDeliveryParamsDTO partDeliveryParamsDTO, OrderService orderService, OrderMapper orderMapper) {
-        if (partDeliveryParamsDTO == null || CharSequenceUtil.isBlank(partDeliveryParamsDTO.getOrderSn())) {
-            throw new ServiceException(ResultCode.ORDER_DELIVER_ERROR);
-        }
-        OrderFulfillParamsDTO params = new OrderFulfillParamsDTO();
-        params.setOrderSn(partDeliveryParamsDTO.getOrderSn());
-        params.setFulfillmentMode(FulfillmentModeEnum.SPLIT.name());
-        params.setLogisticsId(partDeliveryParamsDTO.getLogisticsId());
-        params.setLogisticsNo(partDeliveryParamsDTO.getLogisticsNo());
-        if (partDeliveryParamsDTO.getPartDeliveryDTOList() != null) {
-            List<OrderFulfillItemDTO> items = new ArrayList<>();
-            for (PartDeliveryDTO partDeliveryDTO : partDeliveryParamsDTO.getPartDeliveryDTOList()) {
-                OrderFulfillItemDTO item = new OrderFulfillItemDTO();
-                item.setOrderItemId(partDeliveryDTO.getOrderItemId());
-                item.setDeliveryNum(partDeliveryDTO.getDeliveryNum());
-                items.add(item);
-            }
-            params.setItems(items);
-        }
-        return fulfillOrder(params, orderService, orderMapper);
     }
 
     /**
@@ -515,8 +488,15 @@ public class OrderDeliverySupport {
         }
         order.setLogisticsTime(orderPackage.getLogisticsTime());
         order.setDeliverStatus(DeliverStatusEnum.DELIVERED.name());
-        orderService.updateById(order);
-        orderMapperUpdateStatus(order.getSn(), OrderStatusEnum.DELIVERED, orderService);
+        order.setOrderStatus(OrderStatusEnum.DELIVERED.name());
+        orderService.update(new LambdaUpdateWrapper<Order>()
+                .eq(Order::getSn, order.getSn())
+                .set(Order::getLogisticsCode, order.getLogisticsCode())
+                .set(Order::getLogisticsName, order.getLogisticsName())
+                .set(Order::getLogisticsNo, order.getLogisticsNo())
+                .set(Order::getLogisticsTime, order.getLogisticsTime())
+                .set(Order::getDeliverStatus, DeliverStatusEnum.DELIVERED.name())
+                .set(Order::getOrderStatus, OrderStatusEnum.DELIVERED.name()));
         if ("LOTTERY".equals(order.getOrderPromotionType())) lotteryOrders.shipped(order);
         orderItemService.update(new UpdateWrapper<OrderItem>().eq(ORDER_SN_COLUMN, order.getSn())
                 .set("after_sale_status", !"LOTTERY".equals(order.getOrderPromotionType()) && !pickupCardOrderService.isPickupOrder(order.getSn()) ? OrderItemAfterSaleStatusEnum.NOT_APPLIED : OrderItemAfterSaleStatusEnum.EXPIRED)
@@ -525,11 +505,5 @@ public class OrderDeliverySupport {
         orderMessage.setNewStatus(OrderStatusEnum.DELIVERED);
         orderMessage.setOrderSn(order.getSn());
         orderService.sendUpdateStatusMessage(orderMessage);
-    }
-
-    private void orderMapperUpdateStatus(String orderSn, OrderStatusEnum orderStatus, OrderService orderService) {
-        orderService.update(new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Order>()
-                .eq(Order::getSn, orderSn)
-                .set(Order::getOrderStatus, orderStatus.name()));
     }
 }

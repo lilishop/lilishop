@@ -294,7 +294,6 @@ class PickupCardServiceImplTest {
     void rejectsAfterSale() {
         Order order = new Order();
         order.setSn("order");
-        AfterSaleServiceImpl afterSale = new AfterSaleServiceImpl();
         cn.lili.modules.promotion.service.PickupCardOrderService pickupOrders = mock(cn.lili.modules.promotion.service.PickupCardOrderService.class);
         when(pickupOrders.isPickupOrder("order")).thenReturn(true);
         OrderService orders = mock(OrderService.class);
@@ -303,8 +302,9 @@ class PickupCardServiceImplTest {
         item.setOrderSn("order");
         when(items.getBySn("item")).thenReturn(item);
         when(orders.getBySn("order")).thenReturn(order);
-        ReflectionTestUtils.setField(afterSale, "afterSaleValidationSupport",
-                new AfterSaleValidationSupport(orders, items, mock(AppointmentService.class), pickupOrders));
+        AfterSaleServiceImpl afterSale = new AfterSaleServiceImpl(
+                null, orders, items, null, null, null, null, null, null, null,
+                new AfterSaleValidationSupport(orders, items, mock(AppointmentService.class), pickupOrders), null);
         AfterSaleDTO request = new AfterSaleDTO();
         request.setOrderItemSn("item");
         assertThatThrownBy(() -> afterSale.saveAfterSale(request)).isInstanceOf(ServiceException.class);

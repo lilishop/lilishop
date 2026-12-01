@@ -1,25 +1,23 @@
 package cn.lili.modules.order.order.serviceimpl;
 
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.lili.modules.order.order.entity.dos.OrderPackage;
-import cn.lili.modules.order.order.entity.dos.OrderPackageItem;
-import cn.lili.modules.order.order.entity.enums.FulfillmentModeEnum;
-import cn.lili.modules.order.order.entity.vo.OrderPackageVO;
-import cn.lili.modules.order.order.mapper.OrderPackageMapper;
-import cn.lili.modules.order.order.service.OrderPackageItemService;
-import cn.lili.modules.order.order.service.OrderPackageService;
-import cn.lili.modules.system.entity.vo.Traces;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.order.order.entity.dos.Order;
+import cn.lili.modules.order.order.entity.dos.OrderPackage;
+import cn.lili.modules.order.order.entity.dos.OrderPackageItem;
+import cn.lili.modules.order.order.entity.vo.OrderPackageVO;
 import cn.lili.modules.order.order.mapper.OrderMapper;
+import cn.lili.modules.order.order.mapper.OrderPackageMapper;
+import cn.lili.modules.order.order.service.OrderPackageItemService;
+import cn.lili.modules.order.order.service.OrderPackageService;
+import cn.lili.modules.system.entity.vo.Traces;
 import cn.lili.modules.system.support.LogisticsGatewaySupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,20 +34,26 @@ import java.util.List;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
-public class OrderPackageServiceImpl extends ServiceImpl<OrderPackageMapper, OrderPackage> implements OrderPackageService {
+@RequiredArgsConstructor
+public class OrderPackageServiceImpl implements OrderPackageService {
 
-    @Autowired
-    private OrderPackageItemService orderpackageItemService;
+    /** 订单包裹数据访问层 */
+    private final OrderPackageMapper orderPackageMapper;
+    /** 订单包裹项服务 */
+    private final OrderPackageItemService orderpackageItemService;
+    /** 物流网关支撑 */
+    private final LogisticsGatewaySupport logisticsGateway;
+    /** 订单数据访问层 */
+    private final OrderMapper orderMapper;
 
-    @Autowired
-    private LogisticsGatewaySupport logisticsGateway;
-
-    @Autowired
-    private OrderMapper orderMapper;
+    @Override
+    public boolean save(OrderPackage entity) {
+        return orderPackageMapper.insert(entity) > 0;
+    }
 
     @Override
     public List<OrderPackage> orderPackageList(String orderSn) {
-        return this.list(new LambdaQueryWrapper<OrderPackage>().eq(OrderPackage::getOrderSn, orderSn));
+        return orderPackageMapper.selectList(new LambdaQueryWrapper<OrderPackage>().eq(OrderPackage::getOrderSn, orderSn));
     }
 
     @Override

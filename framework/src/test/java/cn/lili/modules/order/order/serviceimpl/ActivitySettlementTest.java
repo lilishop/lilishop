@@ -25,8 +25,8 @@ import static org.mockito.Mockito.*;
  * @since 2026-11-24
  */
 class ActivitySettlementTest {
-    private final StoreFlowServiceImpl service = spy(new StoreFlowServiceImpl());
     private final StoreFlowMapper mapper = mock(StoreFlowMapper.class);
+    private final StoreFlowServiceImpl service = new StoreFlowServiceImpl(mapper, null, null, mock(RefundLogService.class), null, null, null);
 
     /**
      * 固定雪花节点并初始化退款的模拟存储，不连接业务数据库。
@@ -34,8 +34,6 @@ class ActivitySettlementTest {
     @BeforeEach
     void setup() {
         SnowFlake.initialize(1, 1);
-        ReflectionTestUtils.setField(service, "baseMapper", mapper);
-        ReflectionTestUtils.setField(service, "refundLogService", mock(RefundLogService.class));
     }
 
     /**
@@ -73,12 +71,12 @@ class ActivitySettlementTest {
     @Test
     void partialRefundPreservesTypeAndTotalWithoutDoubleCountingBill() {
         StoreFlow pay = payment(); pay.setActivitySettlementType("POINTS"); pay.setActivitySettlementPrice(new BigDecimal("10"));
-        doReturn(pay).when(service).getOne(any()); doReturn(0L).when(service).count(any());
-        doReturn(true).when(service).save(any(StoreFlow.class)); doReturn(true).when(service).updateById(any(StoreFlow.class));
+        when(mapper.selectOne(any())).thenReturn(pay); when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.insert(any(StoreFlow.class))).thenReturn(1); when(mapper.updateById(any(StoreFlow.class))).thenReturn(1);
         when(mapper.getRefundNum("item")).thenReturn(0, 0, 1, 1, 2, 2);
         for (int i = 0; i < 3; i++) service.refundOrder(refund("refund-" + i));
         ArgumentCaptor<StoreFlow> captured = ArgumentCaptor.forClass(StoreFlow.class);
-        verify(service, times(3)).save(captured.capture());
+        verify(mapper, times(3)).insert(captured.capture());
         assertThat(captured.getAllValues()).extracting(StoreFlow::getActivitySettlementType).containsOnly("POINTS");
         assertThat(captured.getAllValues()).extracting(StoreFlow::getActivitySettlementPrice)
                 .containsExactly(new BigDecimal("3.33"), new BigDecimal("3.34"), new BigDecimal("3.33"));
@@ -93,9 +91,9 @@ class ActivitySettlementTest {
     @Test
     void lotteryRefundCannotCreateFinancialFlow() {
         StoreFlow pay = payment(); pay.setActivitySettlementType("LOTTERY"); pay.setActivitySettlementPrice(new BigDecimal("10"));
-        doReturn(pay).when(service).getOne(any()); doReturn(0L).when(service).count(any());
+        when(mapper.selectOne(any())).thenReturn(pay); when(mapper.selectCount(any())).thenReturn(0L);
         assertThatThrownBy(() -> service.refundOrder(refund("lottery"))).hasMessageContaining("不支持在线退款");
-        verify(service, never()).save(any(StoreFlow.class)); verify(service, never()).updateById(any(StoreFlow.class));
+        verify(mapper, never()).insert(any(StoreFlow.class)); verify(mapper, never()).updateById(any(StoreFlow.class));
     }
 
     /**
@@ -103,9 +101,9 @@ class ActivitySettlementTest {
      */
     @Test
     void duplicateRefundDoesNotAllocateActivityAgain() {
-        doReturn(payment()).when(service).getOne(any()); doReturn(1L).when(service).count(any());
+        when(mapper.selectOne(any())).thenReturn(payment()); when(mapper.selectCount(any())).thenReturn(1L);
         service.refundOrder(refund("duplicate"));
-        verifyNoInteractions(mapper); verify(service, never()).save(any(StoreFlow.class));
+        verify(mapper, never()).getRefundNum(any()); verify(mapper, never()).insert(any(StoreFlow.class));
     }
 
     /**

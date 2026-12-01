@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
  */
 class OrderServiceImplPhysicalGiftTest {
 
-    private OrderServiceImpl orderService;
+    private OrderCreateSupport orderCreateSupport;
     private GoodsSkuService goodsSkuService;
 
     /**
@@ -53,11 +53,11 @@ class OrderServiceImplPhysicalGiftTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = new OrderServiceImpl();
         goodsSkuService = mock(GoodsSkuService.class);
-        ReflectionTestUtils.setField(orderService, "orderCreateSupport", new OrderCreateSupport(goodsSkuService,
-                mock(GiftCardCashService.class), mock(OrderItemService.class), mock(OrderLogService.class),
-                mock(ApplicationEventPublisher.class)));
+        orderCreateSupport = new OrderCreateSupport(goodsSkuService,
+                mock(GiftCardCashService.class), mock(cn.lili.modules.order.order.mapper.OrderMapper.class),
+                mock(OrderItemService.class), mock(OrderLogService.class),
+                mock(ApplicationEventPublisher.class));
         ReflectionTestUtils.setField(SnowFlake.class, "snowflake", new Snowflake(1, 1));
     }
 
@@ -111,7 +111,7 @@ class OrderServiceImplPhysicalGiftTest {
         List<Order> orders = List.of(order);
         List<OrderItem> orderItems = new ArrayList<>();
 
-        ReflectionTestUtils.invokeMethod(orderService, "appendPhysicalGiftOrderItems", orders, tradeDTO, orderItems);
+        orderCreateSupport.appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
 
         assertThat(orderItems).hasSize(1);
         OrderItem giftOrderItem = orderItems.get(0);
@@ -166,7 +166,7 @@ class OrderServiceImplPhysicalGiftTest {
         List<Order> orders = List.of(order);
         List<OrderItem> orderItems = new ArrayList<>();
 
-        ReflectionTestUtils.invokeMethod(orderService, "appendPhysicalGiftOrderItems", orders, tradeDTO, orderItems);
+        orderCreateSupport.appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
 
         assertThat(orderItems).isEmpty();
         assertThat(order.getGoodsNum()).isEqualTo(1);
@@ -207,7 +207,7 @@ class OrderServiceImplPhysicalGiftTest {
         List<Order> orders = List.of(order);
         List<OrderItem> orderItems = new ArrayList<>();
 
-        ReflectionTestUtils.invokeMethod(orderService, "appendPhysicalGiftOrderItems", orders, tradeDTO, orderItems);
+        orderCreateSupport.appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
 
         assertThat(orderItems).hasSize(1);
         assertThat(orderItems.get(0).getNum()).isEqualTo(3);
@@ -249,7 +249,7 @@ class OrderServiceImplPhysicalGiftTest {
         List<Order> orders = List.of(order);
         List<OrderItem> orderItems = new ArrayList<>();
 
-        ReflectionTestUtils.invokeMethod(orderService, "appendPhysicalGiftOrderItems", orders, tradeDTO, orderItems);
+        orderCreateSupport.appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
 
         assertThat(orderItems).isEmpty();
         assertThat(order.getGoodsNum()).isEqualTo(1);

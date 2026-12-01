@@ -85,8 +85,7 @@ class DirectReductionCouponRenderTest {
     private void render(TradeDTO trade, MemberCoupon coupon) {
         MemberCouponService service = mock(MemberCouponService.class);
         when(service.getMemberCoupons("member")).thenReturn(List.of(coupon));
-        CouponRender render = new CouponRender();
-        ReflectionTestUtils.setField(render, "memberCouponService", service);
+        CouponRender render = new CouponRender(service);
         render.render(trade);
     }
 

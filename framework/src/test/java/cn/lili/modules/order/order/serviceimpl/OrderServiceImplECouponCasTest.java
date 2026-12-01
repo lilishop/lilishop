@@ -72,7 +72,6 @@ class OrderServiceImplECouponCasTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = new OrderServiceImpl();
         orderMapper = mock(OrderMapper.class);
         orderItemMapper = mock(OrderItemMapper.class);
         applicationEventPublisher = mock(ApplicationEventPublisher.class);
@@ -82,9 +81,10 @@ class OrderServiceImplECouponCasTest {
         Setting orderSetting = new Setting();
         orderSetting.setSettingValue("{\"closeComplaint\":1}");
         when(settings.get(SettingEnum.ORDER_SETTING.name())).thenReturn(orderSetting);
-        ReflectionTestUtils.setField(orderService, "eCouponOrderLifecycleSupport", new ECouponOrderLifecycleSupport(
+        ECouponOrderLifecycleSupport lifecycle = new ECouponOrderLifecycleSupport(
                 orderMapper, orderItemMapper, settings, mock(OrderPaymentSupport.class), applicationEventPublisher,
-                properties, mock(LiliMessageTemplate.class)));
+                properties, mock(LiliMessageTemplate.class));
+        orderService = new OrderServiceImpl(orderMapper, null, lifecycle, null, null, null, null, null, null, null, null, null);
     }
 
     /** PAID 态 E_COUPON 可 CAS 完成并触发完成副作用。 */

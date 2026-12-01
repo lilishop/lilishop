@@ -251,8 +251,7 @@ class FullDiscountServiceImplGiftValidationTest {
         when(renderGoodsSkuService.getGoodsSkuByIdFromCache("GIFT_1")).thenReturn(giftSku1);
         when(renderGoodsSkuService.getGoodsSkuByIdFromCache("GIFT_2")).thenReturn(giftSku2);
 
-        FullDiscountRender render = new FullDiscountRender();
-        ReflectionTestUtils.setField(render, "goodsSkuService", renderGoodsSkuService);
+        FullDiscountRender render = new FullDiscountRender(renderGoodsSkuService);
 
         // 活动1：满减活动（满100减10，满200减30），绑定 SKU_1（小计250元，命中二档减30元）
         FullDiscount minusAct = new FullDiscount();

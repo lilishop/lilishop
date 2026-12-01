@@ -335,7 +335,7 @@ class FullCountMinusTest {
         TradeDTO trade = new TradeDTO();
         trade.setCartList(List.of(cart));
         trade.setSkuList(List.of(skus));
-        new FullDiscountRender().render(trade);
+        new FullDiscountRender(null).render(trade);
         return cart;
     }
 

@@ -1,7 +1,6 @@
 package cn.lili.modules.order.cart.render.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.CurrencyUtil;
@@ -13,7 +12,7 @@ import cn.lili.modules.order.order.entity.dto.PriceDetailDTO;
 import cn.lili.modules.promotion.entity.dto.GiftCardCashDeductPreviewDTO;
 import cn.lili.modules.promotion.entity.vos.GiftCardCashDeductPreviewVO;
 import cn.lili.modules.promotion.service.GiftCardCashService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -29,10 +28,11 @@ import java.util.List;
  * @since 2026-05-22
  */
 @Service
+@RequiredArgsConstructor
 public class GiftCardRender implements CartRenderStep {
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    /** 礼品卡现金抵扣服务 */
+    private final GiftCardCashService giftCardCashService;
 
     @Override
     public RenderStepEnums step() {
@@ -52,20 +52,14 @@ public class GiftCardRender implements CartRenderStep {
         List<String> selectedIds = tradeDTO.getSelectedGiftCardIds();
         // 没有已选礼品卡时，统一清空礼品卡相关金额与明细，避免脏数据。
         if (CollUtil.isEmpty(selectedIds)) {
-            tradeDTO.setGiftCardDeductTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            tradeDTO.setCashPayTotal(tradeDTO.getPriceDetailDTO().getFlowPrice().setScale(2, RoundingMode.HALF_UP));
-            tradeDTO.setGiftCardDeductItems(new ArrayList<>());
-            tradeDTO.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
+            resetGiftCardFields(tradeDTO, tradeDTO.getPriceDetailDTO().getFlowPrice());
             return;
         }
         // 基于“已勾选SKU当前金额”做礼品卡试算（此时尚未执行CART_PRICE汇总）。
         BigDecimal orderAmount = calculateOrderAmountBeforeCartSummary(tradeDTO);
         // 订单金额小于等于0时无需抵扣，直接清空礼品卡金额。
         if (orderAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            tradeDTO.setGiftCardDeductTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            tradeDTO.setCashPayTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            tradeDTO.setGiftCardDeductItems(new ArrayList<>());
-            tradeDTO.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
+            resetGiftCardFields(tradeDTO, BigDecimal.ZERO);
             return;
         }
         // 调用促销域礼品卡试算，得到本次总抵扣、现金差额和逐卡明细。
@@ -83,7 +77,23 @@ public class GiftCardRender implements CartRenderStep {
     }
 
     /**
+     * 清空交易级礼品卡抵扣金额与明细，并回填应付现金总额。
+     *
+     * @param tradeDTO     交易上下文
+     * @param cashPayTotal 应付现金总额，单位元
+     */
+    private void resetGiftCardFields(TradeDTO tradeDTO, BigDecimal cashPayTotal) {
+        tradeDTO.setGiftCardDeductTotal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        tradeDTO.setCashPayTotal(cashPayTotal.setScale(2, RoundingMode.HALF_UP));
+        tradeDTO.setGiftCardDeductItems(new ArrayList<>());
+        tradeDTO.getPriceDetailDTO().setGiftCardPrice(BigDecimal.ZERO);
+    }
+
+    /**
      * 在CART_PRICE汇总前，按已勾选SKU明细计算当前应付金额。
+     *
+     * @param tradeDTO 交易上下文
+     * @return 当前应付金额，单位元
      */
     private BigDecimal calculateOrderAmountBeforeCartSummary(TradeDTO tradeDTO) {
         BigDecimal orderAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -102,6 +112,11 @@ public class GiftCardRender implements CartRenderStep {
         return tradeDTO.getPriceDetailDTO().getFlowPrice().setScale(2, RoundingMode.HALF_UP);
     }
 
+    /**
+     * 清理所有已勾选 SKU 上一次渲染残留的礼品卡抵扣金额，确保重复渲染幂等。
+     *
+     * @param tradeDTO 交易上下文
+     */
     private void clearSkuGiftCardPrice(TradeDTO tradeDTO) {
         for (CartSkuVO sku : tradeDTO.getCheckedSkuList()) {
             if (sku.getPriceDetailDTO() != null) {
@@ -112,6 +127,9 @@ public class GiftCardRender implements CartRenderStep {
 
     /**
      * 将礼品卡抵扣总额按SKU金额比例分摊，尾差归最后一个SKU。
+     *
+     * @param tradeDTO      交易上下文
+     * @param totalGiftCard 本次礼品卡总抵扣金额，单位元
      */
     private void allocateGiftCardToSku(TradeDTO tradeDTO, BigDecimal totalGiftCard) {
         if (totalGiftCard == null || totalGiftCard.compareTo(BigDecimal.ZERO) <= 0) {
@@ -123,6 +141,9 @@ public class GiftCardRender implements CartRenderStep {
         }
         BigDecimal goodsTotal = BigDecimal.ZERO;
         for (CartSkuVO sku : checkedSkus) {
+            if (sku.getPriceDetailDTO() == null) {
+                continue;
+            }
             goodsTotal = goodsTotal.add(sku.getPriceDetailDTO().getGoodsPrice().setScale(2, RoundingMode.HALF_UP));
         }
         if (goodsTotal.compareTo(BigDecimal.ZERO) <= 0) {

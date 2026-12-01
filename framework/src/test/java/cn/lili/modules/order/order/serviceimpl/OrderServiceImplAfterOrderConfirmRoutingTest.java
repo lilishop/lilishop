@@ -47,9 +47,8 @@ class OrderServiceImplAfterOrderConfirmRoutingTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = spy(new OrderServiceImpl());
         fulfillmentService = mock(ECouponFulfillmentService.class);
-        ReflectionTestUtils.setField(orderService, "eCouponFulfillmentService", fulfillmentService);
+        orderService = spy(new OrderServiceImpl(null, fulfillmentService, null, null, null, null, null, null, null, null, null, null));
     }
 
     /** 购买型 E_COUPON 进入 fulfillAfterPayment。 */

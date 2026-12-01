@@ -8,8 +8,8 @@ import cn.lili.modules.order.cart.entity.enums.RenderStepEnums;
 import cn.lili.modules.order.cart.support.CartTradeCacheSupport;
 import cn.lili.modules.order.order.entity.dos.Trade;
 import cn.lili.modules.order.order.service.TradeService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,16 +23,17 @@ import java.util.List;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class TradeBuilder {
 
-    @Autowired
-    private List<CartRenderStep> cartRenderSteps;
-    @Autowired
-    private TradeService tradeService;
-    @Autowired
-    private CartTradeCacheSupport tradeCache;
-    @Autowired
-    private CardKeyService cardKeyService;
+    /** 购物车渲染步骤集合 */
+    private final List<CartRenderStep> cartRenderSteps;
+    /** 交易服务 */
+    private final TradeService tradeService;
+    /** 购物车交易上下文缓存支撑 */
+    private final CartTradeCacheSupport tradeCache;
+    /** 电子卡密服务 */
+    private final CardKeyService cardKeyService;
 
 
     /**

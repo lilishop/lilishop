@@ -14,7 +14,7 @@ import cn.lili.modules.store.entity.dto.FreightTemplateChildDTO;
 import cn.lili.modules.store.entity.enums.FreightTemplateEnum;
 import cn.lili.modules.store.entity.vos.FreightTemplateVO;
 import cn.lili.modules.store.service.FreightTemplateService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,13 +32,13 @@ import java.util.stream.Collectors;
  * @since 2020-07-02 14:47
  */
 @Service
+@RequiredArgsConstructor
 public class SkuFreightRender implements CartRenderStep {
 
-    @Autowired
-    private FreightTemplateService freightTemplateService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
+    /** 运费模板服务 */
+    private final FreightTemplateService freightTemplateService;
+    /** 电子卡密服务 */
+    private final CardKeyService cardKeyService;
 
     @Override
     public RenderStepEnums step() {

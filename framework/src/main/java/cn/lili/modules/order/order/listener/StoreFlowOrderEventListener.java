@@ -3,8 +3,8 @@ package cn.lili.modules.order.order.listener;
 import cn.lili.modules.order.order.event.OrderCancelledEvent;
 import cn.lili.modules.order.order.event.OrderPaidEvent;
 import cn.lili.modules.order.order.service.StoreFlowService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -18,10 +18,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class StoreFlowOrderEventListener {
 
-    @Autowired
-    private StoreFlowService storeFlowService;
+    /** 店铺财务流水服务 */
+    private final StoreFlowService storeFlowService;
 
     /**
      * 监听订单支付事件，记录店铺支付交易流水

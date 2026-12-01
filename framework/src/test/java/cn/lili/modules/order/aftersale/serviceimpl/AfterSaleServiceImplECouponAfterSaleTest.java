@@ -46,17 +46,24 @@ class AfterSaleServiceImplECouponAfterSaleTest {
      */
     @BeforeEach
     void setUp() {
-        afterSaleService = new AfterSaleServiceImpl();
         AppointmentService appointments = mock(AppointmentService.class);
         PickupCardOrderService pickupOrders = mock(PickupCardOrderService.class);
-        ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointments);
         orderItemService = mock(OrderItemService.class);
         orderService = mock(OrderService.class);
-        ReflectionTestUtils.setField(afterSaleService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
-                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders));
+        afterSaleService = new AfterSaleServiceImpl(
+                null,
+                orderService,
+                orderItemService,
+                null,
+                null,
+                null,
+                null,
+                null,
+                appointments,
+                new AfterSaleQuerySupport(),
+                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders),
+                null
+        );
     }
 
     /**

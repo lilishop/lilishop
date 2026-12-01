@@ -12,7 +12,7 @@ import cn.lili.modules.order.cart.entity.enums.RenderStepEnums;
 import cn.lili.modules.order.cart.entity.vo.CartSkuVO;
 import cn.lili.modules.order.cart.render.CartRenderStep;
 import com.xkcoding.http.util.StringUtil;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,18 +25,15 @@ import java.util.stream.Collectors;
  * @since 2020-07-02 14:47
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionPriceRender implements CartRenderStep {
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
 
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
-
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
+    /** 缓存 */
+    private final Cache cache;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
+    /** 分销客户绑定关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
 
     /**
      * 返回分销佣金渲染步骤标识。

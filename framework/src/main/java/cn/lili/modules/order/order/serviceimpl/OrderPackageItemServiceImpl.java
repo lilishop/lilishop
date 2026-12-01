@@ -4,7 +4,7 @@ import cn.lili.modules.order.order.entity.dos.OrderPackageItem;
 import cn.lili.modules.order.order.mapper.OrderPackageItemMapper;
 import cn.lili.modules.order.order.service.OrderPackageItemService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,26 +18,24 @@ import java.util.List;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
-public class OrderPackageItemServiceImpl extends ServiceImpl<OrderPackageItemMapper, OrderPackageItem> implements OrderPackageItemService {
+@RequiredArgsConstructor
+public class OrderPackageItemServiceImpl implements OrderPackageItemService {
 
+    /** 订单包裹项数据访问层 */
+    private final OrderPackageItemMapper orderPackageItemMapper;
 
-    /**
-     * 根据订单编号获取订单包裹列表
-     * @param orderSn 订单编号
-     * @return 子订单包裹列表
-     */
     @Override
-    public List<OrderPackageItem> getOrderPackageItemListByOrderSn(String orderSn) {
-        return this.list(new LambdaQueryWrapper<OrderPackageItem>().eq(OrderPackageItem::getOrderSn, orderSn));
+    public boolean save(OrderPackageItem entity) {
+        return orderPackageItemMapper.insert(entity) > 0;
     }
 
-    /**
-     * 根据包裹编号获取子包裹列表
-     * @param packageNo 包裹编号
-     * @return 子包裹列表
-     */
+    @Override
+    public List<OrderPackageItem> getOrderPackageItemListByOrderSn(String orderSn) {
+        return orderPackageItemMapper.selectList(new LambdaQueryWrapper<OrderPackageItem>().eq(OrderPackageItem::getOrderSn, orderSn));
+    }
+
     @Override
     public List<OrderPackageItem> getOrderPackageItemListByPno(String packageNo) {
-        return this.list(new LambdaQueryWrapper<OrderPackageItem>().eq(OrderPackageItem::getPackageNo, packageNo));
+        return orderPackageItemMapper.selectList(new LambdaQueryWrapper<OrderPackageItem>().eq(OrderPackageItem::getPackageNo, packageNo));
     }
 }

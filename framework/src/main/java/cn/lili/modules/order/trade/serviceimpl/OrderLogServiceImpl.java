@@ -9,12 +9,11 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -24,17 +23,43 @@ import java.util.List;
  * @since 2020-02-25 14:10:16
  */
 @Service
-public class OrderLogServiceImpl extends ServiceImpl<OrderLogMapper, OrderLog> implements OrderLogService {
+@RequiredArgsConstructor
+public class OrderLogServiceImpl implements OrderLogService {
+
+    /** 订单日志数据访问层 */
+    private final OrderLogMapper orderLogMapper;
+
+    @Override
+    public OrderLog getById(String id) {
+        return orderLogMapper.selectById(id);
+    }
+
+    @Override
+    public boolean save(OrderLog entity) {
+        return orderLogMapper.insert(entity) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveBatch(Collection<OrderLog> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return true;
+        }
+        for (OrderLog entity : entities) {
+            orderLogMapper.insert(entity);
+        }
+        return true;
+    }
 
     @Override
     public List<OrderLog> getOrderLog(String orderSn) {
         LambdaQueryWrapper<OrderLog> lambdaQueryWrapper = Wrappers.lambdaQuery();
         lambdaQueryWrapper.eq(OrderLog::getOrderSn, orderSn);
-        return this.list(lambdaQueryWrapper);
+        return orderLogMapper.selectList(lambdaQueryWrapper);
     }
 
     @Override
     public IPage<OrderLog> getByPage(OrderLog entity, SearchVO searchVO, PageVO pageVO) {
-        return this.page(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
+        return orderLogMapper.selectPage(PageUtil.initPage(pageVO), PageUtil.initWrapper(entity, searchVO));
     }
 }

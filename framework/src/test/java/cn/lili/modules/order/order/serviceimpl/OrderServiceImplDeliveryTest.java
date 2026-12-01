@@ -50,6 +50,7 @@ import static org.mockito.Mockito.when;
 class OrderServiceImplDeliveryTest {
 
     private OrderServiceImpl orderService;
+    private OrderDeliverySupport orderDeliverySupport;
     private OrderMapper orderMapper;
     private OrderItemService orderItemService;
     private OrderPackageService orderPackageService;
@@ -76,7 +77,6 @@ class OrderServiceImplDeliveryTest {
     @BeforeEach
     void setUp() {
         cn.lili.common.utils.SnowFlake.initialize(1, 1);
-        orderService = spy(new OrderServiceImpl());
         orderMapper = mock(OrderMapper.class);
         orderItemService = mock(OrderItemService.class);
         orderPackageService = mock(OrderPackageService.class);
@@ -84,11 +84,12 @@ class OrderServiceImplDeliveryTest {
         logisticsGateway = mock(LogisticsGatewaySupport.class);
         orderLogService = mock(OrderLogService.class);
 
-        ReflectionTestUtils.setField(orderService, "baseMapper", orderMapper);
-        ReflectionTestUtils.setField(orderService, "orderDeliverySupport", new OrderDeliverySupport(
+        orderDeliverySupport = new OrderDeliverySupport(
                 orderItemService, orderPackageService, orderPackageItemService, logisticsGateway, orderLogService,
                 mock(cn.lili.modules.store.service.StoreDetailService.class),
-                mock(cn.lili.modules.promotion.service.PickupCardOrderService.class)));
+                mock(cn.lili.modules.promotion.service.PickupCardOrderService.class),
+                null);
+        orderService = spy(new OrderServiceImpl(orderMapper, null, null, null, null, null, null, orderDeliverySupport, null, null, null, null));
 
         authUser = new AuthUser();
         authUser.setId("store-user");
@@ -119,7 +120,7 @@ class OrderServiceImplDeliveryTest {
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
         when(logisticsGateway.getById("logistics-1")).thenReturn(logistics);
-        doReturn(true).when(orderService).updateById(any(Order.class));
+        doReturn(true).when(orderService).update(any());
         doAnswer(invocation -> null).when(orderService).sendUpdateStatusMessage(any());
         when(orderItemService.update(any())).thenReturn(true);
 
@@ -151,7 +152,7 @@ class OrderServiceImplDeliveryTest {
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
         when(logisticsGateway.getById("logistics-1")).thenReturn(logistics);
-        doReturn(true).when(orderService).updateById(any(Order.class));
+        doReturn(true).when(orderService).update(any());
 
         OrderFulfillItemDTO line = new OrderFulfillItemDTO();
         line.setOrderItemId("item-1");
@@ -180,7 +181,7 @@ class OrderServiceImplDeliveryTest {
 
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(item));
-        doReturn(true).when(orderService).updateById(any(Order.class));
+        doReturn(true).when(orderService).update(any());
         doAnswer(invocation -> null).when(orderService).sendUpdateStatusMessage(any());
         when(orderItemService.update(any())).thenReturn(true);
 
@@ -239,12 +240,12 @@ class OrderServiceImplDeliveryTest {
     @Test
     void lotteryUsesNormalMerchantShipmentAndSynchronizesClaim() {
         var lottery = mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class);
-        ReflectionTestUtils.setField(orderService.getOrderDeliverySupport(), "lotteryOrders", lottery);
+        ReflectionTestUtils.setField(orderDeliverySupport, "lotteryOrders", lottery);
         Order order = deliverableOrder(); order.setOrderPromotionType("LOTTERY"); order.setPromotionId("claim");
         when(orderMapper.selectForUpdateBySn("O001")).thenReturn(order);
         when(orderItemService.getByOrderSn("O001")).thenReturn(List.of(orderItem("item-1", 1, 0)));
         when(logisticsGateway.getById("logistics-1")).thenReturn(logistics("logistics-1", "顺丰"));
-        doReturn(true).when(orderService).updateById(any(Order.class));
+        doReturn(true).when(orderService).update(any());
         doAnswer(call -> null).when(orderService).sendUpdateStatusMessage(any());
         OrderFulfillParamsDTO params = new OrderFulfillParamsDTO(); params.setOrderSn("O001");
         params.setFulfillmentMode("WHOLE"); params.setLogisticsId("logistics-1"); params.setLogisticsNo("SF123");

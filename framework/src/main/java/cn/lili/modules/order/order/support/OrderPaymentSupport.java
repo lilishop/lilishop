@@ -59,16 +59,6 @@ public class OrderPaymentSupport {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * 将双精度浮点数转为标准金额（保留2位小数，四舍五入）
-     *
-     * @param value 浮点金额
-     * @return BigDecimal金额
-     */
-    public BigDecimal toMoney(Double value) {
-        return toMoney(value == null ? (BigDecimal) null : BigDecimal.valueOf(value));
-    }
-
-    /**
      * 按原支付记账口径将订单金额保留两位小数，空值按零处理。
      *
      * @param value 订单金额，单位元

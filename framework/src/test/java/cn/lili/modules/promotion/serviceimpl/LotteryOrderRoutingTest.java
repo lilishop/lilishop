@@ -35,7 +35,7 @@ class LotteryOrderRoutingTest {
     private final OrderService service = mock(OrderService.class);
     private final OrderStatusSupport statuses = new OrderStatusSupport(orders, items, mock(OrderLogService.class),
             mock(PickupCardOrderService.class), mock(SettingService.class), messages, mock(MessageTopicProperties.class),
-            mock(ApplicationEventPublisher.class), mock(ReceiptService.class), mock(OrderPaymentSupport.class));
+            mock(ApplicationEventPublisher.class), mock(ReceiptService.class), mock(OrderPaymentSupport.class), lottery);
     private Order order;
 
     /**
@@ -43,7 +43,6 @@ class LotteryOrderRoutingTest {
      */
     @BeforeEach
     void setup() {
-        ReflectionTestUtils.setField(statuses, "lotteryOrders", lottery);
         order = new Order(); order.setSn("LOclaim"); order.setOrderPromotionType("LOTTERY");
         when(service.getBySn("LOclaim")).thenReturn(order);
     }

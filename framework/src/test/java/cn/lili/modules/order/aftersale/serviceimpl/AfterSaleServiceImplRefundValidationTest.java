@@ -74,28 +74,29 @@ class AfterSaleServiceImplRefundValidationTest {
      */
     @BeforeEach
     void setUp() {
-        afterSaleService = spy(new AfterSaleServiceImpl());
         orderItemService = mock(OrderItemService.class);
         orderService = mock(OrderService.class);
         afterSaleMapper = mock(AfterSaleMapper.class);
         refundSupport = mock(RefundSupport.class);
-
-        ReflectionTestUtils.setField(afterSaleService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(afterSaleService, "orderService", orderService);
-        ReflectionTestUtils.setField(afterSaleService, "baseMapper", afterSaleMapper);
-        ReflectionTestUtils.setField(afterSaleService, "refundSupport", refundSupport);
         AppointmentService appointments = mock(AppointmentService.class);
         PickupCardOrderService pickupOrders = mock(PickupCardOrderService.class);
-        ReflectionTestUtils.setField(afterSaleService, "appointmentService", appointments);
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleQuerySupport", new AfterSaleQuerySupport());
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleValidationSupport",
-                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders));
-        ReflectionTestUtils.setField(afterSaleService, "afterSaleOrderItemSyncSupport",
-                new AfterSaleOrderItemSyncSupport(orderItemService, orderService, appointments));
-        ReflectionTestUtils.setField(afterSaleService, "applicationEventPublisher", mock(ApplicationEventPublisher.class));
+        afterSaleService = spy(new AfterSaleServiceImpl(
+                afterSaleMapper,
+                orderService,
+                orderItemService,
+                null,
+                null,
+                refundSupport,
+                null,
+                mock(ApplicationEventPublisher.class),
+                appointments,
+                new AfterSaleQuerySupport(),
+                new AfterSaleValidationSupport(orderService, orderItemService, appointments, pickupOrders),
+                new AfterSaleOrderItemSyncSupport(orderItemService, orderService, appointments)
+        ));
 
-        doReturn(true).when(afterSaleService).save(any(AfterSale.class));
-        doReturn(true).when(afterSaleService).update(any(), any());
+        lenient().when(afterSaleMapper.insert(any(AfterSale.class))).thenReturn(1);
+        lenient().when(afterSaleMapper.update(any(), any())).thenReturn(1);
         doNothing().when(afterSaleService).sendAfterSaleMessage(any());
     }
 
@@ -256,7 +257,7 @@ class AfterSaleServiceImplRefundValidationTest {
         completedAfterSale.setSn("AS_COMPLETE");
         completedAfterSale.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
 
-        doReturn(completedAfterSale).when(afterSaleService).getOne(any());
+        when(afterSaleMapper.selectOne(any())).thenReturn(completedAfterSale);
 
         try (MockedStatic<OperationalJudgment> judgment = mockStatic(OperationalJudgment.class)) {
             judgment.when(() -> OperationalJudgment.judgment(completedAfterSale)).thenReturn(completedAfterSale);
@@ -271,7 +272,7 @@ class AfterSaleServiceImplRefundValidationTest {
         applyAfterSale.setSn("AS_APPLY");
         applyAfterSale.setServiceStatus(AfterSaleStatusEnum.APPLY.name());
 
-        doReturn(applyAfterSale).when(afterSaleService).getOne(any());
+        when(afterSaleMapper.selectOne(any())).thenReturn(applyAfterSale);
 
         try (MockedStatic<OperationalJudgment> judgment = mockStatic(OperationalJudgment.class)) {
             judgment.when(() -> OperationalJudgment.judgment(applyAfterSale)).thenReturn(applyAfterSale);
@@ -292,7 +293,7 @@ class AfterSaleServiceImplRefundValidationTest {
         waitRefundAfterSale.setSn("AS_WAIT");
         waitRefundAfterSale.setServiceStatus(AfterSaleStatusEnum.WAIT_REFUND.name());
 
-        doReturn(waitRefundAfterSale).when(afterSaleService).getOne(any());
+        when(afterSaleMapper.selectOne(any())).thenReturn(waitRefundAfterSale);
         doNothing().when(refundSupport).refund(waitRefundAfterSale);
 
         try (MockedStatic<OperationalJudgment> judgment = mockStatic(OperationalJudgment.class)) {

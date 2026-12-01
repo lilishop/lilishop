@@ -397,7 +397,7 @@ public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
         orderLogs.add(new OrderLog(order.getSn(), originOrder.getMemberId(), UserEnums.MEMBER.name(),
                 originOrder.getMemberName(), message));
 
-        orderService.save(order);
+        orderService.createGiftOrder(order);
         orderItemService.saveBatch(orderItems);
         orderLogService.saveBatch(orderLogs);
 

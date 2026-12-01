@@ -61,7 +61,7 @@ class FullDiscountDecimalTest {
         trade.setCartList(List.of(cart));
         trade.setSkuList(List.of(sku1, sku2));
 
-        FullDiscountRender render = new FullDiscountRender();
+        FullDiscountRender render = new FullDiscountRender(null);
         render.render(trade);
 
         // sku1 价格 150，sku2 价格 200，总计 350，分摊 50 元：
@@ -99,7 +99,7 @@ class FullDiscountDecimalTest {
         trade.setCartList(List.of(cart));
         trade.setSkuList(List.of(sku1, sku2));
 
-        FullDiscountRender render = new FullDiscountRender();
+        FullDiscountRender render = new FullDiscountRender(null);
         render.render(trade);
 
         // 2件减15，总价 100，减后流水 85

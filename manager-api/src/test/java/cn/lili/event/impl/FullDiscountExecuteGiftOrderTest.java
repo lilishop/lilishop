@@ -95,7 +95,7 @@ class FullDiscountExecuteGiftOrderTest {
                 List.of(giftSku), origin, OrderTypeEnum.E_COUPON);
 
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
-        verify(orderService).save(captor.capture());
+        verify(orderService).createGiftOrder(captor.capture());
         Order saved = captor.getValue();
         assertThat(saved.getOrderType()).isEqualTo(OrderTypeEnum.E_COUPON.name());
         assertThat(saved.getOrderPromotionType()).isEqualTo(OrderPromotionTypeEnum.GIFT.name());
@@ -143,7 +143,7 @@ class FullDiscountExecuteGiftOrderTest {
         ReflectionTestUtils.invokeMethod(execute, "giftOrderHandler",
                 List.of(giftSku), origin, OrderTypeEnum.E_COUPON);
 
-        verify(orderService, never()).save(any());
+        verify(orderService, never()).createGiftOrder(any());
     }
 
     /**
@@ -192,7 +192,7 @@ class FullDiscountExecuteGiftOrderTest {
         execute.orderChange(orderMessage);
 
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
-        verify(orderService).save(orderCaptor.capture());
+        verify(orderService).createGiftOrder(orderCaptor.capture());
         assertThat(orderCaptor.getValue().getGoodsNum()).isEqualTo(3);
 
         ArgumentCaptor<List<OrderItem>> itemCaptor = ArgumentCaptor.forClass(List.class);
@@ -243,7 +243,7 @@ class FullDiscountExecuteGiftOrderTest {
         execute.orderChange(orderMessage);
 
         // 验证未调用 orderService.save() 创建独立赠品子单
-        verify(orderService, never()).save(any(Order.class));
+        verify(orderService, never()).createGiftOrder(any(Order.class));
     }
 
     /**

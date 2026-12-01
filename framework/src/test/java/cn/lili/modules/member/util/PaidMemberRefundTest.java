@@ -24,16 +24,14 @@ class PaidMemberRefundTest {
      * 本例尾差落在第二笔，累计冲回总额必须等于原补贴。
      */
     @Test void partialRefundReversesOriginalSubsidyAndLastRefundTakesRoundingRemainder() {
-        var service=spy(new StoreFlowServiceImpl());
         var mapper=mock(StoreFlowMapper.class);
-        ReflectionTestUtils.setField(service,"baseMapper",mapper);
-        ReflectionTestUtils.setField(service,"refundLogService",mock(RefundLogService.class));
+        var service=new StoreFlowServiceImpl(mapper,null,null,mock(RefundLogService.class),null,null,null);
         StoreFlow pay=new StoreFlow();pay.setOrderItemSn("item");pay.setNum(3);
         pay.setPaidMemberSubsidyPrice(new BigDecimal("0.01"));
         pay.setCommissionPrice(BigDecimal.ZERO);pay.setDistributionRebate(BigDecimal.ZERO);pay.setSiteCouponCommission(BigDecimal.ZERO);
         pay.setFinalPrice(new BigDecimal("3"));pay.setBillPrice(new BigDecimal("3.01"));pay.setProfitSharing("{}");
-        doReturn(pay).when(service).getOne(any());doReturn(0L).when(service).count(any());
-        doReturn(true).when(service).save(any(StoreFlow.class));doReturn(true).when(service).updateById(any(StoreFlow.class));
+        when(mapper.selectOne(any())).thenReturn(pay);when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.insert(any(StoreFlow.class))).thenReturn(1);when(mapper.updateById(any(StoreFlow.class))).thenReturn(1);
         when(mapper.getRefundNum("item")).thenReturn(0,0,1,1,2,2);
         try(var snow=mockStatic(SnowFlake.class)) {
             snow.when(()->SnowFlake.createStr("SF")).thenReturn("refund-flow");
@@ -43,7 +41,7 @@ class PaidMemberRefundTest {
             }
         }
         var flows=org.mockito.ArgumentCaptor.forClass(StoreFlow.class);
-        verify(service,times(3)).save(flows.capture());
+        verify(mapper,times(3)).insert(flows.capture());
         assertThat(flows.getAllValues()).extracting(f -> f.getPaidMemberSubsidyPrice().stripTrailingZeros().toPlainString()).containsExactly("0", "0.01", "0");
         assertThat(flows.getAllValues()).extracting(f -> f.getBillPrice().stripTrailingZeros().toPlainString()).containsExactly("1", "1.01", "1");
         assertThat(pay.getFullRefund()).isTrue();
@@ -52,10 +50,11 @@ class PaidMemberRefundTest {
      * 模拟同一售后单已存在退款流水，验证重复处理不再保存新流水。
      */
     @Test void repeatedAfterSaleCannotCreateSecondRefundFlow() {
-        var service=spy(new StoreFlowServiceImpl());
-        doReturn(new StoreFlow()).when(service).getOne(any());doReturn(1L).when(service).count(any());
+        var mapper=mock(StoreFlowMapper.class);
+        var service=new StoreFlowServiceImpl(mapper,null,null,null,null,null,null);
+        when(mapper.selectOne(any())).thenReturn(new StoreFlow());when(mapper.selectCount(any())).thenReturn(1L);
         AfterSale after=new AfterSale();after.setOrderItemSn("item");after.setSn("same-after-sale");
         service.refundOrder(after);
-        verify(service,never()).save(any(StoreFlow.class));
+        verify(mapper,never()).insert(any(StoreFlow.class));
     }
 }

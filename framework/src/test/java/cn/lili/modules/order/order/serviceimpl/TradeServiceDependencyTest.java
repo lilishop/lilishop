@@ -123,10 +123,8 @@ class TradeServiceDependencyTest {
             context.getDefaultListableBeanFactory().setAllowCircularReferences(false);
             Set<Class<?>> leaves = new HashSet<>();
             leaves.add(OrderMapper.class);
-            for (var field : OrderServiceImpl.class.getDeclaredFields()) {
-                if (field.isAnnotationPresent(Autowired.class)) {
-                    leaves.add(field.getType());
-                }
+            for (var ctor : OrderServiceImpl.class.getDeclaredConstructors()) {
+                leaves.addAll(Arrays.asList(ctor.getParameterTypes()));
             }
             leaves.remove(missingSupport);
             leaves.remove(ApplicationEventPublisher.class);

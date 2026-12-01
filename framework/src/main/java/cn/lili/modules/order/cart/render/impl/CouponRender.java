@@ -16,7 +16,7 @@ import cn.lili.modules.promotion.entity.enums.CouponTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
 import cn.lili.modules.promotion.entity.vos.MemberCouponVO;
 import cn.lili.modules.promotion.service.MemberCouponService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,10 +32,11 @@ import java.util.stream.Collectors;
  * @since 2020-07-02 14:47
  */
 @Service
+@RequiredArgsConstructor
 public class CouponRender implements CartRenderStep {
 
-    @Autowired
-    private MemberCouponService memberCouponService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
 
     @Override
     public RenderStepEnums step() {

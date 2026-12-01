@@ -1,17 +1,18 @@
 package cn.lili.modules.order.order.aop;
 
+import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.SpelUtil;
 import cn.lili.common.utils.ThreadPoolUtil;
 import cn.lili.modules.order.trade.entity.dos.OrderLog;
 import cn.lili.modules.order.trade.service.OrderLogService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.After;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -26,23 +27,23 @@ import java.util.Map;
 @Slf4j
 @Aspect
 @Component
+@RequiredArgsConstructor
 public class OrderOperationLogAspect {
 
-    @Autowired
-    private OrderLogService orderLogService;
+    /** 订单日志服务 */
+    private final OrderLogService orderLogService;
 
     @After("@annotation(cn.lili.modules.order.order.aop.OrderLogPoint)")
     public void doAfter(JoinPoint joinPoint) {
         try {
 
-            //日志对象拼接
-            //默认操作人员，系统操作
+            AuthUser currentUser = UserContext.getCurrentUser();
+            // 默认操作人员为系统操作
             String userName = "系统操作", id = "-1", role = UserEnums.SYSTEM.getRole();
-            if (UserContext.getCurrentUser() != null) {
-                //日志对象拼接
-                userName = UserContext.getCurrentUser().getUsername();
-                id = UserContext.getCurrentUser().getId();
-                role = UserContext.getCurrentUser().getRole().getRole();
+            if (currentUser != null) {
+                userName = currentUser.getUsername();
+                id = currentUser.getId();
+                role = currentUser.getRole().getRole();
             }
             Map<String, String> orderLogPoints = spelFormat(joinPoint);
             OrderLog orderLog = new OrderLog(orderLogPoints.get("orderSn"), id, role, userName, orderLogPoints.get("description"));

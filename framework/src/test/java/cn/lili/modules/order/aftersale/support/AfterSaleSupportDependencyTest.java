@@ -82,10 +82,8 @@ class AfterSaleSupportDependencyTest {
                 AfterSaleOrderItemSyncSupport.class);
         Set<Class<?>> leaves = new HashSet<>(List.of(OrderService.class, OrderItemService.class,
                 AppointmentService.class, AfterSaleMapper.class));
-        for (var field : AfterSaleServiceImpl.class.getDeclaredFields()) {
-            if (field.isAnnotationPresent(Autowired.class)) {
-                leaves.add(field.getType());
-            }
+        for (var ctor : AfterSaleServiceImpl.class.getDeclaredConstructors()) {
+            leaves.addAll(List.of(ctor.getParameterTypes()));
         }
         leaves.removeAll(supports);
         leaves.remove(PickupCardOrderService.class);

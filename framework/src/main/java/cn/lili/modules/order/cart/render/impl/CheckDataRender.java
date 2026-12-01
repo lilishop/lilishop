@@ -11,7 +11,6 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.enums.GoodsAuthEnum;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
 import cn.lili.modules.goods.entity.enums.GoodsTypeEnum;
-import cn.lili.modules.goods.service.CardKeyService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
@@ -30,14 +29,12 @@ import cn.lili.modules.promotion.entity.dos.PointsGoods;
 import cn.lili.modules.promotion.entity.vos.CouponVO;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -52,20 +49,17 @@ import java.util.stream.Collectors;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class CheckDataRender implements CartRenderStep {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private MemberService memberService;
-
-    /**
-     * 商品索引
-     */
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
     @Override
     public RenderStepEnums step() {
@@ -74,17 +68,12 @@ public class CheckDataRender implements CartRenderStep {
 
     @Override
     public void render(TradeDTO tradeDTO) {
-
-
-        //校验商品有效性
+        // 校验商品有效性
         checkData(tradeDTO);
-
-        //预校验
+        // 预校验
         preCalibration(tradeDTO);
-
-        //店铺分组数据初始化
+        // 店铺分组数据初始化
         groupStore(tradeDTO);
-
     }
 
     /**
@@ -94,62 +83,63 @@ public class CheckDataRender implements CartRenderStep {
      */
     private void checkData(TradeDTO tradeDTO) {
         List<CartSkuVO> cartSkuVOS = tradeDTO.getSkuList();
+        if (CollUtil.isEmpty(cartSkuVOS)) {
+            return;
+        }
 
-        //循环购物车中的商品
+        // 循环购物车中的商品
         for (CartSkuVO cartSkuVO : cartSkuVOS) {
-
-            //如果失效，确认sku为未选中状态
+            // 如果失效，确认sku为未选中状态
             if (Boolean.TRUE.equals(cartSkuVO.getInvalid())) {
-                //设置购物车未选中
                 cartSkuVO.setChecked(false);
             }
 
-            //缓存中的商品信息
+            // 缓存中的商品信息
             GoodsSku dataSku = goodsSkuService.getGoodsSkuByIdFromCache(cartSkuVO.getGoodsSku().getId());
 
-            //商品上架状态判定  sku为空、sku非上架状态、sku审核不通过
-            boolean checkGoodsStatus = dataSku == null || !GoodsAuthEnum.PASS.name().equals(dataSku.getAuthFlag()) || !GoodsStatusEnum.UPPER.name().equals(dataSku.getMarketEnable());
-            //商品有效性判定 sku不为空且sku的更新时间不为空且sku的更新时间在购物车sku的更新时间之后
-            boolean checkGoodsValid = dataSku != null &&
-                    dataSku.getUpdateTime() != null &&
-                    cartSkuVO.getGoodsSku() != null &&
-                    cartSkuVO.getGoodsSku().getUpdateTime() != null &&
-                    dataSku.getUpdateTime().after(cartSkuVO.getGoodsSku().getUpdateTime());
+            // 商品上架状态判定：sku为空、sku非上架状态、sku审核不通过
+            boolean checkGoodsStatus = dataSku == null
+                    || !GoodsAuthEnum.PASS.name().equals(dataSku.getAuthFlag())
+                    || !GoodsStatusEnum.UPPER.name().equals(dataSku.getMarketEnable());
+            // 商品有效性判定：sku不为空且sku的更新时间在购物车sku的更新时间之后
+            boolean checkGoodsValid = dataSku != null
+                    && dataSku.getUpdateTime() != null
+                    && cartSkuVO.getGoodsSku() != null
+                    && cartSkuVO.getGoodsSku().getUpdateTime() != null
+                    && dataSku.getUpdateTime().after(cartSkuVO.getGoodsSku().getUpdateTime());
 
-
-            if (checkGoodsStatus || checkGoodsValid) {
-                if (checkGoodsValid) {
-                    cartSkuVO.rebuildBySku(dataSku);
-                }
-                if (checkGoodsStatus) {
-                    //设置购物车未选中
-                    cartSkuVO.setChecked(false);
-                    //设置购物车此sku商品已失效
-                    cartSkuVO.setInvalid(true);
-                    //设置失效消息
-                    cartSkuVO.setErrorMessage("商品已下架");
-                    continue;
-                }
-
+            if (checkGoodsValid) {
+                cartSkuVO.rebuildBySku(dataSku);
             }
-
-            //商品库存判定。预约商品 SKU quantity 固定为 0，可售性在结算页按时段校验
-            boolean appointmentGoods = GoodsTypeEnum.APPOINTMENT_GOODS.name().equals(dataSku.getGoodsType());
-            if (!appointmentGoods && dataSku.getQuantity() < cartSkuVO.getNum()) {
-                //设置购物车未选中
+            if (checkGoodsStatus) {
                 cartSkuVO.setChecked(false);
-                //设置失效消息
-                cartSkuVO.setErrorMessage("商品库存不足,现有库存数量[" + dataSku.getQuantity() + "]");
+                cartSkuVO.setInvalid(true);
+                cartSkuVO.setErrorMessage("商品已下架");
+                continue;
             }
+            // 商品恢复上架后重置失效标记
+            cartSkuVO.setInvalid(false);
+
+            // 商品库存判定。预约商品 SKU quantity 固定为 0，可售性在结算页按时段校验
+            boolean appointmentGoods = GoodsTypeEnum.APPOINTMENT_GOODS.name().equals(dataSku.getGoodsType());
+            int stock = dataSku.getQuantity() == null ? 0 : dataSku.getQuantity();
+            if (!appointmentGoods && stock < cartSkuVO.getNum()) {
+                cartSkuVO.setChecked(false);
+                cartSkuVO.setErrorMessage("商品库存不足,现有库存数量[" + stock + "]");
+                continue;
+            }
+            // 库存充足时清理历史缺货/下架提示
+            cartSkuVO.setErrorMessage(null);
+
             // 普通购买每次刷新活动，覆盖加购后才开始/创建的单品立减，不能只检查旧购物车已有的活动。
-            else if (!cartSkuVO.getCartType().equals(CartTypeEnum.POINTS) &&
+            if (!CartTypeEnum.POINTS.equals(cartSkuVO.getCartType()) &&
                     (tradeDTO.getCartTypeEnum() == CartTypeEnum.CART || tradeDTO.getCartTypeEnum() == CartTypeEnum.BUY_NOW
                             || tradeDTO.getCartTypeEnum() == CartTypeEnum.VIRTUAL
-                            || CollUtil.isNotEmpty(cartSkuVO.getNotFilterPromotionMap()) || Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()))) {
-                //如果存在商品促销活动，则判定商品促销状态
-                //获取当前最新的促销信息
+                            || CollUtil.isNotEmpty(cartSkuVO.getNotFilterPromotionMap())
+                            || Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()))) {
+                // 获取当前最新的促销信息
                 cartSkuVO.setPromotionMap(this.promotionGoodsService.getCurrentGoodsPromotion(cartSkuVO.getGoodsSku(), tradeDTO.getCartTypeEnum().name()));
-                //设定商品价格
+                // 设定商品价格
                 BigDecimal goodsPrice = Boolean.TRUE.equals(cartSkuVO.getGoodsSku().getPromotionFlag()) && cartSkuVO.getGoodsSku().getPromotionPrice() != null
                         ? cartSkuVO.getGoodsSku().getPromotionPrice() : cartSkuVO.getGoodsSku().getPrice();
                 cartSkuVO.setPurchasePrice(goodsPrice);
@@ -157,20 +147,18 @@ public class CheckDataRender implements CartRenderStep {
                 cartSkuVO.setSubTotal(goodsPrice == null ? BigDecimal.ZERO
                         : CurrencyUtil.scaleMoney(CurrencyUtil.mulDecimal(goodsPrice, BigDecimal.valueOf(cartSkuVO.getNum())), RoundingMode.HALF_UP));
             }
-
         }
     }
 
     /**
      * 店铺分组
      *
-     * @param tradeDTO
+     * @param tradeDTO 交易上下文
      */
     private void groupStore(TradeDTO tradeDTO) {
-        //渲染的购物车
         List<CartVO> cartList = new ArrayList<>();
-        if (tradeDTO.getCartList() == null || tradeDTO.getCartList().size() == 0) {
-            //根据店铺分组
+        if (CollUtil.isEmpty(tradeDTO.getCartList())) {
+            // 根据店铺分组
             Map<String, List<CartSkuVO>> storeCollect = tradeDTO.getSkuList().stream().collect(Collectors.groupingBy(CartSkuVO::getStoreId));
             for (Map.Entry<String, List<CartSkuVO>> storeCart : storeCollect.entrySet()) {
                 if (!storeCart.getValue().isEmpty()) {
@@ -186,11 +174,11 @@ public class CheckDataRender implements CartRenderStep {
                     }
                     cartVO.setSkuList(storeCart.getValue());
                     try {
-                        //筛选属于当前店铺的优惠券
+                        // 筛选属于当前店铺的优惠券
                         storeCart.getValue().forEach(i -> i.getPromotionMap().forEach((key, value) -> {
                             if (key.contains(PromotionTypeEnum.COUPON.name())) {
-                                Coupon coupon = JSON.parseObject(value.toString(), Coupon.class);
-                                if (key.contains(PromotionTypeEnum.COUPON.name()) && coupon.getStoreId().equals(storeCart.getKey())) {
+                                Coupon coupon = convertPromotion(value, Coupon.class);
+                                if (coupon != null && storeCart.getKey().equals(coupon.getStoreId())) {
                                     cartVO.getCanReceiveCoupon().add(new CouponVO(coupon));
                                 }
                             }
@@ -204,64 +192,82 @@ public class CheckDataRender implements CartRenderStep {
             }
             tradeDTO.setCartList(cartList);
         }
-
-
     }
 
     /**
      * 订单预校验
-     * 1、自己拼团自己创建都拼团判定、拼团限购
+     * 1、自己拼团自己创建的拼团判定、拼团限购
      * 2、积分购买，积分足够与否
      *
-     * @param tradeDTO
+     * @param tradeDTO 交易上下文
      */
     private void preCalibration(TradeDTO tradeDTO) {
-
-        //拼团订单预校验
-        if (tradeDTO.getCartTypeEnum().equals(CartTypeEnum.PINTUAN)) {
-            //拼团判定，不能参与自己创建的拼团
+        if (CollUtil.isEmpty(tradeDTO.getSkuList())) {
+            return;
+        }
+        Map<String, Object> firstPromotionMap = tradeDTO.getSkuList().get(0).getPromotionMap();
+        // 拼团订单预校验
+        if (CartTypeEnum.PINTUAN.equals(tradeDTO.getCartTypeEnum())) {
+            // 拼团判定，不能参与自己创建的拼团
             if (tradeDTO.getParentOrderSn() != null) {
-                //订单接收
                 Order parentOrder = orderService.getBySn(tradeDTO.getParentOrderSn());
-                //参与活动判定
-                if (parentOrder.getMemberId().equals(UserContext.getCurrentUser().getId())) {
+                if (parentOrder != null && UserContext.requireCurrentUserId().equals(parentOrder.getMemberId())) {
                     throw new ServiceException(ResultCode.PINTUAN_JOIN_ERROR);
                 }
             }
-            //判断拼团商品的限购数量
-            if (tradeDTO.getSkuList().get(0).getPromotionMap() != null && !tradeDTO.getSkuList().get(0).getPromotionMap().isEmpty()) {
-                Optional<Map.Entry<String, Object>> pintuanPromotions = tradeDTO.getSkuList().get(0).getPromotionMap().entrySet().stream().filter(i -> i.getKey().contains(PromotionTypeEnum.PINTUAN.name())).findFirst();
+            // 判断拼团商品的限购数量
+            if (CollUtil.isNotEmpty(firstPromotionMap)) {
+                Optional<Map.Entry<String, Object>> pintuanPromotions = firstPromotionMap.entrySet().stream()
+                        .filter(i -> i.getKey().contains(PromotionTypeEnum.PINTUAN.name()))
+                        .findFirst();
                 if (pintuanPromotions.isPresent()) {
-                    JSONObject promotionsObj = JSON.parseObject(JSON.toJSONString(pintuanPromotions.get().getValue()));
-                    Pintuan pintuan = JSON.parseObject(JSON.toJSONString(pintuanPromotions.get().getValue()), Pintuan.class);
-                    Integer limitNum = pintuan.getLimitNum();
-                    for (CartSkuVO cartSkuVO : tradeDTO.getSkuList()) {
-                        if (limitNum != 0 && cartSkuVO.getNum() > limitNum) {
-                            throw new ServiceException(ResultCode.PINTUAN_LIMIT_NUM_ERROR);
+                    Pintuan pintuan = convertPromotion(pintuanPromotions.get().getValue(), Pintuan.class);
+                    Integer limitNum = pintuan == null ? null : pintuan.getLimitNum();
+                    if (limitNum != null && limitNum != 0) {
+                        for (CartSkuVO cartSkuVO : tradeDTO.getSkuList()) {
+                            if (cartSkuVO.getNum() > limitNum) {
+                                throw new ServiceException(ResultCode.PINTUAN_LIMIT_NUM_ERROR);
+                            }
                         }
                     }
                 }
             }
-            //积分商品，判断用户积分是否满足
-        } else if (tradeDTO.getCartTypeEnum().equals(CartTypeEnum.POINTS) && tradeDTO.getSkuList().get(0).getPromotionMap() != null && !tradeDTO.getSkuList().get(0).getPromotionMap().isEmpty()) {
-            //获取积分商品VO
-            Optional<Map.Entry<String, Object>> pointsPromotions = tradeDTO.getSkuList().get(0).getPromotionMap().entrySet().stream().filter(i -> i.getKey().contains(PromotionTypeEnum.POINTS_GOODS.name())).findFirst();
+        } else if (CartTypeEnum.POINTS.equals(tradeDTO.getCartTypeEnum()) && CollUtil.isNotEmpty(firstPromotionMap)) {
+            // 积分商品，判断用户积分是否满足
+            Optional<Map.Entry<String, Object>> pointsPromotions = firstPromotionMap.entrySet().stream()
+                    .filter(i -> i.getKey().contains(PromotionTypeEnum.POINTS_GOODS.name()))
+                    .findFirst();
             if (pointsPromotions.isPresent()) {
-                JSONObject promotionsObj = JSON.parseObject(JSON.toJSONString(pointsPromotions.get().getValue()));
-                PointsGoods pointsGoods = JSON.parseObject(JSON.toJSONString(pointsPromotions.get().getValue()), PointsGoods.class);
+                PointsGoods pointsGoods = convertPromotion(pointsPromotions.get().getValue(), PointsGoods.class);
                 if (pointsGoods == null) {
                     throw new ServiceException(ResultCode.POINT_GOODS_ERROR);
                 }
                 Member member = memberService.getUserInfo();
-                if (member.getPoint() < pointsGoods.getPoints()) {
+                if (member == null || member.getPoint() == null || member.getPoint() < pointsGoods.getPoints()) {
                     throw new ServiceException(ResultCode.USER_POINTS_ERROR);
                 }
             }
-
         }
-
-
     }
 
-
+    /**
+     * 将促销映射中的值安全转换为目标类型，兼容实体实例、JSON 字符串与通用 Map/JSONObject。
+     *
+     * @param value       促销映射值
+     * @param targetClass 目标类型
+     * @param <T>         目标泛型
+     * @return 转换后的目标对象，输入为空时返回 null
+     */
+    private <T> T convertPromotion(Object value, Class<T> targetClass) {
+        if (value == null) {
+            return null;
+        }
+        if (targetClass.isInstance(value)) {
+            return targetClass.cast(value);
+        }
+        if (value instanceof String json) {
+            return JSON.parseObject(json, targetClass);
+        }
+        return JSON.parseObject(JSON.toJSONString(value), targetClass);
+    }
 }

@@ -28,7 +28,7 @@ import cn.lili.modules.promotion.service.PointsGoodsService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -45,21 +45,21 @@ import java.util.Objects;
  * @since 2020-07-02 14:47
  */
 @Service
+@RequiredArgsConstructor
 public class SkuPromotionRender implements CartRenderStep {
 
-
-    @Autowired
-    private KanjiaActivityService kanjiaActivityService;
-    @Autowired
-    private KanjiaActivityGoodsService kanjiaActivityGoodsService;
-    @Autowired
-    private PointsGoodsService pointsGoodsService;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private Cache cache;
+    /** 砍价活动服务 */
+    private final KanjiaActivityService kanjiaActivityService;
+    /** 砍价商品服务 */
+    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
+    /** 积分商品服务 */
+    private final PointsGoodsService pointsGoodsService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 缓存 */
+    private final Cache cache;
 
     @Override
     public RenderStepEnums step() {

@@ -9,29 +9,31 @@ import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.BeanUtil;
 import cn.lili.common.vo.PageVO;
-import cn.lili.modules.order.aftersale.entity.enums.ComplaintStatusEnum;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
+import cn.lili.modules.order.aftersale.entity.enums.ComplaintStatusEnum;
 import cn.lili.modules.order.aftersale.mapper.AfterSaleMapper;
-import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dos.OrderComplaint;
 import cn.lili.modules.order.order.entity.dos.OrderComplaintCommunication;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.dto.OrderComplaintDTO;
-import cn.lili.modules.order.order.entity.vo.*;
+import cn.lili.modules.order.order.entity.vo.OrderComplaintOperationParams;
+import cn.lili.modules.order.order.entity.vo.OrderComplaintSearchParams;
+import cn.lili.modules.order.order.entity.vo.OrderComplaintVO;
+import cn.lili.modules.order.order.entity.vo.StoreAppealVO;
 import cn.lili.modules.order.order.mapper.OrderComplaintMapper;
 import cn.lili.modules.order.order.service.OrderComplaintCommunicationService;
 import cn.lili.modules.order.order.service.OrderComplaintService;
 import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.mybatis.util.PageUtil;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,35 +48,30 @@ import java.util.Objects;
  * @since 2020/12/5
  **/
 @Service
-public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper, OrderComplaint> implements OrderComplaintService {
+@RequiredArgsConstructor
+public class OrderComplaintServiceImpl implements OrderComplaintService {
 
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private AfterSaleMapper afterSaleMapper;
-    @Autowired
-    private OrderComplaintCommunicationService orderComplaintCommunicationService;
+    /** 交易投诉数据访问层 */
+    private final OrderComplaintMapper orderComplaintMapper;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单项服务 */
+    private final OrderItemService orderItemService;
+    /** 售后数据访问层 */
+    private final AfterSaleMapper afterSaleMapper;
+    /** 投诉通信服务 */
+    private final OrderComplaintCommunicationService orderComplaintCommunicationService;
 
-    /**
-     * 分页获取交易投诉信息
-     *
-     * @param searchParams 查询参数
-     * @param pageVO       分页参数
-     * @return 交易投诉信息
-     */
     @Override
-    public IPage<OrderComplaint> getOrderComplainByPage(OrderComplaintSearchParams searchParams, PageVO pageVO) {
-        return this.page(PageUtil.initPage(pageVO), searchParams.lambdaQueryWrapper());
+    public boolean update(Wrapper<OrderComplaint> updateWrapper) {
+        return orderComplaintMapper.update(null, updateWrapper) > 0;
     }
 
-    /**
-     * 获取交易投诉详情
-     *
-     * @param id 交易投诉ID
-     * @return 交易投诉详情
-     */
+    @Override
+    public IPage<OrderComplaint> getOrderComplainByPage(OrderComplaintSearchParams searchParams, PageVO pageVO) {
+        return orderComplaintMapper.selectPage(PageUtil.initPage(pageVO), searchParams.lambdaQueryWrapper());
+    }
+
     @Override
     public OrderComplaintVO getOrderComplainById(String id) {
         OrderComplaint orderComplaint = this.checkOrderComplainExist(id);
@@ -90,26 +87,11 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         return orderComplainVO;
     }
 
-    /**
-     * 获取交易投诉详情
-     *
-     * @param storeId 店铺id
-     * @return 交易投诉详情
-     */
     @Override
     public OrderComplaint getOrderComplainByStoreId(String storeId) {
-        return this.getOne(new LambdaQueryWrapper<OrderComplaint>().eq(OrderComplaint::getStoreId, storeId));
+        return orderComplaintMapper.selectOne(new LambdaQueryWrapper<OrderComplaint>().eq(OrderComplaint::getStoreId, storeId));
     }
 
-    /**
-     * 为当前买家被商家拒绝或终止的售后创建投诉。
-     * 先锁定售后行，再以锁定读检查未结束投诉，使多实例并发请求串行化；事务失败整体回滚。
-     * 已撤销或已完成后可重新发起；不再占用订单商品投诉状态，也不修改售后状态或触发退款。
-     * 商品与金额来自成交及售后快照，商品下架不影响投诉，客户端只提供售后单号和投诉内容。
-     *
-     * @param orderComplaintDTO 售后单号及投诉内容
-     * @return 新建投诉及其发起时的售后处理快照
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public OrderComplaint addOrderComplain(OrderComplaintDTO orderComplaintDTO) {
@@ -135,7 +117,7 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
             throw new ServiceException(ResultCode.PARAMS_ERROR, "投诉主题和内容不能为空，且各不超过255个字符");
         }
         // 锁定读保证等待售后行锁后能看到前一个事务刚提交的投诉，避免可重复读快照漏判。
-        if (!baseMapper.selectList(new LambdaQueryWrapper<OrderComplaint>()
+        if (!orderComplaintMapper.selectList(new LambdaQueryWrapper<OrderComplaint>()
                 .eq(OrderComplaint::getAfterSaleSn, afterSale.getSn())
                 .eq(OrderComplaint::getDeleteFlag, false)
                 .notIn(OrderComplaint::getComplainStatus, ComplaintStatusEnum.CANCEL.name(), ComplaintStatusEnum.COMPLETE.name())
@@ -176,16 +158,10 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         complaint.setStoreName(afterSale.getStoreName());
         complaint.setMemberId(afterSale.getMemberId());
         complaint.setMemberName(afterSale.getMemberName());
-        this.save(complaint);
+        orderComplaintMapper.insert(complaint);
         return complaint;
     }
 
-    /**
-     * 更新交易投诉
-     *
-     * @param orderComplainVO 交易投诉信息
-     * @return 更新结果
-     */
     @Override
     public boolean updateOrderComplain(OrderComplaintVO orderComplainVO) {
         OrderComplaint existing = OperationalJudgment.judgment(this.checkOrderComplainExist(orderComplainVO.getId()));
@@ -204,15 +180,9 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         orderComplainVO.setAfterSaleStatus(null);
         orderComplainVO.setAfterSaleRemark(null);
         orderComplainVO.setApplyRefundPrice(null);
-        return this.updateById(orderComplainVO);
+        return orderComplaintMapper.updateById(orderComplainVO) > 0;
     }
 
-    /**
-     * 修改交易投诉状态
-     *
-     * @param operationParam 操作参数
-     * @return 修改的交易投诉
-     */
     @Override
     public OrderComplaint updateOrderComplainByStatus(OrderComplaintOperationParams operationParam) {
         OrderComplaint orderComplaint = OperationalJudgment.judgment(this.checkOrderComplainExist(operationParam.getComplainId()));
@@ -225,8 +195,8 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         this.checkOperationParams(operationParam, orderComplaint);
         orderComplaint.setComplainStatus(operationParam.getComplainStatus());
         // 条件更新防止并发撤销、申诉或裁决覆盖对方结果；结案只保存裁决意见，不调用售后/退款。
-        if (!this.update(orderComplaint, new LambdaUpdateWrapper<OrderComplaint>()
-                .eq(OrderComplaint::getId, orderComplaint.getId()).eq(OrderComplaint::getComplainStatus, previousStatus))) {
+        if (orderComplaintMapper.update(orderComplaint, new LambdaUpdateWrapper<OrderComplaint>()
+                .eq(OrderComplaint::getId, orderComplaint.getId()).eq(OrderComplaint::getComplainStatus, previousStatus)) <= 0) {
             throw new ServiceException(ResultCode.COMPLAINT_STATUS_CHANGED);
         }
         return orderComplaint;
@@ -234,16 +204,17 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
 
     @Override
     public long waitComplainNum() {
-        QueryWrapper queryWrapper = Wrappers.query();
-        queryWrapper.notIn("complain_status", ComplaintStatusEnum.COMPLETE.name(), ComplaintStatusEnum.CANCEL.name());
+        LambdaQueryWrapper<OrderComplaint> queryWrapper = Wrappers.lambdaQuery();
+        queryWrapper.notIn(OrderComplaint::getComplainStatus, ComplaintStatusEnum.COMPLETE.name(), ComplaintStatusEnum.CANCEL.name());
         queryWrapper.eq(CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.requireCurrentStoreId());
-        return this.count(queryWrapper);
+                OrderComplaint::getStoreId, UserContext.requireCurrentStoreId());
+        Long count = orderComplaintMapper.selectCount(queryWrapper);
+        return count == null ? 0L : count;
     }
 
     @Override
     public boolean cancel(String id) {
-        OrderComplaint orderComplaint = OperationalJudgment.judgment(this.getById(id));
+        OrderComplaint orderComplaint = OperationalJudgment.judgment(orderComplaintMapper.selectById(id));
         // 裁决完成不能撤销，重复撤销幂等返回；条件更新避免覆盖刚完成的裁决。
         if (orderComplaint.getComplainStatus().equals(ComplaintStatusEnum.COMPLETE.name())) {
             throw new ServiceException(ResultCode.COMPLAINT_CANCEL_ERROR);
@@ -255,7 +226,7 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         lambdaUpdateWrapper.eq(OrderComplaint::getId, id);
         lambdaUpdateWrapper.eq(OrderComplaint::getComplainStatus, orderComplaint.getComplainStatus());
         lambdaUpdateWrapper.set(OrderComplaint::getComplainStatus, ComplaintStatusEnum.CANCEL.name());
-        if (!this.update(lambdaUpdateWrapper)) {
+        if (orderComplaintMapper.update(null, lambdaUpdateWrapper) <= 0) {
             throw new ServiceException(ResultCode.COMPLAINT_STATUS_CHANGED);
         }
         return true;
@@ -263,7 +234,7 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
 
     @Override
     public boolean appeal(StoreAppealVO storeAppealVO) {
-        //获取投诉信息
+        // 获取投诉信息
         OrderComplaint orderComplaint = OperationalJudgment.judgment(this.checkOrderComplainExist(storeAppealVO.getOrderComplaintId()));
         String previousStatus = orderComplaint.getComplainStatus();
         if (CharSequenceUtil.isNotBlank(orderComplaint.getAfterSaleSn()) && !ComplaintStatusEnum.WAIT_APPEAL.name().equals(previousStatus)) {
@@ -273,23 +244,33 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
         orderComplaint.setAppealImages(storeAppealVO.getAppealImages());
         orderComplaint.setAppealTime(new Date());
         orderComplaint.setComplainStatus(ComplaintStatusEnum.WAIT_ARBITRATION.name());
-        if (!this.update(orderComplaint, new LambdaUpdateWrapper<OrderComplaint>()
-                .eq(OrderComplaint::getId, orderComplaint.getId()).eq(OrderComplaint::getComplainStatus, previousStatus))) {
+        if (orderComplaintMapper.update(orderComplaint, new LambdaUpdateWrapper<OrderComplaint>()
+                .eq(OrderComplaint::getId, orderComplaint.getId()).eq(OrderComplaint::getComplainStatus, previousStatus)) <= 0) {
             throw new ServiceException(ResultCode.COMPLAINT_STATUS_CHANGED);
         }
         return true;
     }
 
-    /** 根据主键校验投诉存在，兼容无售后关联的历史投诉。 */
+    /**
+     * 根据主键校验投诉存在，兼容无售后关联的历史投诉。
+     *
+     * @param id 投诉主键
+     * @return 投诉记录
+     */
     private OrderComplaint checkOrderComplainExist(String id) {
-        OrderComplaint orderComplaint = this.getById(id);
+        OrderComplaint orderComplaint = orderComplaintMapper.selectById(id);
         if (orderComplaint == null) {
             throw new ServiceException(ResultCode.COMPLAINT_NOT_EXIT);
         }
         return orderComplaint;
     }
 
-    /** 校验目标状态和裁决必填意见；只记录处理结果，不直接执行退款。 */
+    /**
+     * 校验目标状态和裁决必填意见；只记录处理结果，不直接执行退款。
+     *
+     * @param operationParam 操作参数
+     * @param orderComplaint 投诉记录
+     */
     private void checkOperationParams(OrderComplaintOperationParams operationParam, OrderComplaint orderComplaint) {
         ComplaintStatusEnum complaintStatusEnum;
         try {
@@ -304,5 +285,4 @@ public class OrderComplaintServiceImpl extends ServiceImpl<OrderComplaintMapper,
             orderComplaint.setArbitrationResult(operationParam.getArbitrationResult());
         }
     }
-
 }

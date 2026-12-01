@@ -20,6 +20,7 @@ import cn.lili.modules.order.order.entity.enums.OrderComplaintStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderItemAfterSaleStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.vo.OrderVO;
+import cn.lili.modules.order.order.mapper.OrderMapper;
 import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.trade.entity.dos.OrderLog;
@@ -48,14 +49,17 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderCreateSupport {
 
+    /** 商品 SKU 服务 */
     private final GoodsSkuService goodsSkuService;
-
+    /** 礼品卡现金抵扣服务 */
     private final GiftCardCashService giftCardCashService;
-
+    /** 订单数据访问层 */
+    private final OrderMapper orderMapper;
+    /** 子订单服务 */
     private final OrderItemService orderItemService;
-
+    /** 订单日志服务 */
     private final OrderLogService orderLogService;
-
+    /** 应用事件发布器 */
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
@@ -110,7 +114,9 @@ public class OrderCreateSupport {
         // 满赠实物赠品随单落库（0元赠品且不参与折扣分摊）
         appendPhysicalGiftOrderItems(orders, tradeDTO, orderItems);
 
-        orderService.saveBatch(orders);
+        for (Order order : orders) {
+            orderMapper.insert(order);
+        }
         orderItemService.saveBatch(orderItems);
         orderLogService.saveBatch(orderLogs);
         // 发布交易单落库领域事件（解耦驱动预约扩展表暂存与时段占用）

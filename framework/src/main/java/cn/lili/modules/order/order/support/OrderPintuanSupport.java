@@ -10,6 +10,7 @@ import cn.lili.modules.order.order.entity.enums.OrderPromotionTypeEnum;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
+import cn.lili.modules.order.order.mapper.OrderMapper;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.order.serviceimpl.ECouponFulfillmentService;
 import cn.lili.modules.promotion.entity.dos.Pintuan;
@@ -39,11 +40,19 @@ import java.util.stream.Collectors;
 @Component
 public class OrderPintuanSupport {
 
+    /** 拼团数据访问层 */
     private final PintuanMapper pintuanMapper;
+    /** 订单数据访问层 */
+    private final OrderMapper orderMapper;
+    /** 延时任务触发器 */
     private final TimeTrigger timeTrigger;
+    /** 消息主题配置 */
     private final MessageTopicProperties messageTopicProperties;
+    /** 电子卡券履约编排服务 */
     private final ECouponFulfillmentService eCouponFulfillmentService;
+    /** 电子卡券订单生命周期支撑 */
     private final ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport;
+    /** 订单状态流转支撑 */
     private final OrderStatusSupport orderStatusSupport;
 
     /**
@@ -67,12 +76,14 @@ public class OrderPintuanSupport {
      * @param orderStatusSupport 订单状态流转支持类
      */
     public OrderPintuanSupport(PintuanMapper pintuanMapper,
+                               OrderMapper orderMapper,
                                TimeTrigger timeTrigger,
                                MessageTopicProperties messageTopicProperties,
                                ECouponFulfillmentService eCouponFulfillmentService,
                                ECouponOrderLifecycleSupport eCouponOrderLifecycleSupport,
                                OrderStatusSupport orderStatusSupport) {
         this.pintuanMapper = pintuanMapper;
+        this.orderMapper = orderMapper;
         this.timeTrigger = timeTrigger;
         this.messageTopicProperties = messageTopicProperties;
         this.eCouponFulfillmentService = eCouponFulfillmentService;
@@ -244,7 +255,7 @@ public class OrderPintuanSupport {
                 order.setMemberId("-1");
                 order.setMemberName("匿名人员");
                 order.setDeleteFlag(true);
-                orderService.save(order);
+                orderMapper.insert(order);
                 paidOrders.add(order);
             }
             for (Order paidOrder : paidOrders) {
@@ -255,7 +266,9 @@ public class OrderPintuanSupport {
                     } else if (OrderTypeEnum.VIRTUAL.name().equals(paidOrder.getOrderType())) {
                         paidOrder.setOrderStatus(OrderStatusEnum.TAKE.name());
                     }
-                    orderService.updateById(paidOrder);
+                    orderService.update(new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Order>()
+                            .eq(Order::getSn, paidOrder.getSn())
+                            .set(Order::getOrderStatus, paidOrder.getOrderStatus()));
                     orderStatusSupport.orderStatusMessage(paidOrder, orderService);
                 }
             }

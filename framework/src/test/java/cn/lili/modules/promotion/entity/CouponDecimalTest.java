@@ -118,7 +118,7 @@ class CouponDecimalTest {
     @Test
     @DisplayName("CouponRender核验现金券抵扣上限与分摊")
     void testCouponRenderPriceDeduction() {
-        CouponRender render = new CouponRender();
+        CouponRender render = new CouponRender(null);
         TradeDTO tradeDTO = new TradeDTO();
         tradeDTO.setSkuList(new ArrayList<>());
 

@@ -43,13 +43,14 @@ class OrderServiceImplPintuanECouponTest {
      */
     @BeforeEach
     void setUp() {
-        orderService = spy(new OrderServiceImpl());
         eCouponFulfillmentService = mock(ECouponFulfillmentService.class);
         eCouponOrderLifecycleSupport = mock(ECouponOrderLifecycleSupport.class);
         pintuanMapper = mock(PintuanMapper.class);
-        ReflectionTestUtils.setField(orderService, "orderPintuanSupport",
-                new OrderPintuanSupport(pintuanMapper, mock(TimeTrigger.class), mock(MessageTopicProperties.class),
-                        eCouponFulfillmentService, eCouponOrderLifecycleSupport, mock(OrderStatusSupport.class)));
+        OrderPintuanSupport pintuanSupport = new OrderPintuanSupport(pintuanMapper,
+                mock(cn.lili.modules.order.order.mapper.OrderMapper.class),
+                mock(TimeTrigger.class), mock(MessageTopicProperties.class),
+                eCouponFulfillmentService, eCouponOrderLifecycleSupport, mock(OrderStatusSupport.class));
+        orderService = spy(new OrderServiceImpl(null, null, null, null, null, null, null, null, null, pintuanSupport, null, null));
     }
 
     /**

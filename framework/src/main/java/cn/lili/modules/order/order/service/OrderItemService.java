@@ -6,8 +6,9 @@ import cn.lili.modules.order.order.entity.dto.OrderItemOperationDTO;
 import cn.lili.modules.order.order.entity.enums.CommentStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderComplaintStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderItemAfterSaleStatusEnum;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -16,7 +17,55 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/17 7:36 下午
  */
-public interface OrderItemService extends IService<OrderItem> {
+public interface OrderItemService {
+
+    /**
+     * 按条件查询单条子订单
+     *
+     * @param queryWrapper 查询条件
+     * @return 子订单
+     */
+    OrderItem getOne(Wrapper<OrderItem> queryWrapper);
+
+    /**
+     * 按条件查询子订单列表
+     *
+     * @param queryWrapper 查询条件
+     * @return 子订单列表
+     */
+    List<OrderItem> list(Wrapper<OrderItem> queryWrapper);
+
+    /**
+     * 批量保存子订单
+     *
+     * @param entities 子订单集合
+     * @return 是否保存成功
+     */
+    boolean saveBatch(Collection<OrderItem> entities);
+
+    /**
+     * 按主键更新子订单
+     *
+     * @param entity 子订单实体
+     * @return 是否更新成功
+     */
+    boolean updateById(OrderItem entity);
+
+    /**
+     * 按主键批量更新子订单
+     *
+     * @param entities 子订单集合
+     * @return 是否更新成功
+     */
+    boolean updateBatchById(Collection<OrderItem> entities);
+
+    /**
+     * 按条件更新子订单
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<OrderItem> updateWrapper);
 
     /**
      * 更新评论状态
@@ -36,7 +85,8 @@ public interface OrderItemService extends IService<OrderItem> {
 
     /**
      * 更新售后状态
-     * @param orderItem
+     *
+     * @param orderItem 子订单
      */
     void updateByAfterSale(OrderItem orderItem);
 
@@ -77,12 +127,15 @@ public interface OrderItemService extends IService<OrderItem> {
 
     /**
      * 查询待操作的子订单
+     *
      * @param orderItemOperationDTO 订单查询参数
      * @return 待操作的子订单列表
      */
     List<OrderItem> waitOperationOrderItem(OrderItemOperationDTO orderItemOperationDTO);
+
     /**
      * 更新子订单售后状态为过期
+     *
      * @param expiredTime 过期时间
      */
     void expiredAfterSaleStatus(DateTime expiredTime);

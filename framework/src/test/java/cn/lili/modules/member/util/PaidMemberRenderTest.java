@@ -23,13 +23,13 @@ import static org.mockito.Mockito.*;
  */
 class PaidMemberRenderTest {
     /**
-     * 被测试的会员价渲染器。
-     */
-    private final PaidMemberRender render=new PaidMemberRender();
-    /**
      * 模拟资格及折扣，隔离价格渲染行为。
      */
     private final PaidMemberService members=mock(PaidMemberService.class);
+    /**
+     * 被测试的会员价渲染器。
+     */
+    private final PaidMemberRender render=new PaidMemberRender(members);
     /**
      * 用于原地渲染的交易样本。
      */
@@ -42,7 +42,6 @@ class PaidMemberRenderTest {
      * 准备两件单价 100 元商品、有效会员及八八折快照。
      */
     @BeforeEach void setup(){
-        ReflectionTestUtils.setField(render,"service",members);
         var sku=new GoodsSku();sku.setId("sku");sku.setGoodsId("goods");sku.setPrice(new BigDecimal("100"));
         item.setGoodsSku(sku);item.setChecked(true);item.setNum(2);item.setPurchasePrice(new BigDecimal("100"));item.setUtilPrice(new BigDecimal("100"));item.setSubTotal(new BigDecimal("200"));
         var price=new PriceDetailDTO();price.setOriginalPrice(java.math.BigDecimal.valueOf(200D));price.setGoodsPrice(java.math.BigDecimal.valueOf(200D));item.setPriceDetailDTO(price);

@@ -32,7 +32,7 @@ class ECouponPriceRenderTest {
      */
     @BeforeEach
     void setUp() {
-        skuPromotionRender = new SkuPromotionRender();
+        skuPromotionRender = new SkuPromotionRender(null, null, null, null, null, null);
         cartPriceRender = new CartPriceRender();
     }
 

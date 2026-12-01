@@ -45,8 +45,7 @@ class GiftCardDecimalRenderTest {
         GiftCardCashService service = mock(GiftCardCashService.class);
         when(service.listAvailableMemberCards("member")).thenReturn(List.of());
         when(service.previewMemberCardDeduction(eq("member"), any())).thenReturn(preview);
-        GiftCardRender render = new GiftCardRender();
-        ReflectionTestUtils.setField(render, "giftCardCashService", service);
+        GiftCardRender render = new GiftCardRender(service);
 
         render.render(trade);
         render.render(trade);

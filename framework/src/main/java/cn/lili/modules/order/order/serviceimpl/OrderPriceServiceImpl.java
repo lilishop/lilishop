@@ -9,7 +9,7 @@ import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.modules.order.order.service.OrderPriceService;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.payment.kit.plugin.bank.BankTransferPlugin;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,13 +19,13 @@ import org.springframework.stereotype.Service;
  * @since 2020/11/17 7:36 下午
  */
 @Service
+@RequiredArgsConstructor
 public class OrderPriceServiceImpl implements OrderPriceService {
 
-    @Autowired
-    private BankTransferPlugin bankTransferPlugin;
-
-    @Autowired
-    private OrderService orderService;
+    /** 银行转账支付插件 */
+    private final BankTransferPlugin bankTransferPlugin;
+    /** 订单服务 */
+    private final OrderService orderService;
 
     @Override
     @OrderLogPoint(description = "'管理员操作订单['+#orderSn+']付款'", orderSn = "#orderSn")
