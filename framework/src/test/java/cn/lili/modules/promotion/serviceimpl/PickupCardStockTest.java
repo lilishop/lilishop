@@ -43,6 +43,7 @@ class PickupCardStockTest {
     private TradeDTO trade;
     private OrderGiftCardRecordMapper records;
     private OrderService orderService;
+    private cn.lili.modules.promotion.support.PickupCardStockSupport stockSupport;
 
     /**
      * 创建库存模拟依赖与事务回调容器，不连接 Redis 或数据库。
@@ -58,23 +59,31 @@ class PickupCardStockTest {
         redis = mock(StringRedisTemplate.class);
         script = new DefaultRedisScript<>();
         orderService = mock(OrderService.class);
+        cn.lili.modules.promotion.support.PickupCardTradeSupport tradeSupport =
+                new cn.lili.modules.promotion.support.PickupCardTradeSupport(
+                        mock(cn.lili.modules.promotion.service.PickupCardRuleService.class),
+                        mock(cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper.class),
+                        skus,
+                        mock(cn.lili.modules.member.service.MemberAddressService.class),
+                        mock(cn.lili.modules.order.cart.render.impl.CheckDataRender.class),
+                        mock(cn.lili.modules.order.cart.render.impl.SkuFreightRender.class),
+                        mock(cn.lili.modules.order.cart.render.impl.CartPriceRender.class),
+                        mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class));
+        stockSupport = new cn.lili.modules.promotion.support.PickupCardStockSupport(
+                skus,
+                mock(Cache.class),
+                mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
+                redis,
+                script);
         service = new PickupCardServiceImpl(
                 mock(cn.lili.modules.promotion.service.PickupCardRuleService.class),
                 mock(cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper.class),
                 mock(cn.lili.modules.promotion.mapper.GiftCardCashCredentialMapper.class),
-                skus,
-                mock(Cache.class),
-                mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
-                mock(cn.lili.modules.member.service.MemberAddressService.class),
                 mock(cn.lili.modules.order.order.service.TradeService.class),
                 orderService,
                 records,
-                mock(cn.lili.modules.order.cart.render.impl.CheckDataRender.class),
-                mock(cn.lili.modules.order.cart.render.impl.SkuFreightRender.class),
-                mock(cn.lili.modules.order.cart.render.impl.CartPriceRender.class),
-                mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class),
-                redis,
-                script);
+                tradeSupport,
+                stockSupport);
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
         sku.setGoodsId("goods");
@@ -100,7 +109,7 @@ class PickupCardStockTest {
     @Test
     void insufficientStockDoesNotTouchDatabase() {
         when(redis.execute(eq(script), anyList(), any(Object[].class))).thenReturn(false);
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "reserveStock", trade)).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> stockSupport.reserveStock(trade)).isInstanceOf(ServiceException.class);
         verifyNoInteractions(skus);
         assertThat(TransactionSynchronizationManager.getSynchronizations()).isEmpty();
     }
@@ -112,7 +121,7 @@ class PickupCardStockTest {
     void databaseFailureCompensatesReservedStock() {
         when(redis.execute(eq(script), anyList(), any(Object[].class))).thenReturn(true);
         when(skus.reduceQuantityDirectly(anyString(), anyInt())).thenReturn(false);
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "reserveStock", trade)).isInstanceOf(ServiceException.class);
+        assertThatThrownBy(() -> stockSupport.reserveStock(trade)).isInstanceOf(ServiceException.class);
         TransactionSynchronizationManager.getSynchronizations().forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
         verify(redis).execute(eq(script), anyList(), eq("-1"));
         verify(redis).execute(eq(script), anyList(), eq("1"));
@@ -125,7 +134,7 @@ class PickupCardStockTest {
     void committedReservationIsNotCompensated() {
         when(redis.execute(eq(script), anyList(), any(Object[].class))).thenReturn(true);
         when(skus.reduceQuantityDirectly(anyString(), anyInt())).thenReturn(true);
-        ReflectionTestUtils.invokeMethod(service, "reserveStock", trade);
+        stockSupport.reserveStock(trade);
         TransactionSynchronizationManager.getSynchronizations().forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
         verify(redis, times(1)).execute(eq(script), anyList(), any(Object[].class));
         verify(skus, never()).updateGoodsStock(any());

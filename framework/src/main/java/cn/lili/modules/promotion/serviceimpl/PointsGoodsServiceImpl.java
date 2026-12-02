@@ -6,18 +6,23 @@ import com.alibaba.fastjson2.JSON;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.MessageTopicProperties;
+import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.promotion.entity.dos.PointsGoods;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
+import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
 import cn.lili.modules.promotion.entity.enums.PromotionsStatusEnum;
 import cn.lili.modules.promotion.entity.vos.PointsGoodsVO;
 import cn.lili.modules.promotion.mapper.PointsGoodsMapper;
 import cn.lili.modules.promotion.service.PointsGoodsService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.PromotionLifecycleSupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -33,23 +38,61 @@ import java.util.*;
  **/
 @Service
 @Slf4j
-public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<PointsGoodsMapper, PointsGoods> implements PointsGoodsService {
+@RequiredArgsConstructor
+public class PointsGoodsServiceImpl implements PointsGoodsService {
+
+    /** 积分商品持久层 */
+    private final PointsGoodsMapper pointsGoodsMapper;
+
+    /** 促销生命周期支撑组件 */
+    private final PromotionLifecycleSupport promotionLifecycle;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
     /** 规格商品服务 */
     private final GoodsSkuService goodsSkuService;
 
-    /**
-     * 构造积分商品服务。
-     *
-     * @param pointsGoodsMapper     积分商品持久层
-     * @param promotionGoodsService 促销商品服务
-     * @param goodsSkuService       规格商品服务
-     */
-    public PointsGoodsServiceImpl(PointsGoodsMapper pointsGoodsMapper,
-                                  PromotionGoodsService promotionGoodsService,
-                                  GoodsSkuService goodsSkuService) {
-        super(pointsGoodsMapper, promotionGoodsService);
-        this.goodsSkuService = goodsSkuService;
+    @Override
+    public PointsGoods getById(String id) {
+        return promotionLifecycle.getById(pointsGoodsMapper, id);
+    }
+
+    @Override
+    public List<PointsGoods> list(Wrapper<PointsGoods> queryWrapper) {
+        return promotionLifecycle.list(pointsGoodsMapper, queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<PointsGoods> queryWrapper) {
+        return promotionLifecycle.count(pointsGoodsMapper, queryWrapper);
+    }
+
+    @Override
+    public boolean updateById(PointsGoods entity) {
+        return promotionLifecycle.updateById(pointsGoodsMapper, entity);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> IPage<PointsGoods> pageFindAll(S searchParams, PageVO page) {
+        return promotionLifecycle.pageFindAll(pointsGoodsMapper, searchParams, page);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> List<PointsGoods> listFindAll(S searchParams) {
+        return promotionLifecycle.listFindAll(pointsGoodsMapper, searchParams);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean savePromotions(PointsGoods promotions) {
+        return promotionLifecycle.savePromotions(pointsGoodsMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateStatus(List<String> ids, Long startTime, Long endTime) {
+        return promotionLifecycle.updateStatus(pointsGoodsMapper, this, ids, startTime, endTime);
     }
 
     @Override
@@ -72,7 +115,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
         }
         boolean saveBatch = !promotionsList.isEmpty();
         for (PointsGoods pointsGoods : promotionsList) {
-            baseMapper.insert(pointsGoods);
+            pointsGoodsMapper.insert(pointsGoods);
         }
         if (saveBatch) {
             for (PointsGoods pointsGoods : promotionsList) {
@@ -119,7 +162,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
             }
         }
         this.promotionGoodsService.deletePromotionGoods(ids);
-        return ids != null && !ids.isEmpty() && baseMapper.deleteBatchIds(ids) > 0;
+        return ids != null && !ids.isEmpty() && pointsGoodsMapper.deleteBatchIds(ids) > 0;
     }
 
     @Override
@@ -135,7 +178,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
     public PointsGoodsVO getPointsGoodsDetailBySkuId(String skuId) {
         QueryWrapper<PointsGoods> queryWrapper = new QueryWrapper<PointsGoods>().eq("sku_id", skuId);
         queryWrapper.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
-        List<PointsGoods> matched = baseMapper.selectList(queryWrapper);
+        List<PointsGoods> matched = pointsGoodsMapper.selectList(queryWrapper);
         PointsGoods pointsGoods = matched == null || matched.isEmpty() ? null : matched.get(0);
         if (pointsGoods == null) {
             log.error("skuId为" + skuId + "的积分商品不存在！");
@@ -149,7 +192,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
 
     @Override
     public void checkPromotions(PointsGoods promotions) {
-        super.checkPromotions(promotions);
+        promotionLifecycle.checkPromotions(this, promotions);
         GoodsSku goodsSku = this.checkSkuExist(promotions.getSkuId());
         if (promotions.getActiveStock() > goodsSku.getQuantity()) {
             throw new ServiceException(ResultCode.POINT_GOODS_ACTIVE_STOCK_ERROR);
@@ -158,7 +201,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
 
     @Override
     public void checkStatus(PointsGoods promotions) {
-        super.checkStatus(promotions);
+        promotionLifecycle.checkStatus(this, promotions);
     }
 
     @Override
@@ -166,11 +209,6 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
     public boolean updatePromotionsGoods(PointsGoods promotions) {
         this.promotionGoodsService.deletePromotionGoods(Collections.singletonList(promotions.getId()));
         return this.promotionGoodsService.save(new PromotionGoods(promotions, this.checkSkuExist(promotions.getSkuId())));
-    }
-
-    @Override
-    public void updateGoodsIndex(PointsGoods promotions) {
-        super.updateGoodsIndex(promotions);
     }
 
     @Override
@@ -214,7 +252,7 @@ public class PointsGoodsServiceImpl extends AbstractPromotionsServiceImpl<Points
         queryWrapper.and(i -> i
                 .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START))
                 .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.NEW)));
-        List<PointsGoods> matched = baseMapper.selectList(queryWrapper);
+        List<PointsGoods> matched = pointsGoodsMapper.selectList(queryWrapper);
         return matched == null || matched.isEmpty() ? null : matched.get(0);
     }
 

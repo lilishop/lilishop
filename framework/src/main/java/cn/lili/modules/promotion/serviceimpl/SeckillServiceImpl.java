@@ -8,22 +8,27 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.vo.PageVO;
 import cn.lili.modules.promotion.entity.dos.Seckill;
 import cn.lili.modules.promotion.entity.dos.SeckillApply;
+import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.SeckillSearchParams;
 import cn.lili.modules.promotion.entity.vos.SeckillVO;
 import cn.lili.modules.promotion.mapper.SeckillMapper;
-import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.service.SeckillApplyService;
 import cn.lili.modules.promotion.service.SeckillService;
+import cn.lili.modules.promotion.support.PromotionLifecycleSupport;
 import cn.lili.modules.promotion.support.SeckillMetadataSupport;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.SeckillSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +45,14 @@ import java.util.List;
  * @since 2020/8/21
  */
 @Service
-public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMapper, Seckill> implements SeckillService {
+@RequiredArgsConstructor
+public class SeckillServiceImpl implements SeckillService {
+
+    /** 秒杀活动持久层 */
+    private final SeckillMapper seckillMapper;
+
+    /** 促销生命周期支撑组件 */
+    private final PromotionLifecycleSupport promotionLifecycle;
 
     /** 系统设置服务 */
     private final SettingService settingService;
@@ -51,24 +63,63 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
     /** 秒杀活动元数据支撑组件 */
     private final SeckillMetadataSupport seckillMetadata;
 
-    /**
-     * 构造秒杀活动服务。
-     *
-     * @param seckillMapper         秒杀活动持久层
-     * @param promotionGoodsService 促销商品服务
-     * @param settingService        系统设置服务
-     * @param seckillApplyService   秒杀申请服务
-     * @param seckillMetadata       秒杀活动元数据支撑组件
-     */
-    public SeckillServiceImpl(SeckillMapper seckillMapper,
-                              PromotionGoodsService promotionGoodsService,
-                              SettingService settingService,
-                              SeckillApplyService seckillApplyService,
-                              SeckillMetadataSupport seckillMetadata) {
-        super(seckillMapper, promotionGoodsService);
-        this.settingService = settingService;
-        this.seckillApplyService = seckillApplyService;
-        this.seckillMetadata = seckillMetadata;
+    @Override
+    public Seckill getById(String id) {
+        return promotionLifecycle.getById(seckillMapper, id);
+    }
+
+    @Override
+    public List<Seckill> list(Wrapper<Seckill> queryWrapper) {
+        return promotionLifecycle.list(seckillMapper, queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<Seckill> queryWrapper) {
+        return promotionLifecycle.count(seckillMapper, queryWrapper);
+    }
+
+    @Override
+    public boolean updateById(Seckill entity) {
+        return promotionLifecycle.updateById(seckillMapper, entity);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> IPage<Seckill> pageFindAll(S searchParams, PageVO page) {
+        return promotionLifecycle.pageFindAll(seckillMapper, searchParams, page);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> List<Seckill> listFindAll(S searchParams) {
+        return promotionLifecycle.listFindAll(seckillMapper, searchParams);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean savePromotions(Seckill promotions) {
+        return promotionLifecycle.savePromotions(seckillMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateStatus(List<String> ids, Long startTime, Long endTime) {
+        return promotionLifecycle.updateStatus(seckillMapper, this, ids, startTime, endTime);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removePromotions(List<String> ids) {
+        return promotionLifecycle.removePromotions(seckillMapper, this, ids);
+    }
+
+    @Override
+    public void checkPromotions(Seckill promotions) {
+        promotionLifecycle.checkPromotions(this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updatePromotionsGoods(Seckill promotions) {
+        return promotionLifecycle.updatePromotionsGoods(this, promotions);
     }
 
     @Override
@@ -85,15 +136,14 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void init() {
-        //清除演示数据
-
+        // 清除演示数据
         List<Seckill> seckillList = this.list(new QueryWrapper<>());
         for (Seckill seckill : seckillList) {
             seckill.setStartTime(null);
             seckill.setEndTime(null);
             this.updateGoodsIndex(seckill);
         }
-        baseMapper.delete(new QueryWrapper<>());
+        seckillMapper.delete(new QueryWrapper<>());
 
         Setting setting = settingService.get(SettingEnum.SECKILL_SETTING.name());
         SeckillSetting seckillSetting = new Gson().fromJson(setting.getSettingValue(), SeckillSetting.class);
@@ -111,33 +161,21 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         queryWrapper.ge(Seckill::getApplyEndTime, now);
         queryWrapper.le(Seckill::getStartTime, now);
         queryWrapper.ge(Seckill::getEndTime, now);
-        Long total = baseMapper.selectCount(queryWrapper);
+        Long total = seckillMapper.selectCount(queryWrapper);
         return total == null ? 0L : total;
     }
 
-    /**
-     * 按现有申请查询条件统计商品数量，不按SKU去重或限定审核状态，沿用调用方事务。
-     *
-     * @param seckillId 活动主键，不存在时跳过更新
-     */
     @Override
     public void updateSeckillGoodsNum(String seckillId) {
         seckillMetadata.updateSeckillGoodsNum(seckillId);
     }
 
-    /**
-     * 检查活动状态、促销参数和报名截止时间后更新活动，再同步申请时间及促销商品。
-     * 报名截止时间不得早于当前时间或晚于活动开始时间；关联数据库修改在同一事务中回滚。
-     *
-     * @param promotions 促销信息
-     * @return 是否更新成功
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updatePromotions(Seckill promotions) {
         this.checkStatus(promotions);
         this.checkPromotions(promotions);
-        //如果申请结束时间在当前时间之前
+        // 如果申请结束时间在当前时间之前
         if (promotions.getApplyEndTime().before(new Date()) || promotions.getApplyEndTime().after(promotions.getStartTime())) {
             throw new ServiceException(ResultCode.APPLY_END_TIME_ERROR);
         }
@@ -146,14 +184,6 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         return result;
     }
 
-
-    /**
-     * 同步秒杀活动商品范围
-     * 非空申请列表按原顺序覆盖范围；空列表保留原范围。数据库写入参与当前事务。
-     *
-     * @param seckill 限时抢购信息
-     * @param seckillApplies 参与活动的申请列表，可为null
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void syncSeckillScope(Seckill seckill, List<SeckillApply> seckillApplies) {
@@ -163,23 +193,11 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         }
     }
 
-    /**
-     * 移除秒杀活动中的 SKU（Elasticsearch 已移除，保留接口兼容）
-     *
-     * @param seckill 限时抢购信息
-     * @param skuIds  商品skuId列表
-     */
     @Override
     public void removeSeckillSku(Seckill seckill, List<String> skuIds) {
         // Elasticsearch 已移除
     }
 
-    /**
-     * 按申请场次回填活动对象的起止时间，不写入数据库，边界规则由基础维护组件统一处理。
-     *
-     * @param seckill 提供日期和场次配置、接收计算结果的活动对象
-     * @param seckillApply 提供场次小时的申请记录
-     */
     @Override
     public void setSeckillApplyTime(Seckill seckill, SeckillApply seckillApply) {
         seckillMetadata.setSeckillApplyTime(seckill, seckillApply);
@@ -187,7 +205,7 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
 
     @Override
     public void initPromotion(Seckill promotions) {
-        super.initPromotion(promotions);
+        SeckillService.super.initPromotion(promotions);
         if (promotions.getStartTime() != null && promotions.getEndTime() == null) {
             promotions.setEndTime(DateUtil.endOfDay(promotions.getStartTime()));
         }
@@ -198,7 +216,7 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
 
     @Override
     public void checkStatus(Seckill promotions) {
-        super.checkStatus(promotions);
+        promotionLifecycle.checkStatus(this, promotions);
         if (promotions.getStartTime() != null && CharSequenceUtil.isNotEmpty(promotions.getHours())) {
             Integer[] split = Convert.toIntArray(promotions.getHours().split(","));
             Arrays.sort(split);

@@ -7,7 +7,6 @@ import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -40,14 +39,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ContextConfiguration(classes = CouponPackagePublicAccessTest.TestConfig.class)
 class CouponPackagePublicAccessTest {
 
-    @Autowired
-    private WebApplicationContext context;
-
     private MockMvc mvc;
 
     /** 挂载实际安全过滤链，避免只测试URL字符串而遗漏认证过滤器行为。 */
     @BeforeEach
-    void setUp() {
+    void setUp(WebApplicationContext context) {
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
     }
@@ -94,7 +90,7 @@ class CouponPackagePublicAccessTest {
 
         /** 使用模拟缓存，测试不访问Redis。 */
         @Bean
-        Cache<String> cache() { return mock(Cache.class); }
+        Cache<String> cache() { return mock(); }
 
         /** 注册实际拒绝访问响应处理器。 */
         @Bean

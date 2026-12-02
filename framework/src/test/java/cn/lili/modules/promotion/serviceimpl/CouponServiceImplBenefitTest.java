@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 class CouponServiceImplBenefitTest {
     private final CouponServiceImpl service = new CouponServiceImpl(
             mock(CouponMapper.class),
+            new cn.lili.modules.promotion.support.PromotionLifecycleSupport(mock(PromotionGoodsService.class)),
             mock(PromotionGoodsService.class),
             mock(GoodsSkuReadSupport.class),
             mock(MemberCouponService.class),

@@ -297,9 +297,11 @@ class FullCountMinusTest {
      * @return 满优惠活动服务
      */
     private static FullDiscountServiceImpl newService(FullDiscountMapper mapper, GoodsSkuReadSupport skuReads) {
+        PromotionGoodsService promotionGoodsService = mock(PromotionGoodsService.class);
         return new FullDiscountServiceImpl(
                 mapper,
-                mock(PromotionGoodsService.class),
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
+                promotionGoodsService,
                 mock(CouponPromotionReferenceSupport.class),
                 skuReads,
                 mock(PromotionConflictService.class));

@@ -1,9 +1,11 @@
 package cn.lili.modules.promotion.service;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.promotion.entity.dos.BasePromotions;
 import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
+import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
@@ -122,7 +124,11 @@ public interface AbstractPromotionsService<T extends BasePromotions> {
      *
      * @param promotions 促销实体
      */
-    void initPromotion(T promotions);
+    default void initPromotion(T promotions) {
+        if (CharSequenceUtil.isEmpty(promotions.getScopeType())) {
+            promotions.setScopeType(PromotionsScopeTypeEnum.PORTION_GOODS.name());
+        }
+    }
 
     /**
      * 检查促销参数
@@ -142,14 +148,18 @@ public interface AbstractPromotionsService<T extends BasePromotions> {
      * 更新促销商品信息
      *
      * @param promotions 促销实体
-     * @return
+     * @return 是否更新成功
      */
     boolean updatePromotionsGoods(T promotions);
 
     /**
      * 促销变更后处理，子类可覆盖实现额外逻辑
+     *
+     * @param promotions 促销实体
      */
-    void updateGoodsIndex(T promotions);
+    default void updateGoodsIndex(T promotions) {
+        // 默认无操作；促销信息在搜索时实时组装
+    }
 
     /**
      * 当前促销类型
@@ -163,6 +173,8 @@ public interface AbstractPromotionsService<T extends BasePromotions> {
      *
      * @return 是否允许同一时间内存在相同的促销
      */
-    boolean allowExistSame();
+    default boolean allowExistSame() {
+        return false;
+    }
 
 }

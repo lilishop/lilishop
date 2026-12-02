@@ -13,6 +13,7 @@ import cn.lili.modules.promotion.entity.dos.KanjiaActivityGoods;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.KanjiaActivityGoodsDTO;
 import cn.lili.modules.promotion.entity.dto.KanjiaActivityGoodsOperationDTO;
+import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.KanjiaActivityGoodsParams;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsStatusEnum;
@@ -22,11 +23,14 @@ import cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper;
 import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
 import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.PromotionLifecycleSupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.mybatis.util.PageUtil;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -45,7 +49,17 @@ import java.util.List;
  */
 @Slf4j
 @Service
-public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImpl<KanJiaActivityGoodsMapper, KanjiaActivityGoods> implements KanjiaActivityGoodsService {
+@RequiredArgsConstructor
+public class KanjiaActivityGoodsServiceImpl implements KanjiaActivityGoodsService {
+
+    /** 砍价活动商品持久层 */
+    private final KanJiaActivityGoodsMapper kanJiaActivityGoodsMapper;
+
+    /** 促销生命周期支撑组件 */
+    private final PromotionLifecycleSupport promotionLifecycle;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
     /** 商品规格服务 */
     private final GoodsSkuService goodsSkuService;
@@ -53,21 +67,74 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
     /** 促销冲突校验服务 */
     private final PromotionConflictService promotionConflictService;
 
-    /**
-     * 构造砍价商品服务。
-     *
-     * @param kanJiaActivityGoodsMapper 砍价活动商品持久层
-     * @param promotionGoodsService     促销商品服务
-     * @param goodsSkuService           商品规格服务
-     * @param promotionConflictService  促销冲突校验服务
-     */
-    public KanjiaActivityGoodsServiceImpl(KanJiaActivityGoodsMapper kanJiaActivityGoodsMapper,
-                                          PromotionGoodsService promotionGoodsService,
-                                          GoodsSkuService goodsSkuService,
-                                          PromotionConflictService promotionConflictService) {
-        super(kanJiaActivityGoodsMapper, promotionGoodsService);
-        this.goodsSkuService = goodsSkuService;
-        this.promotionConflictService = promotionConflictService;
+    @Override
+    public KanjiaActivityGoods getById(String id) {
+        return promotionLifecycle.getById(kanJiaActivityGoodsMapper, id);
+    }
+
+    @Override
+    public List<KanjiaActivityGoods> list(Wrapper<KanjiaActivityGoods> queryWrapper) {
+        return promotionLifecycle.list(kanJiaActivityGoodsMapper, queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<KanjiaActivityGoods> queryWrapper) {
+        return promotionLifecycle.count(kanJiaActivityGoodsMapper, queryWrapper);
+    }
+
+    @Override
+    public boolean updateById(KanjiaActivityGoods entity) {
+        return promotionLifecycle.updateById(kanJiaActivityGoodsMapper, entity);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> IPage<KanjiaActivityGoods> pageFindAll(S searchParams, PageVO page) {
+        return promotionLifecycle.pageFindAll(kanJiaActivityGoodsMapper, searchParams, page);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> List<KanjiaActivityGoods> listFindAll(S searchParams) {
+        return promotionLifecycle.listFindAll(kanJiaActivityGoodsMapper, searchParams);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean savePromotions(KanjiaActivityGoods promotions) {
+        return promotionLifecycle.savePromotions(kanJiaActivityGoodsMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updatePromotions(KanjiaActivityGoods promotions) {
+        return promotionLifecycle.updatePromotions(kanJiaActivityGoodsMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateStatus(List<String> ids, Long startTime, Long endTime) {
+        return promotionLifecycle.updateStatus(kanJiaActivityGoodsMapper, this, ids, startTime, endTime);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removePromotions(List<String> ids) {
+        return promotionLifecycle.removePromotions(kanJiaActivityGoodsMapper, this, ids);
+    }
+
+    @Override
+    public void checkPromotions(KanjiaActivityGoods promotions) {
+        promotionLifecycle.checkPromotions(this, promotions);
+    }
+
+    @Override
+    public void checkStatus(KanjiaActivityGoods promotions) {
+        promotionLifecycle.checkStatus(this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updatePromotionsGoods(KanjiaActivityGoods promotions) {
+        return promotionLifecycle.updatePromotionsGoods(this, promotions);
     }
 
     @Override
@@ -76,15 +143,15 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         List<KanjiaActivityGoods> kanjiaActivityGoodsList = new ArrayList<>();
         List<PromotionGoods> promotionGoodsList = new ArrayList<>();
         for (KanjiaActivityGoodsDTO kanJiaActivityGoodsDTO : kanJiaActivityGoodsOperationDTO.getPromotionGoodsList()) {
-            //根据skuId查询商品信息
+            // 根据skuId查询商品信息
             GoodsSku goodsSku = this.checkSkuExist(kanJiaActivityGoodsDTO.getSkuId());
-            //参数检测
+            // 参数检测
             this.checkParam(kanJiaActivityGoodsDTO, goodsSku);
-            //检测同一时间段是否存在相同的商品
+            // 检测同一时间段是否存在相同的商品
             PromotionTools.checkPromotionTime(kanJiaActivityGoodsOperationDTO.getStartTime(), kanJiaActivityGoodsOperationDTO.getEndTime());
             kanJiaActivityGoodsDTO.setStartTime(kanJiaActivityGoodsOperationDTO.getStartTime());
             kanJiaActivityGoodsDTO.setEndTime(kanJiaActivityGoodsOperationDTO.getEndTime());
-            //检测同一时间段不能允许添加相同的商品
+            // 检测同一时间段不能允许添加相同的商品
             if (this.checkSkuDuplicate(kanJiaActivityGoodsDTO) != null) {
                 throw new ServiceException("商品id为" + goodsSku.getId() + "的商品已参加砍价商品活动！");
             }
@@ -102,7 +169,7 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         }
         boolean result = !kanjiaActivityGoodsList.isEmpty();
         for (KanjiaActivityGoods kanjiaActivityGoods : kanjiaActivityGoodsList) {
-            baseMapper.insert(kanjiaActivityGoods);
+            kanJiaActivityGoodsMapper.insert(kanjiaActivityGoods);
         }
         if (result) {
             for (KanjiaActivityGoods kanjiaActivityGoods : kanjiaActivityGoodsList) {
@@ -128,10 +195,9 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         return result;
     }
 
-
     @Override
     public IPage<KanjiaActivityGoodsListVO> kanjiaGoodsVOPage(KanjiaActivityGoodsParams kanjiaActivityGoodsParams, PageVO pageVO) {
-        return this.baseMapper.kanjiaActivityGoodsVOPage(PageUtil.initPage(pageVO), kanjiaActivityGoodsParams.queryWrapper());
+        return kanJiaActivityGoodsMapper.kanjiaActivityGoodsVOPage(PageUtil.initPage(pageVO), kanjiaActivityGoodsParams.queryWrapper());
     }
 
     @Override
@@ -152,7 +218,7 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
 
     @Override
     public KanjiaActivityGoods getKanjiaGoodsBySkuId(String skuId) {
-        KanjiaActivityGoods kanjiaActivityGoods = baseMapper.selectOne(
+        KanjiaActivityGoods kanjiaActivityGoods = kanJiaActivityGoodsMapper.selectOne(
                 new LambdaQueryWrapper<KanjiaActivityGoods>()
                         .eq(KanjiaActivityGoods::getSkuId, skuId)
                         .ge(KanjiaActivityGoods::getEndTime, new Date())
@@ -223,7 +289,7 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
 
     @Override
     public void deleteByGoodsIds(List<String> goodsIds) {
-        baseMapper.delete(new LambdaQueryWrapper<KanjiaActivityGoods>().in(KanjiaActivityGoods::getGoodsId, goodsIds));
+        kanJiaActivityGoodsMapper.delete(new LambdaQueryWrapper<KanjiaActivityGoods>().in(KanjiaActivityGoods::getGoodsId, goodsIds));
     }
 
     @Override
@@ -302,6 +368,6 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         queryWrapper.and(i -> i
                 .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START))
                 .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.NEW)));
-        return baseMapper.selectOne(queryWrapper);
+        return kanJiaActivityGoodsMapper.selectOne(queryWrapper);
     }
 }

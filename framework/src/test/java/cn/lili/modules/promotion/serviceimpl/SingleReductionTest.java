@@ -487,9 +487,12 @@ class SingleReductionTest {
         GoodsSkuReadSupport reads = mock(GoodsSkuReadSupport.class);
         when(reads.getGoodsSkuByIdFromCache("sku")).thenReturn(goods(price));
         when(mapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+        cn.lili.modules.promotion.service.PromotionGoodsService promotionGoodsService =
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class);
         return spy(new FullDiscountServiceImpl(
                 mapper,
-                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
+                promotionGoodsService,
                 mock(cn.lili.modules.promotion.support.CouponPromotionReferenceSupport.class),
                 reads,
                 mock(PromotionConflictService.class)));
@@ -624,9 +627,12 @@ class SingleReductionTest {
         // 拼团绑定冲突拦截
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getCanPromotionGoodsSkuByIdFromCache("sku")).thenReturn(sku);
+        cn.lili.modules.promotion.service.PromotionGoodsService pintuanGoodsService =
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class);
         PintuanServiceImpl pintuanService = new PintuanServiceImpl(
                 mock(cn.lili.modules.promotion.mapper.PintuanMapper.class),
-                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(pintuanGoodsService),
+                pintuanGoodsService,
                 conflicts,
                 goodsSkuService,
                 mock(cn.lili.modules.member.service.MemberService.class),
@@ -645,9 +651,12 @@ class SingleReductionTest {
         cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper kanjiaMapper =
                 mock(cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper.class);
         when(kanjiaMapper.selectOne(any())).thenReturn(null);
+        cn.lili.modules.promotion.service.PromotionGoodsService kanjiaGoodsService =
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class);
         KanjiaActivityGoodsServiceImpl kanjiaService = new KanjiaActivityGoodsServiceImpl(
                 kanjiaMapper,
-                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(kanjiaGoodsService),
+                kanjiaGoodsService,
                 goodsSkuService,
                 conflicts);
         KanjiaActivityGoodsOperationDTO kanjiaOp = new KanjiaActivityGoodsOperationDTO();

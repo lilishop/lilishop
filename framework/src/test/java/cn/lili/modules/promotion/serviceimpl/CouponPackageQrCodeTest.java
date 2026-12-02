@@ -120,18 +120,30 @@ class CouponPackageQrCodeTest {
      */
     @SuppressWarnings("unchecked")
     private static CouponActivityServiceImpl newService(CouponActivityMapper mapper, WechatMpCodeUtil wechat) {
+        cn.lili.modules.promotion.support.PromotionLifecycleSupport lifecycle =
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(mock(PromotionGoodsService.class));
+        cn.lili.modules.promotion.support.CouponActivityIssueSupport issueSupport =
+                new cn.lili.modules.promotion.support.CouponActivityIssueSupport(
+                        mock(CouponService.class),
+                        mock(MemberCouponService.class),
+                        mock(CouponActivityItemService.class),
+                        mock(MemberService.class),
+                        mock(TimeTrigger.class),
+                        mock(MessageTopicProperties.class));
+        cn.lili.modules.promotion.support.CouponPackageSupport packageSupport =
+                new cn.lili.modules.promotion.support.CouponPackageSupport(
+                        mock(CouponActivityItemService.class),
+                        mock(MemberCouponSignService.class),
+                        mock(SettingService.class),
+                        wechat,
+                        issueSupport);
         return new CouponActivityServiceImpl(
                 mapper,
-                mock(PromotionGoodsService.class),
-                mock(CouponService.class),
-                mock(MemberCouponService.class),
+                lifecycle,
                 mock(CouponActivityItemService.class),
                 mock(MemberCouponSignService.class),
-                mock(MemberService.class),
-                mock(SettingService.class),
-                wechat,
                 mock(Cache.class),
-                mock(TimeTrigger.class),
-                mock(MessageTopicProperties.class));
+                issueSupport,
+                packageSupport);
     }
 }

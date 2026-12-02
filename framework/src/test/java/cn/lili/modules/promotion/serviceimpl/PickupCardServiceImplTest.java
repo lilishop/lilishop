@@ -62,6 +62,7 @@ class PickupCardServiceImplTest {
     private MemberAddressService addresses;
     private TradeService trades;
     private CheckDataRender checkDataRender;
+    private cn.lili.modules.promotion.support.PickupCardTradeSupport tradeSupport;
     private GiftCardCashCredential card;
     private PickupCardRedeemDTO request;
 
@@ -78,23 +79,31 @@ class PickupCardServiceImplTest {
         trades = mock(TradeService.class);
         checkDataRender = mock(CheckDataRender.class);
         rules = new PickupCardRuleServiceImpl(goods);
+        tradeSupport = new cn.lili.modules.promotion.support.PickupCardTradeSupport(
+                rules,
+                activities,
+                goods,
+                addresses,
+                checkDataRender,
+                mock(SkuFreightRender.class),
+                new CartPriceRender(),
+                mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class));
+        cn.lili.modules.promotion.support.PickupCardStockSupport stockSupport =
+                new cn.lili.modules.promotion.support.PickupCardStockSupport(
+                        goods,
+                        mock(cn.lili.cache.Cache.class),
+                        mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
+                        mock(org.springframework.data.redis.core.StringRedisTemplate.class),
+                        new org.springframework.data.redis.core.script.DefaultRedisScript<>());
         service = new PickupCardServiceImpl(
                 rules,
                 activities,
                 cards,
-                goods,
-                mock(cn.lili.cache.Cache.class),
-                mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
-                addresses,
                 trades,
                 mock(OrderService.class),
                 mock(cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper.class),
-                checkDataRender,
-                mock(SkuFreightRender.class),
-                new CartPriceRender(),
-                mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class),
-                mock(org.springframework.data.redis.core.StringRedisTemplate.class),
-                new org.springframework.data.redis.core.script.DefaultRedisScript<>());
+                tradeSupport,
+                stockSupport);
         card = new GiftCardCashCredential();
         card.setId("card");
         card.setCardType("PICKUP");
@@ -249,9 +258,9 @@ class PickupCardServiceImplTest {
             dto.setCartList(carts);
             return null;
         }).when(check).render(any());
-        ReflectionTestUtils.setField(service, "checkDataRender", check);
-        ReflectionTestUtils.setField(service, "freightRender", mock(SkuFreightRender.class));
-        ReflectionTestUtils.setField(service, "priceRender", new CartPriceRender());
+        ReflectionTestUtils.setField(tradeSupport, "checkDataRender", check);
+        ReflectionTestUtils.setField(tradeSupport, "freightRender", mock(SkuFreightRender.class));
+        ReflectionTestUtils.setField(tradeSupport, "priceRender", new CartPriceRender());
         try (var context = mockStatic(UserContext.class)) {
             AuthUser user = mock(AuthUser.class);
             when(user.getUsername()).thenReturn("buyer");
@@ -278,7 +287,7 @@ class PickupCardServiceImplTest {
     /** 非法客户端值不能写入订单来源；枚举校验独立于金额及兑换权益。 */
     @Test
     void rejectsInvalidClientType() {
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "resolveClientType", "invalid-client"))
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(tradeSupport, "resolveClientType", "invalid-client"))
                 .isInstanceOf(ServiceException.class);
     }
 

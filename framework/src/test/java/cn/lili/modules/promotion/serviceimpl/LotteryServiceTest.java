@@ -43,9 +43,12 @@ class LotteryServiceTest {
     private final LotteryClaimMapper claims = mock(LotteryClaimMapper.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Clock clock = mock(Clock.class);
+    private final cn.lili.modules.promotion.support.LotteryPrizeFulfillmentSupport fulfillment =
+            new cn.lili.modules.promotion.support.LotteryPrizeFulfillmentSupport(
+                    memberService, histories, coupons, memberCoupons, receive, claims,
+                    mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class), events);
     private final LotteryServiceImpl service = new LotteryServiceImpl(
-            activities, prizes, records, members, memberService, histories, coupons, memberCoupons, receive,
-            goods, claims, mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class), events);
+            activities, prizes, records, members, goods, fulfillment);
     private Member member;
     private LotteryActivity activity;
     private LotteryPrize reward;

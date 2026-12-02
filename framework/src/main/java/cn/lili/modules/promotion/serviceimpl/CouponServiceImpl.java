@@ -10,6 +10,7 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.support.GoodsSkuReadSupport;
 import cn.lili.modules.promotion.entity.dos.Coupon;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
+import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.CouponSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
 import cn.lili.modules.promotion.entity.enums.CouponGetEnum;
@@ -22,12 +23,15 @@ import cn.lili.modules.promotion.mapper.CouponMapper;
 import cn.lili.modules.promotion.service.*;
 import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
 import cn.lili.modules.promotion.support.CouponReceiveSupport;
+import cn.lili.modules.promotion.support.PromotionLifecycleSupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.mybatis.util.PageUtil;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import java.math.BigDecimal;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,7 +47,17 @@ import java.util.stream.Collectors;
  * @since 2020/8/21
  */
 @Service
-public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMapper, Coupon> implements CouponService {
+@RequiredArgsConstructor
+public class CouponServiceImpl implements CouponService {
+
+    /** 优惠券持久层 */
+    private final CouponMapper couponMapper;
+
+    /** 促销生命周期支撑组件 */
+    private final PromotionLifecycleSupport promotionLifecycle;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
     /** 商品规格只读支撑组件 */
     private final GoodsSkuReadSupport skuReads;
@@ -60,39 +74,48 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     /** 优惠券活动关联项服务 */
     private final CouponActivityItemService couponActivityItemService;
 
-    /**
-     * 构造优惠券活动服务。
-     *
-     * @param couponMapper              优惠券持久层
-     * @param promotionGoodsService     促销商品服务
-     * @param skuReads                  商品规格只读支撑组件
-     * @param memberCouponService       会员优惠券服务
-     * @param couponReferences          优惠券满额引用校验支撑组件
-     * @param couponReceive             优惠券领取支撑组件
-     * @param couponActivityItemService 优惠券活动关联项服务
-     */
-    public CouponServiceImpl(CouponMapper couponMapper,
-                             PromotionGoodsService promotionGoodsService,
-                             GoodsSkuReadSupport skuReads,
-                             MemberCouponService memberCouponService,
-                             CouponPromotionReferenceSupport couponReferences,
-                             CouponReceiveSupport couponReceive,
-                             CouponActivityItemService couponActivityItemService) {
-        super(couponMapper, promotionGoodsService);
-        this.skuReads = skuReads;
-        this.memberCouponService = memberCouponService;
-        this.couponReferences = couponReferences;
-        this.couponReceive = couponReceive;
-        this.couponActivityItemService = couponActivityItemService;
+    @Override
+    public Coupon getById(String id) {
+        return promotionLifecycle.getById(couponMapper, id);
     }
 
-    /**
-     * 领取优惠券
-     * 发行量保护复用基础组件，已领数量按SQL原子增加，沿用调用方事务。
-     *
-     * @param couponId   优惠券id
-     * @param receiveNum 领取数量
-     */
+    @Override
+    public List<Coupon> list(Wrapper<Coupon> queryWrapper) {
+        return promotionLifecycle.list(couponMapper, queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<Coupon> queryWrapper) {
+        return promotionLifecycle.count(couponMapper, queryWrapper);
+    }
+
+    @Override
+    public boolean updateById(Coupon entity) {
+        return promotionLifecycle.updateById(couponMapper, entity);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> IPage<Coupon> pageFindAll(S searchParams, PageVO page) {
+        return promotionLifecycle.pageFindAll(couponMapper, searchParams, page);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> List<Coupon> listFindAll(S searchParams) {
+        return promotionLifecycle.listFindAll(couponMapper, searchParams);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean savePromotions(Coupon promotions) {
+        return promotionLifecycle.savePromotions(couponMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updatePromotions(Coupon promotions) {
+        return promotionLifecycle.updatePromotions(couponMapper, this, promotions);
+    }
+
     @Override
     public void receiveCoupon(String couponId, Integer receiveNum) {
         couponReceive.receiveCoupon(couponId, receiveNum);
@@ -101,20 +124,14 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean removePromotions(List<String> ids) {
-        //删除优惠券信息
+        // 删除优惠券信息
         this.memberCouponService.closeMemberCoupon(ids);
 
-        //删除优惠券活动关联优惠券
+        // 删除优惠券活动关联优惠券
         this.couponActivityItemService.removeByCouponId(ids);
-        return super.removePromotions(ids);
+        return promotionLifecycle.removePromotions(couponMapper, this, ids);
     }
 
-    /**
-     * 使用优惠券
-     *
-     * @param couponId 优惠券id
-     * @param usedNum  使用数量
-     */
     @Override
     public void usedCoupon(String couponId, Integer usedNum) {
         Coupon coupon = this.getById(couponId);
@@ -122,30 +139,17 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
             throw new ServiceException(ResultCode.COUPON_NOT_EXIST);
         }
 
-        this.update(new LambdaUpdateWrapper<Coupon>().eq(Coupon::getId, coupon.getId()).set(Coupon::getUsedNum,
+        couponMapper.update(null, new LambdaUpdateWrapper<Coupon>().eq(Coupon::getId, coupon.getId()).set(Coupon::getUsedNum,
                 coupon.getUsedNum() + usedNum));
     }
 
-    /**
-     * 获取优惠券展示实体
-     *
-     * @param searchParams 查询参数
-     * @param page         分页参数
-     * @return 优惠券展示实体列表
-     */
     @Override
     public IPage<CouponVO> pageVOFindAll(CouponSearchParams searchParams, PageVO page) {
-        IPage<Coupon> couponIPage = super.pageFindAll(searchParams, page);
+        IPage<Coupon> couponIPage = this.pageFindAll(searchParams, page);
         List<CouponVO> couponVOList = couponIPage.getRecords().stream().map(CouponVO::new).collect(Collectors.toList());
         return PageUtil.convertPage(couponIPage, couponVOList);
     }
 
-    /**
-     * 获取优惠券展示详情
-     *
-     * @param couponId 优惠券id
-     * @return 返回优惠券展示详情
-     */
     @Override
     public CouponVO getDetail(String couponId) {
         CouponVO couponVO = new CouponVO(this.getById(couponId));
@@ -168,15 +172,6 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
                 .eq(Coupon::getStoreId, storeId)).stream().map(Coupon::getId).collect(Collectors.toList());
     }
 
-    /**
-     * 更新促销状态
-     * 如果要更新促销状态为关闭，startTime和endTime置为空即可
-     *
-     * @param ids       促销id集合
-     * @param startTime 开始时间
-     * @param endTime   结束时间
-     * @return 是否更新成功
-     */
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean updateStatus(List<String> ids, Long startTime, Long endTime) {
@@ -185,17 +180,17 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
             LambdaUpdateWrapper<Coupon> updateWrapper = new LambdaUpdateWrapper<>();
             updateWrapper.in(Coupon::getId, list.stream().map(Coupon::getId).collect(Collectors.toList()));
             updateWrapper.set(Coupon::getEffectiveDays, 0);
-            this.update(updateWrapper);
+            couponMapper.update(null, updateWrapper);
         }
 
         // 关闭优惠券，删除相关客户优惠券和券活动
         if (startTime == null && endTime == null) {
-            //删除优惠券信息
+            // 删除优惠券信息
             this.memberCouponService.closeMemberCoupon(ids);
-            //删除优惠券活动关联优惠券
+            // 删除优惠券活动关联优惠券
             this.couponActivityItemService.removeByCouponId(ids);
         }
-        return super.updateStatus(ids, startTime, endTime);
+        return promotionLifecycle.updateStatus(couponMapper, this, ids, startTime, endTime);
     }
 
     @Override
@@ -207,7 +202,7 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     @Override
     public void checkPromotions(Coupon coupon) {
         if (coupon.getRangeDayType() == null) {
-            super.checkPromotions(coupon);
+            promotionLifecycle.checkPromotions(this, coupon);
         }
         if (CouponGetEnum.ACTIVITY.name().equals(coupon.getGetType())) {
             // 活动获取券不设券模板每人限领上限，由关联活动自行约束。
@@ -277,14 +272,14 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
 
     @Override
     public void checkStatus(Coupon promotions) {
-        super.checkStatus(promotions);
+        promotionLifecycle.checkStatus(this, promotions);
         couponReferences.checkCouponNotUsedByActiveFullDiscount(promotions.getId());
     }
 
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean updatePromotionsGoods(Coupon promotions) {
-        boolean result = super.updatePromotionsGoods(promotions);
+        boolean result = promotionLifecycle.updatePromotionsGoods(this, promotions);
         if (!PromotionsStatusEnum.CLOSE.name().equals(promotions.getPromotionStatus()) &&
                 PromotionsScopeTypeEnum.PORTION_GOODS.name().equals(promotions.getScopeType()) &&
                 promotions instanceof CouponVO) {

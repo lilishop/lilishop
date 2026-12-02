@@ -7,6 +7,7 @@ import com.alibaba.fastjson2.JSON;
 import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.support.GoodsSkuReadSupport;
 import cn.lili.modules.order.cart.entity.vo.FullDiscountVO;
@@ -14,6 +15,7 @@ import cn.lili.modules.promotion.entity.dos.FullDiscount;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.FullDiscountGiftItem;
 import cn.lili.modules.promotion.entity.dto.FullDiscountRuleDTO;
+import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
 import cn.lili.modules.promotion.entity.enums.FullDiscountTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
@@ -23,8 +25,12 @@ import cn.lili.modules.promotion.service.FullDiscountService;
 import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
+import cn.lili.modules.promotion.support.PromotionLifecycleSupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,7 +61,8 @@ import static cn.lili.modules.promotion.tools.PromotionTools.queryPromotionStatu
  * @since 2020/8/21
  */
 @Service
-public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullDiscountMapper, FullDiscount> implements FullDiscountService {
+@RequiredArgsConstructor
+public class FullDiscountServiceImpl implements FullDiscountService {
 
     /**
      * 最大阶梯数（最多 3 级阶梯）
@@ -77,6 +84,15 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
      */
     private static final double MAX_THRESHOLD_MONEY = 99999999.00D;
 
+    /** 满优惠活动持久层 */
+    private final FullDiscountMapper fullDiscountMapper;
+
+    /** 促销生命周期支撑组件 */
+    private final PromotionLifecycleSupport promotionLifecycle;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+
     /** 优惠券满额引用校验支撑组件 */
     private final CouponPromotionReferenceSupport couponReferences;
 
@@ -86,24 +102,51 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
     /** 促销冲突校验服务 */
     private final PromotionConflictService promotionConflictService;
 
-    /**
-     * 构造满优惠活动服务。
-     *
-     * @param fullDiscountMapper       满优惠活动持久层
-     * @param promotionGoodsService    促销商品服务
-     * @param couponReferences         优惠券满额引用校验支撑组件
-     * @param skuReads                 商品规格只读支撑组件
-     * @param promotionConflictService 促销冲突校验服务
-     */
-    public FullDiscountServiceImpl(FullDiscountMapper fullDiscountMapper,
-                                   PromotionGoodsService promotionGoodsService,
-                                   CouponPromotionReferenceSupport couponReferences,
-                                   GoodsSkuReadSupport skuReads,
-                                   PromotionConflictService promotionConflictService) {
-        super(fullDiscountMapper, promotionGoodsService);
-        this.couponReferences = couponReferences;
-        this.skuReads = skuReads;
-        this.promotionConflictService = promotionConflictService;
+    @Override
+    public FullDiscount getById(String id) {
+        return promotionLifecycle.getById(fullDiscountMapper, id);
+    }
+
+    @Override
+    public List<FullDiscount> list(Wrapper<FullDiscount> queryWrapper) {
+        return promotionLifecycle.list(fullDiscountMapper, queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<FullDiscount> queryWrapper) {
+        return promotionLifecycle.count(fullDiscountMapper, queryWrapper);
+    }
+
+    @Override
+    public boolean updateById(FullDiscount entity) {
+        return promotionLifecycle.updateById(fullDiscountMapper, entity);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> IPage<FullDiscount> pageFindAll(S searchParams, PageVO page) {
+        return promotionLifecycle.pageFindAll(fullDiscountMapper, searchParams, page);
+    }
+
+    @Override
+    public <S extends BasePromotionsSearchParams> List<FullDiscount> listFindAll(S searchParams) {
+        return promotionLifecycle.listFindAll(fullDiscountMapper, searchParams);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean savePromotions(FullDiscount promotions) {
+        return promotionLifecycle.savePromotions(fullDiscountMapper, this, promotions);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removePromotions(List<String> ids) {
+        return promotionLifecycle.removePromotions(fullDiscountMapper, this, ids);
+    }
+
+    @Override
+    public void checkStatus(FullDiscount promotions) {
+        promotionLifecycle.checkStatus(this, promotions);
     }
 
     @Override
@@ -111,7 +154,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return baseMapper.selectBatchIds(ids);
+        return fullDiscountMapper.selectBatchIds(ids);
     }
 
     @Override
@@ -208,14 +251,9 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         return true;
     }
 
-    /**
-     * 检查促销参数（含活动时间、同店铺重叠时段全店/指定 SKU 互斥、1~3 级阶梯参数校验）
-     *
-     * @param promotions 促销实体
-     */
     @Override
     public void checkPromotions(FullDiscount promotions) {
-        super.checkPromotions(promotions);
+        promotionLifecycle.checkPromotions(this, promotions);
         if (promotions instanceof FullDiscountVO) {
             FullDiscountVO fullDiscountVO = (FullDiscountVO) promotions;
             PromotionTools.checkPromotionTime(fullDiscountVO.getStartTime(), fullDiscountVO.getEndTime());
@@ -237,7 +275,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
             FullDiscount existing = this.checkFullDiscountExist(promotions.getId());
             ensureMutableActivity(existing, "编辑");
         }
-        return super.updatePromotions(promotions);
+        return promotionLifecycle.updatePromotions(fullDiscountMapper, this, promotions);
     }
 
     @Override
@@ -248,7 +286,33 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
                 ensureMutableActivity(existing, "重新开启");
             }
         }
-        return super.updateStatus(ids, startTime, endTime);
+        return promotionLifecycle.updateStatus(fullDiscountMapper, this, ids, startTime, endTime);
+    }
+
+    @Override
+    @Transactional(rollbackFor = {Exception.class})
+    public boolean updatePromotionsGoods(FullDiscount promotions) {
+        // 单品立减使用独立的促销映射键，生命周期及存储仍复用当前活动表；关闭时沿用统一删除绑定。
+        boolean single = FullDiscountTypeEnum.SINGLE_REDUCTION.name().equals(promotions.getActivityType());
+        boolean result = (single && promotions.getStartTime() != null && promotions.getEndTime() != null)
+                || promotionLifecycle.updatePromotionsGoods(this, promotions);
+        if (!PromotionsStatusEnum.CLOSE.name().equals(promotions.getPromotionStatus())
+                && PromotionsScopeTypeEnum.PORTION_GOODS.name().equals(promotions.getScopeType())
+                && promotions instanceof FullDiscountVO) {
+            FullDiscountVO fullDiscountVO = (FullDiscountVO) promotions;
+            List<PromotionGoods> promotionGoodsList =
+                    PromotionTools.promotionGoodsInit(fullDiscountVO.getPromotionGoodsList(), fullDiscountVO,
+                            single ? PromotionTypeEnum.SINGLE_REDUCTION : PromotionTypeEnum.FULL_DISCOUNT);
+            this.promotionGoodsService.deletePromotionGoods(Collections.singletonList(promotions.getId()));
+            // 促销活动商品更新
+            result = this.promotionGoodsService.saveBatch(promotionGoodsList);
+        }
+        return result;
+    }
+
+    @Override
+    public PromotionTypeEnum getPromotionType() {
+        return PromotionTypeEnum.FULL_DISCOUNT;
     }
 
     /**
@@ -265,53 +329,6 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
         if (PromotionsStatusEnum.CLOSE.name().equals(status) || PromotionsStatusEnum.END.name().equals(status)) {
             throw new ServiceException("已关闭或已结束的活动不可" + action + "，请复制创建新活动");
         }
-    }
-
-    /**
-     * 更新促销商品信息
-     *
-     * @param promotions 促销实体
-     * @return 是否更新成功
-     */
-    @Override
-    @Transactional(rollbackFor = {Exception.class})
-    public boolean updatePromotionsGoods(FullDiscount promotions) {
-        // 单品立减使用独立的促销映射键，生命周期及存储仍复用当前活动表；关闭时沿用统一删除绑定。
-        boolean single = FullDiscountTypeEnum.SINGLE_REDUCTION.name().equals(promotions.getActivityType());
-        boolean result = (single && promotions.getStartTime() != null && promotions.getEndTime() != null)
-                || super.updatePromotionsGoods(promotions);
-        if (!PromotionsStatusEnum.CLOSE.name().equals(promotions.getPromotionStatus())
-                && PromotionsScopeTypeEnum.PORTION_GOODS.name().equals(promotions.getScopeType())
-                && promotions instanceof FullDiscountVO) {
-            FullDiscountVO fullDiscountVO = (FullDiscountVO) promotions;
-            List<PromotionGoods> promotionGoodsList =
-                    PromotionTools.promotionGoodsInit(fullDiscountVO.getPromotionGoodsList(), fullDiscountVO,
-                            single ? PromotionTypeEnum.SINGLE_REDUCTION : PromotionTypeEnum.FULL_DISCOUNT);
-            this.promotionGoodsService.deletePromotionGoods(Collections.singletonList(promotions.getId()));
-            // 促销活动商品更新
-            result = this.promotionGoodsService.saveBatch(promotionGoodsList);
-        }
-        return result;
-    }
-
-    /**
-     * 更新促销信息到商品索引
-     *
-     * @param promotions 促销实体
-     */
-    @Override
-    public void updateGoodsIndex(FullDiscount promotions) {
-        super.updateGoodsIndex(promotions);
-    }
-
-    /**
-     * 当前促销类型
-     *
-     * @return 当前促销类型
-     */
-    @Override
-    public PromotionTypeEnum getPromotionType() {
-        return PromotionTypeEnum.FULL_DISCOUNT;
     }
 
     /**
@@ -362,7 +379,7 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
             if (existing.getStartTime() == null || existing.getEndTime() == null) {
                 continue;
             }
-            if (!isOverlapping(promotions.getStartTime(), promotions.getEndTime(),
+            if (!PromotionLifecycleSupport.isOverlapping(promotions.getStartTime(), promotions.getEndTime(),
                     existing.getStartTime(), existing.getEndTime())) {
                 continue;
             }

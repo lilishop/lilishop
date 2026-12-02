@@ -63,6 +63,7 @@ class FullDiscountServiceImplGiftValidationTest {
         promotionGoodsService = mock(PromotionGoodsService.class);
         fullDiscountService = spy(new FullDiscountServiceImpl(
                 mock(FullDiscountMapper.class),
+                new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
                 promotionGoodsService,
                 mock(CouponPromotionReferenceSupport.class),
                 skuReads,
