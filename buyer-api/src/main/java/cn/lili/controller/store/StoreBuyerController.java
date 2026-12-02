@@ -19,7 +19,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotNull;
@@ -35,23 +35,15 @@ import java.util.List;
 @RestController
 @RequestMapping("/buyer/store/store")
 @Tag(name = "买家端,店铺接口")
+@RequiredArgsConstructor
 public class StoreBuyerController {
 
-    /**
-     * 店铺
-     */
-    @Autowired
-    private StoreService storeService;
-    /**
-     * 店铺商品分类
-     */
-    @Autowired
-    private StoreGoodsLabelService storeGoodsLabelService;
-    /**
-     * 店铺详情
-     */
-    @Autowired
-    private StoreDetailService storeDetailService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** 店铺商品分类服务 */
+    private final StoreGoodsLabelService storeGoodsLabelService;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
 
     @Operation(summary = "获取店铺列表分页")
     @GetMapping

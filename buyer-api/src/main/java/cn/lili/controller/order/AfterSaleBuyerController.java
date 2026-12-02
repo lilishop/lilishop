@@ -19,7 +19,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -37,23 +37,15 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,售后管理接口")
 @RequestMapping("/buyer/order/afterSale")
+@RequiredArgsConstructor
 public class AfterSaleBuyerController {
 
-    /**
-     * 售后
-     */
-    @Autowired
-    private AfterSaleService afterSaleService;
-    /**
-     * 售后原因
-     */
-    @Autowired
-    private AfterSaleReasonService afterSaleReasonService;
-    /**
-     * 售后日志
-     */
-    @Autowired
-    private AfterSaleLogService afterSaleLogService;
+    /** 售后业务服务 */
+    private final AfterSaleService afterSaleService;
+    /** 售后原因服务 */
+    private final AfterSaleReasonService afterSaleReasonService;
+    /** 售后操作日志服务 */
+    private final AfterSaleLogService afterSaleLogService;
 
     @Operation(summary = "查看售后服务详情")
     @Parameter(name = "sn", description = "售后单号", required = true)

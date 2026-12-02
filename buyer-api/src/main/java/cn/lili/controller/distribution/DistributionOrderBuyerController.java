@@ -11,7 +11,7 @@ import cn.lili.modules.distribution.service.DistributionBuyerOrderService;
 import cn.lili.modules.distribution.service.DistributionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,13 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "买家端,分销订单接口")
 @RequestMapping("/buyer/distribution/order")
+@RequiredArgsConstructor
 public class DistributionOrderBuyerController {
 
-    @Autowired
-    private DistributionBuyerOrderService buyerOrderService;
-
-    @Autowired
-    private DistributionService distributionService;
+    /** 买家端分销订单查询服务 */
+    private final DistributionBuyerOrderService buyerOrderService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
 
     @Operation(summary = "推广/邀请订单分页列表")
     @GetMapping("/orders")

@@ -21,7 +21,6 @@ import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -35,19 +34,21 @@ import java.util.concurrent.ConcurrentHashMap;
 @ServerEndpoint(value = "/lili/webSocket/{accessToken}", configurator = CustomSpringConfigurator.class)
 @Scope("prototype")
 @Slf4j
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor
 public class WebSocketServer {
     /**
      * 在线人数 PS 注意，只能单节点，如果多节点部署需要自行寻找方案
      */
     private static ConcurrentHashMap<String, Session> sessionPools = new ConcurrentHashMap<>();
-    /**
-     * 消息服务
-     */
+    /** IM 消息服务 */
     private final ImMessageService imMessageService;
+    /** IM 会话服务 */
     private final ImTalkService imTalkService;
+    /** IM 图片处理服务 */
     private final ImImageService imImageService;
+    /** 缓存服务 */
     private final Cache cache;
+    /** JSON 序列化器 */
     private final JsonMapper jsonMapper;
 
     /**

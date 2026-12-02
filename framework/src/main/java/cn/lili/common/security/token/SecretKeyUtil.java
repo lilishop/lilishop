@@ -5,7 +5,6 @@ import cn.lili.common.properties.JWTTokenProperties;
 import cn.lili.common.utils.SpringContextUtil;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -28,7 +27,20 @@ public class SecretKeyUtil {
     private static volatile String lastSecret;
     private static volatile SecretKey cachedKey;
 
-    @Autowired
+    /**
+     * 通过构造器注入 JWT 令牌配置属性，供静态签名方法读取。
+     *
+     * @param properties JWT 令牌配置属性
+     */
+    public SecretKeyUtil(JWTTokenProperties properties) {
+        SecretKeyUtil.jwtTokenProperties = properties;
+    }
+
+    /**
+     * 手动刷新静态持有的 JWT 令牌配置属性（便于测试环境切换配置）。
+     *
+     * @param properties JWT 令牌配置属性
+     */
     public void setJwtTokenProperties(JWTTokenProperties properties) {
         SecretKeyUtil.jwtTokenProperties = properties;
     }

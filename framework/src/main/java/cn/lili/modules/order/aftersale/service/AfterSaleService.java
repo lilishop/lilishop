@@ -24,14 +24,6 @@ import java.util.List;
 public interface AfterSaleService {
 
     /**
-     * 按条件更新售后记录
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<AfterSale> updateWrapper);
-
-    /**
      * 分页查询售后信息
      *
      * @param saleSearchParams 查询参数

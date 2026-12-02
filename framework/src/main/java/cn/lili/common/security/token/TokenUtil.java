@@ -18,7 +18,7 @@ import cn.lili.common.security.enums.UserEnums;
 import com.google.gson.Gson;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.SignatureException;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
@@ -32,11 +32,13 @@ import java.util.concurrent.TimeUnit;
  * 2020-11-12 18:44
  */
 @Component
+@RequiredArgsConstructor
 public class TokenUtil {
-    @Autowired
-    private JWTTokenProperties tokenProperties;
-    @Autowired
-    private Cache cache;
+
+    /** JWT 令牌配置属性 */
+    private final JWTTokenProperties tokenProperties;
+    /** 缓存服务 */
+    private final Cache cache;
 
     private Long getAccessTokenExpireTime(AuthUser authUser) {
         if (authUser != null) {

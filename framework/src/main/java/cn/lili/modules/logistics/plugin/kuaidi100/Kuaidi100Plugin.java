@@ -33,7 +33,6 @@ import com.kuaidi100.sdk.response.labelV2.OrderResult;
 import com.kuaidi100.sdk.response.samecity.OrderResp;
 import com.kuaidi100.sdk.utils.SignUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,9 +47,8 @@ import java.util.Map;
 @Slf4j
 public class Kuaidi100Plugin implements LogisticsPlugin {
 
-
-    @Autowired
-    private LogisticsSetting logisticsSetting;
+    /** 物流插件配置 */
+    private final LogisticsSetting logisticsSetting;
 
     public Kuaidi100Plugin(LogisticsSetting logisticsSetting) {
         this.logisticsSetting = logisticsSetting;

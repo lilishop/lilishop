@@ -9,7 +9,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 
@@ -32,8 +31,7 @@ class GoodsArrivalBuyerControllerTest {
     @Test
     void anonymousRequestsNeverReachService() {
         var service = mock(GoodsArrivalNoticeService.class);
-        var controller = new GoodsArrivalBuyerController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        var controller = new GoodsArrivalBuyerController(service);
         assertEquals(ResultCode.USER_NOT_LOGIN, assertThrows(ServiceException.class,
                 () -> controller.state("sku")).getResultCode());
         assertEquals(ResultCode.USER_NOT_LOGIN, assertThrows(ServiceException.class,
@@ -53,8 +51,7 @@ class GoodsArrivalBuyerControllerTest {
         authentication.setDetails(user);
         SecurityContextHolder.getContext().setAuthentication(authentication);
         var service = mock(GoodsArrivalNoticeService.class);
-        var controller = new GoodsArrivalBuyerController();
-        ReflectionTestUtils.setField(controller, "service", service);
+        var controller = new GoodsArrivalBuyerController(service);
         controller.state("sku");
         controller.register("sku");
         controller.cancel("sku");

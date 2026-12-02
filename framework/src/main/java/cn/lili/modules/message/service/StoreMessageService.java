@@ -3,7 +3,6 @@ package cn.lili.modules.message.service;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.message.entity.dos.StoreMessage;
 import cn.lili.modules.message.entity.vos.StoreMessageQueryVO;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
 import java.util.List;
@@ -23,14 +22,6 @@ public interface StoreMessageService {
      * @return 店铺站内信，不存在时返回 null
      */
     StoreMessage getById(String id);
-
-    /**
-     * 按条件更新店铺站内信（如店铺更名同步更新）
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<StoreMessage> updateWrapper);
 
     /**
      * 通过消息id删除

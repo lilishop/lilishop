@@ -17,7 +17,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,10 +31,12 @@ import java.util.List;
 @Tag(name = "Im消息接口")
 @RequestMapping("/im/message")
 @Transactional(rollbackFor = Exception.class)
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor
 public class ImMessageController {
 
+    /** IM 消息服务 */
     private final ImMessageService imMessageService;
+    /** IM 会话服务 */
     private final ImTalkService imTalkService;
 
     /**

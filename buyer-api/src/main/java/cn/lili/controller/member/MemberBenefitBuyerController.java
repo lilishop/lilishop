@@ -7,7 +7,7 @@ import cn.lili.modules.member.entity.vo.MemberCurrentBenefitVO;
 import cn.lili.modules.member.service.MemberBenefitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,10 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "买家端,客户权益接口")
 @RequestMapping("/buyer/member/benefit")
+@RequiredArgsConstructor
 public class MemberBenefitBuyerController {
 
-    @Autowired
-    private MemberBenefitService memberBenefitService;
+    /** 会员权益服务 */
+    private final MemberBenefitService memberBenefitService;
 
     @Operation(summary = "获取当前客户权益及等级升级经验进度")
     @GetMapping("/current")

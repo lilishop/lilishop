@@ -1,8 +1,8 @@
 package cn.lili.cache.impl;
 
 import cn.lili.cache.Cache;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.*;
 import org.springframework.data.redis.support.atomic.RedisAtomicLong;
@@ -20,14 +20,11 @@ import java.util.function.Consumer;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class RedisCache implements Cache {
 
-    @Autowired
-    private RedisTemplate<Object, Object> redisTemplate;
-
-    public RedisCache() {
-
-    }
+    /** Redis 模板 */
+    private final RedisTemplate<Object, Object> redisTemplate;
 
     @Override
     public Object get(Object key) {

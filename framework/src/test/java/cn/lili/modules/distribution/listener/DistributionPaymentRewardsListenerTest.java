@@ -120,8 +120,7 @@ class DistributionPaymentRewardsListenerTest {
         doThrow(new RuntimeException("wallet log column mismatch"))
                 .when(facade).handlePaymentRewards("O001");
         LiliMessageTemplate messageTemplate = mock(LiliMessageTemplate.class);
-        TransactionCommitSendMQListener mqListener = new TransactionCommitSendMQListener();
-        ReflectionTestUtils.setField(mqListener, "liliMessageTemplate", messageTemplate);
+        TransactionCommitSendMQListener mqListener = new TransactionCommitSendMQListener(messageTemplate);
 
         List<Runnable> afterCommit = List.of(
                 () -> listener.onPaymentCommitted(new DistributionPaymentRewardsEvent(this, "O001")),
@@ -142,8 +141,7 @@ class DistributionPaymentRewardsListenerTest {
         doThrow(new RuntimeException("wallet log column mismatch"))
                 .when(facade).handlePaymentRewards("O001");
         LiliMessageTemplate messageTemplate = mock(LiliMessageTemplate.class);
-        TransactionCommitSendMQListener mqListener = new TransactionCommitSendMQListener();
-        ReflectionTestUtils.setField(mqListener, "liliMessageTemplate", messageTemplate);
+        TransactionCommitSendMQListener mqListener = new TransactionCommitSendMQListener(messageTemplate);
 
         List<Runnable> afterCommit = List.of(
                 () -> mqListener.send(new TransactionCommitSendMQEvent(

@@ -43,14 +43,6 @@ public interface ReceiptService {
     boolean updateById(Receipt entity);
 
     /**
-     * 按条件更新发票记录
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<Receipt> updateWrapper);
-
-    /**
      * 根据条件获取发票信息列表
      *
      * @param searchParams 发票查询参数

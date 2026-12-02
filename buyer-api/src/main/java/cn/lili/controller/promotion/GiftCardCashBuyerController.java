@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,10 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "买家端,客户礼品卡接口")
 @RequestMapping("/buyer/promotion/giftCardCash")
+@RequiredArgsConstructor
 public class GiftCardCashBuyerController {
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    /** 现金礼品卡服务 */
+    private final GiftCardCashService giftCardCashService;
 
     @Operation(summary = "分页查询当前客户礼品卡")
     @GetMapping("/memberCard")

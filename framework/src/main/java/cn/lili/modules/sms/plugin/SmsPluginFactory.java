@@ -10,7 +10,7 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.SmsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,10 +21,11 @@ import org.springframework.stereotype.Component;
  * @since 2023-02-16
  */
 @Component
+@RequiredArgsConstructor
 public class SmsPluginFactory {
 
-    @Autowired
-    private SettingService settingService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
 
 
     /**

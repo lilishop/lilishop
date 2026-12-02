@@ -2,8 +2,8 @@ package cn.lili.trigger.delay;
 
 import cn.lili.cache.Cache;
 import cn.lili.common.utils.DateUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 延时队列工厂
@@ -12,10 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
  * @since 2020/11/7
  **/
 @Slf4j
+@RequiredArgsConstructor
 public abstract class AbstractDelayQueueMachineFactory {
 
-    @Autowired
-    private Cache cache;
+    /** 缓存服务 */
+    private final Cache cache;
 
     /**
      * 插入任务id

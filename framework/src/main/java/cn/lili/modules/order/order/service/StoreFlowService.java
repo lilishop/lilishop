@@ -40,14 +40,6 @@ public interface StoreFlowService {
     IPage<StoreFlow> page(IPage<StoreFlow> page, Wrapper<StoreFlow> queryWrapper);
 
     /**
-     * 按条件更新商家流水
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<StoreFlow> updateWrapper);
-
-    /**
      * 支付订单
      *
      * @param orderSn 订单编号

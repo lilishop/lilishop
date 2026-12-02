@@ -22,8 +22,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -44,18 +44,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RestController
 @Tag(name = "买家端,客户接口")
 @RequestMapping("/buyer/passport/member")
+@RequiredArgsConstructor
 public class MemberBuyerController {
 
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private SmsUtil smsUtil;
-    @Autowired
-    private VerificationService verificationService;
-    @Autowired
-    private MemberShareLogService memberShareLogService;
-    @Autowired
-    private MemberShareRegisterService memberShareRegisterService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 短信发送工具 */
+    private final SmsUtil smsUtil;
+    /** 验证码校验服务 */
+    private final VerificationService verificationService;
+    /** 会员分享日志服务 */
+    private final MemberShareLogService memberShareLogService;
+    /** 会员分享注册服务 */
+    private final MemberShareRegisterService memberShareRegisterService;
 
 
     @Operation(summary = "web-获取登录二维码")

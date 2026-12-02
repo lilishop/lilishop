@@ -6,11 +6,11 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.IpUtils;
 import com.google.common.collect.ImmutableList;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -25,20 +25,14 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Aspect
 @Configuration
 @Slf4j
+@RequiredArgsConstructor
 public class LimitInterceptor {
-    private StringRedisTemplate stringRedisTemplate;
 
-    private DefaultRedisScript<Long> limitScript;
+    /** 字符串 Redis 模板 */
+    private final StringRedisTemplate stringRedisTemplate;
 
-    @Autowired
-    public void setStringRedisTemplate(StringRedisTemplate stringRedisTemplate) {
-        this.stringRedisTemplate = stringRedisTemplate;
-    }
-
-    @Autowired
-    public void setLimitScript(DefaultRedisScript<Long> limitScript) {
-        this.limitScript = limitScript;
-    }
+    /** 限流 Lua 脚本 */
+    private final DefaultRedisScript<Long> limitScript;
 
     @Before("@annotation(limitPointAnnotation)")
     public void interceptor(LimitPoint limitPointAnnotation) {

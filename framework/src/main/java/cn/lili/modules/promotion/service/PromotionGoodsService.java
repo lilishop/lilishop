@@ -48,15 +48,6 @@ public interface PromotionGoodsService {
     boolean saveOrUpdateBatch(Collection<PromotionGoods> entities);
 
     /**
-     * 按条件更新促销商品。
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<PromotionGoods> updateWrapper);
-
-
-    /**
      * 缓存商品库存key
      *
      * @param typeEnum    促销分类枚举

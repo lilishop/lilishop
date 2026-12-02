@@ -1,8 +1,8 @@
 package cn.lili.common.utils;
 
 import cn.lili.cache.Cache;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -16,6 +16,7 @@ import jakarta.annotation.PostConstruct;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class SnowflakeInitiator {
 
     /**
@@ -23,8 +24,8 @@ public class SnowflakeInitiator {
      */
     private static final String KEY = "{Snowflake}";
 
-    @Autowired
-    private Cache cache;
+    /** 缓存服务 */
+    private final Cache cache;
 
     /**
      * 尝试初始化

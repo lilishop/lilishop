@@ -12,7 +12,7 @@ import cn.lili.modules.promotion.entity.vos.PickupCardPreviewVO;
 import cn.lili.modules.promotion.service.PickupCardService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/buyer/promotion/pickupCard")
+@RequiredArgsConstructor
 public class PickupCardBuyerController {
-    @Autowired
-    private PickupCardService pickupCardService;
+
+    /** 提货卡业务服务 */
+    private final PickupCardService pickupCardService;
 
     /**
      * 查询当前会员提货卡详情及可兑换商品，不返回卡密。

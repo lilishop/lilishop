@@ -7,8 +7,7 @@ import cn.lili.modules.verification.entity.enums.VerificationEnums;
 import cn.lili.modules.verification.service.VerificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -17,14 +16,14 @@ import org.springframework.web.bind.annotation.*;
  * @author Chopper
  * @since 2020/11/26 15:41
  */
-@Slf4j
 @RestController
 @RequestMapping("/buyer/common/slider")
 @Tag(name = "滑块验证码接口")
+@RequiredArgsConstructor
 public class SliderImageBuyerController {
 
-    @Autowired
-    private VerificationService verificationService;
+    /** 图形滑块验证码服务 */
+    private final VerificationService verificationService;
 
     @LimitPoint(name = "slider_image", key = "verification")
     @GetMapping("/{verificationEnums}")

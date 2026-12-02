@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -33,19 +33,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,交易投诉接口")
 @RequestMapping("/buyer/order/complain")
+@RequiredArgsConstructor
 public class OrderComplaintBuyerController {
 
-    /**
-     * 交易投诉
-     */
-    @Autowired
-    private OrderComplaintService orderComplaintService;
-
-    /**
-     * 交易投诉沟通
-     */
-    @Autowired
-    private OrderComplaintCommunicationService orderComplaintCommunicationService;
+    /** 交易投诉服务 */
+    private final OrderComplaintService orderComplaintService;
+    /** 交易投诉沟通记录服务 */
+    private final OrderComplaintCommunicationService orderComplaintCommunicationService;
 
 
 

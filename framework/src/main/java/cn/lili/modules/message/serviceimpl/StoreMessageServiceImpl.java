@@ -10,7 +10,6 @@ import cn.lili.modules.message.entity.vos.StoreMessageQueryVO;
 import cn.lili.modules.message.mapper.StoreMessageMapper;
 import cn.lili.modules.message.service.StoreMessageService;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import lombok.RequiredArgsConstructor;
@@ -34,11 +33,6 @@ public class StoreMessageServiceImpl implements StoreMessageService {
     @Override
     public StoreMessage getById(String id) {
         return storeMessageMapper.selectById(id);
-    }
-
-    @Override
-    public boolean update(Wrapper<StoreMessage> updateWrapper) {
-        return storeMessageMapper.update(null, updateWrapper) > 0;
     }
 
     @Override

@@ -1,9 +1,9 @@
 package cn.lili.common.thread;
 
 import cn.lili.common.properties.ThreadProperties;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -20,10 +20,11 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @Slf4j
 @Configuration
+@RequiredArgsConstructor
 public class ThreadConfig implements AsyncConfigurer {
 
-    @Autowired
-    private ThreadProperties threadProperties;
+    /** 线程池配置属性 */
+    private final ThreadProperties threadProperties;
 
     @Override
     public Executor getAsyncExecutor() {

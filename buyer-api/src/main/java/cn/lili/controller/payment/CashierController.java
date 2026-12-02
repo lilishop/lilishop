@@ -15,8 +15,8 @@ import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,10 +30,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,收银台接口")
 @RequestMapping("/buyer/payment/cashier")
+@RequiredArgsConstructor
 public class CashierController {
 
-    @Autowired
-    private CashierSupport cashierSupport;
+    /** 收银台支付支撑组件 */
+    private final CashierSupport cashierSupport;
 
 
     @Parameter(name = "client", description = "客户端类型")

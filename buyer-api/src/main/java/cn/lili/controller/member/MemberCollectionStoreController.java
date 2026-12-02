@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotNull;
@@ -22,13 +22,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "买家端,客户店铺收藏接口")
 @RequestMapping("/buyer/member/storeCollection")
+@RequiredArgsConstructor
 public class MemberCollectionStoreController {
 
-    /**
-     * 客户店铺
-     */
-    @Autowired
-    private StoreCollectionService storeCollectionService;
+    /** 客户店铺收藏服务 */
+    private final StoreCollectionService storeCollectionService;
 
     @Operation(summary = "查询客户收藏列表")
     @GetMapping("/STORE")

@@ -17,7 +17,7 @@ import cn.lili.modules.system.entity.dto.DistributionFeaturedGoodsSetting;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,22 +32,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "买家端,分销商品接口")
 @RequestMapping("/buyer/distribution/goods")
+@RequiredArgsConstructor
 public class DistributionGoodsBuyerController {
 
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
-
-    @Autowired
-    private DistributionFeaturedGoodsService distributionFeaturedGoodsService;
-
-    @Autowired
-    private DistributionService distributionService;
-
-    @Autowired
-    private DistributionBuyerCommissionSupport buyerCommissionSupport;
-
-    @Autowired
-    private DistributionGoodsSettingSupport distributionGoodsSettingSupport;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
+    /** 分销主推商品服务 */
+    private final DistributionFeaturedGoodsService distributionFeaturedGoodsService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 买家端分销佣金计算支撑组件 */
+    private final DistributionBuyerCommissionSupport buyerCommissionSupport;
+    /** 分销商品设置支撑组件 */
+    private final DistributionGoodsSettingSupport distributionGoodsSettingSupport;
 
     @Operation(summary = "获取分销商品设置")
     @GetMapping("/setting")

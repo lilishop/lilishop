@@ -10,7 +10,6 @@ import cn.lili.modules.promotion.service.LotteryClaimService;
 import org.junit.jupiter.api.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -25,15 +24,7 @@ import static org.mockito.Mockito.*;
 class LotteryBuyerControllerTest {
     private final LotteryService service = mock(LotteryService.class);
     private final LotteryClaimService claims = mock(LotteryClaimService.class);
-    private final LotteryBuyerController controller = new LotteryBuyerController();
-
-    /**
-     * 为字段注入的控制器设置模拟服务，隔离Spring容器以验证会员身份边界。
-     */
-    @BeforeEach void injectService() {
-        ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "claimService", claims);
-    }
+    private final LotteryBuyerController controller = new LotteryBuyerController(service, claims);
 
     /**
      * 每项测试后清理线程身份，避免污染后续测试。

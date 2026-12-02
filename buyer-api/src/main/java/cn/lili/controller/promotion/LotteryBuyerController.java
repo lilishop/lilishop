@@ -13,7 +13,7 @@ import cn.lili.modules.promotion.service.LotteryClaimService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -25,11 +25,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,抽奖活动")
 @RequestMapping("/buyer/promotion/lottery")
+@RequiredArgsConstructor
 public class LotteryBuyerController {
-    @Autowired
-    private LotteryService service;
-    @Autowired
-    private LotteryClaimService claimService;
+
+    /** 抽奖活动服务 */
+    private final LotteryService service;
+    /** 抽奖奖品领取服务 */
+    private final LotteryClaimService claimService;
 
     /**
      * 分页查询已上架且处于有效时间区间的活动，包含公开奖池，不返回库存和内部关联字段。

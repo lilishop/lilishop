@@ -13,8 +13,8 @@ import cn.lili.modules.order.order.entity.vo.ReceiptVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,13 +31,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "买家端，购物车接口")
 @RequestMapping("/buyer/trade/carts")
+@RequiredArgsConstructor
 public class CartController {
 
-    /**
-     * 购物车
-     */
-    @Autowired
-    private CartService cartService;
+    /** 购物车服务 */
+    private final CartService cartService;
 
 
     @Operation(summary = "向购物车中添加一个产品")

@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,10 +22,11 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,第三方账户绑定")
 @RequestMapping("/buyer/passport/connect/bind")
+@RequiredArgsConstructor
 public class ConnectBuyerBindController {
 
-    @Autowired
-    private ConnectService connectService;
+    /** 第三方联合登录绑定服务 */
+    private final ConnectService connectService;
 
     @Operation(summary = "unionID 绑定")
     @Parameters({

@@ -17,7 +17,6 @@ import cn.lili.modules.system.entity.vo.Traces;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -39,8 +38,8 @@ import java.util.Map;
 @Slf4j
 public class KdniaoPlugin implements LogisticsPlugin {
 
-    @Autowired
-    private LogisticsSetting logisticsSetting;
+    /** 物流插件配置 */
+    private final LogisticsSetting logisticsSetting;
 
     public KdniaoPlugin(LogisticsSetting logisticsSetting) {
         this.logisticsSetting = logisticsSetting;

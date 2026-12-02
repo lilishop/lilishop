@@ -17,8 +17,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,13 +34,13 @@ import java.io.IOException;
 @RestController
 @Tag(name = "买家端,web联合登录")
 @RequestMapping("/buyer/passport/connect/connect")
+@RequiredArgsConstructor
 public class ConnectBuyerWebController {
 
-    @Autowired
-    private ConnectService connectService;
-
-    @Autowired
-    private ConnectUtil connectUtil;
+    /** 第三方联合登录服务 */
+    private final ConnectService connectService;
+    /** 第三方联合登录工具 */
+    private final ConnectUtil connectUtil;
 
 
     @GetMapping("/login/web/{type}")

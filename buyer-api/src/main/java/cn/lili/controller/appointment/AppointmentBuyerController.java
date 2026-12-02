@@ -14,7 +14,7 @@ import cn.lili.modules.order.cart.service.CartService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,13 +30,14 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,预约服务")
 @RequestMapping("/buyer/appointment")
+@RequiredArgsConstructor
 public class AppointmentBuyerController {
 
-    @Autowired
-    private AppointmentService appointmentService;
+    /** 预约业务服务 */
+    private final AppointmentService appointmentService;
 
-    @Autowired
-    private CartService cartService;
+    /** 购物车与结算上下文服务 */
+    private final CartService cartService;
 
     @Operation(summary = "查询可预约时段")
     @GetMapping("/slots")

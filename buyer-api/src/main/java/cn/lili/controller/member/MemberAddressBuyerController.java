@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -27,13 +27,11 @@ import java.util.Objects;
 @RestController
 @Tag(name = "买家端,客户地址接口")
 @RequestMapping("/buyer/member/address")
+@RequiredArgsConstructor
 public class MemberAddressBuyerController {
 
-    /**
-     * 客户收件地址
-     */
-    @Autowired
-    private MemberAddressService memberAddressService;
+    /** 客户收件地址服务 */
+    private final MemberAddressService memberAddressService;
 
     @Operation(summary = "获取客户收件地址分页列表")
     @GetMapping

@@ -7,7 +7,7 @@ import cn.lili.modules.goods.entity.vos.GoodsArrivalStateVO;
 import cn.lili.modules.goods.service.GoodsArrivalNoticeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -18,8 +18,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/buyer/members/arrival-notice")
 @Tag(name = "买家到货提醒")
+@RequiredArgsConstructor
 public class GoodsArrivalBuyerController {
-    @Autowired private GoodsArrivalNoticeService service;
+
+    /** 商品到货提醒服务 */
+    private final GoodsArrivalNoticeService service;
 
     /**
      * 查询本人登记。

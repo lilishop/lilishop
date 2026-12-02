@@ -5,7 +5,7 @@ import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.member.service.PaidMemberService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,9 +19,11 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/buyer/member/paid")
+@RequiredArgsConstructor
 public class PaidMemberBuyerController {
-    @Autowired
-    private PaidMemberService service;
+
+    /** 付费会员业务服务 */
+    private final PaidMemberService service;
 
     @GetMapping("/current")
     public ResultMessage<?> current() {

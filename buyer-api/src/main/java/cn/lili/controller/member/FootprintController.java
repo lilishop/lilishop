@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,10 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,浏览历史接口")
 @RequestMapping("/buyer/member/footprint")
+@RequiredArgsConstructor
 public class FootprintController {
 
-    @Autowired
-    private FootprintService footprintService;
+    /** 会员浏览足迹服务 */
+    private final FootprintService footprintService;
 
     @Operation(summary = "分页获取")
     @GetMapping

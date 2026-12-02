@@ -23,7 +23,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -35,31 +35,21 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,砍价商品接口")
 @RequestMapping("/buyer/promotion/kanjiaGoods")
+@RequiredArgsConstructor
 public class KanjiaGoodsActivityBuyerController {
 
-    /**
-     * 砍价活动商品
-     */
-    @Autowired
-    private KanjiaActivityGoodsService kanJiaActivityGoodsService;
-    /**
-     * 帮砍记录
-     */
-    @Autowired
-    private KanjiaActivityLogService kanJiaActivityLogService;
-    /**
-     * 砍价活动
-     */
-    @Autowired
-    private KanjiaActivityService kanJiaActivityService;
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanJiaActivityGoodsService;
+    /** 砍价帮砍记录服务 */
+    private final KanjiaActivityLogService kanJiaActivityLogService;
+    /** 砍价活动服务 */
+    private final KanjiaActivityService kanJiaActivityService;
 
     @GetMapping
     @Operation(summary = "分页获取砍价商品")
     public ResultMessage<IPage<KanjiaActivityGoodsListVO>> kanjiaActivityGoodsPage(KanjiaActivityGoodsParams kanjiaActivityGoodsParams, PageVO page) {
         // 客户端查询到的肯定是已经开始的活动商品
         kanjiaActivityGoodsParams.setPromotionStatus(PromotionsStatusEnum.START.name());
-//        kanjiaActivityGoodsParams.setStartTime(System.currentTimeMillis());
-//        kanjiaActivityGoodsParams.setEndTime(System.currentTimeMillis());
         return ResultUtil.data(kanJiaActivityGoodsService.kanjiaGoodsVOPage(kanjiaActivityGoodsParams, page));
     }
 

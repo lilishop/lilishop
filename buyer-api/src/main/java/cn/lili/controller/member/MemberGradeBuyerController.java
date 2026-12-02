@@ -19,7 +19,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,14 +37,15 @@ import java.util.Map;
 @RestController
 @Tag(name = "买家端,客户等级接口")
 @RequestMapping("/buyer/member/memberGrade")
+@RequiredArgsConstructor
 public class MemberGradeBuyerController {
 
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberGradeService memberGradeService;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 会员等级服务 */
+    private final MemberGradeService memberGradeService;
+    /** 会员经验值服务 */
+    private final MemberExperienceService memberExperienceService;
 
     @Operation(summary = "获取当前客户等级信息与经验值记录")
     @Parameter(name = "ruleKey", description = "规则编码(可选)", required = false)

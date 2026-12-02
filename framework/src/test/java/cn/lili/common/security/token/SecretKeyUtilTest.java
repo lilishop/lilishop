@@ -23,8 +23,7 @@ public class SecretKeyUtilTest {
     @AfterEach
     public void tearDown() {
         // 测试结束后重置回默认配置
-        SecretKeyUtil secretKeyUtil = new SecretKeyUtil();
-        secretKeyUtil.setJwtTokenProperties(new JWTTokenProperties());
+        new SecretKeyUtil(new JWTTokenProperties());
     }
 
     /**
@@ -53,8 +52,7 @@ public class SecretKeyUtilTest {
         JWTTokenProperties properties = new JWTTokenProperties();
         properties.setSecret(customSecret);
 
-        SecretKeyUtil secretKeyUtil = new SecretKeyUtil();
-        secretKeyUtil.setJwtTokenProperties(properties);
+        new SecretKeyUtil(properties);
 
         SecretKey key = SecretKeyUtil.generalKey();
         Assertions.assertNotNull(key);

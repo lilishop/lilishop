@@ -48,11 +48,6 @@ public class DistributionOrderServiceImpl implements DistributionOrderService {
     }
 
     @Override
-    public boolean update(Wrapper<DistributionOrder> updateWrapper) {
-        return distributionOrderMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public IPage<DistributionOrder> getDistributionOrderPage(
             DistributionOrderSearchParams distributionOrderSearchParams) {
         if (StringUtils.isBlank(distributionOrderSearchParams.getSort())) {

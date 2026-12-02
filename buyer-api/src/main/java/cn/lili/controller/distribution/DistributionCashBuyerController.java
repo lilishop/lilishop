@@ -17,7 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,24 +41,15 @@ import java.math.BigDecimal;
 @Tag(name = "买家端,分销商品佣金提现接口")
 @RequestMapping("/buyer/distribution/cash")
 @Validated
+@RequiredArgsConstructor
 public class DistributionCashBuyerController {
 
-    /**
-     * 分销佣金
-     */
-    @Autowired
-    private DistributionCashService distributionCashService;
-    /**
-     * 分销员提现
-     */
-    @Autowired
-    private DistributionCashService distributorCashService;
-
-    @Autowired
-    private DistributionService distributionService;
-
-    @Autowired
-    private DistributionWalletLogService walletLogService;
+    /** 分销佣金提现服务 */
+    private final DistributionCashService distributionCashService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 分销钱包流水服务 */
+    private final DistributionWalletLogService walletLogService;
 
 
     @PreventDuplicateSubmissions
@@ -79,7 +70,7 @@ public class DistributionCashBuyerController {
     @Operation(summary = "分销员提现历史")
     @GetMapping
     public ResultMessage<IPage<DistributionCash>> casHistory(PageVO page) {
-        return ResultUtil.data(distributorCashService.getDistributionCash(page));
+        return ResultUtil.data(distributionCashService.getDistributionCash(page));
     }
 
     @Operation(summary = "分销钱包流水分页")

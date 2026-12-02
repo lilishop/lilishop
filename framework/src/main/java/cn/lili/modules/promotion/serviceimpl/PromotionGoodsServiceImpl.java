@@ -97,11 +97,6 @@ public class PromotionGoodsServiceImpl implements PromotionGoodsService {
     }
 
     @Override
-    public boolean update(Wrapper<PromotionGoods> updateWrapper) {
-        return promotionGoodsMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public List<PromotionGoods> findSkuValidPromotion(String skuId, String storeIds) {
         return skuPromotionQueries.findSkuValidPromotion(skuId, storeIds);
     }
@@ -238,7 +233,7 @@ public class PromotionGoodsServiceImpl implements PromotionGoodsService {
             updateWrapper.eq(PromotionGoods::getPromotionType, promotionGoods.getPromotionType()).eq(PromotionGoods::getPromotionId, promotionGoods.getPromotionId()).eq(PromotionGoods::getSkuId, promotionGoods.getSkuId());
             updateWrapper.set(PromotionGoods::getQuantity, promotionGoods.getQuantity()).set(PromotionGoods::getNum, promotionGoods.getNum());
 
-            this.update(updateWrapper);
+            promotionGoodsMapper.update(null, updateWrapper);
             cache.put(promotionStockKey, promotionGoods.getQuantity());
         }
     }
@@ -257,7 +252,7 @@ public class PromotionGoodsServiceImpl implements PromotionGoodsService {
         updateWrapper.notIn(PromotionGoods::getPromotionType, Arrays.stream(PromotionTypeEnum.haveIndependanceStockPromotion).map(Enum::name).collect(Collectors.toList()));
         updateWrapper.eq(PromotionGoods::getSkuId, skuId);
         updateWrapper.set(PromotionGoods::getQuantity, quantity);
-        this.update(updateWrapper);
+        promotionGoodsMapper.update(null, updateWrapper);
     }
 
     @Override

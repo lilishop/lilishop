@@ -12,7 +12,7 @@ import cn.lili.modules.member.service.MemberReceiptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -25,10 +25,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,客户发票接口")
 @RequestMapping("/buyer/wallet/receipt")
+@RequiredArgsConstructor
 public class MemberReceiptController {
 
-    @Autowired
-    private MemberReceiptService memberReceiptService;
+    /** 客户发票抬头服务 */
+    private final MemberReceiptService memberReceiptService;
 
     @Operation(summary = "查询客户发票列表")
     @GetMapping

@@ -1,10 +1,10 @@
 package cn.lili.common.listener;
 
 import cn.lili.common.event.TransactionCommitSendMQEvent;
-import cn.lili.message.MessageSendCallbackBuilder;
-import lombok.extern.slf4j.Slf4j;
 import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import cn.lili.message.MessageSendCallbackBuilder;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -17,13 +17,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
  **/
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class TransactionCommitSendMQListener {
 
-    /**
-     * rocketMq
-     */
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
 
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

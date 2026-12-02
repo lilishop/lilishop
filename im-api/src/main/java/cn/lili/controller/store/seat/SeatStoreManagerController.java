@@ -7,7 +7,7 @@ import cn.lili.modules.im.service.SeatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,10 +26,11 @@ import java.util.List;
 @Tag(name = "店铺端,坐席管理")
 @RequestMapping("/manager/seat/setting")
 @Transactional(rollbackFor = Exception.class)
+@RequiredArgsConstructor
 public class SeatStoreManagerController {
 
-    @Autowired
-    private SeatService seatService;
+    /** 客服坐席服务 */
+    private final SeatService seatService;
 
     @Operation(description = "查看店铺坐席列表")
     @Parameter(name = "storeId", description = "店铺ID")

@@ -7,7 +7,7 @@ import cn.lili.modules.goods.service.CategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,12 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,商品分类接口")
 @RequestMapping("/buyer/goods/category")
+@RequiredArgsConstructor
 public class CategoryBuyerController {
-    /**
-     * 商品分类
-     */
-    @Autowired
-    private CategoryService categoryService;
+
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
 
     @Operation(summary = "获取商品分类列表")
     @Parameter(name = "parentId", description = "上级分类ID，全部分类为：0", required = true)

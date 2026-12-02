@@ -28,7 +28,6 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -61,11 +60,6 @@ public class OrderComplaintServiceImpl implements OrderComplaintService {
     private final AfterSaleMapper afterSaleMapper;
     /** 投诉通信服务 */
     private final OrderComplaintCommunicationService orderComplaintCommunicationService;
-
-    @Override
-    public boolean update(Wrapper<OrderComplaint> updateWrapper) {
-        return orderComplaintMapper.update(null, updateWrapper) > 0;
-    }
 
     @Override
     public IPage<OrderComplaint> getOrderComplainByPage(OrderComplaintSearchParams searchParams, PageVO pageVO) {

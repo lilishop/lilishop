@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import cn.lili.modules.promotion.entity.vos.CouponPackageVO;
@@ -44,14 +44,15 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,买家优惠券接口")
 @RequestMapping("/buyer/promotion/coupon")
+@RequiredArgsConstructor
 public class CouponBuyerController {
 
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private CouponActivityService couponActivityService;
-    @Autowired
-    private MemberCouponService memberCouponService;
+    /** 优惠券服务 */
+    private final CouponService couponService;
+    /** 优惠券活动服务 */
+    private final CouponActivityService couponActivityService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
 
     @GetMapping("/activity")
     @Operation(summary = "自动领取优惠券")

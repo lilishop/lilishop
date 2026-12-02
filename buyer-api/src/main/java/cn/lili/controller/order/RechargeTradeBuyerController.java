@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,10 +30,11 @@ import jakarta.validation.constraints.Min;
 @Tag(name = "买家端,预存款充值记录接口")
 @RequestMapping("/buyer/trade/recharge")
 @Validated
+@RequiredArgsConstructor
 public class RechargeTradeBuyerController {
 
-    @Autowired
-    private RechargeService rechargeService;
+    /** 预存款充值服务 */
+    private final RechargeService rechargeService;
 
     @PreventDuplicateSubmissions
     @PostMapping

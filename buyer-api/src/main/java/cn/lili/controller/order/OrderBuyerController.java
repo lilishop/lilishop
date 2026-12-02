@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotBlank;
@@ -39,19 +39,15 @@ import java.util.List;
 @RestController
 @Tag(name = "买家端,订单接口")
 @RequestMapping("/buyer/order/order")
+@RequiredArgsConstructor
 public class OrderBuyerController {
 
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private OrderPackageService orderPackageService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单包裹服务 */
+    private final OrderPackageService orderPackageService;
+    /** 虚拟商品卡密服务 */
+    private final CardKeyService cardKeyService;
 
     @Operation(summary = "查询客户订单列表")
     @GetMapping

@@ -8,8 +8,7 @@ import cn.lili.modules.distribution.service.DistributionBankCardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.NotBlank;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,10 +24,11 @@ import java.util.List;
 @Tag(name = "买家端,分销员银行卡管理接口")
 @RequestMapping("/buyer/distribution/bank-card")
 @Validated
+@RequiredArgsConstructor
 public class DistributionBankCardBuyerController {
 
-    @Autowired
-    private DistributionBankCardService bankCardService;
+    /** 分销员银行卡服务 */
+    private final DistributionBankCardService bankCardService;
 
     @Operation(summary = "查询我的银行卡列表")
     @GetMapping

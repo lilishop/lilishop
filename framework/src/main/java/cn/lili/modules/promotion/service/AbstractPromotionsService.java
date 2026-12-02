@@ -52,14 +52,6 @@ public interface AbstractPromotionsService<T extends BasePromotions> {
     boolean updateById(T entity);
 
     /**
-     * 按条件更新促销活动。
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<T> updateWrapper);
-
-    /**
      * 通用促销保存
      * 调用顺序:
      * 1. initPromotion 初始化促销信息

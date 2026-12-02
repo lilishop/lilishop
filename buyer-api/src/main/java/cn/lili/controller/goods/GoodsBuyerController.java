@@ -1,5 +1,6 @@
 package cn.lili.controller.goods;
 
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.exception.ServiceException;
@@ -9,8 +10,8 @@ import cn.lili.modules.goods.entity.dos.Goods;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.goods.entity.dto.GoodsSearchParams;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
-import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.goods.service.BuyerGoodsListingService;
+import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.entity.dos.GoodsRelatedInfo;
@@ -25,14 +26,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -46,23 +46,24 @@ import java.util.Map;
 @Tag(name = "买家端,商品接口")
 @RestController
 @RequestMapping("/buyer/goods/goods")
+@RequiredArgsConstructor
 public class GoodsBuyerController {
 
-    @Autowired
-    private GoodsService goodsService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private GoodsSearchService goodsSearchService;
-    @Autowired
-    private HotWordsService hotWordsService;
-    @Autowired
-    private BuyerGoodsListingService buyerGoodsListingService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 商品搜索服务 */
+    private final GoodsSearchService goodsSearchService;
+    /** 搜索热词服务 */
+    private final HotWordsService hotWordsService;
+    /** 买家端商品列表查询服务 */
+    private final BuyerGoodsListingService buyerGoodsListingService;
 
     @Operation(summary = "通过id获取商品信息")
     @Parameter(name = "goodsId", description = "商品ID", required = true)
     @GetMapping("/get/{goodsId}")
-    public ResultMessage<GoodsVO> get(@NotNull(message = "商品ID不能为空") @PathVariable("goodsId") String id) {
+    public ResultMessage<GoodsVO> get(@PathVariable("goodsId") String id) {
         GoodsVO goodsVO = goodsService.getGoodsVO(id);
         if (goodsVO == null) {
             log.warn("商品不存在 goodsId={}", id);
@@ -77,18 +78,19 @@ public class GoodsBuyerController {
             @Parameter(name = "skuId", description = "skuId", required = true)
     })
     @GetMapping("/sku/{goodsId}/{skuId}")
-    @PageViewPoint(type = PageViewEnum.SKU, id = "#id")
-    public ResultMessage<Map<String, Object>> getSku(@NotNull(message = "商品ID不能为空") @PathVariable("goodsId") String goodsId,
-                                                     @NotNull(message = "SKU ID不能为空") @PathVariable("skuId") String skuId) {
+    @PageViewPoint(type = PageViewEnum.SKU, id = "#skuId")
+    public ResultMessage<Map<String, Object>> getSku(@PathVariable("goodsId") String goodsId,
+                                                     @PathVariable("skuId") String skuId) {
         try {
             // 读取选中的列表
             Map<String, Object> map = goodsSkuService.getGoodsSkuDetail(goodsId, skuId);
             return ResultUtil.data(map);
         } catch (ServiceException se) {
-            //商品下架/不存在等预期业务异常：记录一行日志后直接返回错误结果，不再向上抛出堆栈
+            // 商品下架/不存在等预期业务异常：记录一行日志后直接返回错误结果，不再向上抛出堆栈
             ResultCode resultCode = se.getResultCode() != null ? se.getResultCode() : ResultCode.ERROR;
-            log.warn("商品详情不可用 goodsId={}, skuId={}, code={}, msg={}", goodsId, skuId, resultCode, se.getMsg());
-            return ResultUtil.error(resultCode);
+            String message = CharSequenceUtil.isNotBlank(se.getMsg()) ? se.getMsg() : resultCode.message();
+            log.warn("商品详情不可用 goodsId={}, skuId={}, code={}, msg={}", goodsId, skuId, resultCode, message);
+            return ResultUtil.error(resultCode.code(), message);
         } catch (Exception e) {
             log.error(ResultCode.GOODS_ERROR.message(), e);
             return ResultUtil.error(ResultCode.GOODS_ERROR);

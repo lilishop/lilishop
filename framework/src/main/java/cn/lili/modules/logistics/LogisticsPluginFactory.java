@@ -9,23 +9,22 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.LogisticsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 文件服务抽象工厂 直接返回操作类
+ * 物流服务抽象工厂，按系统配置返回对应物流插件实例
  *
  * @author Bulbasaur
  * @version v1.0
  * 2022-06-06 11:35
  */
-
 @Component
+@RequiredArgsConstructor
 public class LogisticsPluginFactory {
 
-
-    @Autowired
-    private SettingService settingService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
 
 
     /**

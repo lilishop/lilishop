@@ -38,14 +38,6 @@ public interface DistributionOrderService {
     List<DistributionOrder> list(Wrapper<DistributionOrder> queryWrapper);
 
     /**
-     * 按条件更新分销订单。
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<DistributionOrder> updateWrapper);
-
-    /**
      * 分页查询分销订单。
      *
      * @param distributionOrderSearchParams 搜索条件

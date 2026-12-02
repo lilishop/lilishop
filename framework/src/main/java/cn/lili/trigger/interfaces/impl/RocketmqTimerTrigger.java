@@ -9,9 +9,9 @@ import cn.lili.trigger.model.TimeTriggerMsg;
 import cn.lili.trigger.util.DelayQueueTools;
 import cn.lili.common.utils.DateUtil;
 import cn.lili.common.utils.StringUtils;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
@@ -24,13 +24,15 @@ import org.springframework.stereotype.Component;
  **/
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class RocketmqTimerTrigger implements TimeTrigger {
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    @Autowired
-    private Cache<Integer> cache;
-    @Autowired
-    private PromotionDelayQueue promotionDelayQueue;
+
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+    /** 缓存服务 */
+    private final Cache<Integer> cache;
+    /** 促销延时队列 */
+    private final PromotionDelayQueue promotionDelayQueue;
 
 
     @Override

@@ -2,7 +2,7 @@ package cn.lili.common.config;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.properties.LocalFileProperties;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -15,10 +15,11 @@ import java.nio.file.Paths;
  * 本地上传文件静态访问映射。
  */
 @Configuration
+@RequiredArgsConstructor
 public class LocalFileResourceConfig implements WebMvcConfigurer {
 
-    @Autowired
-    private LocalFileProperties localFileProperties;
+    /** 本地文件存储配置属性 */
+    private final LocalFileProperties localFileProperties;
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {

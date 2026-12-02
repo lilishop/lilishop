@@ -10,7 +10,7 @@ import cn.lili.modules.page.service.PageDataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -22,13 +22,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "买家端,页面接口")
 @RequestMapping("/buyer/other/pageData")
+@RequiredArgsConstructor
 public class PageBuyerController {
 
-    /**
-     * 页面管理
-     */
-    @Autowired
-    private PageDataService pageService;
+    /** 装修页面数据服务 */
+    private final PageDataService pageService;
 
     @Operation(description = "获取首页数据")
     @Parameter(name = "clientType", description = "客户端类型", required = true)

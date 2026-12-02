@@ -8,7 +8,7 @@ import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.wallet.entity.dos.WalletLog;
 import cn.lili.modules.wallet.service.WalletLogService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,10 +25,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @Tag(name = "买家端,预存款变动日志记录接口")
 @RequestMapping("/buyer/wallet/log")
+@RequiredArgsConstructor
 public class WalletLogBuyerController {
 
-    @Autowired
-    private WalletLogService walletLogService;
+    /** 预存款变动日志服务 */
+    private final WalletLogService walletLogService;
 
     @Operation(description = "分页获取预存款变动日志")
     @Parameter(name = "page", description = "分页参数")

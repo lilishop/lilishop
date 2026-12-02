@@ -88,11 +88,6 @@ public class AfterSaleServiceImpl implements AfterSaleService {
     private final AfterSaleOrderItemSyncSupport afterSaleOrderItemSyncSupport;
 
     @Override
-    public boolean update(Wrapper<AfterSale> updateWrapper) {
-        return afterSaleMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public IPage<AfterSaleVO> getAfterSalePages(AfterSaleSearchParams saleSearchParams) {
         return afterSaleMapper.queryByParams(PageUtil.initPage(saleSearchParams), saleSearchParams.queryWrapper());
     }

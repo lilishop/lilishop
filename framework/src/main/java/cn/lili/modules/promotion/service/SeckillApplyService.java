@@ -29,15 +29,6 @@ public interface SeckillApplyService {
     SeckillApply getById(String id);
 
     /**
-     * 按条件更新秒杀申请。
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<SeckillApply> updateWrapper);
-
-
-    /**
      * 获取当天秒杀活动信息列表（时刻及对应时刻下的商品）
      *
      * @return 秒杀活动信息列表

@@ -8,7 +8,7 @@ import cn.lili.modules.order.trade.entity.vo.RechargeQueryVO;
 import cn.lili.modules.wallet.entity.dos.Recharge;
 import cn.lili.modules.wallet.service.RechargeService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,10 +25,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @Tag(name = "买家端,预存款充值记录接口")
 @RequestMapping("/buyer/wallet/recharge")
+@RequiredArgsConstructor
 public class RechargeBuyerController {
 
-    @Autowired
-    private RechargeService rechargeService;
+    /** 预存款充值服务 */
+    private final RechargeService rechargeService;
 
     @Operation(description = "分页获取预存款充值记录")
     @Parameter(name = "page", description = "分页参数")

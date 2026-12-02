@@ -8,7 +8,7 @@ import cn.lili.modules.page.entity.dos.Feedback;
 import cn.lili.modules.page.service.FeedbackService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,13 +24,11 @@ import jakarta.validation.Valid;
 @RestController
 @Tag(name = "买家端,意见反馈接口")
 @RequestMapping("/buyer/other/feedback")
+@RequiredArgsConstructor
 public class FeedbackBuyerController {
 
-    /**
-     * 意见反馈
-     */
-    @Autowired
-    private FeedbackService feedbackService;
+    /** 意见反馈服务 */
+    private final FeedbackService feedbackService;
 
     @PreventDuplicateSubmissions
     @Operation(summary = "添加意见反馈")

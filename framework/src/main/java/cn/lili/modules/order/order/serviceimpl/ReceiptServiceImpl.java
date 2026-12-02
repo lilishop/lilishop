@@ -56,11 +56,6 @@ public class ReceiptServiceImpl implements ReceiptService {
     }
 
     @Override
-    public boolean update(Wrapper<Receipt> updateWrapper) {
-        return receiptMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public IPage<OrderReceiptDTO> getReceiptData(ReceiptSearchParams searchParams, PageVO pageVO) {
         return receiptMapper.getReceipt(PageUtil.initPage(pageVO), searchParams.wrapper());
     }

@@ -88,11 +88,6 @@ public class StoreFlowServiceImpl implements StoreFlowService {
     }
 
     @Override
-    public boolean update(Wrapper<StoreFlow> updateWrapper) {
-        return storeFlowMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public void payOrder(String orderSn) {
         Order order = orderMapper.selectOne(new LambdaQueryWrapper<Order>().eq(Order::getSn, orderSn));
         if (order != null) {

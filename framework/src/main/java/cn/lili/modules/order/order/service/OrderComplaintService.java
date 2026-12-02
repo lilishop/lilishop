@@ -7,7 +7,6 @@ import cn.lili.modules.order.order.entity.vo.OrderComplaintOperationParams;
 import cn.lili.modules.order.order.entity.vo.OrderComplaintSearchParams;
 import cn.lili.modules.order.order.entity.vo.OrderComplaintVO;
 import cn.lili.modules.order.order.entity.vo.StoreAppealVO;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 
 /**
@@ -17,14 +16,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
  * @since 2020/12/4
  **/
 public interface OrderComplaintService {
-
-    /**
-     * 按条件更新交易投诉记录
-     *
-     * @param updateWrapper 更新条件
-     * @return 是否更新成功
-     */
-    boolean update(Wrapper<OrderComplaint> updateWrapper);
 
     /**
      * 分页获取交易投诉信息

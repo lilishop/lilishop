@@ -14,7 +14,7 @@ import cn.lili.modules.promotion.service.PromotionGoodsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,11 +31,13 @@ import java.util.List;
 @Tag(name = "买家端,拼团接口")
 @RestController
 @RequestMapping("/buyer/promotion/pintuan")
+@RequiredArgsConstructor
 public class PintuanBuyerController {
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private PintuanService pintuanService;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+    /** 拼团活动服务 */
+    private final PintuanService pintuanService;
 
     @Operation(summary = "获取拼团商品")
     @GetMapping

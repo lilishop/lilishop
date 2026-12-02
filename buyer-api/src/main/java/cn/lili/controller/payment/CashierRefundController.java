@@ -4,7 +4,7 @@ import cn.lili.modules.payment.kit.RefundSupport;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -21,10 +21,11 @@ import jakarta.servlet.http.HttpServletRequest;
 @Tag(name = "买家端,退款回调")
 @RestController
 @RequestMapping("/buyer/payment/cashierRefund")
+@RequiredArgsConstructor
 public class CashierRefundController {
 
-    @Autowired
-    private RefundSupport refundSupport;
+    /** 支付退款回调支撑组件 */
+    private final RefundSupport refundSupport;
 
 
     @Operation(summary = "退款通知")

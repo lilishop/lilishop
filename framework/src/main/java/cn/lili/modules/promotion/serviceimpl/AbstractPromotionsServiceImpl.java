@@ -75,8 +75,13 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
         return baseMapper.updateById(entity) > 0;
     }
 
-    @Override
-    public boolean update(Wrapper<T> updateWrapper) {
+    /**
+     * 按条件更新促销活动，仅供子类内部复用，不向外部暴露通用 Wrapper 更新。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    protected boolean update(Wrapper<T> updateWrapper) {
         return baseMapper.update(null, updateWrapper) > 0;
     }
 

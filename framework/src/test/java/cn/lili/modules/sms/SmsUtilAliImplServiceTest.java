@@ -27,6 +27,8 @@ import static org.mockito.Mockito.when;
 class SmsUtilAliImplServiceTest {
 
     private SmsUtilAliImplService service;
+    private Cache<Object> cache;
+    private SettingService settingService;
     private SmsPluginFactory smsPluginFactory;
     private SmsPlugin smsPlugin;
 
@@ -35,10 +37,11 @@ class SmsUtilAliImplServiceTest {
      */
     @BeforeEach
     void setUp() {
-        service = new SmsUtilAliImplService();
+        cache = mock(Cache.class);
+        settingService = mock(SettingService.class);
         smsPluginFactory = mock(SmsPluginFactory.class);
         smsPlugin = mock(SmsPlugin.class);
-        ReflectionTestUtils.setField(service, "smsPluginFactory", smsPluginFactory);
+        service = new SmsUtilAliImplService(cache, settingService, null, smsPluginFactory);
         when(smsPluginFactory.smsPlugin()).thenReturn(smsPlugin);
     }
 
@@ -55,13 +58,9 @@ class SmsUtilAliImplServiceTest {
     /** 验证登录验证码仅依赖短信配置、发送插件及缓存。 */
     @Test
     void loginCodeUsesSettingsAndCanBeVerifiedWithoutSmsManagementTables() {
-        SettingService settings = mock(SettingService.class);
-        Cache<Object> cache = mock(Cache.class);
         Setting setting = new Setting();
         setting.setSettingValue("{\"signName\":\"商城平台\",\"loginTemplateCode\":\"SMS_LOGIN\",\"isTestModel\":false}");
-        when(settings.get(SettingEnum.SMS_SETTING.name())).thenReturn(setting);
-        ReflectionTestUtils.setField(service, "settingService", settings);
-        ReflectionTestUtils.setField(service, "cache", cache);
+        when(settingService.get(SettingEnum.SMS_SETTING.name())).thenReturn(setting);
 
         service.sendSmsCode("13800000000", VerificationEnums.LOGIN, "request-id");
 

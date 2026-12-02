@@ -34,7 +34,7 @@ import cn.lili.modules.system.entity.dto.DistributionSetting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,24 +49,25 @@ import org.slf4j.LoggerFactory;
 @RestController
 @Tag(name = "买家端,分销员接口")
 @RequestMapping("/buyer/distribution/distribution")
+@RequiredArgsConstructor
 public class DistributionBuyerController {
 
     private static final Logger log = LoggerFactory.getLogger(DistributionBuyerController.class);
 
-    @Autowired
-    private DistributionService distributionService;
-    @Autowired
-    private DistributionRecruitService recruitService;
-    @Autowired
-    private DistributionBuyerPerformanceService buyerPerformanceService;
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
-    @Autowired
-    private DistributionGradeService gradeService;
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
-    @Autowired
-    private DistributionSettingSupport distributionSettingSupport;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 分销员招募服务 */
+    private final DistributionRecruitService recruitService;
+    /** 买家端分销业绩统计服务 */
+    private final DistributionBuyerPerformanceService buyerPerformanceService;
+    /** 分销客户关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
+    /** 分销等级服务 */
+    private final DistributionGradeService gradeService;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
+    /** 分销系统配置支撑组件 */
+    private final DistributionSettingSupport distributionSettingSupport;
 
     @Operation(summary = "获取当前客户的分销员信息", description = "可根据分销员信息查询待提现金额以及冻结金额等信息")
     @GetMapping

@@ -81,11 +81,6 @@ public class SeckillApplyServiceImpl implements SeckillApplyService {
     }
 
     @Override
-    public boolean update(Wrapper<SeckillApply> updateWrapper) {
-        return seckillApplyMapper.update(null, updateWrapper) > 0;
-    }
-
-    @Override
     public List<SeckillTimelineVO> getSeckillTimeline() {
         try {
             //秒杀活动缓存key

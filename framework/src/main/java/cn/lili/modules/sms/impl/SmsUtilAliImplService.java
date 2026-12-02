@@ -18,8 +18,8 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.verification.entity.enums.VerificationEnums;
 import com.google.gson.Gson;
 import com.xkcoding.http.util.StringUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -34,16 +34,17 @@ import java.util.Map;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class SmsUtilAliImplService implements SmsUtil {
 
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private SmsPluginFactory smsPluginFactory;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 系统配置服务 */
+    private final SettingService settingService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 短信插件工厂 */
+    private final SmsPluginFactory smsPluginFactory;
 
     @Override
     public void sendSmsCode(String mobile, VerificationEnums verificationEnums, String uuid) {
