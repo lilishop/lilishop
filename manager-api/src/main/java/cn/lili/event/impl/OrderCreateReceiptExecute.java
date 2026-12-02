@@ -9,7 +9,7 @@ import cn.lili.modules.order.order.entity.enums.ReceiptInvoiceTypeEnum;
 import cn.lili.modules.order.order.entity.vo.OrderVO;
 import cn.lili.modules.order.order.entity.vo.ReceiptVO;
 import cn.lili.modules.order.order.service.ReceiptService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -22,10 +22,11 @@ import java.util.List;
  * @since 2020-07-03 11:20
  **/
 @Service
+@RequiredArgsConstructor
 public class OrderCreateReceiptExecute implements TradeEvent {
 
-    @Autowired
-    private ReceiptService receiptService;
+    /** 发票服务 */
+    private final ReceiptService receiptService;
 
     @Override
     public void orderCreate(TradeDTO tradeDTO) {

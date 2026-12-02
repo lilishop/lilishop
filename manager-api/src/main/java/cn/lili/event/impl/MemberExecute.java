@@ -11,8 +11,8 @@ import cn.lili.modules.connect.service.ConnectService;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.system.service.SettingService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,11 +25,13 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class MemberExecute implements MemberLoginEvent, MemberConnectLoginEvent {
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private ConnectService connectService;
+
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 第三方联合登录绑定服务 */
+    private final ConnectService connectService;
 
     @Override
     public void memberLogin(Member member) {

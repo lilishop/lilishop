@@ -8,8 +8,8 @@ import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.entity.enums.OrderTypeEnum;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.modules.order.order.service.OrderService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,13 +20,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AppointmentOrderFulfillExecute implements OrderStatusChangeEvent {
 
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private AppointmentService appointmentService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 预约业务服务 */
+    private final AppointmentService appointmentService;
 
     @Override
     public void orderChange(OrderMessage orderMessage) {

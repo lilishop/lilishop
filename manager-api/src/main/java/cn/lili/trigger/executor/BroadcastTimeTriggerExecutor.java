@@ -5,8 +5,8 @@ import cn.lili.modules.goods.service.StudioService;
 import cn.lili.trigger.TimeTriggerExecutor;
 import cn.lili.trigger.message.BroadcastMessage;
 import cn.lili.trigger.model.TimeExecuteConstant;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component(TimeExecuteConstant.BROADCAST_EXECUTOR)
+@RequiredArgsConstructor
 public class BroadcastTimeTriggerExecutor implements TimeTriggerExecutor {
 
-
-    @Autowired
-    private StudioService studioService;
+    /** 直播间服务 */
+    private final StudioService studioService;
 
     @Override
     public void execute(Object object) {

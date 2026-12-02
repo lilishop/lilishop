@@ -8,9 +8,9 @@ import cn.lili.modules.statistics.entity.dos.PlatformViewData;
 import cn.lili.modules.statistics.service.PlatformViewService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import lombok.Data;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,17 +27,13 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class PageViewStatisticsExecute implements EveryDayExecute {
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
-    /**
-     * 平台PV统计
-     */
-    @Autowired
-    private PlatformViewService platformViewService;
+
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 平台流量统计服务 */
+    private final PlatformViewService platformViewService;
 
     @Override
     public void execute() {

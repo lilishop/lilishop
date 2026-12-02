@@ -6,7 +6,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.member.service.MemberEvaluationService;
 import cn.lili.timetask.handler.EveryDayExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,17 +19,13 @@ import java.util.Map;
  * @since 2021/3/18 3:23 下午
  */
 @Component
+@RequiredArgsConstructor
 public class GoodsExecute implements EveryDayExecute {
-    /**
-     * 客户评价
-     */
-    @Autowired
-    private MemberEvaluationService memberEvaluationService;
-    /**
-     * 商品
-     */
-    @Autowired
-    private GoodsService goodsService;
+
+    /** 客户评价服务 */
+    private final MemberEvaluationService memberEvaluationService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
 
     /**
      * 查询已上架的商品的评价数量并赋值

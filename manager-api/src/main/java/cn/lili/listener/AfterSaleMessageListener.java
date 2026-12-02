@@ -5,8 +5,8 @@ import cn.lili.event.AfterSaleStatusChangeEvent;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.AfterSaleTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,13 +18,11 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AfterSaleMessageListener {
 
-    /**
-     * 售后订单状态
-     */
-    @Autowired
-    private List<AfterSaleStatusChangeEvent> afterSaleStatusChangeEvents;
+    /** 售后状态变更事件处理器列表 */
+    private final List<AfterSaleStatusChangeEvent> afterSaleStatusChangeEvents;
 
     public void onMessage(QueueMessage messageExt) {
         if (AfterSaleTagsEnum.valueOf(messageExt.getTags()) == AfterSaleTagsEnum.AFTER_SALE_STATUS_CHANGE) {

@@ -11,7 +11,7 @@ import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.promotion.service.MemberCouponService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -21,16 +21,13 @@ import org.springframework.stereotype.Service;
  * @since 2022/8/12
  **/
 @Service
+@RequiredArgsConstructor
 public class MemberCouponExecute implements OrderStatusChangeEvent, AfterSaleStatusChangeEvent {
 
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private MemberCouponService memberCouponService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
 
     @Override
     public void orderChange(OrderMessage orderMessage) {
@@ -39,7 +36,6 @@ public class MemberCouponExecute implements OrderStatusChangeEvent, AfterSaleSta
             this.refundCoupon(orderMessage.getOrderSn());
         }
     }
-
 
     @Override
     public void afterSaleStatusChange(AfterSale afterSale) {
@@ -51,6 +47,7 @@ public class MemberCouponExecute implements OrderStatusChangeEvent, AfterSaleSta
 
     /**
      * 退款返还优惠券
+     *
      * @param orderSn 订单编号
      */
     private void refundCoupon(String orderSn) {

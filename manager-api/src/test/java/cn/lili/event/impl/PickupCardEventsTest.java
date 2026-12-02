@@ -32,9 +32,8 @@ class PickupCardEventsTest {
      */
     @Test
     void creationEventDoesNotPayPickupAgain() {
-        OrderStatusHandlerExecute handler = new OrderStatusHandlerExecute();
         TradeService trades = mock(TradeService.class);
-        ReflectionTestUtils.setField(handler, "tradeService", trades);
+        OrderStatusHandlerExecute handler = new OrderStatusHandlerExecute(trades, null, null, null);
         TradeDTO trade = new TradeDTO();
         trade.setPickupCardId("card");
         handler.orderCreate(trade);

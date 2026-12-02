@@ -2,8 +2,8 @@ package cn.lili.timetask.handler.impl.appointment;
 
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.timetask.handler.EveryMinuteExecute;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,10 +14,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AppointmentMinuteTaskExecute implements EveryMinuteExecute {
 
-    @Autowired
-    private AppointmentService appointmentService;
+    /** 预约业务服务 */
+    private final AppointmentService appointmentService;
 
     @Override
     public void execute() {

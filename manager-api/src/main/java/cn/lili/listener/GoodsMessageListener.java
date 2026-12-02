@@ -16,8 +16,8 @@ import cn.lili.modules.member.service.GoodsCollectionService;
 import cn.lili.modules.promotion.service.PromotionService;
 import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.GoodsTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -27,25 +27,21 @@ import java.util.List;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class GoodsMessageListener {
 
-    @Autowired
-    private GoodsService goodsService;
-
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-
-    @Autowired
-    private FootprintService footprintService;
-
-    @Autowired
-    private GoodsCollectionService goodsCollectionService;
-
-    @Autowired
-    private List<GoodsCommentCompleteEvent> goodsCommentCompleteEvents;
-
-    @Autowired
-    private PromotionService promotionService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 会员浏览足迹服务 */
+    private final FootprintService footprintService;
+    /** 会员商品收藏服务 */
+    private final GoodsCollectionService goodsCollectionService;
+    /** 商品评价完成事件处理器列表 */
+    private final List<GoodsCommentCompleteEvent> goodsCommentCompleteEvents;
+    /** 促销活动服务 */
+    private final PromotionService promotionService;
 
     @RetryOperation
     public void onMessage(QueueMessage messageExt) {

@@ -28,8 +28,8 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -43,23 +43,23 @@ import java.util.stream.Collectors;
  **/
 @Slf4j
 @Component
-
+@RequiredArgsConstructor
 public class OrderEveryDayTaskExecute implements EveryDayExecute {
 
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private MemberEvaluationService memberEvaluationService;
-    @Autowired
-    private StoreFlowService storeFlowService;
-    @Autowired
-    private BillService billService;
-    @Autowired
-    private StoreDetailService storeDetailService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单明细服务 */
+    private final OrderItemService orderItemService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
+    /** 会员评价服务 */
+    private final MemberEvaluationService memberEvaluationService;
+    /** 店铺流水服务 */
+    private final StoreFlowService storeFlowService;
+    /** 商家账单服务 */
+    private final BillService billService;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
 
     /**
      * 执行每日任务

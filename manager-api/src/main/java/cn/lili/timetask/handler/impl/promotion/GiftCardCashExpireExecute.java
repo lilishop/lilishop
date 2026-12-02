@@ -2,8 +2,8 @@ package cn.lili.timetask.handler.impl.promotion;
 
 import cn.lili.modules.promotion.service.GiftCardCashService;
 import cn.lili.timetask.handler.EveryDayExecute;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,10 +14,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class GiftCardCashExpireExecute implements EveryDayExecute {
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    /** 现金礼品卡服务 */
+    private final GiftCardCashService giftCardCashService;
 
     @Override
     public void execute() {

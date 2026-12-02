@@ -32,17 +32,13 @@ class LotteryClaimSchedulingTest {
         ThreadPoolTaskScheduler scheduler = mock(ThreadPoolTaskScheduler.class);
         ApplicationContext context = mock(ApplicationContext.class);
         LotteryClaimMaintenance maintenance = mock(LotteryClaimMaintenance.class);
-        LotteryClaimMinuteExecute handler = new LotteryClaimMinuteExecute();
-        ReflectionTestUtils.setField(handler, "maintenance", maintenance);
+        LotteryClaimMinuteExecute handler = new LotteryClaimMinuteExecute(maintenance);
         TimedTask task = TimedTask.builder().id("LotteryClaimMinuteExecute").taskName("抽奖商品领奖维护")
                 .beanName("lotteryClaimMinuteExecute").methodName("execute").cron("0 * * * * ?").status(true).build();
         when(tasks.list()).thenReturn(List.of(task)); when(tasks.getById(task.getId())).thenReturn(task);
         when(context.containsBean(task.getBeanName())).thenReturn(true); when(context.getBean(task.getBeanName())).thenReturn(handler);
         doReturn(mock(ScheduledFuture.class)).when(scheduler).schedule(any(Runnable.class), any(CronTrigger.class));
-        DynamicTaskManager manager = new DynamicTaskManager();
-        ReflectionTestUtils.setField(manager, "timedTaskService", tasks);
-        ReflectionTestUtils.setField(manager, "taskScheduler", scheduler);
-        ReflectionTestUtils.setField(manager, "applicationContext", context);
+        DynamicTaskManager manager = new DynamicTaskManager(scheduler, tasks, context);
         manager.init();
         ArgumentCaptor<Runnable> callback = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).schedule(callback.capture(), any(CronTrigger.class)); verifyNoInteractions(maintenance);

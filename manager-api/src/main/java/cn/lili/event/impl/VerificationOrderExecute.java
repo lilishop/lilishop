@@ -13,7 +13,7 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,12 +23,13 @@ import org.springframework.stereotype.Component;
  * @since 2021/5/29 9:17 上午
  */
 @Component
+@RequiredArgsConstructor
 public class VerificationOrderExecute implements OrderStatusChangeEvent {
 
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderItemService orderItemService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单明细服务 */
+    private final OrderItemService orderItemService;
     @Override
     public void orderChange(OrderMessage orderMessage) {
         //订单状态为待核验，添加订单添加核验码

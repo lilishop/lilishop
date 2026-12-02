@@ -17,8 +17,8 @@ import cn.lili.modules.wxchannels.service.WxChannelsApiService;
 import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.GoodsTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -26,18 +26,19 @@ import java.util.stream.Collectors;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class WxChannelsGoodsSyncListener {
 
-    @Autowired
-    private GoodsService goodsService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private CategoryService categoryService;
-    @Autowired
-    private WxChannelGoodsService wxChannelGoodsService;
-    @Autowired
-    private WxChannelsApiService wxChannelsApiService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+    /** 微信视频号小店商品服务 */
+    private final WxChannelGoodsService wxChannelGoodsService;
+    /** 微信视频号小店 API 服务 */
+    private final WxChannelsApiService wxChannelsApiService;
 
     public void onMessage(QueueMessage messageExt) {
         GoodsTagsEnum tag = GoodsTagsEnum.valueOf(messageExt.getTags());

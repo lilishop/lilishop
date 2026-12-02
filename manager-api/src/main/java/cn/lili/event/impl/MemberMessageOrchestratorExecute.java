@@ -26,8 +26,8 @@ import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.wallet.entity.dto.MemberWithdrawalMessage;
 import cn.lili.modules.wallet.entity.enums.WithdrawStatusEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -43,15 +43,16 @@ import java.util.Map;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class MemberMessageOrchestratorExecute implements TradeEvent, OrderStatusChangeEvent,
         AfterSaleStatusChangeEvent, MemberPointChangeEvent, MemberWithdrawalEvent {
 
-    @Autowired
-    private MemberMessageOrchestrator memberMessageOrchestrator;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private MemberService memberService;
+    /** 会员消息编排器 */
+    private final MemberMessageOrchestrator memberMessageOrchestrator;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 会员服务 */
+    private final MemberService memberService;
 
     @Override
     public void orderCreate(TradeDTO tradeDTO) {

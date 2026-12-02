@@ -7,7 +7,7 @@ import cn.lili.modules.im.service.ImTalkService;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.store.entity.dos.Store;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,10 +19,11 @@ import java.util.List;
  * @since 2022/6/2114:46
  */
 @Service
+@RequiredArgsConstructor
 public class ImTalkExecute implements MemberInfoChangeEvent, StoreSettingChangeEvent {
 
-    @Autowired
-    private ImTalkService imTalkService;
+    /** IM 会话服务 */
+    private final ImTalkService imTalkService;
 
     @Override
     public void memberInfoChange(Member member) {

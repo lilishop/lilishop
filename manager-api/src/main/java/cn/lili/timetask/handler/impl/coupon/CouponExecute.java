@@ -5,7 +5,7 @@ import cn.lili.modules.promotion.entity.enums.MemberCouponStatusEnum;
 import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Calendar;
@@ -18,6 +18,7 @@ import java.util.Date;
  * @since 2021/5/24 10:08 上午
  */
 @Component
+@RequiredArgsConstructor
 public class CouponExecute implements EveryDayExecute {
 
     /**
@@ -25,8 +26,8 @@ public class CouponExecute implements EveryDayExecute {
      */
     static final int EXPIRATION_DAY = 3;
 
-    @Autowired
-    private MemberCouponService memberCouponService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
 
     /**
      * 检测优惠券的使用时间，超期未使用则失效

@@ -4,8 +4,8 @@ import cn.lili.message.QueueMessage;
 import cn.lili.modules.stock.entity.dto.StockFlowMessage;
 import cn.lili.modules.stock.service.StockFlowService;
 import com.alibaba.fastjson2.JSON;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -19,10 +19,11 @@ import java.nio.charset.StandardCharsets;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class StockFlowMessageListener {
 
-    @Autowired
-    private StockFlowService stockFlowService;
+    /** 库存流水服务 */
+    private final StockFlowService stockFlowService;
 
     /**
      * 处理库存流水消息

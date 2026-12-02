@@ -3,8 +3,8 @@ package cn.lili.event.impl;
 import cn.lili.event.OrderStatusChangeEvent;
 import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.modules.wechat.service.WechatMPService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,10 +15,11 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class WechatMPExecute implements OrderStatusChangeEvent {
 
-    @Autowired
-    private WechatMPService wechatMPService;
+    /** 微信小程序履约同步服务 */
+    private final WechatMPService wechatMPService;
 
 
     /**

@@ -4,8 +4,8 @@ import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.message.LiliMessageTemplate;
 import cn.lili.modules.stock.entity.dto.StockFlowMessage;
 import cn.lili.modules.stock.event.StockFlowEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -19,13 +19,13 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class StockFlowBridgeListener {
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-
-    @Autowired
-    private MessageTopicProperties properties;
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+    /** MQ 主题配置属性 */
+    private final MessageTopicProperties properties;
 
     /**
      * 事务提交后（或非事务环境下即时）将库存流水消息发送至队列

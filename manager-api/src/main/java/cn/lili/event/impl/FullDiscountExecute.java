@@ -40,8 +40,8 @@ import cn.lili.modules.order.trade.service.OrderLogService;
 import cn.lili.modules.promotion.entity.dto.FullDiscountGiftItem;
 import cn.lili.modules.promotion.service.MemberCouponService;
 import cn.lili.rocketmq.tags.OrderTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -67,37 +67,29 @@ import java.util.stream.Collectors;
  **/
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class FullDiscountExecute implements TradeEvent, OrderStatusChangeEvent {
 
-    @Autowired
-    private Cache cache;
-
-    @Autowired
-    private MemberService memberService;
-
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private OrderItemService orderItemService;
-
-    @Autowired
-    private OrderLogService orderLogService;
-
-    @Autowired
-    private MemberCouponService memberCouponService;
-
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
-
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单明细服务 */
+    private final OrderItemService orderItemService;
+    /** 订单操作日志服务 */
+    private final OrderLogService orderLogService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 电子卡券卡密服务 */
+    private final CardKeyService cardKeyService;
+    /** MQ 主题配置属性 */
+    private final MessageTopicProperties messageTopicProperties;
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
 
     @Override
     public void orderCreate(TradeDTO tradeDTO) {

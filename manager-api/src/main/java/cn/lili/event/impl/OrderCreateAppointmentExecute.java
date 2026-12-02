@@ -3,8 +3,8 @@ package cn.lili.event.impl;
 import cn.lili.event.TradeEvent;
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,10 +15,11 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class OrderCreateAppointmentExecute implements TradeEvent {
 
-    @Autowired
-    private AppointmentService appointmentService;
+    /** 预约业务服务 */
+    private final AppointmentService appointmentService;
 
     @Override
     public void orderCreate(TradeDTO tradeDTO) {

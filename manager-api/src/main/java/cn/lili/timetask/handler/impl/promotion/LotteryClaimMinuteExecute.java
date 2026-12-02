@@ -2,7 +2,7 @@ package cn.lili.timetask.handler.impl.promotion;
 
 import cn.lili.modules.promotion.support.LotteryClaimMaintenance;
 import cn.lili.timetask.handler.EveryMinuteExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,9 +13,11 @@ import org.springframework.stereotype.Component;
  * @since 2026-11-24
  */
 @Component
+@RequiredArgsConstructor
 public class LotteryClaimMinuteExecute implements EveryMinuteExecute {
-    @Autowired
-    private LotteryClaimMaintenance maintenance;
+
+    /** 抽奖领奖维护组件 */
+    private final LotteryClaimMaintenance maintenance;
 
     /**
      * 执行有界维护批次，失败隔离及独立事务由维护组件负责。

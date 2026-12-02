@@ -7,8 +7,8 @@ import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.trigger.TimeTriggerExecutor;
 import cn.lili.trigger.message.GoodsMarketMessage;
 import cn.lili.trigger.model.TimeExecuteConstant;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,10 +18,11 @@ import java.util.List;
  */
 @Slf4j
 @Component(TimeExecuteConstant.GOODS_DOWN_EXECUTOR)
+@RequiredArgsConstructor
 public class GoodsDownTimeTriggerExecutor implements TimeTriggerExecutor {
 
-    @Autowired
-    private GoodsService goodsService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
 
     @Override
     public void execute(Object object) {

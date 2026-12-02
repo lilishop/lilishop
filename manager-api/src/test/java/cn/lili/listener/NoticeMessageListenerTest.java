@@ -23,15 +23,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
  */
 class NoticeMessageListenerTest {
 
-    private final NoticeMessageListener listener = new NoticeMessageListener();
     private final MemberMessageOrchestrator orchestrator = mock(MemberMessageOrchestrator.class);
-
-    /**
-     * 初始化消息编排器的模拟依赖。
-     */
-    NoticeMessageListenerTest() {
-        ReflectionTestUtils.setField(listener, "memberMessageOrchestrator", orchestrator);
-    }
+    private final NoticeMessageListener listener = new NoticeMessageListener(orchestrator);
 
     /**
      * 构造指定节点名称的站内信通知消息。

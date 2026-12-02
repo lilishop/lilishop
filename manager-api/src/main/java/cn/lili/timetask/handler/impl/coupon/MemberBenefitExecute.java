@@ -2,7 +2,7 @@ package cn.lili.timetask.handler.impl.coupon;
 
 import cn.lili.modules.member.service.MemberBenefitService;
 import cn.lili.timetask.handler.EveryHourExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,14 +12,17 @@ import org.springframework.stereotype.Component;
  * @since 2026-11-04
  */
 @Component
+@RequiredArgsConstructor
 public class MemberBenefitExecute implements EveryHourExecute {
+
+    /** 会员权益服务 */
+    private final MemberBenefitService memberBenefitService;
+
     /**
      * 调用权益服务扫描普通等级及有效付费会员订单，处理当前周期权益并恢复符合条件的待发放或失败记录。
-     * 周期计算、来源资格校验、单项事务及防重由权益服务及发放账本实现。
      */
-    /**
-     * 统一的权益周期发放与失败恢复入口。
-     */
-    @Autowired private MemberBenefitService memberBenefitService;
-    @Override public void execute() { memberBenefitService.processScheduledBenefits(); }
+    @Override
+    public void execute() {
+        memberBenefitService.processScheduledBenefits();
+    }
 }

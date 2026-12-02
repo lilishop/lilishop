@@ -7,7 +7,7 @@ import cn.lili.modules.distribution.service.DistributionRewardService;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,19 +17,13 @@ import org.springframework.stereotype.Service;
  * @since 2020-07-03 11:20
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionOrderExecute implements OrderStatusChangeEvent, AfterSaleStatusChangeEvent {
 
-    /**
-     * 分销订单
-     */
-    @Autowired
-    private DistributionOrderService distributionOrderService;
-
-    /**
-     * 分销奖励（判断 afterCommit 是否已入账）。
-     */
-    @Autowired
-    private DistributionRewardService distributionRewardService;
+    /** 分销订单服务 */
+    private final DistributionOrderService distributionOrderService;
+    /** 分销奖励服务（判断 afterCommit 是否已入账） */
+    private final DistributionRewardService distributionRewardService;
 
     /**
      * 订单状态变更时处理分销入账、补偿与取消。

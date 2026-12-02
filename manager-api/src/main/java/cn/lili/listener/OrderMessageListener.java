@@ -8,8 +8,8 @@ import cn.lili.message.QueueMessage;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
 import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.rocketmq.tags.OrderTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,23 +22,15 @@ import java.util.List;
  **/
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class OrderMessageListener {
 
-    /**
-     * 交易事件监听列表
-     */
-    @Autowired
-    private List<TradeEvent> tradeEvent;
-    /**
-     * 订单状态改变事件监听列表
-     */
-    @Autowired
-    private List<OrderStatusChangeEvent> orderStatusChangeEvents;
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache<Object> cache;
+    /** 交易事件监听列表 */
+    private final List<TradeEvent> tradeEvent;
+    /** 订单状态改变事件监听列表 */
+    private final List<OrderStatusChangeEvent> orderStatusChangeEvents;
+    /** 缓存服务 */
+    private final Cache<Object> cache;
 
     public void onMessage(QueueMessage messageExt) {
         try {

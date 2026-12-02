@@ -3,8 +3,8 @@ package cn.lili.timetask.handler.impl.statistics;
 import cn.lili.modules.statistics.entity.dos.MemberStatisticsData;
 import cn.lili.modules.statistics.service.MemberStatisticsService;
 import cn.lili.timetask.handler.EveryDayExecute;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Calendar;
@@ -18,13 +18,11 @@ import java.util.Date;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class MemberStatisticsExecute implements EveryDayExecute {
 
-    /**
-     * 客户统计
-     */
-    @Autowired
-    private MemberStatisticsService memberStatisticsService;
+    /** 客户统计服务 */
+    private final MemberStatisticsService memberStatisticsService;
 
     @Override
     public void execute() {

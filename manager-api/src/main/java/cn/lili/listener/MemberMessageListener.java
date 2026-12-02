@@ -11,8 +11,8 @@ import cn.lili.modules.member.service.MemberSignService;
 import cn.lili.modules.wallet.entity.dto.MemberWithdrawalMessage;
 import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.MemberTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -25,38 +25,23 @@ import java.util.List;
  **/
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class MemberMessageListener {
 
-    /**
-     * 客户签到
-     */
-    @Autowired
-    private MemberSignService memberSignService;
-    /**
-     * 客户积分变化
-     */
-    @Autowired
-    private List<MemberPointChangeEvent> memberPointChangeEvents;
-    /**
-     * 客户提现
-     */
-    @Autowired
-    private List<MemberWithdrawalEvent> memberWithdrawalEvents;
-    /**
-     * 客户注册
-     */
-    @Autowired
-    private List<MemberRegisterEvent> memberSignEvents;
-
-    /**
-     * 客户注册
-     */
-    @Autowired
-    private List<MemberLoginEvent> memberLoginEvents;
-    @Autowired
-    private List<MemberInfoChangeEvent> memberInfoChangeEvents;
-    @Autowired
-    private List<MemberConnectLoginEvent> memberConnectLoginEvents;
+    /** 客户签到服务 */
+    private final MemberSignService memberSignService;
+    /** 客户积分变更事件处理器列表 */
+    private final List<MemberPointChangeEvent> memberPointChangeEvents;
+    /** 客户提现事件处理器列表 */
+    private final List<MemberWithdrawalEvent> memberWithdrawalEvents;
+    /** 客户注册事件处理器列表 */
+    private final List<MemberRegisterEvent> memberSignEvents;
+    /** 客户登录事件处理器列表 */
+    private final List<MemberLoginEvent> memberLoginEvents;
+    /** 客户资料变更事件处理器列表 */
+    private final List<MemberInfoChangeEvent> memberInfoChangeEvents;
+    /** 客户第三方联合登录事件处理器列表 */
+    private final List<MemberConnectLoginEvent> memberConnectLoginEvents;
 
     public void onMessage(QueueMessage messageExt) {
         switch (MemberTagsEnum.valueOf(messageExt.getTags())) {

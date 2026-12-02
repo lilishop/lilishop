@@ -9,7 +9,6 @@ import cn.lili.timetask.dto.TimedTaskUpdateDTO;
 import cn.lili.timetask.vo.TimedTaskVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.support.AopUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
@@ -38,15 +37,28 @@ import java.util.stream.Collectors;
 @Component
 public class DynamicTaskManager {
 
-    @Autowired
-    @Qualifier("dynamicThreadPoolTaskScheduler")
-    private ThreadPoolTaskScheduler taskScheduler;
+    /** 动态定时任务调度线程池 */
+    private final ThreadPoolTaskScheduler taskScheduler;
+    /** 定时任务配置服务 */
+    private final TimedTaskService timedTaskService;
+    /** Spring 应用上下文（按 Bean 名解析任务执行器） */
+    private final ApplicationContext applicationContext;
 
-    @Autowired
-    private TimedTaskService timedTaskService;
-
-    @Autowired
-    private ApplicationContext applicationContext;
+    /**
+     * 构造动态定时任务调度管理器。
+     *
+     * @param taskScheduler      动态定时任务调度线程池
+     * @param timedTaskService   定时任务配置服务
+     * @param applicationContext Spring 应用上下文
+     */
+    public DynamicTaskManager(
+            @Qualifier("dynamicThreadPoolTaskScheduler") ThreadPoolTaskScheduler taskScheduler,
+            TimedTaskService timedTaskService,
+            ApplicationContext applicationContext) {
+        this.taskScheduler = taskScheduler;
+        this.timedTaskService = timedTaskService;
+        this.applicationContext = applicationContext;
+    }
 
     /**
      * 任务执行体缓存 (key: taskId)

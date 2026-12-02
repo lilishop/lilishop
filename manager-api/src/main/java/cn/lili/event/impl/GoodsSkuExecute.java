@@ -11,7 +11,7 @@ import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.member.entity.dos.MemberEvaluation;
 import cn.lili.modules.store.entity.dos.Store;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,19 +24,15 @@ import java.util.List;
  * @since 2020-07-03 11:20
  */
 @Service
+@RequiredArgsConstructor
 public class GoodsSkuExecute implements GoodsCommentCompleteEvent, StoreSettingChangeEvent {
 
-    /**
-     * 商品
-     */
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-
-    @Autowired
-    private GoodsService goodsService;
-
-    @Autowired
-    private Cache cache;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 缓存服务 */
+    private final Cache cache;
 
     @Override
     public void goodsComment(MemberEvaluation memberEvaluation) {

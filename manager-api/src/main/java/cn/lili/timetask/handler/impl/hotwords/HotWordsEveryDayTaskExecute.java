@@ -12,8 +12,8 @@ import cn.lili.modules.system.entity.dto.HotWordsSettingItem;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryDayExecute;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.DefaultTypedTuple;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -26,15 +26,15 @@ import java.util.*;
  **/
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class HotWordsEveryDayTaskExecute implements EveryDayExecute {
 
-    @Autowired
-    private Cache cache;
-
-    @Autowired
-    private HotWordsHistoryService hotWordsHistoryService;
-    @Autowired
-    private SettingService settingService;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 搜索热词历史服务 */
+    private final HotWordsHistoryService hotWordsHistoryService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
 
     /**
      * 执行每日任务

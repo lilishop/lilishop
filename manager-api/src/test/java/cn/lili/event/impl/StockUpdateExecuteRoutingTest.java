@@ -60,8 +60,6 @@ class StockUpdateExecuteRoutingTest {
      */
     @BeforeEach
     void setUp() {
-        stockUpdateExecute = new StockUpdateExecute();
-        ReflectionTestUtils.setField(stockUpdateExecute, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
         orderService = mock(OrderService.class);
         cardKeyService = mock(CardKeyService.class);
         cache = mock(Cache.class);
@@ -69,18 +67,22 @@ class StockUpdateExecuteRoutingTest {
         valueOperations = mock(ValueOperations.class);
         promotionGoodsService = mock(PromotionGoodsService.class);
         quantityScript = mock(DefaultRedisScript.class);
-
-        ReflectionTestUtils.setField(stockUpdateExecute, "orderService", orderService);
-        ReflectionTestUtils.setField(stockUpdateExecute, "cardKeyService", cardKeyService);
-        ReflectionTestUtils.setField(stockUpdateExecute, "cache", cache);
-        ReflectionTestUtils.setField(stockUpdateExecute, "stringRedisTemplate", stringRedisTemplate);
         goodsSkuService = mock(GoodsSkuService.class);
-        ReflectionTestUtils.setField(stockUpdateExecute, "quantityScript", quantityScript);
-        ReflectionTestUtils.setField(stockUpdateExecute, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(stockUpdateExecute, "promotionGoodsService", promotionGoodsService);
-        ReflectionTestUtils.setField(stockUpdateExecute, "kanjiaActivityService", mock(KanjiaActivityService.class));
-        ReflectionTestUtils.setField(stockUpdateExecute, "kanjiaActivityGoodsService", mock(KanjiaActivityGoodsService.class));
-        ReflectionTestUtils.setField(stockUpdateExecute, "pointsGoodsService", mock(PointsGoodsService.class));
+        stockUpdateExecute = new StockUpdateExecute(
+                mock(cn.lili.modules.promotion.service.PickupCardOrderService.class),
+                stringRedisTemplate,
+                quantityScript,
+                orderService,
+                goodsSkuService,
+                promotionGoodsService,
+                cache,
+                mock(KanjiaActivityService.class),
+                mock(KanjiaActivityGoodsService.class),
+                mock(PointsGoodsService.class),
+                cardKeyService,
+                null,
+                null
+        );
 
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     }

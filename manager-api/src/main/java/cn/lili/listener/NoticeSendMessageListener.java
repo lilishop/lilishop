@@ -19,7 +19,7 @@ import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.OtherTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -32,28 +32,17 @@ import java.util.List;
  * @since 2020/12/9
  */
 @Component
+@RequiredArgsConstructor
 public class NoticeSendMessageListener {
 
-    /**
-     * 店铺消息
-     */
-    @Autowired
-    private StoreMessageService storeMessageService;
-    /**
-     * 客户消息
-     */
-    @Autowired
-    private MemberMessageService memberMessageService;
-    /**
-     * 店铺
-     */
-    @Autowired
-    private StoreService storeService;
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
+    /** 店铺站内信服务 */
+    private final StoreMessageService storeMessageService;
+    /** 客户站内信服务 */
+    private final MemberMessageService memberMessageService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** 会员服务 */
+    private final MemberService memberService;
 
     public void onMessage(QueueMessage messageExt) {
         // 忽略已下线或未知任务，避免旧队列消息反复重试。

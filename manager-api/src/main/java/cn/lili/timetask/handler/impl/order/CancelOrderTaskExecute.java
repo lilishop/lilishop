@@ -20,8 +20,8 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryMinuteExecute;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -34,27 +34,17 @@ import java.util.List;
  **/
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class CancelOrderTaskExecute implements EveryMinuteExecute {
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    /**
-     * 设置
-     */
-    @Autowired
-    private SettingService settingService;
-    /**
-     * 收银台工具支持
-     */
-    @Autowired
-    private CashierSupport cashierSupport;
-    /**
-     * 支付业务
-     */
-    @Autowired
-    private PaymentService paymentService;
+
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
+    /** 收银台支付支撑组件 */
+    private final CashierSupport cashierSupport;
+    /** 支付服务 */
+    private final PaymentService paymentService;
 
     @Override
     public void execute() {

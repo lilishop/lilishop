@@ -3,8 +3,8 @@ package cn.lili.trigger;
 import cn.hutool.json.JSONUtil;
 import cn.lili.cache.Cache;
 import cn.lili.common.utils.ThreadPoolUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.redis.core.DefaultTypedTuple;
 import org.springframework.util.CollectionUtils;
@@ -19,10 +19,11 @@ import java.util.concurrent.TimeUnit;
  * @since 2020/11/7
  **/
 @Slf4j
+@RequiredArgsConstructor
 public abstract class AbstractDelayQueueListen implements ApplicationRunner {
 
-    @Autowired
-    private Cache cache;
+    /** 缓存服务 */
+    private final Cache cache;
 
 
     /**

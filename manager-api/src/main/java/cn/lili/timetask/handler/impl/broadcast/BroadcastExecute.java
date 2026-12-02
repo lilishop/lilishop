@@ -2,7 +2,7 @@ package cn.lili.timetask.handler.impl.broadcast;
 
 import cn.lili.modules.goods.service.CommodityService;
 import cn.lili.timetask.handler.EveryHourExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,10 +12,11 @@ import org.springframework.stereotype.Component;
  * @since 2021/5/20 2:52 下午
  */
 @Component
+@RequiredArgsConstructor
 public class BroadcastExecute implements EveryHourExecute {
 
-    @Autowired
-    private CommodityService commodityService;
+    /** 直播商品库服务 */
+    private final CommodityService commodityService;
 
     @Override
     public void execute() {

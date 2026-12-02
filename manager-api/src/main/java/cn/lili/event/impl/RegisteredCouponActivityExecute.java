@@ -9,7 +9,7 @@ import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.promotion.entity.dto.CouponActivityTrigger;
 import cn.lili.modules.promotion.entity.enums.CouponActivityTypeEnum;
 import cn.lili.modules.promotion.service.CouponActivityService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,16 +19,15 @@ import org.springframework.stereotype.Component;
  * @since 2021/5/24 10:48 上午
  */
 @Component
+@RequiredArgsConstructor
 public class RegisteredCouponActivityExecute implements MemberRegisterEvent {
 
-    @Autowired
-    private CouponActivityService couponActivityService;
-
-
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private Cache cache;
+    /** 优惠券活动服务 */
+    private final CouponActivityService couponActivityService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 缓存服务 */
+    private final Cache cache;
 
     /**
      * 获取进行中的注册赠券的优惠券活动

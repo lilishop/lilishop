@@ -60,7 +60,6 @@ class FullDiscountExecuteGiftOrderTest {
      */
     @BeforeEach
     void setUp() {
-        execute = new FullDiscountExecute();
         orderService = mock(OrderService.class);
         orderItemService = mock(OrderItemService.class);
         goodsSkuService = mock(GoodsSkuService.class);
@@ -69,15 +68,18 @@ class FullDiscountExecuteGiftOrderTest {
         OrderLogService orderLogService = mock(OrderLogService.class);
         LiliMessageTemplate messageTemplate = mock(LiliMessageTemplate.class);
         MessageTopicProperties messageTopicProperties = mock(MessageTopicProperties.class);
-
-        ReflectionTestUtils.setField(execute, "orderService", orderService);
-        ReflectionTestUtils.setField(execute, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(execute, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(execute, "cardKeyService", cardKeyService);
-        ReflectionTestUtils.setField(execute, "cache", cache);
-        ReflectionTestUtils.setField(execute, "orderLogService", orderLogService);
-        ReflectionTestUtils.setField(execute, "liliMessageTemplate", messageTemplate);
-        ReflectionTestUtils.setField(execute, "messageTopicProperties", messageTopicProperties);
+        execute = new FullDiscountExecute(
+                cache,
+                null,
+                orderService,
+                orderItemService,
+                orderLogService,
+                null,
+                goodsSkuService,
+                cardKeyService,
+                messageTopicProperties,
+                messageTemplate
+        );
         when(messageTopicProperties.getOrderTopic()).thenReturn("order-topic");
         when(orderService.queryListByParams(any())).thenReturn(Collections.emptyList());
         ReflectionTestUtils.setField(SnowFlake.class, "snowflake", new Snowflake(1, 1));

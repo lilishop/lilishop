@@ -33,8 +33,8 @@ import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
 import cn.lili.modules.promotion.service.KanjiaActivityService;
 import cn.lili.modules.promotion.service.PointsGoodsService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
@@ -56,10 +56,8 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class StockUpdateExecute implements OrderStatusChangeEvent {
-
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
 
     /**
      * 出库失败消息
@@ -71,53 +69,39 @@ public class StockUpdateExecute implements OrderStatusChangeEvent {
     private static final long PAID_HANDLE_LOCK_SECONDS = 120L;
     private static final String PAID_HANDLE_LOCK_PREFIX = "order:paid:handle:";
     /**
-     * Redis
-     */
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
-    @Autowired
-    private DefaultRedisScript<Boolean> quantityScript;
-    /**
      * 分布式锁释放 Lua 脚本（比对 token 一致才删除，保证原子性）
      */
     private static final DefaultRedisScript<Long> UNLOCK_SCRIPT = new DefaultRedisScript<>(
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
             Long.class
     );
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    /**
-     * 规格商品
-     */
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    /**
-     * 促销商品
-     */
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache cache;
 
-    @Autowired
-    private KanjiaActivityService kanjiaActivityService;
-    @Autowired
-    private KanjiaActivityGoodsService kanjiaActivityGoodsService;
-    @Autowired
-    private PointsGoodsService pointsGoodsService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
-    @Autowired
-    private PickupCardService pickupCardService;
+    /** 提货卡订单关联服务 */
+    private final PickupCardOrderService pickupCardOrderService;
+    /** 字符串 Redis 模板 */
+    private final StringRedisTemplate stringRedisTemplate;
+    /** 库存扣减 Lua 脚本 */
+    private final DefaultRedisScript<Boolean> quantityScript;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 砍价活动服务 */
+    private final KanjiaActivityService kanjiaActivityService;
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
+    /** 积分商品服务 */
+    private final PointsGoodsService pointsGoodsService;
+    /** 电子卡券卡密服务 */
+    private final CardKeyService cardKeyService;
+    /** Spring 应用事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
+    /** 提货卡服务 */
+    private final PickupCardService pickupCardService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

@@ -6,7 +6,7 @@ import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.properties.StatisticsProperties;
 import cn.lili.modules.statistics.entity.vo.OnlineMemberVO;
 import cn.lili.timetask.handler.EveryHourExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -23,18 +23,13 @@ import java.util.stream.Collectors;
  * @since 2021-02-21 09:47
  */
 @Component
+@RequiredArgsConstructor
 public class OnlineMemberStatistics implements EveryHourExecute {
 
-    /**
-     * 缓存
-     */
-    @Autowired
-    private Cache<List<OnlineMemberVO>> cache;
-    /**
-     * 统计小时
-     */
-    @Autowired
-    private StatisticsProperties statisticsProperties;
+    /** 缓存服务 */
+    private final Cache<List<OnlineMemberVO>> cache;
+    /** 统计配置属性 */
+    private final StatisticsProperties statisticsProperties;
 
 
     @Override

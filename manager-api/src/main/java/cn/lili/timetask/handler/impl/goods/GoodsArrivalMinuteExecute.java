@@ -2,7 +2,7 @@ package cn.lili.timetask.handler.impl.goods;
 
 import cn.lili.modules.goods.service.GoodsArrivalNoticeService;
 import cn.lili.timetask.handler.EveryMinuteExecute;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,8 +11,15 @@ import org.springframework.stereotype.Component;
  * @since 2026-11-22
  */
 @Component
+@RequiredArgsConstructor
 public class GoodsArrivalMinuteExecute implements EveryMinuteExecute {
-    @Autowired private GoodsArrivalNoticeService service;
+
+    /** 商品到货提醒服务 */
+    private final GoodsArrivalNoticeService service;
+
     /** 执行有界批次，通知失败不影响库存事务。 */
-    @Override public void execute() { service.execute(); }
+    @Override
+    public void execute() {
+        service.execute();
+    }
 }

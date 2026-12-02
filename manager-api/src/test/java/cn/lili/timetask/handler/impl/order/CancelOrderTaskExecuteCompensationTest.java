@@ -40,14 +40,10 @@ class CancelOrderTaskExecuteCompensationTest {
 
     @BeforeEach
     void setUp() {
-        taskExecute = new CancelOrderTaskExecute();
         orderService = mock(OrderService.class);
         cashierSupport = mock(CashierSupport.class);
         paymentService = mock(PaymentService.class);
-
-        ReflectionTestUtils.setField(taskExecute, "orderService", orderService);
-        ReflectionTestUtils.setField(taskExecute, "cashierSupport", cashierSupport);
-        ReflectionTestUtils.setField(taskExecute, "paymentService", paymentService);
+        taskExecute = new CancelOrderTaskExecute(orderService, null, cashierSupport, paymentService);
     }
 
     /**

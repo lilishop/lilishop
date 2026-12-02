@@ -12,8 +12,8 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,10 +24,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class MemberCouponSignEverydayExecute implements EveryDayExecute {
 
-    @Autowired
-    private MemberCouponSignService memberCouponSignService;
+    /** 会员领券标记服务 */
+    private final MemberCouponSignService memberCouponSignService;
 
     /**
      * 将已过期的促销活动置为结束

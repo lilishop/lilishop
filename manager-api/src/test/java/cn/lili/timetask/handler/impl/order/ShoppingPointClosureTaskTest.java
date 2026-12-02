@@ -19,9 +19,8 @@ class ShoppingPointClosureTaskTest {
      */
     @Test
     void closesEntriesWithoutPointScanning() {
-        var task = new OrderEveryDayTaskExecute();
         var items = mock(OrderItemService.class);
-        ReflectionTestUtils.setField(task, "orderItemService", items);
+        var task = new OrderEveryDayTaskExecute(null, items, null, null, null, null, null);
         var setting = new OrderSetting();
         setting.setCloseAfterSale(7);
         task.closeAfterSale(setting);

@@ -30,11 +30,9 @@ class DistributionOrderExecutePaymentRewardsTest {
      */
     @BeforeEach
     void setUp() {
-        execute = new DistributionOrderExecute();
         distributionOrderService = mock(DistributionOrderService.class);
         distributionRewardService = mock(DistributionRewardService.class);
-        ReflectionTestUtils.setField(execute, "distributionOrderService", distributionOrderService);
-        ReflectionTestUtils.setField(execute, "distributionRewardService", distributionRewardService);
+        execute = new DistributionOrderExecute(distributionOrderService, distributionRewardService);
     }
 
     /**

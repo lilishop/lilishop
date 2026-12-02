@@ -7,8 +7,8 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.message.QueueMessage;
 import cn.lili.rocketmq.tags.StoreTagsEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,9 +20,11 @@ import java.util.List;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class StoreMessageListener {
-    @Autowired
-    private List<StoreSettingChangeEvent> storeSettingChangeEventList;
+
+    /** 店铺设置变更事件处理器列表 */
+    private final List<StoreSettingChangeEvent> storeSettingChangeEventList;
 
     public void onMessage(QueueMessage messageExt) {
         switch (StoreTagsEnum.valueOf(messageExt.getTags())){

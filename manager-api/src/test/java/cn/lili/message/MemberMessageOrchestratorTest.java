@@ -53,17 +53,18 @@ class MemberMessageOrchestratorTest {
      */
     @BeforeEach
     void setUp() {
-        orchestrator = new MemberMessageOrchestrator();
         noticeMessageService = mock(NoticeMessageService.class);
         smsUtil = mock(SmsUtil.class);
         wechatSceneMessageSender = mock(WechatSceneMessageSender.class);
         memberService = mock(MemberService.class);
         settingService = mock(SettingService.class);
-        ReflectionTestUtils.setField(orchestrator, "noticeMessageService", noticeMessageService);
-        ReflectionTestUtils.setField(orchestrator, "smsUtil", smsUtil);
-        ReflectionTestUtils.setField(orchestrator, "wechatSceneMessageSender", wechatSceneMessageSender);
-        ReflectionTestUtils.setField(orchestrator, "memberService", memberService);
-        ReflectionTestUtils.setField(orchestrator, "settingService", settingService);
+        orchestrator = new MemberMessageOrchestrator(
+                noticeMessageService,
+                smsUtil,
+                wechatSceneMessageSender,
+                memberService,
+                settingService
+        );
     }
 
     /**

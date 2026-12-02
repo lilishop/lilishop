@@ -5,8 +5,8 @@ import cn.lili.modules.promotion.service.CouponActivityService;
 import cn.lili.trigger.TimeTriggerExecutor;
 import cn.lili.trigger.message.CouponActivityMessage;
 import cn.lili.trigger.model.TimeExecuteConstant;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component(TimeExecuteConstant.COUPON_ACTIVITY_EXECUTOR)
+@RequiredArgsConstructor
 public class CouponActivityTriggerExecutor implements TimeTriggerExecutor {
 
-
-    @Autowired
-    private CouponActivityService couponActivityService;
+    /** 优惠券活动服务 */
+    private final CouponActivityService couponActivityService;
 
     @Override
     public void execute(Object object) {

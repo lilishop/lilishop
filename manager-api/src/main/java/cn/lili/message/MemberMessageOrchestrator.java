@@ -15,8 +15,8 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wechat.util.WechatSceneMessageSender;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,18 +29,19 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class MemberMessageOrchestrator {
 
-    @Autowired
-    private NoticeMessageService noticeMessageService;
-    @Autowired
-    private SmsUtil smsUtil;
-    @Autowired
-    private WechatSceneMessageSender wechatSceneMessageSender;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private SettingService settingService;
+    /** 站内信模板与发送服务 */
+    private final NoticeMessageService noticeMessageService;
+    /** 短信发送工具 */
+    private final SmsUtil smsUtil;
+    /** 微信场景消息发送器 */
+    private final WechatSceneMessageSender wechatSceneMessageSender;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
 
     /**
      * 编排分发会员场景消息

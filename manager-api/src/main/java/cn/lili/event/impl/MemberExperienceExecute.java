@@ -12,7 +12,7 @@ import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dto.OrderMessage;
 import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.service.OrderService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -22,17 +22,15 @@ import org.springframework.stereotype.Service;
  * @since 2021/5/16 11:16 下午
  */
 @Service
+@RequiredArgsConstructor
 public class MemberExperienceExecute implements MemberRegisterEvent, GoodsCommentCompleteEvent, OrderStatusChangeEvent {
 
-    @Autowired
-    private MemberExperienceService memberExperienceService;
-    @Autowired
-    private MemberShareRegisterService memberShareRegisterService;
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
+    /** 会员经验值服务 */
+    private final MemberExperienceService memberExperienceService;
+    /** 会员分享注册奖励服务 */
+    private final MemberShareRegisterService memberShareRegisterService;
+    /** 订单服务 */
+    private final OrderService orderService;
 
     /**
      * 客户注册赠送经验值

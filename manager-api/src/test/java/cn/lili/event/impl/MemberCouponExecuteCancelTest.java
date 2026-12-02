@@ -33,12 +33,9 @@ class MemberCouponExecuteCancelTest {
 
     @BeforeEach
     void setUp() {
-        memberCouponExecute = new MemberCouponExecute();
         orderService = mock(OrderService.class);
         memberCouponService = mock(MemberCouponService.class);
-
-        ReflectionTestUtils.setField(memberCouponExecute, "orderService", orderService);
-        ReflectionTestUtils.setField(memberCouponExecute, "memberCouponService", memberCouponService);
+        memberCouponExecute = new MemberCouponExecute(orderService, memberCouponService);
     }
 
     /**

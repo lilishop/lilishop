@@ -28,15 +28,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
  * @since 2026-11-05
  */
 class NoticeSendMessageListenerTest {
-    private final NoticeSendMessageListener listener = new NoticeSendMessageListener();
     private final MemberMessageService memberMessages = mock(MemberMessageService.class);
     private final StoreMessageService storeMessages = mock(StoreMessageService.class);
-
-    /** 初始化站内信服务的模拟依赖。 */
-    NoticeSendMessageListenerTest() {
-        ReflectionTestUtils.setField(listener, "memberMessageService", memberMessages);
-        ReflectionTestUtils.setField(listener, "storeMessageService", storeMessages);
-    }
+    private final NoticeSendMessageListener listener = new NoticeSendMessageListener(storeMessages, memberMessages, null, null);
 
     /** 旧任务和未知标签直接忽略，不解析载荷或触发消息投递。 */
     @ParameterizedTest

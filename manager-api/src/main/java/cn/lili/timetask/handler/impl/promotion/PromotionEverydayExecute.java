@@ -10,8 +10,8 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,15 +22,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class PromotionEverydayExecute implements EveryDayExecute {
 
-    @Autowired
-    private SettingService settingService;
-    /**
-     * 秒杀活动
-     */
-    @Autowired
-    private SeckillService seckillService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
+    /** 秒杀活动服务 */
+    private final SeckillService seckillService;
 
     /**
      * 将已过期的促销活动置为结束

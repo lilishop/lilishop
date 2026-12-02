@@ -29,9 +29,8 @@ class OrderStatusHandlerExecuteTest {
      */
     @BeforeEach
     void setUp() {
-        handler = new OrderStatusHandlerExecute();
         tradeService = mock(TradeService.class);
-        ReflectionTestUtils.setField(handler, "tradeService", tradeService);
+        handler = new OrderStatusHandlerExecute(tradeService, null, null, null);
     }
 
     /**

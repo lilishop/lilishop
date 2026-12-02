@@ -2,8 +2,8 @@ package cn.lili.timetask.handler.impl.distribution;
 
 import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
 import cn.lili.timetask.handler.EveryDayExecute;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,10 +14,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DistributionRelationExpireExecute implements EveryDayExecute {
 
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
+    /** 分销客户关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
 
     /**
      * 每日定时将过期的短期客户关系置为失效。

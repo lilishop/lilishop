@@ -7,8 +7,8 @@ import cn.lili.modules.promotion.service.PintuanService;
 import cn.lili.trigger.TimeTriggerExecutor;
 import cn.lili.trigger.message.PintuanOrderMessage;
 import cn.lili.trigger.model.TimeExecuteConstant;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,14 +20,13 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component(TimeExecuteConstant.PROMOTION_EXECUTOR)
+@RequiredArgsConstructor
 public class PromotionTimeTriggerExecutor implements TimeTriggerExecutor {
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private PintuanService pintuanService;
+
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 拼团活动服务 */
+    private final PintuanService pintuanService;
 
 
     @Override

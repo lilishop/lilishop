@@ -46,13 +46,10 @@ class MemberMessageOrchestratorExecuteTest {
      */
     @BeforeEach
     void setUp() {
-        execute = new MemberMessageOrchestratorExecute();
         orchestrator = mock(MemberMessageOrchestrator.class);
         orderService = mock(OrderService.class);
         memberService = mock(MemberService.class);
-        ReflectionTestUtils.setField(execute, "memberMessageOrchestrator", orchestrator);
-        ReflectionTestUtils.setField(execute, "orderService", orderService);
-        ReflectionTestUtils.setField(execute, "memberService", memberService);
+        execute = new MemberMessageOrchestratorExecute(orchestrator, orderService, memberService);
     }
 
     /**

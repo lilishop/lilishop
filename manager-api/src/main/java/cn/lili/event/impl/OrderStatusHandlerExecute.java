@@ -15,8 +15,8 @@ import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.order.service.TradeService;
 import cn.lili.modules.order.trade.entity.enums.AfterSaleStatusEnum;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -29,17 +29,17 @@ import java.util.List;
  **/
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class OrderStatusHandlerExecute implements TradeEvent, AfterSaleStatusChangeEvent {
 
-
-    @Autowired
-    private TradeService tradeService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private AfterSaleService afterSaleService;
+    /** 交易单服务 */
+    private final TradeService tradeService;
+    /** 订单明细服务 */
+    private final OrderItemService orderItemService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 售后业务服务 */
+    private final AfterSaleService afterSaleService;
 
     @Override
     public void orderCreate(TradeDTO tradeDTO) {

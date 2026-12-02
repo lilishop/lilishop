@@ -5,8 +5,8 @@ import cn.lili.cache.Cache;
 import cn.lili.trigger.model.TimeTriggerMsg;
 import cn.lili.trigger.util.DelayQueueTools;
 import cn.lili.common.utils.SpringContextUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,9 +17,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class TimeTriggerConsumer {
-    @Autowired
-    private Cache<Integer> cache;
+
+    /** 缓存服务 */
+    private final Cache<Integer> cache;
 
     public void onMessage(TimeTriggerMsg timeTriggerMsg) {
         try {
