@@ -91,7 +91,13 @@ class RetiredDiscountPromotionTest {
                 goodsService,
                 mock(KanjiaActivityGoodsService.class));
 
-        assertThat(service.getCurrentPromotion()).containsOnlyKeys("SECKILL");
+        Map<String, List<PromotionGoods>> result = service.getCurrentPromotion();
+        assertThat(result).doesNotContainKey("FLASH_DISCOUNT");
+        assertThat(result).containsOnlyKeys("SECKILL", "FULL_MINUS", "FULL_RATE", "FULL_GIFT");
+        assertThat(result.get("SECKILL")).containsExactly(active);
+        assertThat(result.get("FULL_MINUS")).isEmpty();
+        assertThat(result.get("FULL_RATE")).isEmpty();
+        assertThat(result.get("FULL_GIFT")).isEmpty();
     }
 
     /**

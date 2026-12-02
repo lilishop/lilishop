@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -70,6 +69,6 @@ class PickupCardRuleServiceImplTest {
         assertThat(result).extracting(PickupCardSkuVO::getId).containsExactly("removed", "sku");
         assertThat(result).extracting(PickupCardSkuVO::getAvailable).containsExactly(false, false);
         assertThat(result.get(0).getGoodsName()).contains("已失效");
-        assertThat(result.get(1).getPrice()).isEqualTo(12.5D);
+        assertThat(result.get(1).getPrice()).isEqualByComparingTo("12.50");
     }
 }
