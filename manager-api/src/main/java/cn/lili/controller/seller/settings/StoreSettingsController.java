@@ -19,7 +19,7 @@ import cn.lili.modules.wechat.util.WechatMpCodeUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,21 +36,15 @@ import jakarta.validation.Valid;
 @RestController
 @Tag(name = "店铺端,店铺设置接口")
 @RequestMapping("/store/settings/storeSettings")
+@RequiredArgsConstructor
 public class StoreSettingsController {
 
-    /**
-     * 店铺
-     */
-    @Autowired
-    private StoreService storeService;
-    /**
-     * 店铺详情
-     */
-    @Autowired
-    private StoreDetailService storeDetailService;
-
-    @Autowired
-    private WechatMpCodeUtil wechatMpCodeUtil;
+    /** 店铺服务 */
+    private final StoreService storeService;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
+    /** 微信小程序码生成工具 */
+    private final WechatMpCodeUtil wechatMpCodeUtil;
 
     @Operation(summary = "当前店铺首页小程序葵花码")
     @GetMapping("/mp-qrcode")

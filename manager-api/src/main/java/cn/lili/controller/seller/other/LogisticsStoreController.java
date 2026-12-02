@@ -18,7 +18,7 @@ import cn.lili.modules.system.service.SettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,16 +32,13 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,物流公司接口")
 @RequestMapping("/store/other/logistics")
+@RequiredArgsConstructor
 public class LogisticsStoreController {
 
-    /**
-     * 物流公司
-     */
-    @Autowired
-    private StoreLogisticsService storeLogisticsService;
-
-    @Autowired
-    private SettingService settingService;
+    /** 店铺物流配置服务 */
+    private final StoreLogisticsService storeLogisticsService;
+    /** 系统配置服务 */
+    private final SettingService settingService;
 
     @Operation(description = "获取商家物流公司列表，如果已选择则checked有值")
     @GetMapping

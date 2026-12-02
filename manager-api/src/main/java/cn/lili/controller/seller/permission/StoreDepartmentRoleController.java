@@ -8,7 +8,7 @@ import cn.lili.modules.permission.entity.dos.DepartmentRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,9 +23,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,部门角色接口")
 @RequestMapping("/store/departmentRole")
+@RequiredArgsConstructor
 public class StoreDepartmentRoleController {
-    @Autowired
-    private StoreDepartmentRoleService storeDepartmentRoleService;
+
+    /** 店铺部门角色服务 */
+    private final StoreDepartmentRoleService storeDepartmentRoleService;
 
     @GetMapping("/{departmentId}")
     @Operation(description = "查看部门拥有的角色")

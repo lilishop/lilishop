@@ -11,7 +11,7 @@ import cn.lili.modules.store.service.StoreDetailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,23 +30,15 @@ import java.util.List;
 @Tag(name = "店铺端,商品分类接口")
 @RequestMapping("/store/goods/category")
 @CacheConfig(cacheNames = "category")
+@RequiredArgsConstructor
 public class CategoryStoreController {
 
-    /**
-     * 分类
-     */
-    @Autowired
-    private CategoryService categoryService;
-    /**
-     * 分类品牌
-     */
-    @Autowired
-    private CategoryBrandService categoryBrandService;
-    /**
-     * 店铺详情
-     */
-    @Autowired
-    private StoreDetailService storeDetailService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
+    /** 分类品牌关联服务 */
+    private final CategoryBrandService categoryBrandService;
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
 
     @Operation(summary = "获取店铺经营的分类")
     @GetMapping("/all")

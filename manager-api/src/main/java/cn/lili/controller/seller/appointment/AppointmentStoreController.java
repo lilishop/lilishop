@@ -24,7 +24,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,10 +41,11 @@ import java.util.Map;
 @RestController
 @Tag(name = "店铺端,预约服务")
 @RequestMapping("/store/appointment")
+@RequiredArgsConstructor
 public class AppointmentStoreController {
 
-    @Autowired
-    private AppointmentService appointmentService;
+    /** 预约业务服务 */
+    private final AppointmentService appointmentService;
 
     @Operation(summary = "保存预约商品扩展设置")
     @PostMapping("/goods-ext")

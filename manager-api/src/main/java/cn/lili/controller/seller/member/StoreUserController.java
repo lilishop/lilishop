@@ -12,7 +12,7 @@ import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,12 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "店铺端,管理员接口")
 @RequestMapping("/store/member/user")
+@RequiredArgsConstructor
 public class StoreUserController {
-    @Autowired
-    private MemberService memberService;
 
-    @Autowired
-    private StoreService storeService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 店铺服务 */
+    private final StoreService storeService;
 
 
     @GetMapping("/info")

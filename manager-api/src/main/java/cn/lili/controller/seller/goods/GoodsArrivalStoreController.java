@@ -15,7 +15,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,8 +28,11 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 @Tag(name = "商家后台缺货登记")
 @RequestMapping("/store/goods/arrival-notice")
+@RequiredArgsConstructor
 public class GoodsArrivalStoreController {
-    @Autowired private GoodsArrivalManagementService service;
+
+    /** 缺货登记管理服务 */
+    private final GoodsArrivalManagementService service;
 
     /**
      * 查询本店SKU汇总。

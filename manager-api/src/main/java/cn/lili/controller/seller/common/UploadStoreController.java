@@ -19,8 +19,8 @@ import cn.lili.modules.file.service.FileDirectoryService;
 import cn.lili.modules.file.service.FileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -37,16 +37,17 @@ import java.util.Objects;
 @RestController
 @Tag(name = "文件上传接口")
 @RequestMapping("/store/common/upload")
+@RequiredArgsConstructor
 public class UploadStoreController {
 
-    @Autowired
-    private FileService fileService;
-    @Autowired
-    private FileDirectoryService fileDirectoryService;
-    @Autowired
-    private FilePluginFactory filePluginFactory;
-    @Autowired
-    private Cache cache;
+    /** 文件记录服务 */
+    private final FileService fileService;
+    /** 文件目录服务 */
+    private final FileDirectoryService fileDirectoryService;
+    /** 文件存储插件工厂 */
+    private final FilePluginFactory filePluginFactory;
+    /** 缓存服务 */
+    private final Cache cache;
 
     @Operation(summary = "文件上传")
     @PostMapping("/file")

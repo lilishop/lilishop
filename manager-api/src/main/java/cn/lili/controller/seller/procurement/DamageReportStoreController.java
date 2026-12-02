@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,12 +31,13 @@ import java.util.Map;
 @RestController
 @Tag(name = "店铺端,报损单接口")
 @RequestMapping("/store/procurement/damage-report")
+@RequiredArgsConstructor
 public class DamageReportStoreController {
 
-    @Autowired
-    private DamageReportService damageReportService;
-    @Autowired
-    private DamageReportItemService damageReportItemService;
+    /** 报损单服务 */
+    private final DamageReportService damageReportService;
+    /** 报损单明细服务 */
+    private final DamageReportItemService damageReportItemService;
 
     @Operation(summary = "新建报损单")
     @PostMapping

@@ -17,7 +17,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,13 +31,13 @@ import java.util.List;
 @RestController
 @Tag(name = "文件管理接口")
 @RequestMapping("/store/common/file")
+@RequiredArgsConstructor
 public class FileStoreController {
 
-    @Autowired
-    private FileService fileService;
-
-    @Autowired
-    private Cache cache;
+    /** 文件记录服务 */
+    private final FileService fileService;
+    /** 缓存服务 */
+    private final Cache cache;
 
     @Operation(summary = "获取自己的图片资源")
     @GetMapping

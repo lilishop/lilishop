@@ -17,7 +17,7 @@ import cn.lili.modules.verification.service.VerificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,19 +33,15 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "店铺端,商家登录接口 ")
 @RequestMapping("/store/passport/login")
+@RequiredArgsConstructor
 public class StorePassportController {
 
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
-
-    @Autowired
-    private SmsUtil smsUtil;
-
-    @Autowired
-    private VerificationService verificationService;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 短信发送工具 */
+    private final SmsUtil smsUtil;
+    /** 验证码校验服务 */
+    private final VerificationService verificationService;
 
     @Operation(description = "登录接口")
     @Parameter(name = "username", description = "用户名", required = true)

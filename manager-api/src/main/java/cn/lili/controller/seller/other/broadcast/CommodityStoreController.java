@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,10 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,直播商品接口")
 @RequestMapping("/store/broadcast/commodity")
+@RequiredArgsConstructor
 public class CommodityStoreController {
 
-    @Autowired
-    private CommodityService commodityService;
+    /** 直播商品库服务 */
+    private final CommodityService commodityService;
 
     @Operation(description = "获取店铺直播商品列表")
     @Parameter(name = "name", description = "商品名称", required = false)

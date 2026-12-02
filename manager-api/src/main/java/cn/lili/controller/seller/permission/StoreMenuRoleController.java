@@ -9,7 +9,7 @@ import cn.lili.modules.permission.service.RoleMenuService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,9 +24,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,角色菜单接口")
 @RequestMapping("/store/roleMenu")
+@RequiredArgsConstructor
 public class StoreMenuRoleController {
-    @Autowired
-    private StoreMenuRoleService storeMenuRoleService;
+
+    /** 店铺角色菜单关联服务 */
+    private final StoreMenuRoleService storeMenuRoleService;
 
     @Operation(description = "查看某角色拥有到菜单")
     @Parameter(name = "roleId", description = "角色ID", required = true)

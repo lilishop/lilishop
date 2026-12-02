@@ -23,7 +23,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,14 +42,15 @@ import java.util.stream.Collectors;
 @RestController
 @Tag(name = "店铺端,拼团管理接口")
 @RequestMapping("/store/promotion/pintuan")
+@RequiredArgsConstructor
 public class PintuanStoreController {
 
-    @Autowired
-    private PintuanService pintuanService;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 拼团活动服务 */
+    private final PintuanService pintuanService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
 
     @GetMapping

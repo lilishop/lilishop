@@ -26,8 +26,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,30 +48,19 @@ import java.util.List;
 @RestController
 @RequestMapping("/store/order/order")
 @Tag(name = "店铺端,订单接口")
+@RequiredArgsConstructor
 public class OrderStoreController {
 
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    /**
-     * 物流公司
-     */
-    @Autowired
-    private StoreLogisticsService storeLogisticsService;
-
-    /**
-     * 快递
-     */
-    @Autowired
-    private LogisticsService logisticsService;
-
-    @Autowired
-    private OrderPackageService orderPackageService;
-
-    @Autowired
-    private CardKeyService cardKeyService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 店铺物流配置服务 */
+    private final StoreLogisticsService storeLogisticsService;
+    /** 物流公司服务 */
+    private final LogisticsService logisticsService;
+    /** 订单包裹服务 */
+    private final OrderPackageService orderPackageService;
+    /** 电子卡券卡密服务 */
+    private final CardKeyService cardKeyService;
 
 
     @Operation(description = "查询订单列表")

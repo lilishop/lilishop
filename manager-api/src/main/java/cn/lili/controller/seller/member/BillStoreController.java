@@ -16,7 +16,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,13 +30,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 @Tag(name = "店铺端,结算单接口")
 @RequestMapping("/store/order/bill")
+@RequiredArgsConstructor
 public class BillStoreController {
 
-    @Autowired
-    private BillService billService;
-
-    @Autowired
-    private StoreFlowService storeFlowService;
+    /** 商家结算单服务 */
+    private final BillService billService;
+    /** 店铺流水服务 */
+    private final StoreFlowService storeFlowService;
 
     @Operation(summary = "获取结算单分页")
     @GetMapping("/getByPage")

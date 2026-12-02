@@ -9,7 +9,7 @@ import cn.lili.modules.distribution.service.DistributionOrderService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,10 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "店铺端,分销订单接口")
 @RequestMapping("/store/distribution/order")
+@RequiredArgsConstructor
 public class DistributionOrderStoreController {
 
-    @Autowired
-    private DistributionOrderService distributionOrderService;
+    /** 分销订单服务 */
+    private final DistributionOrderService distributionOrderService;
 
     @Operation(description = "获取分销订单列表")
     @GetMapping

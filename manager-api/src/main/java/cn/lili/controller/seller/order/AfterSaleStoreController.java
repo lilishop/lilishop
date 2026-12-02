@@ -18,7 +18,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.Min;
@@ -34,10 +34,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,售后管理接口")
 @RequestMapping("/store/order/afterSale")
+@RequiredArgsConstructor
 public class AfterSaleStoreController {
 
-    @Autowired
-    private AfterSaleService afterSaleService;
+    /** 售后业务服务 */
+    private final AfterSaleService afterSaleService;
 
     @Operation(summary = "查看售后服务详情")
     @Parameter(name = "sn", description = "售后单号", required = true)

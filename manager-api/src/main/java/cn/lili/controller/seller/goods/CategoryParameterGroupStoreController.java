@@ -5,7 +5,7 @@ import cn.lili.modules.goods.service.ParametersService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,10 +22,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,分类绑定参数管理接口")
 @RequestMapping("/store/goods/categoryParameters")
+@RequiredArgsConstructor
 public class CategoryParameterGroupStoreController {
 
-    @Autowired
-    private ParametersService parametersService;
+    /** 商品分类参数服务 */
+    private final ParametersService parametersService;
 
     @Operation(summary = "查询某分类下绑定的参数信息")
     @GetMapping("/{category_id}")

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,12 +23,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "短信验证码接口")
 @RequestMapping("/store/common/sms")
+@RequiredArgsConstructor
 public class SmsStoreController {
 
-    @Autowired
-    private SmsUtil smsUtil;
-    @Autowired
-    private VerificationService verificationService;
+    /** 短信发送工具 */
+    private final SmsUtil smsUtil;
+    /** 验证码校验服务 */
+    private final VerificationService verificationService;
 
     @LimitPoint(name = "sms_send", key = "sms")
     @Parameters({

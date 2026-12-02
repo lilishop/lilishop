@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -26,13 +26,11 @@ import jakarta.validation.Valid;
 @RestController
 @Tag(name = "店铺端,商家地址（自提点）接口")
 @RequestMapping("/store/member/storeAddress")
+@RequiredArgsConstructor
 public class StoreAddressController {
 
-    /**
-     * 店铺自提点
-     */
-    @Autowired
-    private StoreAddressService storeAddressService;
+    /** 店铺自提点地址服务 */
+    private final StoreAddressService storeAddressService;
 
     @Operation(description = "获取商家自提点分页")
     @GetMapping

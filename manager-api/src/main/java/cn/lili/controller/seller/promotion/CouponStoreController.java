@@ -20,7 +20,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -35,12 +35,13 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,优惠券接口")
 @RequestMapping("/store/promotion/coupon")
+@RequiredArgsConstructor
 public class CouponStoreController {
 
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private MemberCouponService memberCouponService;
+    /** 优惠券服务 */
+    private final CouponService couponService;
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
 
     @Operation(description = "获取优惠券列表")
     @Parameter(name = "queryParam", description = "优惠券查询参数")

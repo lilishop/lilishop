@@ -9,7 +9,7 @@ import cn.lili.modules.search.entity.dos.GoodsIndex;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,13 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "商家端,浏览历史接口")
 @RequestMapping("/store/member/footprint")
+@RequiredArgsConstructor
 public class FootprintStoreController {
 
-    /**
-     * 客户足迹
-     */
-    @Autowired
-    private FootprintService footprintService;
+    /** 客户浏览足迹服务 */
+    private final FootprintService footprintService;
 
     @Operation(summary = "分页获取")
     @GetMapping

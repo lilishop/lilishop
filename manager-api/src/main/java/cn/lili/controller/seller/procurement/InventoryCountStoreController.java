@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,12 +28,13 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,盘点单接口")
 @RequestMapping("/store/procurement/inventory-count")
+@RequiredArgsConstructor
 public class InventoryCountStoreController {
 
-    @Autowired
-    private InventoryCountService inventoryCountService;
-    @Autowired
-    private InventoryCountItemService inventoryCountItemService;
+    /** 盘点单服务 */
+    private final InventoryCountService inventoryCountService;
+    /** 盘点单明细服务 */
+    private final InventoryCountItemService inventoryCountItemService;
 
     @Operation(summary = "新建盘点单")
     @PostMapping

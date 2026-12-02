@@ -17,7 +17,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,13 +34,15 @@ import java.util.stream.Collectors;
 @RestController
 @Tag(name = "店铺端,秒杀活动接口")
 @RequestMapping("/store/promotion/seckill")
+@RequiredArgsConstructor
 public class SeckillStoreController {
-    @Autowired
-    private SeckillService seckillService;
-    @Autowired
-    private SeckillApplyService seckillApplyService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+
+    /** 秒杀活动服务 */
+    private final SeckillService seckillService;
+    /** 秒杀活动申请服务 */
+    private final SeckillApplyService seckillApplyService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @GetMapping
     @Operation(description = "获取秒杀活动列表")

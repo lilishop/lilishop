@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
@@ -29,13 +29,13 @@ import jakarta.validation.Valid;
 @RestController
 @Tag(name = "店铺端,发票接口")
 @RequestMapping("/store/trade/receipt")
+@RequiredArgsConstructor
 public class ReceiptStoreController {
 
-    @Autowired
-    private ReceiptService receiptService;
-
-    @Autowired
-    private OrderService orderService;
+    /** 发票服务 */
+    private final ReceiptService receiptService;
+    /** 订单服务 */
+    private final OrderService orderService;
 
     @Operation(description = "分页获取")
     @Parameter(name = "page", description = "分页参数")

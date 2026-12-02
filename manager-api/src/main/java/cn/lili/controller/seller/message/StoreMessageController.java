@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -29,13 +29,11 @@ import java.util.Map;
 @RestController
 @Tag(name = "店铺端,消息接口")
 @RequestMapping("/store/message/storeMessage")
+@RequiredArgsConstructor
 public class StoreMessageController {
 
-    /**
-     * 商家消息
-     */
-    @Autowired
-    private StoreMessageService storeMessageService;
+    /** 商家站内信服务 */
+    private final StoreMessageService storeMessageService;
 
     @Operation(summary = "获取商家消息")
     @Parameter(name = "status", description = "状态", required = true)

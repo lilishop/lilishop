@@ -13,7 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -30,10 +30,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,分销商品接口")
 @RequestMapping("/store/distribution/goods")
+@RequiredArgsConstructor
 public class DistributionGoodsStoreController {
 
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
 
     @Operation(description = "获取分销员商品列表")
     @GetMapping

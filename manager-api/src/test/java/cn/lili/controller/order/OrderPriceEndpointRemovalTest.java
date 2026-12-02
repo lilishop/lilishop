@@ -35,7 +35,7 @@ class OrderPriceEndpointRemovalTest {
      */
     @Test
     void sellerPriceEndpointIsUnavailable() throws Exception {
-        MockMvcBuilders.standaloneSetup(new OrderStoreController()).build()
+        MockMvcBuilders.standaloneSetup(new OrderStoreController(null, null, null, null, null)).build()
                 .perform(put("/store/order/order/update/SN-2001/price").param("orderPrice", "0.01"))
                 .andExpect(status().isNotFound());
     }

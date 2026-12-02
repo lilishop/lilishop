@@ -13,7 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,12 +27,13 @@ import java.util.List;
 @Tag(name = "店铺端,采购入库接口")
 @RestController
 @RequestMapping("/store/procurement/inbound")
+@RequiredArgsConstructor
 public class ProcurementInboundStoreController {
 
-    @Autowired
-    private ProcurementInboundService procurementInboundService;
-    @Autowired
-    private ProcurementInboundItemService procurementInboundItemService;
+    /** 采购入库单服务 */
+    private final ProcurementInboundService procurementInboundService;
+    /** 采购入库单明细服务 */
+    private final ProcurementInboundItemService procurementInboundItemService;
 
     @Operation(summary = "创建入库单")
     @PostMapping

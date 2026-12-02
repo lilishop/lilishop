@@ -33,8 +33,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -55,18 +55,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @Tag(name = "店铺端,商品接口")
 @RequestMapping("/store/goods/goods")
+@RequiredArgsConstructor
 public class GoodsStoreController {
 
-    /**
-     * 商品
-     */
-    @Autowired
-    private GoodsService goodsService;
-    /**
-     * 商品sku
-     */
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
 
     @Operation(summary = "分页获取商品列表")

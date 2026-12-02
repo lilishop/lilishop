@@ -13,7 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -28,10 +28,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "店铺端,页面设置管理接口")
 @RequestMapping("/store/settings/pageData")
+@RequiredArgsConstructor
 public class PageDataStoreController {
 
-    @Autowired
-    private PageDataService pageDataService;
+    /** 装修页面数据服务 */
+    private final PageDataService pageDataService;
 
     @Operation(description = "页面列表")
     @Parameter(name = "pageClientType", description = "客户端类型", required = true)

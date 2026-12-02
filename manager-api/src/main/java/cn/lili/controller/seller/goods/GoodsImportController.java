@@ -10,7 +10,7 @@ import cn.lili.modules.goods.service.GoodsImportService;
 import cn.lili.modules.goods.service.GoodsImportV2Service;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,11 +24,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Tag(name = "商品导入")
 @RestController
 @RequestMapping("/store/goods/import")
+@RequiredArgsConstructor
 public class GoodsImportController {
-    @Autowired
-    private GoodsImportService goodsImportService;
-    @Autowired
-    private GoodsImportV2Service goodsImportV2Service;
+
+    /** 商品批量导入服务 */
+    private final GoodsImportService goodsImportService;
+    /** 商品批量导入 V2 服务 */
+    private final GoodsImportV2Service goodsImportV2Service;
 
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

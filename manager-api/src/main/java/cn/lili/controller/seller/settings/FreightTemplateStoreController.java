@@ -9,7 +9,7 @@ import cn.lili.modules.store.service.FreightTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -24,10 +24,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,运费模板接口")
 @RequestMapping("/store/setting/freightTemplate")
+@RequiredArgsConstructor
 public class FreightTemplateStoreController {
 
-    @Autowired
-    private FreightTemplateService freightTemplateService;
+    /** 运费模板服务 */
+    private final FreightTemplateService freightTemplateService;
 
     @Operation(description = "商家运费模板列表")
     @GetMapping

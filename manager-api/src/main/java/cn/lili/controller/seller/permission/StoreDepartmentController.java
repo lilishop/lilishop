@@ -10,7 +10,7 @@ import cn.lili.modules.member.service.StoreDepartmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,9 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,部门管理接口")
 @RequestMapping("/store/department")
+@RequiredArgsConstructor
 public class StoreDepartmentController {
-    @Autowired
-    private StoreDepartmentService storeDepartmentService;
+
+    /** 店铺部门服务 */
+    private final StoreDepartmentService storeDepartmentService;
 
     @GetMapping("/{id}")
     @Operation(description = "查看部门详情")

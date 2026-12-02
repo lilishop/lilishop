@@ -9,7 +9,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -21,10 +21,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "店铺端,出入库原因接口")
 @RestController
 @RequestMapping("/store/procurement/reason")
+@RequiredArgsConstructor
 public class StockReasonStoreController {
 
-    @Autowired
-    private StockReasonService stockReasonService;
+    /** 出入库原因服务 */
+    private final StockReasonService stockReasonService;
 
     @Operation(summary = "出入库原因列表")
     @GetMapping

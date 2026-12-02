@@ -22,8 +22,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -45,12 +45,13 @@ import java.util.List;
 @RequestMapping("/store/clerk")
 @Transactional(rollbackFor = Exception.class)
 @Validated
+@RequiredArgsConstructor
 public class ClerkStoreController {
 
-    @Autowired
-    private ClerkService clerkService;
-    @Autowired
-    private MemberService memberService;
+    /** 店铺店员服务 */
+    private final ClerkService clerkService;
+    /** 会员服务 */
+    private final MemberService memberService;
 
 
     @GetMapping

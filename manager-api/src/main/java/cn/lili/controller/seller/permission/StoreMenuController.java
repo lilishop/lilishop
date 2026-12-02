@@ -12,8 +12,8 @@ import cn.lili.modules.permission.service.MenuService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;  
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,10 +29,11 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,菜单管理接口")
 @RequestMapping("/store/menu")
+@RequiredArgsConstructor
 public class StoreMenuController {
 
-    @Autowired
-    private StoreMenuService storeMenuService;
+    /** 店铺菜单服务 */
+    private final StoreMenuService storeMenuService;
 
 
     @Operation(description = "获取所有菜单")

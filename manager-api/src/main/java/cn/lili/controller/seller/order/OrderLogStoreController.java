@@ -9,8 +9,7 @@ import cn.lili.modules.order.trade.service.OrderLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,13 +26,13 @@ import java.util.List;
 @RestController
 @Tag(name = "店铺端,订单日志接口")
 @RequestMapping("/store/order/orderLog")
+@RequiredArgsConstructor
 public class OrderLogStoreController {
 
-    @Autowired
-    private OrderLogService orderLogService;
-
-    @Autowired
-    private OrderService orderService;
+    /** 订单操作日志服务 */
+    private final OrderLogService orderLogService;
+    /** 订单服务 */
+    private final OrderService orderService;
 
     @Operation(description = "通过订单编号获取订单日志")
     @Parameter(name = "orderSn", description = "订单编号", required = true)

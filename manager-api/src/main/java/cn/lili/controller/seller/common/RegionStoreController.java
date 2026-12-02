@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,10 +22,11 @@ import java.util.List;
 @RestController
 @Tag(name = "地址信息接口")
 @RequestMapping("/store/common/region")
+@RequiredArgsConstructor
 public class RegionStoreController {
 
-    @Autowired
-    private RegionService regionService;
+    /** 行政区划服务 */
+    private final RegionService regionService;
 
     @Operation(summary = "点地图获取地址信息")
     @Parameters({

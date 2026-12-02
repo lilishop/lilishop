@@ -11,7 +11,7 @@ import cn.lili.modules.statistics.service.StoreFlowStatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,13 +27,13 @@ import java.util.List;
 @Tag(name = "店铺端,首页统计接口")
 @RestController
 @RequestMapping("/store/statistics/index")
+@RequiredArgsConstructor
 public class IndexStatisticsStoreController {
 
-
-    @Autowired
-    private StoreFlowStatisticsService storeFlowStatisticsService;
-    @Autowired
-    private IndexStatisticsService indexStatisticsService;
+    /** 店铺流水商品统计服务 */
+    private final StoreFlowStatisticsService storeFlowStatisticsService;
+    /** 首页概览统计服务 */
+    private final IndexStatisticsService indexStatisticsService;
 
     @Operation(description = "获取统计列表,排行前一百的数据")
     @Parameter(name = "statisticsQueryParam", description = "商品统计查询参数", required = true)
