@@ -13,7 +13,7 @@ import cn.lili.modules.distribution.service.DistributionBuyerOrderService;
 import cn.lili.modules.distribution.support.DistributionInviteRangeSupport;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -27,13 +27,14 @@ import java.util.List;
  * @since 2026-07-28
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionBuyerOrderServiceImpl implements DistributionBuyerOrderService {
 
     private static final String ORDER_TYPE_INVITE = "INVITE";
     private static final String ORDER_TYPE_PROMOTION = "PROMOTION";
 
-    @Autowired
-    private DistributionBuyerOrderMapper buyerOrderMapper;
+    /** 分销员订单查询数据访问层 */
+    private final DistributionBuyerOrderMapper buyerOrderMapper;
 
     /**
      * 分页查询推广/邀请订单及汇总佣金。

@@ -27,7 +27,6 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,18 +45,46 @@ import java.util.stream.Collectors;
 @Service
 public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMapper, Coupon> implements CouponService {
 
-    @Autowired
-    private GoodsSkuReadSupport skuReads;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private MemberCouponService memberCouponService;
-    @Autowired
-    private CouponPromotionReferenceSupport couponReferences;
-    @Autowired
-    private CouponReceiveSupport couponReceive;
-    @Autowired
-    private CouponActivityItemService couponActivityItemService;
+    /** 商品规格只读支撑组件 */
+    private final GoodsSkuReadSupport skuReads;
+
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
+
+    /** 优惠券满额引用校验支撑组件 */
+    private final CouponPromotionReferenceSupport couponReferences;
+
+    /** 优惠券领取支撑组件 */
+    private final CouponReceiveSupport couponReceive;
+
+    /** 优惠券活动关联项服务 */
+    private final CouponActivityItemService couponActivityItemService;
+
+    /**
+     * 构造优惠券活动服务。
+     *
+     * @param couponMapper              优惠券持久层
+     * @param promotionGoodsService     促销商品服务
+     * @param skuReads                  商品规格只读支撑组件
+     * @param memberCouponService       会员优惠券服务
+     * @param couponReferences          优惠券满额引用校验支撑组件
+     * @param couponReceive             优惠券领取支撑组件
+     * @param couponActivityItemService 优惠券活动关联项服务
+     */
+    public CouponServiceImpl(CouponMapper couponMapper,
+                             PromotionGoodsService promotionGoodsService,
+                             GoodsSkuReadSupport skuReads,
+                             MemberCouponService memberCouponService,
+                             CouponPromotionReferenceSupport couponReferences,
+                             CouponReceiveSupport couponReceive,
+                             CouponActivityItemService couponActivityItemService) {
+        super(couponMapper, promotionGoodsService);
+        this.skuReads = skuReads;
+        this.memberCouponService = memberCouponService;
+        this.couponReferences = couponReferences;
+        this.couponReceive = couponReceive;
+        this.couponActivityItemService = couponActivityItemService;
+    }
 
     /**
      * 领取优惠券
@@ -248,25 +275,6 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
         this.checkCouponScope((CouponVO) coupon);
     }
 
-    /**
-     * 校验优惠券金额为有效十进制数值、不超过99999999元且最多两位小数。
-     *
-     * @param amount 待校验金额，单位元
-     * @param allowZero 是否允许零金额
-     * @return 金额符合范围及精度要求时为true
-     */
-    private boolean validCouponAmount(BigDecimal amount, boolean allowZero) {
-        if (amount == null) {
-            return false;
-        }
-        int cmpZero = amount.compareTo(BigDecimal.ZERO);
-        if (allowZero ? cmpZero < 0 : cmpZero <= 0) {
-            return false;
-        }
-        return amount.compareTo(new BigDecimal("99999999")) <= 0
-                && amount.stripTrailingZeros().scale() <= 2;
-    }
-
     @Override
     public void checkStatus(Coupon promotions) {
         super.checkStatus(promotions);
@@ -293,11 +301,6 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
         return result;
     }
 
-    /**
-     * 更新商品索引优惠券信息
-     *
-     * @param promotions 优惠券信息
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGoodsIndex(Coupon promotions) {
@@ -307,6 +310,25 @@ public class CouponServiceImpl extends AbstractPromotionsServiceImpl<CouponMappe
     @Override
     public PromotionTypeEnum getPromotionType() {
         return PromotionTypeEnum.COUPON;
+    }
+
+    /**
+     * 校验优惠券金额为有效十进制数值、不超过99999999元且最多两位小数。
+     *
+     * @param amount    待校验金额，单位元
+     * @param allowZero 是否允许零金额
+     * @return 金额符合范围及精度要求时为true
+     */
+    private boolean validCouponAmount(BigDecimal amount, boolean allowZero) {
+        if (amount == null) {
+            return false;
+        }
+        int cmpZero = amount.compareTo(BigDecimal.ZERO);
+        if (allowZero ? cmpZero < 0 : cmpZero <= 0) {
+            return false;
+        }
+        return amount.compareTo(new BigDecimal("99999999")) <= 0
+                && amount.stripTrailingZeros().scale() <= 2;
     }
 
     /**

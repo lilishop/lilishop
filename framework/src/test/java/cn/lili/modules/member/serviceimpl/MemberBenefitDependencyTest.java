@@ -56,6 +56,8 @@ class MemberBenefitDependencyTest {
             context.registerBean(MemberCouponService.class, () -> mock(MemberCouponService.class));
             context.registerBean(StoreService.class, () -> mock(StoreService.class));
             context.registerBean(GoodsSkuService.class, () -> mock(GoodsSkuService.class));
+            context.registerBean(cn.lili.modules.goods.service.CategoryService.class, () -> mock(cn.lili.modules.goods.service.CategoryService.class));
+            context.registerBean(cn.lili.modules.goods.service.BrandService.class, () -> mock(cn.lili.modules.goods.service.BrandService.class));
             context.registerBean(SettingService.class, () -> mock(SettingService.class));
             var transactions = mock(PlatformTransactionManager.class);
             when(transactions.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());

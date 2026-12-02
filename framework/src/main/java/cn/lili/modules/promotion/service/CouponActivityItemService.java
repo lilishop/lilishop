@@ -2,8 +2,8 @@ package cn.lili.modules.promotion.service;
 
 import cn.lili.modules.promotion.entity.dos.CouponActivityItem;
 import cn.lili.modules.promotion.entity.vos.CouponActivityItemVO;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -12,7 +12,15 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2021/5/20 6:10 下午
  */
-public interface CouponActivityItemService extends IService<CouponActivityItem> {
+public interface CouponActivityItemService {
+
+    /**
+     * 批量保存优惠券活动关联优惠券项。
+     *
+     * @param entities 优惠券活动项集合
+     * @return 是否保存成功
+     */
+    boolean saveBatch(Collection<CouponActivityItem> entities);
 
     /**
      * 获取优惠券活动关联优惠券列表

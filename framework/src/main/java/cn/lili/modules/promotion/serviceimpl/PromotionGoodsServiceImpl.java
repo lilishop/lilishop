@@ -23,12 +23,12 @@ import cn.lili.modules.system.aspect.annotation.SystemLogPoint;
 import cn.lili.mybatis.util.PageUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,18 +43,63 @@ import java.util.stream.Collectors;
  * @since 2021/3/18 9:22 上午
  */
 @Service
-public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper, PromotionGoods> implements PromotionGoodsService {
+@RequiredArgsConstructor
+public class PromotionGoodsServiceImpl implements PromotionGoodsService {
 
     private static final String SKU_ID_COLUMN = "sku_id";
 
-    @Autowired
-    private SeckillApplySalesSupport seckillApplySales;
-    @Autowired
-    private SkuPromotionQuerySupport skuPromotionQueries;
-    @Autowired
-    private GoodsIndexService goodsIndexService;
-    @Autowired
-    private Cache cache;
+    /** 促销商品持久层 */
+    private final PromotionGoodsMapper promotionGoodsMapper;
+
+    /** 秒杀申请销量回写支撑组件 */
+    private final SeckillApplySalesSupport seckillApplySales;
+
+    /** 商品规格促销查询支撑组件 */
+    private final SkuPromotionQuerySupport skuPromotionQueries;
+
+    /** 商品检索索引服务 */
+    private final GoodsIndexService goodsIndexService;
+
+    /** 缓存服务 */
+    private final Cache cache;
+
+    @Override
+    public boolean save(PromotionGoods entity) {
+        return promotionGoodsMapper.insert(entity) > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveBatch(Collection<PromotionGoods> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return true;
+        }
+        for (PromotionGoods entity : entities) {
+            promotionGoodsMapper.insert(entity);
+        }
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean saveOrUpdateBatch(Collection<PromotionGoods> entities) {
+        if (entities == null || entities.isEmpty()) {
+            return true;
+        }
+        for (PromotionGoods entity : entities) {
+            if (entity.getId() == null || entity.getId().isBlank() || promotionGoodsMapper.selectById(entity.getId()) == null) {
+                promotionGoodsMapper.insert(entity);
+            } else {
+                promotionGoodsMapper.updateById(entity);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean update(Wrapper<PromotionGoods> updateWrapper) {
+        return promotionGoodsMapper.update(null, updateWrapper) > 0;
+    }
 
     @Override
     public List<PromotionGoods> findSkuValidPromotion(String skuId, String storeIds) {
@@ -69,59 +114,35 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
                 .or(n -> n.eq("scope_type", PromotionsScopeTypeEnum.ALL.name()))
                 .or(n -> n.and(k -> k.eq("scope_type", PromotionsScopeTypeEnum.PORTION_GOODS_CATEGORY.name()))));
         queryWrapper.and(i -> i.or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START)).or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.NEW)));
-        return this.list(queryWrapper);
+        return promotionGoodsMapper.selectList(queryWrapper);
     }
 
     @Override
     public Page<PromotionGoods> pageFindAll(PromotionGoodsSearchParams searchParams, PageVO pageVo) {
-        return this.page(PageUtil.initPage(pageVo), searchParams.queryWrapper());
+        return promotionGoodsMapper.selectPage(PageUtil.initPage(pageVo), searchParams.queryWrapper());
     }
 
-    /**
-     * 获取促销商品信息
-     *
-     * @param searchParams 查询参数
-     * @return 促销商品列表
-     */
     @Override
     public List<PromotionGoods> listFindAll(PromotionGoodsSearchParams searchParams) {
-        return this.list(searchParams.queryWrapper());
+        return promotionGoodsMapper.selectList(searchParams.queryWrapper());
     }
 
-    /**
-     * 获取促销商品信息
-     *
-     * @param searchParams 查询参数
-     * @return 促销商品信息
-     */
     @Override
     public PromotionGoods getPromotionsGoods(PromotionGoodsSearchParams searchParams) {
-        return this.getOne(searchParams.queryWrapper(), false);
+        List<PromotionGoods> list = promotionGoodsMapper.selectList(searchParams.queryWrapper());
+        return list == null || list.isEmpty() ? null : list.get(0);
     }
 
-    /**
-     * 获取当前有效时间特定促销类型的促销商品信息
-     *
-     * @param skuId          查询参数
-     * @param promotionTypes 特定促销类型
-     * @return 促销商品信息
-     */
     @Override
     public PromotionGoods getValidPromotionsGoods(String skuId, List<String> promotionTypes) {
         QueryWrapper<PromotionGoods> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(SKU_ID_COLUMN, skuId);
         queryWrapper.in("promotion_type", promotionTypes);
         queryWrapper.and(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START));
-        return this.getOne(queryWrapper, false);
+        List<PromotionGoods> list = promotionGoodsMapper.selectList(queryWrapper);
+        return list == null || list.isEmpty() ? null : list.get(0);
     }
 
-    /**
-     * 获取当前有效时间特定促销类型的促销商品价格
-     *
-     * @param skuId          skuId
-     * @param promotionTypes 特定促销类型
-     * @return 促销商品价格
-     */
     @Override
     public BigDecimal getValidPromotionsGoodsPrice(String skuId, List<String> promotionTypes) {
         return skuPromotionQueries.getValidPromotionsGoodsPrice(skuId, promotionTypes);
@@ -130,9 +151,9 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
     @Override
     public Integer findInnerOverlapPromotionGoods(String promotionType, String skuId, Date startTime, Date endTime, String promotionId) {
         if (promotionId != null) {
-            return this.baseMapper.selectInnerOverlapPromotionGoodsWithout(promotionType, skuId, startTime, endTime, promotionId);
+            return promotionGoodsMapper.selectInnerOverlapPromotionGoodsWithout(promotionType, skuId, startTime, endTime, promotionId);
         } else {
-            return this.baseMapper.selectInnerOverlapPromotionGoods(promotionType, skuId, startTime, endTime);
+            return promotionGoodsMapper.selectInnerOverlapPromotionGoods(promotionType, skuId, startTime, endTime);
         }
     }
 
@@ -228,7 +249,7 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
         LambdaQueryWrapper<PromotionGoods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.notIn(PromotionGoods::getPromotionType, Arrays.stream(PromotionTypeEnum.haveIndependanceStockPromotion).map(Enum::name).collect(Collectors.toList()));
         queryWrapper.eq(PromotionGoods::getSkuId, skuId);
-        this.list(queryWrapper).forEach(promotionGoods -> {
+        promotionGoodsMapper.selectList(queryWrapper).forEach(promotionGoods -> {
             String promotionStockKey = PromotionGoodsService.getPromotionGoodsStockCacheKey(PromotionTypeEnum.valueOf(promotionGoods.getPromotionType()), promotionGoods.getPromotionId(), promotionGoods.getSkuId());
             cache.remove(promotionStockKey);
         });
@@ -239,59 +260,37 @@ public class PromotionGoodsServiceImpl extends ServiceImpl<PromotionGoodsMapper,
         this.update(updateWrapper);
     }
 
-    /**
-     * 更新促销活动商品库存
-     *
-     * @param promotionGoods 促销信息
-     */
     @Override
     public void updatePromotionGoodsByPromotions(PromotionGoods promotionGoods) {
         LambdaQueryWrapper<PromotionGoods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(PromotionGoods::getPromotionId, promotionGoods.getPromotionId());
-        this.remove(queryWrapper);
+        promotionGoodsMapper.delete(queryWrapper);
         this.save(promotionGoods);
     }
 
-    /**
-     * 删除促销商品
-     *
-     * @param promotionId 促销活动id
-     * @param skuIds      skuId
-     */
     @Override
     @SystemLogPoint(description = "删除促销商品", customerLog = "'删除的skuId:['+#skuIds+']，促销活动ID:['+#promotionId+']'")
     public void deletePromotionGoods(String promotionId, List<String> skuIds) {
         LambdaQueryWrapper<PromotionGoods> queryWrapper = new LambdaQueryWrapper<PromotionGoods>()
                 .eq(PromotionGoods::getPromotionId, promotionId).in(PromotionGoods::getSkuId, skuIds);
-        this.remove(queryWrapper);
+        promotionGoodsMapper.delete(queryWrapper);
     }
 
-    /**
-     * 删除促销促销商品
-     *
-     * @param promotionIds 促销活动id
-     */
     @Override
     public void deletePromotionGoods(List<String> promotionIds) {
         LambdaQueryWrapper<PromotionGoods> queryWrapper = new LambdaQueryWrapper<PromotionGoods>().in(PromotionGoods::getPromotionId, promotionIds);
-        this.remove(queryWrapper);
+        promotionGoodsMapper.delete(queryWrapper);
     }
 
     @Override
     public void deletePromotionGoodsByGoods(List<String> goodsIds) {
         LambdaQueryWrapper<PromotionGoods> queryWrapper = new LambdaQueryWrapper<PromotionGoods>().in(PromotionGoods::getGoodsId, goodsIds);
-        this.remove(queryWrapper);
+        promotionGoodsMapper.delete(queryWrapper);
     }
 
-
-    /**
-     * 根据参数删除促销商品
-     *
-     * @param searchParams 查询参数
-     */
     @Override
     public void deletePromotionGoods(PromotionGoodsSearchParams searchParams) {
-        this.remove(searchParams.queryWrapper());
+        promotionGoodsMapper.delete(searchParams.queryWrapper());
     }
 
     @Override

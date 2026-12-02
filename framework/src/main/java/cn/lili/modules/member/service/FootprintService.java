@@ -5,7 +5,6 @@ import cn.lili.modules.member.entity.dos.FootPrint;
 import cn.lili.modules.member.entity.dto.FootPrintQueryParams;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -15,7 +14,7 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/18 10:46 上午
  */
-public interface FootprintService extends IService<FootPrint> {
+public interface FootprintService {
 
     /**
      * 保存浏览历史

@@ -43,7 +43,9 @@ class LotteryServiceTest {
     private final LotteryClaimMapper claims = mock(LotteryClaimMapper.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Clock clock = mock(Clock.class);
-    private final LotteryServiceImpl service = new LotteryServiceImpl(activities, prizes, records, members, memberService, histories, coupons, memberCoupons, receive, clock);
+    private final LotteryServiceImpl service = new LotteryServiceImpl(
+            activities, prizes, records, members, memberService, histories, coupons, memberCoupons, receive,
+            goods, claims, mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class), events);
     private Member member;
     private LotteryActivity activity;
     private LotteryPrize reward;
@@ -53,10 +55,7 @@ class LotteryServiceTest {
      * 准备每天一次、全概率积分奖池；THANKS零概率仅用于稳定抽奖分支，正式配置会拒绝此概率。
      */
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(service, "goods", goods);
-        ReflectionTestUtils.setField(service, "claims", claims);
-        ReflectionTestUtils.setField(service, "lotteryOrders", mock(cn.lili.modules.promotion.support.LotteryOrderSupport.class));
-        ReflectionTestUtils.setField(service, "events", events);
+        service.setClock(clock);
         when(clock.instant()).thenReturn(Instant.parse("2026-11-14T16:00:00Z"));
         member = new Member(); member.setId("member"); member.setUsername("会员"); member.setDisabled(true); member.setPoint(10L); member.setTotalPoint(10L);
         activity = new LotteryActivity(); activity.setId("activity"); activity.setName("每日抽奖"); activity.setDescription("免费抽奖"); activity.setDailyLimit(1);

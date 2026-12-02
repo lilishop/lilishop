@@ -11,7 +11,6 @@ import cn.lili.modules.distribution.entity.vos.DistributionCustomerRelationLogVO
 import cn.lili.modules.distribution.entity.vos.DistributionCustomerRelationVO;
 import cn.lili.modules.system.entity.dto.DistributionCustomerSetting;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -25,7 +24,7 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2026-07-28
  */
-public interface DistributionCustomerRelationService extends IService<DistributionCustomerRelation> {
+public interface DistributionCustomerRelationService {
 
     /**
      * 获取分销客户绑定相关系统配置。

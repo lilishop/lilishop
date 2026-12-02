@@ -8,7 +8,6 @@ import cn.lili.modules.promotion.entity.dto.search.KanjiaActivityQuery;
 import cn.lili.modules.promotion.entity.dto.search.KanjiaActivitySearchParams;
 import cn.lili.modules.promotion.entity.vos.kanjia.KanjiaActivityVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 
 /**
@@ -17,7 +16,15 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author qiuqiu
  * @date 2021/7/1 9:45 上午
  */
-public interface KanjiaActivityService extends IService<KanjiaActivity> {
+public interface KanjiaActivityService {
+
+    /**
+     * 根据 ID 查询砍价活动参与记录。
+     *
+     * @param id 砍价活动参与记录 ID
+     * @return 砍价活动参与记录，不存在时返回 null
+     */
+    KanjiaActivity getById(String id);
 
     /**
      * 获取砍价活动

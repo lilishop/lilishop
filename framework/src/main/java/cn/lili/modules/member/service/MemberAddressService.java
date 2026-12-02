@@ -3,7 +3,8 @@ package cn.lili.modules.member.service;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.member.entity.dos.MemberAddress;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.io.Serializable;
 
 /**
  * 收货地址业务层
@@ -11,7 +12,15 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Chopper
  * @since 2020/11/18 9:45 上午
  */
-public interface MemberAddressService extends IService<MemberAddress> {
+public interface MemberAddressService {
+
+    /**
+     * 根据主键查询收货地址
+     *
+     * @param id 主键
+     * @return 收货地址
+     */
+    MemberAddress getById(Serializable id);
 
     /**
      * 根据客户获取客户地址分页列表

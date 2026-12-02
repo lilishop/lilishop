@@ -3,7 +3,7 @@ package cn.lili.modules.member.service;
 import cn.lili.modules.store.entity.dos.StoreLogistics;
 import cn.lili.modules.store.entity.dto.StoreLogisticsCustomerDTO;
 import cn.lili.modules.system.entity.vo.StoreLogisticsVO;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
 import java.util.List;
 
@@ -13,7 +13,23 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/17 8:02 下午
  */
-public interface StoreLogisticsService extends IService<StoreLogistics> {
+public interface StoreLogisticsService {
+
+    /**
+     * 按条件查询单条店铺物流公司记录
+     *
+     * @param queryWrapper 查询条件
+     * @return 店铺物流公司
+     */
+    StoreLogistics getOne(Wrapper<StoreLogistics> queryWrapper);
+
+    /**
+     * 按条件更新店铺物流公司
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否成功
+     */
+    boolean update(Wrapper<StoreLogistics> updateWrapper);
 
     /**
      * 获取当前店铺的物流公司列表

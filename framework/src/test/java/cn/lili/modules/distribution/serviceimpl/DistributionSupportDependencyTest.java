@@ -66,7 +66,7 @@ class DistributionSupportDependencyTest {
             context.register(SUPPORTS.stream().filter(type -> type != DistributionMemberAdminSupport.class)
                     .toArray(Class<?>[]::new));
             assertThatThrownBy(context::refresh).isInstanceOf(UnsatisfiedDependencyException.class)
-                    .hasMessageContaining("distributionMemberAdminSupport");
+                    .hasMessageContaining("DistributionMemberAdminSupport");
         }
     }
 

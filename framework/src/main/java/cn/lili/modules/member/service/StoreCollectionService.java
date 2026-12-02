@@ -4,7 +4,6 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.member.entity.dos.StoreCollection;
 import cn.lili.modules.member.entity.vo.StoreCollectionVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 店铺收藏业务层
@@ -12,7 +11,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Chopper
  * @since 2020/11/18 2:52 下午
  */
-public interface StoreCollectionService extends IService<StoreCollection> {
+public interface StoreCollectionService {
 
     /**
      * 店铺收藏分页

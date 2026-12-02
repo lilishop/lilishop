@@ -1,16 +1,22 @@
 package cn.lili.modules.promotion.serviceimpl;
 
 import cn.lili.common.vo.PageVO;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.permission.service.AdminUserService;
 import cn.lili.modules.promotion.entity.dto.search.GiftCardCashCreateBatchSearchParams;
 import cn.lili.modules.promotion.entity.dto.search.GiftCardCashIssueBatchSearchParams;
 import cn.lili.modules.promotion.entity.vos.GiftCardCashCreateBatchVO;
 import cn.lili.modules.promotion.entity.vos.GiftCardCashIssueBatchVO;
+import cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper;
 import cn.lili.modules.promotion.mapper.GiftCardCashCreateBatchMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashCredentialMapper;
 import cn.lili.modules.promotion.mapper.GiftCardCashIssueBatchMapper;
+import cn.lili.modules.promotion.service.PickupCardRuleService;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
 
@@ -33,9 +39,8 @@ class GiftCardCashBatchQueryTest {
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void createBatchParameterizedQueryPreventsSqlInjection() {
-        GiftCardCashServiceImpl service = new GiftCardCashServiceImpl();
         GiftCardCashCreateBatchMapper mapper = mock(GiftCardCashCreateBatchMapper.class);
-        ReflectionTestUtils.setField(service, "createBatchMapper", mapper);
+        GiftCardCashServiceImpl service = newService(mapper, mock(GiftCardCashIssueBatchMapper.class));
 
         String maliciousCardNo = "TEST_CARD' OR '1'='1 -- \\";
         Date start = new Date(1700000000000L);
@@ -71,9 +76,8 @@ class GiftCardCashBatchQueryTest {
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void createBatchWithoutCredentialFiltersOmitsExistsSubquery() {
-        GiftCardCashServiceImpl service = new GiftCardCashServiceImpl();
         GiftCardCashCreateBatchMapper mapper = mock(GiftCardCashCreateBatchMapper.class);
-        ReflectionTestUtils.setField(service, "createBatchMapper", mapper);
+        GiftCardCashServiceImpl service = newService(mapper, mock(GiftCardCashIssueBatchMapper.class));
 
         GiftCardCashCreateBatchSearchParams params = new GiftCardCashCreateBatchSearchParams();
         params.setBatchRemark("测试批次");
@@ -94,9 +98,8 @@ class GiftCardCashBatchQueryTest {
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void issueBatchParameterizedQueryPreventsSqlInjection() {
-        GiftCardCashServiceImpl service = new GiftCardCashServiceImpl();
         GiftCardCashIssueBatchMapper mapper = mock(GiftCardCashIssueBatchMapper.class);
-        ReflectionTestUtils.setField(service, "issueBatchMapper", mapper);
+        GiftCardCashServiceImpl service = newService(mock(GiftCardCashCreateBatchMapper.class), mapper);
 
         String cardNo = "ISSUE_CARD_999";
         Date start = new Date(1700000000000L);
@@ -120,5 +123,26 @@ class GiftCardCashBatchQueryTest {
 
         assertThat(wrapper.getParamNameValuePairs().values())
                 .contains("%" + cardNo + "%", start);
+    }
+
+    /**
+     * 构造现金礼品卡服务测试实例。
+     *
+     * @param createBatchMapper 制卡批次持久层
+     * @param issueBatchMapper  发卡批次持久层
+     * @return 现金礼品卡服务
+     */
+    private static GiftCardCashServiceImpl newService(GiftCardCashCreateBatchMapper createBatchMapper,
+                                                      GiftCardCashIssueBatchMapper issueBatchMapper) {
+        return new GiftCardCashServiceImpl(
+                mock(GiftCardCashActivityMapper.class),
+                createBatchMapper,
+                issueBatchMapper,
+                mock(GiftCardCashCredentialMapper.class),
+                mock(MemberService.class),
+                mock(AdminUserService.class),
+                mock(OrderGiftCardRecordMapper.class),
+                mock(OrderItemService.class),
+                mock(PickupCardRuleService.class));
     }
 }

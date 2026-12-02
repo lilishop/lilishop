@@ -19,7 +19,7 @@ import cn.lili.modules.order.order.entity.enums.OrderStatusEnum;
 import cn.lili.modules.order.order.mapper.OrderItemMapper;
 import cn.lili.modules.order.order.mapper.OrderMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,24 +36,32 @@ import java.util.List;
  * @since 2026-11-04
  */
 @Service("memberOrderPointService")
+@RequiredArgsConstructor
 public class MemberOrderPointServiceImpl implements MemberOrderPointService {
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-    @Autowired
-    private OrderMapper orders;
-    @Autowired
-    private OrderItemMapper items;
-    @Autowired
-    private AfterSaleMapper afterSales;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberPointsHistoryMapper histories;
-    @Autowired
-    private SettingService settings;
-    @Autowired
-    private MemberBenefitService benefits;
+    /** 提货卡订单服务 */
+    private final PickupCardOrderService pickupCardOrderService;
+
+    /** 订单数据访问层 */
+    private final OrderMapper orders;
+
+    /** 订单商品项数据访问层 */
+    private final OrderItemMapper items;
+
+    /** 售后数据访问层 */
+    private final AfterSaleMapper afterSales;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户积分流水数据访问层 */
+    private final MemberPointsHistoryMapper histories;
+
+    /** 系统设置服务 */
+    private final SettingService settings;
+
+    /** 客户权益服务 */
+    private final MemberBenefitService benefits;
 
     /**
      * 已终结的售后状态；其他状态（包括未知或空状态）均阻止积分发放。

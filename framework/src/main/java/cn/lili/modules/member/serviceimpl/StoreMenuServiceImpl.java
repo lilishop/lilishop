@@ -22,9 +22,9 @@ import cn.lili.modules.permission.entity.dto.MenuSearchParams;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,35 +39,34 @@ import java.util.*;
  */
 @Slf4j
 @Service
-public class StoreMenuServiceImpl extends ServiceImpl<StoreMenuMapper, StoreMenu> implements StoreMenuService {
-    @Autowired
-    private StoreMenuRoleService storeMenuRoleService;
+@RequiredArgsConstructor
+public class StoreMenuServiceImpl implements StoreMenuService {
 
-    @Autowired
-    private Cache cache;
+    /** 店铺菜单数据访问层 */
+    private final StoreMenuMapper storeMenuMapper;
 
-    /**
-     * 店员
-     */
-    @Autowired
-    private ClerkService clerkService;
+    /** 店铺菜单角色服务 */
+    private final StoreMenuRoleService storeMenuRoleService;
 
+    /** 缓存服务 */
+    private final Cache cache;
 
+    /** 店员服务 */
+    private final ClerkService clerkService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteIds(List<String> ids) {
         QueryWrapper<StoreMenuRole> queryWrapper = new QueryWrapper<>();
         queryWrapper.in("menu_id", ids);
-        //如果已有角色绑定菜单，则不能直接删除
+        // 如果已有角色绑定菜单，则不能直接删除
         if (storeMenuRoleService.count(queryWrapper) > 0) {
             throw new ServiceException(ResultCode.PERMISSION_MENU_ROLE_ERROR);
         }
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
         cache.vagueDel(CachePrefix.STORE_USER_MENU.getPrefix());
-        this.removeByIds(ids);
+        storeMenuMapper.deleteBatchIds(ids);
     }
-
 
     @Override
     public List<StoreMenuVO> findUserTree() {
@@ -75,9 +74,9 @@ public class StoreMenuServiceImpl extends ServiceImpl<StoreMenuMapper, StoreMenu
         if (Boolean.TRUE.equals(authUser.getIsSuper())) {
             return this.tree();
         }
-        //获取当前登录用户的店员信息
+        // 获取当前登录用户的店员信息
         Clerk clerk = clerkService.getOne(new LambdaQueryWrapper<Clerk>().eq(Clerk::getMemberId, authUser.getId()));
-        //获取当前店员角色的菜单列表
+        // 获取当前店员角色的菜单列表
         List<StoreMenu> userMenus = this.findUserList(authUser.getId(), clerk.getId());
         return this.tree(userMenus);
     }
@@ -87,22 +86,21 @@ public class StoreMenuServiceImpl extends ServiceImpl<StoreMenuMapper, StoreMenu
         String cacheKey = CachePrefix.STORE_USER_MENU.getPrefix() + userId;
         List<StoreMenu> menuList = (List<StoreMenu>) cache.get(cacheKey);
         if (menuList == null || menuList.isEmpty()) {
-            menuList = this.baseMapper.findByUserId(clerkId);
+            menuList = storeMenuMapper.findByUserId(clerkId);
             cache.put(cacheKey, menuList);
         }
         return menuList;
     }
 
-    /**
-     * 添加更新菜单
-     *
-     * @param storeMenu 菜单数据
-     * @return 是否成功
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean saveOrUpdateMenu(StoreMenu storeMenu) {
-        boolean saved = this.saveOrUpdate(storeMenu);
+        boolean saved;
+        if (CharSequenceUtil.isNotBlank(storeMenu.getId()) && storeMenuMapper.selectById(storeMenu.getId()) != null) {
+            saved = storeMenuMapper.updateById(storeMenu) > 0;
+        } else {
+            saved = storeMenuMapper.insert(storeMenu) > 0;
+        }
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
         cache.vagueDel(CachePrefix.STORE_USER_MENU.getPrefix());
         return saved;
@@ -110,19 +108,19 @@ public class StoreMenuServiceImpl extends ServiceImpl<StoreMenuMapper, StoreMenu
 
     @Override
     public List<StoreUserMenuVO> getUserRoleMenu(String clerkId) {
-        return this.baseMapper.getUserRoleMenu(clerkId);
+        return storeMenuMapper.getUserRoleMenu(clerkId);
     }
 
     @Override
     public List<StoreMenu> findByRoleIds(String roleId) {
         QueryWrapper<StoreMenu> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("role_id", roleId);
-        return this.list(queryWrapper);
+        return storeMenuMapper.selectList(queryWrapper);
     }
 
     @Override
     public List<StoreMenu> searchList(MenuSearchParams menuSearchParams) {
-        //title 需要特殊处理
+        // title 需要特殊处理
         String title = null;
         if (CharSequenceUtil.isNotEmpty(menuSearchParams.getTitle())) {
             title = menuSearchParams.getTitle();
@@ -133,14 +131,13 @@ public class StoreMenuServiceImpl extends ServiceImpl<StoreMenuMapper, StoreMenu
             queryWrapper.like("title", title);
         }
         queryWrapper.orderByDesc("sort_order");
-        return this.baseMapper.selectList(queryWrapper);
+        return storeMenuMapper.selectList(queryWrapper);
     }
-
 
     @Override
     public List<StoreMenuVO> tree() {
         try {
-            List<StoreMenu> menus = this.list();
+            List<StoreMenu> menus = storeMenuMapper.selectList(Wrappers.emptyWrapper());
             return tree(menus);
         } catch (Exception e) {
             log.error("菜单树错误", e);

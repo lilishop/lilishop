@@ -14,7 +14,9 @@ import cn.lili.modules.member.entity.vo.MemberVO;
 import cn.lili.modules.member.entity.vo.QRCodeLoginSessionVo;
 import cn.lili.modules.member.entity.vo.QRLoginResultVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import java.io.Serializable;
+import java.util.Collection;
 
 import java.util.List;
 import java.util.Map;
@@ -25,7 +27,62 @@ import java.util.Map;
  * @author Bulbasaur
  * @since 2020-02-25 14:10:16
  */
-public interface MemberService extends IService<Member> {
+public interface MemberService {
+
+    /**
+     * 根据主键查询客户
+     *
+     * @param id 客户ID
+     * @return 客户
+     */
+    Member getById(Serializable id);
+
+    /**
+     * 按条件查询单个客户
+     *
+     * @param queryWrapper 查询条件
+     * @return 客户
+     */
+    Member getOne(Wrapper<Member> queryWrapper);
+
+    /**
+     * 查询全部客户列表
+     *
+     * @return 客户列表
+     */
+    List<Member> list();
+
+    /**
+     * 按条件查询客户列表
+     *
+     * @param queryWrapper 查询条件
+     * @return 客户列表
+     */
+    List<Member> list(Wrapper<Member> queryWrapper);
+
+    /**
+     * 按主键集合批量查询客户
+     *
+     * @param idList 客户ID集合
+     * @return 客户列表
+     */
+    List<Member> listByIds(Collection<? extends Serializable> idList);
+
+    /**
+     * 根据主键更新客户
+     *
+     * @param entity 客户实体
+     * @return 是否成功
+     */
+    boolean updateById(Member entity);
+
+    /**
+     * 按条件更新客户
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否成功
+     */
+    boolean update(Wrapper<Member> updateWrapper);
     /**
      * 默认密码
      */

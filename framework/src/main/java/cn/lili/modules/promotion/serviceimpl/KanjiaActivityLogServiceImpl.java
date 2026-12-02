@@ -17,11 +17,11 @@ import cn.lili.modules.promotion.mapper.KanJiaActivityMapper;
 import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
 import cn.lili.modules.promotion.service.KanjiaActivityLogService;
 import cn.lili.mybatis.util.PageUtil;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -34,36 +34,43 @@ import org.springframework.stereotype.Service;
  * @date 2021/7/1
  */
 @Service
-public class KanjiaActivityLogServiceImpl extends ServiceImpl<KanJiaActivityLogMapper, KanjiaActivityLog> implements KanjiaActivityLogService {
+@RequiredArgsConstructor
+public class KanjiaActivityLogServiceImpl implements KanjiaActivityLogService {
 
-    @Autowired
-    private KanjiaActivityGoodsService kanJiaActivityGoodsService;
-    @Autowired
-    private KanJiaActivityMapper kanjiaActivityMapper;
+    /** 砍价活动日志持久层 */
+    private final KanJiaActivityLogMapper kanJiaActivityLogMapper;
+
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanJiaActivityGoodsService;
+
+    /** 砍价活动参与记录持久层 */
+    private final KanJiaActivityMapper kanjiaActivityMapper;
+
+    @Override
+    public KanjiaActivityLog getOne(Wrapper<KanjiaActivityLog> queryWrapper) {
+        return kanJiaActivityLogMapper.selectOne(queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<KanjiaActivityLog> queryWrapper) {
+        Long total = kanJiaActivityLogMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
+    }
 
     @Override
     public IPage<KanjiaActivityLog> getForPage(KanJiaActivityLogQuery kanJiaActivityLogQuery, PageVO pageVO) {
         QueryWrapper<KanjiaActivityLog> queryWrapper = kanJiaActivityLogQuery.wrapper();
-        return this.page(PageUtil.initPage(pageVO), queryWrapper);
+        return kanJiaActivityLogMapper.selectPage(PageUtil.initPage(pageVO), queryWrapper);
     }
 
-
-    /**
-     * 校验当前用户未重复参与、商品活动已开始且参与记录存在后保存砍价日志。
-     * 参与记录查询沿用逻辑删除规则；唯一键冲突转换为重复参与提示，事务沿用调用方。
-     *
-     * @param kanjiaActivityDTO 本次砍价金额、剩余金额和参与者信息
-     * @return 保存成功的砍价日志
-     * @throws ServiceException 重复参与、活动未开始或已结束、参与记录缺失或保存失败时抛出
-     */
     @Override
     public KanjiaActivityLog addKanJiaActivityLog(KanjiaActivityDTO kanjiaActivityDTO) {
         //校验当前客户是否已经参与过此次砍价
         LambdaQueryWrapper<KanjiaActivityLog> queryWrapper = new LambdaQueryWrapper<KanjiaActivityLog>();
         queryWrapper.eq(kanjiaActivityDTO.getKanjiaActivityId() != null, KanjiaActivityLog::getKanjiaActivityId, kanjiaActivityDTO.getKanjiaActivityId());
         queryWrapper.eq(KanjiaActivityLog::getKanjiaMemberId, UserContext.getCurrentUser().getId());
-        long count = this.baseMapper.selectCount(queryWrapper);
-        if (count > 0) {
+        Long count = kanJiaActivityLogMapper.selectCount(queryWrapper);
+        if (count != null && count > 0) {
             throw new ServiceException(ResultCode.KANJIA_ACTIVITY_LOG_MEMBER_ERROR);
         }
         //校验当前砍价商品是否有效
@@ -78,7 +85,7 @@ public class KanjiaActivityLogServiceImpl extends ServiceImpl<KanJiaActivityLogM
                 BeanUtil.copyProperties(kanjiaActivityDTO, kanJiaActivityLog);
                 boolean result;
                 try {
-                    result = this.save(kanJiaActivityLog);
+                    result = kanJiaActivityLogMapper.insert(kanJiaActivityLog) > 0;
                 } catch (DuplicateKeyException e) {
                     throw new ServiceException(ResultCode.KANJIA_ACTIVITY_LOG_MEMBER_ERROR);
                 }

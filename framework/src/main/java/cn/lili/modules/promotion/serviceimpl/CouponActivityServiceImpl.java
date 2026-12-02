@@ -47,7 +47,6 @@ import cn.lili.trigger.util.DelayQueueTools;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,26 +69,76 @@ import java.util.Base64;
 @Slf4j
 public class CouponActivityServiceImpl extends AbstractPromotionsServiceImpl<CouponActivityMapper, CouponActivity> implements CouponActivityService {
 
-    @Autowired
-    private CouponService couponService;
-    @Autowired
-    private MemberCouponService memberCouponService;
-    @Autowired
-    private CouponActivityItemService couponActivityItemService;
-    @Autowired
-    private MemberCouponSignService memberCouponSignService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private WechatMpCodeUtil wechatMpCodeUtil;
-    @Autowired
-    private Cache<List<CouponActivityVO>> cache;
-    @Autowired
-    private TimeTrigger timeTrigger;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 优惠券服务 */
+    private final CouponService couponService;
+
+    /** 会员优惠券服务 */
+    private final MemberCouponService memberCouponService;
+
+    /** 优惠券活动关联项服务 */
+    private final CouponActivityItemService couponActivityItemService;
+
+    /** 会员优惠券领取标记服务 */
+    private final MemberCouponSignService memberCouponSignService;
+
+    /** 会员服务 */
+    private final MemberService memberService;
+
+    /** 系统设置服务 */
+    private final SettingService settingService;
+
+    /** 微信小程序码生成工具 */
+    private final WechatMpCodeUtil wechatMpCodeUtil;
+
+    /** 缓存服务 */
+    private final Cache<List<CouponActivityVO>> cache;
+
+    /** 延时任务触发器 */
+    private final TimeTrigger timeTrigger;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /**
+     * 构造优惠券活动服务。
+     *
+     * @param couponActivityMapper      优惠券活动持久层
+     * @param promotionGoodsService     促销商品服务
+     * @param couponService             优惠券服务
+     * @param memberCouponService       会员优惠券服务
+     * @param couponActivityItemService 优惠券活动关联项服务
+     * @param memberCouponSignService   会员优惠券领取标记服务
+     * @param memberService             会员服务
+     * @param settingService            系统设置服务
+     * @param wechatMpCodeUtil          微信小程序码生成工具
+     * @param cache                     缓存服务
+     * @param timeTrigger               延时任务触发器
+     * @param messageTopicProperties    消息主题配置
+     */
+    public CouponActivityServiceImpl(CouponActivityMapper couponActivityMapper,
+                                     PromotionGoodsService promotionGoodsService,
+                                     CouponService couponService,
+                                     MemberCouponService memberCouponService,
+                                     CouponActivityItemService couponActivityItemService,
+                                     MemberCouponSignService memberCouponSignService,
+                                     MemberService memberService,
+                                     SettingService settingService,
+                                     WechatMpCodeUtil wechatMpCodeUtil,
+                                     Cache<List<CouponActivityVO>> cache,
+                                     TimeTrigger timeTrigger,
+                                     MessageTopicProperties messageTopicProperties) {
+        super(couponActivityMapper, promotionGoodsService);
+        this.couponService = couponService;
+        this.memberCouponService = memberCouponService;
+        this.couponActivityItemService = couponActivityItemService;
+        this.memberCouponSignService = memberCouponSignService;
+        this.memberService = memberService;
+        this.settingService = settingService;
+        this.wechatMpCodeUtil = wechatMpCodeUtil;
+        this.cache = cache;
+        this.timeTrigger = timeTrigger;
+        this.messageTopicProperties = messageTopicProperties;
+    }
 
     @Override
     public CouponActivityVO getCouponActivityVO(String couponActivityId) {
@@ -99,7 +148,7 @@ public class CouponActivityServiceImpl extends AbstractPromotionsServiceImpl<Cou
 
     @Override
     public IPage<CouponActivity> getByPage(PageVO pageVO, CouponActivity couponActivity) {
-        return this.page(PageUtil.initPage(pageVO), PageUtil.initWrapper(couponActivity));
+        return baseMapper.selectPage(PageUtil.initPage(pageVO), PageUtil.initWrapper(couponActivity));
     }
 
 

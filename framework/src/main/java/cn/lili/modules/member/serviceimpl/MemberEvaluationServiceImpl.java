@@ -9,6 +9,7 @@ import cn.lili.common.enums.SwitchEnum;
 import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.properties.MessageTopicProperties;
+import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.sensitive.SensitiveFilterScene;
@@ -40,8 +41,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,95 +57,101 @@ import java.util.Map;
  * @since 2020-02-25 14:10:16
  */
 @Service
-public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMapper, MemberEvaluation> implements MemberEvaluationService {
+@RequiredArgsConstructor
+public class MemberEvaluationServiceImpl implements MemberEvaluationService {
 
-    @Autowired
-    private OrderMapper orderMapper;
-    /**
-     * 子订单
-     */
-    @Autowired
-    private OrderItemService orderItemService;
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
-    /**
-     * 商品
-     */
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    /**
-     * rocketMq配置
-     */
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 客户商品评价数据访问层 */
+    private final MemberEvaluationMapper memberEvaluationMapper;
 
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    /** 订单数据访问层 */
+    private final OrderMapper orderMapper;
+
+    /** 子订单服务 */
+    private final OrderItemService orderItemService;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    @Override
+    public boolean updateStoreName(String storeId, String storeName) {
+        if (CharSequenceUtil.isBlank(storeId)) {
+            return false;
+        }
+        return memberEvaluationMapper.update(null, Wrappers.<MemberEvaluation>lambdaUpdate()
+                .eq(MemberEvaluation::getStoreId, storeId)
+                .set(MemberEvaluation::getStoreName, storeName)) > 0;
+    }
 
     @Override
     public IPage<MemberEvaluation> managerQuery(EvaluationQueryParams queryParams) {
-        //获取评价分页
-        return this.page(PageUtil.initPage(queryParams), queryParams.queryWrapper());
+        // 获取评价分页
+        return memberEvaluationMapper.selectPage(PageUtil.initPage(queryParams), queryParams.queryWrapper());
     }
 
     @Override
     public IPage<MemberEvaluationListVO> queryPage(EvaluationQueryParams evaluationQueryParams) {
-        return this.baseMapper.getMemberEvaluationList(PageUtil.initPage(evaluationQueryParams), evaluationQueryParams.queryWrapper());
+        return memberEvaluationMapper.getMemberEvaluationList(PageUtil.initPage(evaluationQueryParams), evaluationQueryParams.queryWrapper());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MemberEvaluationDTO addMemberEvaluation(MemberEvaluationDTO memberEvaluationDTO, Boolean isSelf) {
-        //获取子订单信息
+        // 获取子订单信息
         OrderItem orderItem = orderItemService.getBySn(memberEvaluationDTO.getOrderItemSn());
 
         if (orderItem == null) {
             throw new ServiceException(ResultCode.ORDER_ITEM_NOT_EXIST);
         }
 
-        //获取订单信息
+        // 获取订单信息
         Order order = orderMapper.selectOne(new LambdaQueryWrapper<Order>().eq(Order::getSn, orderItem.getOrderSn()));
 
         if (order == null) {
             throw new ServiceException(ResultCode.ORDER_NOT_EXIST);
         }
 
-        //检测是否可以添加客户评价
+        // 检测是否可以添加客户评价
         Member member;
 
         checkMemberEvaluation(orderItem, order);
 
         if (Boolean.TRUE.equals(isSelf)) {
-            //自我评价商品时，获取当前登录用户信息
+            // 自我评价商品时，获取当前登录用户信息
             member = memberService.getUserInfo();
         } else {
-            //获取用户信息 非自己评价时，读取数据库
+            // 获取用户信息 非自己评价时，读取数据库
             member = memberService.getById(order.getMemberId());
             if (member == null) {
                 throw new ServiceException(ResultCode.USER_NOT_EXIST);
             }
         }
 
-        //获取商品信息
+        // 获取商品信息
         GoodsSku goodsSku = goodsSkuService.getGoodsSkuByIdFromCache(memberEvaluationDTO.getSkuId());
 
         if (goodsSku == null) {
             throw new ServiceException(ResultCode.GOODS_NOT_EXIST);
         }
 
-        //新增用户评价
+        // 新增用户评价
         MemberEvaluation memberEvaluation = new MemberEvaluation(memberEvaluationDTO, goodsSku, member, order);
-        //过滤商品咨询敏感词
+        // 过滤商品咨询敏感词
         memberEvaluation.setContent(SensitiveWordsHelper.filter(SensitiveFilterScene.EVALUATION, memberEvaluation.getContent()));
-        //添加评价
-        this.save(memberEvaluation);
+        // 添加评价
+        memberEvaluationMapper.insert(memberEvaluation);
 
-        //修改订单货物评价状态为已评价
+        // 修改订单货物评价状态为已评价
         orderItemService.updateCommentStatus(orderItem.getSn(), CommentStatusEnum.FINISHED);
-        //发送商品评价消息
+        // 发送商品评价消息
         applicationEventPublisher.publishEvent(new TransactionCommitSendMQEvent("同步商品评价消息",
                 messageTopicProperties.getGoodsTopic(), GoodsTagsEnum.GOODS_COMMENT_COMPLETE.name(), JSONUtil.toJsonStr(memberEvaluation)));
         return memberEvaluationDTO;
@@ -153,15 +159,16 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
 
     @Override
     public MemberEvaluationVO queryById(String id) {
-        return new MemberEvaluationVO(this.getById(id));
+        MemberEvaluation evaluation = memberEvaluationMapper.selectById(id);
+        return evaluation == null ? null : new MemberEvaluationVO(evaluation);
     }
 
     @Override
     public boolean updateStatus(String id, String status) {
-        UpdateWrapper updateWrapper = Wrappers.update();
+        UpdateWrapper<MemberEvaluation> updateWrapper = Wrappers.update();
         updateWrapper.eq("id", id);
         updateWrapper.set("status", status.equals(SwitchEnum.OPEN.name()) ? SwitchEnum.OPEN.name() : SwitchEnum.CLOSE.name());
-        return this.update(updateWrapper);
+        return memberEvaluationMapper.update(null, updateWrapper) > 0;
     }
 
     @Override
@@ -172,10 +179,10 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
             LambdaUpdateWrapper<MemberEvaluation> updateWrapper = Wrappers.lambdaUpdate();
             updateWrapper.eq(MemberEvaluation::getId, id);
             updateWrapper.set(MemberEvaluation::getTop, false);
-            return this.update(updateWrapper);
+            return memberEvaluationMapper.update(null, updateWrapper) > 0;
         }
 
-        MemberEvaluation memberEvaluation = this.getById(id);
+        MemberEvaluation memberEvaluation = memberEvaluationMapper.selectById(id);
         if (memberEvaluation == null) {
             return false;
         }
@@ -186,13 +193,13 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
         cancelTopWrapper.eq(MemberEvaluation::getDeleteFlag, false);
         cancelTopWrapper.ne(MemberEvaluation::getId, id);
         cancelTopWrapper.set(MemberEvaluation::getTop, false);
-        this.update(cancelTopWrapper);
+        memberEvaluationMapper.update(null, cancelTopWrapper);
 
         // 最后再将当前评论设为置顶。
         LambdaUpdateWrapper<MemberEvaluation> topWrapper = Wrappers.lambdaUpdate();
         topWrapper.eq(MemberEvaluation::getId, id);
         topWrapper.set(MemberEvaluation::getTop, true);
-        return this.update(topWrapper);
+        return memberEvaluationMapper.update(null, topWrapper) > 0;
     }
 
     @Override
@@ -200,27 +207,30 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
         LambdaUpdateWrapper<MemberEvaluation> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.set(MemberEvaluation::getDeleteFlag, true);
         updateWrapper.eq(MemberEvaluation::getId, id);
-        return this.update(updateWrapper);
+        return memberEvaluationMapper.update(null, updateWrapper) > 0;
     }
 
     @Override
     public boolean reply(String id, String reply, String replyImage) {
         UpdateWrapper<MemberEvaluation> updateWrapper = Wrappers.update();
         updateWrapper.set("reply_status", true);
-        updateWrapper.set("reply", reply);
+        updateWrapper.set("reply", SensitiveWordsHelper.filter(SensitiveFilterScene.EVALUATION, reply));
         if (CharSequenceUtil.isNotEmpty(replyImage)) {
             updateWrapper.set("have_reply_image", true);
             updateWrapper.set("reply_image", replyImage);
         }
         updateWrapper.eq("id", id);
-        return this.update(updateWrapper);
+        AuthUser currentUser = UserContext.getCurrentUser();
+        if (currentUser != null && UserEnums.STORE.equals(currentUser.getRole())) {
+            updateWrapper.eq("store_id", UserContext.requireCurrentStoreId());
+        }
+        return memberEvaluationMapper.update(null, updateWrapper) > 0;
     }
 
     @Override
     public EvaluationNumberVO getEvaluationNumber(String goodsId) {
         EvaluationNumberVO evaluationNumberVO = new EvaluationNumberVO();
-        List<Map<String, Object>> list = this.baseMapper.getEvaluationNumber(goodsId);
-
+        List<Map<String, Object>> list = memberEvaluationMapper.getEvaluationNumber(goodsId);
 
         Integer good = 0;
         Integer moderate = 0;
@@ -238,51 +248,52 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
         evaluationNumberVO.setGood(good);
         evaluationNumberVO.setModerate(moderate);
         evaluationNumberVO.setWorse(worse);
-        evaluationNumberVO.setHaveImage(this.count(new QueryWrapper<MemberEvaluation>()
+        Long haveImage = memberEvaluationMapper.selectCount(new QueryWrapper<MemberEvaluation>()
                 .eq("have_image", 1)
                 .eq("status", SwitchEnum.OPEN.name())
-                .eq("goods_id", goodsId)));
+                .eq("goods_id", goodsId));
+        evaluationNumberVO.setHaveImage(haveImage == null ? 0L : haveImage);
 
         return evaluationNumberVO;
     }
 
     @Override
     public long todayMemberEvaluation() {
-        return this.count(new LambdaQueryWrapper<MemberEvaluation>().ge(MemberEvaluation::getCreateTime, DateUtil.beginOfDay(new DateTime())));
+        Long total = memberEvaluationMapper.selectCount(new LambdaQueryWrapper<MemberEvaluation>().ge(MemberEvaluation::getCreateTime, DateUtil.beginOfDay(new DateTime())));
+        return total == null ? 0L : total;
     }
 
     @Override
     public long getWaitReplyNum() {
         QueryWrapper<MemberEvaluation> queryWrapper = Wrappers.query();
-        queryWrapper.eq(CharSequenceUtil.equals(UserContext.getCurrentUser().getRole().name(), UserEnums.STORE.name()),
-                "store_id", UserContext.requireCurrentStoreId());
+        AuthUser currentUser = UserContext.getCurrentUser();
+        if (currentUser != null && UserEnums.STORE.equals(currentUser.getRole())) {
+            queryWrapper.eq("store_id", UserContext.requireCurrentStoreId());
+        }
         queryWrapper.eq("reply_status", false);
-        return this.count(queryWrapper);
+        Long total = memberEvaluationMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
     }
 
-    /**
-     * 统计商品评价数量
-     *
-     * @param evaluationQueryParams 查询条件
-     * @return 商品评价数量
-     */
     @Override
     public long getEvaluationCount(EvaluationQueryParams evaluationQueryParams) {
-        return this.count(evaluationQueryParams.queryWrapper());
+        Long total = memberEvaluationMapper.selectCount(evaluationQueryParams.queryWrapper());
+        return total == null ? 0L : total;
     }
 
     @Override
     public List<Map<String, Object>> memberEvaluationNum(DateTime startDate, DateTime endDate) {
-        return this.baseMapper.memberEvaluationNum(new QueryWrapper<MemberEvaluation>()
+        return memberEvaluationMapper.memberEvaluationNum(new QueryWrapper<MemberEvaluation>()
                 .between("create_time", startDate, endDate));
     }
 
     @Override
     public StoreRatingVO getStoreRatingVO(String storeId, String status) {
+        String effectiveStatus = CharSequenceUtil.isNotBlank(status) ? status : SwitchEnum.OPEN.name();
         LambdaQueryWrapper<MemberEvaluation> lambdaQueryWrapper = Wrappers.lambdaQuery();
         lambdaQueryWrapper.eq(MemberEvaluation::getStoreId, storeId);
-        lambdaQueryWrapper.eq(MemberEvaluation::getStatus, SwitchEnum.OPEN.name());
-        return this.baseMapper.getStoreRatingVO(lambdaQueryWrapper);
+        lambdaQueryWrapper.eq(MemberEvaluation::getStatus, effectiveStatus);
+        return memberEvaluationMapper.getStoreRatingVO(lambdaQueryWrapper);
     }
 
     /**
@@ -291,14 +302,13 @@ public class MemberEvaluationServiceImpl extends ServiceImpl<MemberEvaluationMap
      * @param orderItem 子订单
      * @param order     订单
      */
-    public void checkMemberEvaluation(OrderItem orderItem, Order order) {
-
-        //根据子订单编号判断是否评价过
-        if (orderItem.getCommentStatus().equals(CommentStatusEnum.FINISHED.name())) {
+    private void checkMemberEvaluation(OrderItem orderItem, Order order) {
+        // 根据子订单编号判断是否评价过
+        if (CommentStatusEnum.FINISHED.name().equals(orderItem.getCommentStatus())) {
             throw new ServiceException(ResultCode.EVALUATION_DOUBLE_ERROR);
         }
 
-        //判断是否是当前客户的订单
+        // 判断是否是当前客户的订单
         if (UserContext.getCurrentUser() != null && !order.getMemberId().equals(UserContext.getCurrentUser().getId())) {
             throw new ServiceException(ResultCode.ORDER_NOT_USER);
         }

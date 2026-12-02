@@ -12,11 +12,13 @@ import cn.lili.modules.distribution.entity.dto.DistributionInviteeQueryDTO;
 import cn.lili.modules.distribution.entity.vos.DistributionInviteCardVO;
 import cn.lili.modules.distribution.entity.vos.DistributionInvitePageVO;
 import cn.lili.modules.distribution.entity.vos.DistributionPromotionPosterVO;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * 分销员业务层。
@@ -27,7 +29,72 @@ import java.math.BigDecimal;
  * @author pikachu
  * @since 2020-03-14
  */
-public interface DistributionService extends IService<Distribution> {
+public interface DistributionService {
+
+    /**
+     * 根据 ID 查询分销员。
+     *
+     * @param id 分销员 ID
+     * @return 分销员，不存在时返回 null
+     */
+    Distribution getById(String id);
+
+    /**
+     * 按条件查询单条分销员记录。
+     *
+     * @param queryWrapper 查询条件
+     * @return 分销员，不存在时返回 null
+     */
+    Distribution getOne(Wrapper<Distribution> queryWrapper);
+
+    /**
+     * 按条件查询分销员列表。
+     *
+     * @param queryWrapper 查询条件
+     * @return 分销员列表
+     */
+    List<Distribution> list(Wrapper<Distribution> queryWrapper);
+
+    /**
+     * 根据 ID 集合批量查询分销员。
+     *
+     * @param ids 分销员 ID 集合
+     * @return 分销员列表
+     */
+    List<Distribution> listByIds(Collection<String> ids);
+
+    /**
+     * 按条件分页查询分销员。
+     *
+     * @param page         分页对象
+     * @param queryWrapper 查询条件
+     * @return 分销员分页结果
+     */
+    IPage<Distribution> page(IPage<Distribution> page, Wrapper<Distribution> queryWrapper);
+
+    /**
+     * 按条件统计分销员数量。
+     *
+     * @param queryWrapper 查询条件
+     * @return 符合条件的分销员数量
+     */
+    long count(Wrapper<Distribution> queryWrapper);
+
+    /**
+     * 根据 ID 更新分销员记录。
+     *
+     * @param entity 分销员实体
+     * @return 是否更新成功
+     */
+    boolean updateById(Distribution entity);
+
+    /**
+     * 批量按 ID 更新分销员记录。
+     *
+     * @param entities 分销员实体集合
+     * @return 是否全部更新成功
+     */
+    boolean updateBatchById(Collection<Distribution> entities);
 
     /**
      * 分页查询分销员（基础实体）。

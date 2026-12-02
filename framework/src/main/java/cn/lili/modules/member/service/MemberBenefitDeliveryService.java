@@ -6,8 +6,9 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.entity.dos.MemberBenefit;
 import cn.lili.modules.member.entity.dos.MemberBenefitDelivery;
 import cn.lili.modules.member.entity.dos.PaidMemberOrder;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+import java.io.Serializable;
 import java.util.List;
 import java.util.function.BiConsumer;
 
@@ -17,7 +18,23 @@ import java.util.function.BiConsumer;
  * @author Bulbasaur
  * @since 2026-11-05
  */
-public interface MemberBenefitDeliveryService extends IService<MemberBenefitDelivery> {
+public interface MemberBenefitDeliveryService {
+
+    /**
+     * 根据主键查询权益发放明细
+     *
+     * @param id 发放明细主键
+     * @return 权益发放明细
+     */
+    MemberBenefitDelivery getById(Serializable id);
+
+    /**
+     * 按条件查询权益发放明细列表
+     *
+     * @param queryWrapper 查询条件
+     * @return 权益发放明细列表
+     */
+    List<MemberBenefitDelivery> list(Wrapper<MemberBenefitDelivery> queryWrapper);
 
     /**
      * 初始化等级来源并尝试发放当前应享的自动权益，调用方须先确认客户仍享有该等级权益。

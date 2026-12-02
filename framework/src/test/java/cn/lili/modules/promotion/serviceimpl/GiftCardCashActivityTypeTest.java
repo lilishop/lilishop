@@ -1,10 +1,16 @@
 package cn.lili.modules.promotion.serviceimpl;
 
 import cn.lili.common.exception.ServiceException;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.permission.service.AdminUserService;
 import cn.lili.modules.promotion.entity.dos.GiftCardCashActivity;
 import cn.lili.modules.promotion.entity.dto.GiftCardCashActivityDTO;
 import cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashCreateBatchMapper;
 import cn.lili.modules.promotion.mapper.GiftCardCashCredentialMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashIssueBatchMapper;
 import cn.lili.modules.promotion.service.PickupCardRuleService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -42,12 +47,18 @@ class GiftCardCashActivityTypeTest {
      */
     @BeforeEach
     void setUp() {
-        service = new GiftCardCashServiceImpl();
         activities = mock(GiftCardCashActivityMapper.class);
         credentials = mock(GiftCardCashCredentialMapper.class);
-        ReflectionTestUtils.setField(service, "activityMapper", activities);
-        ReflectionTestUtils.setField(service, "credentialMapper", credentials);
-        ReflectionTestUtils.setField(service, "pickupCardRuleService", mock(PickupCardRuleService.class));
+        service = new GiftCardCashServiceImpl(
+                activities,
+                mock(GiftCardCashCreateBatchMapper.class),
+                mock(GiftCardCashIssueBatchMapper.class),
+                credentials,
+                mock(MemberService.class),
+                mock(AdminUserService.class),
+                mock(OrderGiftCardRecordMapper.class),
+                mock(OrderItemService.class),
+                mock(PickupCardRuleService.class));
         activity = new GiftCardCashActivity();
         activity.setId("activity");
         activity.setGiftCardName("原活动");

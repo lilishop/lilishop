@@ -9,7 +9,7 @@ import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.goods.support.GoodsStockAggregateSupport;
 import cn.lili.modules.stock.entity.dto.StockFlowMessage;
 import cn.lili.modules.stock.event.StockFlowEvent;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -32,21 +32,22 @@ import cn.lili.modules.store.mapper.StoreMapper;
  * @since 2026-11-24
  */
 @Component
+@RequiredArgsConstructor
 public class LotteryGoodsSupport {
-    @Autowired
-    private GoodsSkuMapper skus;
-    @Autowired
-    private StoreMapper stores;
-    @Autowired
-    private GoodsStockAggregateSupport aggregates;
-    @Autowired
-    private StringRedisTemplate redis;
-    @Autowired
-    private DefaultRedisScript<Boolean> quantityScript;
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private ApplicationEventPublisher events;
+    /** 商品规格持久层 */
+    private final GoodsSkuMapper skus;
+    /** 店铺持久层 */
+    private final StoreMapper stores;
+    /** 商品库存汇总支撑组件 */
+    private final GoodsStockAggregateSupport aggregates;
+    /** Redis 字符串模板 */
+    private final StringRedisTemplate redis;
+    /** 库存原子扣减/归还 Lua 脚本 */
+    private final DefaultRedisScript<Boolean> quantityScript;
+    /** 缓存服务 */
+    private final Cache cache;
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher events;
 
     /**
      * 配置时校验全平台普通实物规格，不预扣奖池总库存。

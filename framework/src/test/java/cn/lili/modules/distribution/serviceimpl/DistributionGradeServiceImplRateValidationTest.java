@@ -2,6 +2,10 @@ package cn.lili.modules.distribution.serviceimpl;
 
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.distribution.entity.dos.DistributionGrade;
+import cn.lili.modules.distribution.mapper.DistributionGradeHistoryMapper;
+import cn.lili.modules.distribution.mapper.DistributionGradeMapper;
+import cn.lili.modules.distribution.mapper.DistributionMapper;
+import cn.lili.modules.distribution.support.DistributionGradeReferenceSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -12,6 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * 分销等级佣金比例按 0～1 小数校验。
@@ -28,7 +33,11 @@ class DistributionGradeServiceImplRateValidationTest {
      */
     @BeforeEach
     void setUp() {
-        service = new DistributionGradeServiceImpl();
+        service = new DistributionGradeServiceImpl(
+                mock(DistributionGradeMapper.class),
+                mock(DistributionGradeHistoryMapper.class),
+                mock(DistributionMapper.class),
+                mock(DistributionGradeReferenceSupport.class));
     }
 
     /**

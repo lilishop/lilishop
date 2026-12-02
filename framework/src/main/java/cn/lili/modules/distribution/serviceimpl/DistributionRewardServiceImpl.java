@@ -21,8 +21,8 @@ import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.promotion.service.PickupCardOrderService;
 import cn.lili.modules.system.entity.dto.DistributionSettlementSetting;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,24 +40,25 @@ import java.util.Set;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class DistributionRewardServiceImpl implements DistributionRewardService {
 
-    @Autowired
-    private PickupCardOrderService pickupCardOrderService;
-    @Autowired
-    private OrderItemService orderItemService;
-    @Autowired
-    private DistributionService distributionService;
-    @Autowired
-    private DistributionGradeService distributionGradeService;
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
-    @Autowired
-    private DistributionRewardWalletSupport walletSupport;
-    @Autowired
-    private DistributionRewardContextSupport contextSupport;
-    @Autowired
-    private DistributionOrderPersistSupport persistSupport;
+    /** 提货卡订单服务 */
+    private final PickupCardOrderService pickupCardOrderService;
+    /** 子订单服务 */
+    private final OrderItemService orderItemService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 分销等级服务 */
+    private final DistributionGradeService distributionGradeService;
+    /** 分销客户绑定关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
+    /** 分销奖励钱包入账支撑 */
+    private final DistributionRewardWalletSupport walletSupport;
+    /** 分销奖励上下文查询支撑 */
+    private final DistributionRewardContextSupport contextSupport;
+    /** 分销订单持久化支撑 */
+    private final DistributionOrderPersistSupport persistSupport;
 
     /**
      * 按已支付订单发放分销奖励，冻结佣金并累计有效销售额。

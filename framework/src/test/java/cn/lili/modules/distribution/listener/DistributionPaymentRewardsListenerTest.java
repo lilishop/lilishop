@@ -46,9 +46,8 @@ class DistributionPaymentRewardsListenerTest {
      */
     @BeforeEach
     void setUp() {
-        listener = new DistributionPaymentRewardsListener();
         facade = mock(DistributionPaymentRewardsFacade.class);
-        ReflectionTestUtils.setField(listener, "distributionPaymentRewardsFacade", facade);
+        listener = new DistributionPaymentRewardsListener(facade);
     }
 
     /**
@@ -91,8 +90,7 @@ class DistributionPaymentRewardsListenerTest {
     @Test
     void facadeDelegatesToRewardService() {
         DistributionRewardService rewardService = mock(DistributionRewardService.class);
-        DistributionPaymentRewardsFacade realFacade = new DistributionPaymentRewardsFacade();
-        ReflectionTestUtils.setField(realFacade, "distributionRewardService", rewardService);
+        DistributionPaymentRewardsFacade realFacade = new DistributionPaymentRewardsFacade(rewardService);
 
         // 门面转调奖励服务
         realFacade.handlePaymentRewards("O001");

@@ -2,8 +2,8 @@ package cn.lili.modules.distribution.listener;
 
 import cn.lili.modules.distribution.event.DistributionPaymentRewardsEvent;
 import cn.lili.modules.distribution.service.DistributionPaymentRewardsFacade;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -21,13 +21,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DistributionPaymentRewardsListener {
 
-    /**
-     * 独立事务入账门面。
-     */
-    @Autowired
-    private DistributionPaymentRewardsFacade distributionPaymentRewardsFacade;
+    /** 独立事务入账门面 */
+    private final DistributionPaymentRewardsFacade distributionPaymentRewardsFacade;
 
     /**
      * 支付事务提交后再入账；失败只记录日志。

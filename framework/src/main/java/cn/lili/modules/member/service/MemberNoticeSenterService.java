@@ -4,7 +4,10 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.SearchVO;
 import cn.lili.modules.member.entity.dos.MemberNoticeSenter;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.io.Serializable;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * 客户消息业务层
@@ -12,7 +15,30 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Chopper
  * @since 2020/11/17 3:44 下午
  */
-public interface MemberNoticeSenterService extends IService<MemberNoticeSenter> {
+public interface MemberNoticeSenterService {
+
+    /**
+     * 根据主键查询客户消息发送记录
+     *
+     * @param id 主键
+     * @return 发送记录
+     */
+    MemberNoticeSenter getById(Serializable id);
+
+    /**
+     * 查询全部客户消息发送记录
+     *
+     * @return 发送记录列表
+     */
+    List<MemberNoticeSenter> list();
+
+    /**
+     * 批量删除客户消息发送记录
+     *
+     * @param idList 主键集合
+     * @return 是否成功
+     */
+    boolean removeByIds(Collection<?> idList);
 
     /**
      * 自定义保存方法

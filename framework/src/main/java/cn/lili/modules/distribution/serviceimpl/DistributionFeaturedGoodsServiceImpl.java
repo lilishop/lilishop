@@ -22,7 +22,7 @@ import cn.lili.modules.system.entity.dto.DistributionFeaturedGoodsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,16 +42,15 @@ import java.util.stream.Collectors;
  * @since 2026-07-28
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionFeaturedGoodsServiceImpl implements DistributionFeaturedGoodsService {
 
-    @Autowired
-    private SettingService settingService;
-
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
-
-    @Autowired
-    private DistributionFeaturedGoodsMapper distributionFeaturedGoodsMapper;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
+    /** 主推分销商品数据访问层 */
+    private final DistributionFeaturedGoodsMapper distributionFeaturedGoodsMapper;
 
     /**
      * 获取主推商品设置详情。
@@ -192,9 +191,7 @@ public class DistributionFeaturedGoodsServiceImpl implements DistributionFeature
         if (CollUtil.isEmpty(distinctSkuIds)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "请至少选择一个自定义主推商品");
         }
-        List<DistributionGoods> goodsList = distributionGoodsService.list(new LambdaQueryWrapper<DistributionGoods>()
-                .in(DistributionGoods::getSkuId, distinctSkuIds)
-                .eq(DistributionGoods::getAuthStatus, DistributionGoodsAuthEnum.PASS.name()));
+        List<DistributionGoods> goodsList = distributionGoodsService.listPassedBySkuIds(distinctSkuIds);
         if (CollUtil.isEmpty(goodsList)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "请选择已审核通过的分销商品");
         }

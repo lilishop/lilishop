@@ -37,7 +37,7 @@ class LotteryGoodsSupportTest {
     private final DefaultRedisScript<Boolean> script = new DefaultRedisScript<>();
     private final Cache cache = mock(Cache.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final LotteryGoodsSupport support = new LotteryGoodsSupport();
+    private final LotteryGoodsSupport support = new LotteryGoodsSupport(skus, stores, aggregates, redis, script, cache, events);
     private GoodsSku sku;
 
     /**
@@ -46,11 +46,7 @@ class LotteryGoodsSupportTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setup() {
-        ReflectionTestUtils.setField(support, "skus", skus); ReflectionTestUtils.setField(support, "aggregates", aggregates);
-        ReflectionTestUtils.setField(support, "redis", redis); ReflectionTestUtils.setField(support, "quantityScript", script);
-        ReflectionTestUtils.setField(support, "cache", cache); ReflectionTestUtils.setField(support, "events", events);
         sku = new GoodsSku(); sku.setId("sku"); sku.setGoodsId("goods"); sku.setSelfOperated(true); sku.setGoodsType("PHYSICAL_GOODS");
-        ReflectionTestUtils.setField(support, "stores", stores);
         Store store = new Store(); store.setStoreDisable("OPEN"); store.setStoreName("商家店铺");
         when(stores.selectById("store")).thenReturn(store);
         sku.setStoreId("store"); sku.setPrice(new BigDecimal("18.20"));

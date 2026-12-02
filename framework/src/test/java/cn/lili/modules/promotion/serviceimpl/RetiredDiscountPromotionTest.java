@@ -6,9 +6,15 @@ import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.order.cart.entity.enums.CartTypeEnum;
 import cn.lili.modules.order.order.entity.dto.DiscountPriceItem;
 import cn.lili.modules.order.order.entity.dos.OrderItem;
+import cn.lili.cache.Cache;
 import cn.lili.modules.promotion.entity.dos.BasePromotions;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
+import cn.lili.modules.promotion.mapper.PromotionGoodsMapper;
+import cn.lili.modules.promotion.service.FullDiscountService;
+import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.SeckillApplySalesSupport;
+import cn.lili.modules.promotion.support.SkuPromotionQuerySupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.modules.search.entity.dos.GoodsIndex;
 import cn.lili.modules.search.service.GoodsIndexService;
@@ -16,7 +22,6 @@ import com.alibaba.fastjson2.JSON;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
 import java.util.List;
@@ -59,9 +64,11 @@ class RetiredDiscountPromotionTest {
         PromotionGoods goods = new PromotionGoods();
         goods.setPromotionType(type);
         goods.setPromotionId("retired-activity");
-        PromotionServiceImpl service = new PromotionServiceImpl();
-        ReflectionTestUtils.setField(service, "skuPromotionQueries",
-                new cn.lili.modules.promotion.support.SkuPromotionQuerySupport(null, null, null, null, null, null, null, null));
+        PromotionServiceImpl service = new PromotionServiceImpl(
+                new SkuPromotionQuerySupport(null, null, null, null, null, null, null, null),
+                mock(FullDiscountService.class),
+                mock(PromotionGoodsService.class),
+                mock(KanjiaActivityGoodsService.class));
 
         assertThat(service.wrapperPromotionMapList(List.of(goods))).isEmpty();
         assertThat(PromotionTypeEnum.haveStock(type)).isFalse();
@@ -78,8 +85,11 @@ class RetiredDiscountPromotionTest {
         active.setPromotionType("SECKILL");
         PromotionGoodsService goodsService = mock(PromotionGoodsService.class);
         when(goodsService.listFindAll(any())).thenReturn(List.of(retired, active));
-        PromotionServiceImpl service = new PromotionServiceImpl();
-        ReflectionTestUtils.setField(service, "promotionGoodsService", goodsService);
+        PromotionServiceImpl service = new PromotionServiceImpl(
+                mock(SkuPromotionQuerySupport.class),
+                mock(FullDiscountService.class),
+                goodsService,
+                mock(KanjiaActivityGoodsService.class));
 
         assertThat(service.getCurrentPromotion()).containsOnlyKeys("SECKILL");
     }
@@ -111,8 +121,12 @@ class RetiredDiscountPromotionTest {
         index.setPromotionMapJson(JSON.toJSONString(Map.of(type + "-old", currentActivity())));
         GoodsIndexService indexService = mock(GoodsIndexService.class);
         when(indexService.findById("sku")).thenReturn(index);
-        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl();
-        ReflectionTestUtils.setField(service, "goodsIndexService", indexService);
+        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl(
+                mock(PromotionGoodsMapper.class),
+                mock(SeckillApplySalesSupport.class),
+                mock(SkuPromotionQuerySupport.class),
+                indexService,
+                mock(Cache.class));
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
         sku.setPrice(new BigDecimal("100"));

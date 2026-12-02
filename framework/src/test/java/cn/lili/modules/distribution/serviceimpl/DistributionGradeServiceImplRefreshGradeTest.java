@@ -4,12 +4,12 @@ import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dos.DistributionGrade;
 import cn.lili.modules.distribution.entity.dos.DistributionGradeHistory;
 import cn.lili.modules.distribution.mapper.DistributionGradeHistoryMapper;
+import cn.lili.modules.distribution.mapper.DistributionGradeMapper;
 import cn.lili.modules.distribution.mapper.DistributionMapper;
 import cn.lili.modules.distribution.support.DistributionGradeReferenceSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -33,6 +33,7 @@ import static org.mockito.Mockito.when;
 class DistributionGradeServiceImplRefreshGradeTest {
 
     private DistributionGradeServiceImpl service;
+    private DistributionGradeMapper distributionGradeMapper;
     private DistributionMapper distributionMapper;
     private DistributionGradeHistoryMapper gradeHistoryMapper;
     private DistributionGradeReferenceSupport gradeReferenceSupport;
@@ -42,13 +43,12 @@ class DistributionGradeServiceImplRefreshGradeTest {
      */
     @BeforeEach
     void setUp() {
-        service = spy(new DistributionGradeServiceImpl());
+        distributionGradeMapper = mock(DistributionGradeMapper.class);
         distributionMapper = mock(DistributionMapper.class);
         gradeHistoryMapper = mock(DistributionGradeHistoryMapper.class);
         gradeReferenceSupport = mock(DistributionGradeReferenceSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMapper", distributionMapper);
-        ReflectionTestUtils.setField(service, "gradeHistoryMapper", gradeHistoryMapper);
-        ReflectionTestUtils.setField(service, "gradeReferenceSupport", gradeReferenceSupport);
+        service = spy(new DistributionGradeServiceImpl(
+                distributionGradeMapper, gradeHistoryMapper, distributionMapper, gradeReferenceSupport));
 
         when(gradeReferenceSupport.formatGradeValue(any())).thenAnswer(invocation -> {
             Integer sort = invocation.getArgument(0);

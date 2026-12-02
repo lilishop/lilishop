@@ -13,6 +13,10 @@ import cn.lili.modules.order.cart.entity.vo.FullDiscountVO;
 import cn.lili.modules.order.cart.render.impl.FullDiscountRender;
 import cn.lili.modules.promotion.entity.dto.FullDiscountRuleDTO;
 import cn.lili.modules.promotion.entity.dos.FullDiscount;
+import cn.lili.modules.promotion.mapper.FullDiscountMapper;
+import cn.lili.modules.promotion.service.PromotionConflictService;
+import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -82,9 +86,8 @@ class FullCountMinusTest {
      */
     @Test
     void rejectsForeignSkuAndInvalidScope() {
-        FullDiscountServiceImpl service = new FullDiscountServiceImpl();
         GoodsSkuReadSupport reads = mock(GoodsSkuReadSupport.class);
-        ReflectionTestUtils.setField(service, "skuReads", reads);
+        FullDiscountServiceImpl service = newService(mock(FullDiscountMapper.class), reads);
         FullDiscountVO activity = activity(tier(2, 10));
         activity.setScopeType("PORTION_GOODS");
         assertThrows(ServiceException.class, () -> service.checkPromotions(activity));
@@ -102,10 +105,10 @@ class FullCountMinusTest {
      */
     @Test
     void validatesScopeAndRebuildsSkuMetadata() {
-        FullDiscountServiceImpl service = spy(new FullDiscountServiceImpl());
+        FullDiscountMapper mapper = mock(FullDiscountMapper.class);
         GoodsSkuReadSupport reads = mock(GoodsSkuReadSupport.class);
-        ReflectionTestUtils.setField(service, "skuReads", reads);
-        doReturn(List.of()).when(service).list(any(Wrapper.class));
+        FullDiscountServiceImpl service = newService(mapper, reads);
+        when(mapper.selectList(any(Wrapper.class))).thenReturn(List.of());
         GoodsSku goods = new GoodsSku();
         goods.setId("a");
         goods.setStoreId("store");
@@ -237,12 +240,13 @@ class FullCountMinusTest {
      */
     @Test
     void conflictsWithAmountPromotionOnSameSku() {
-        FullDiscountServiceImpl service = spy(new FullDiscountServiceImpl());
+        FullDiscountMapper mapper = mock(FullDiscountMapper.class);
+        FullDiscountServiceImpl service = newService(mapper, mock(GoodsSkuReadSupport.class));
         FullDiscountVO existing = activity(tier(2, 10));
         existing.setActivityType("FULL_MINUS");
         existing.setScopeType("PORTION_GOODS");
         existing.setScopeId("a");
-        doReturn(List.<FullDiscount>of(existing)).when(service).list(any(Wrapper.class));
+        when(mapper.selectList(any(Wrapper.class))).thenReturn(List.of(existing));
         FullDiscountVO current = activity(tier(2, 10));
         current.setScopeType("PORTION_GOODS");
         current.setScopeId("a");
@@ -282,7 +286,23 @@ class FullCountMinusTest {
      * 直接执行共享阶梯校验，避免依赖数据库及促销敏感词服务。
      */
     private void validate(FullDiscountVO activity) {
-        ReflectionTestUtils.invokeMethod(new FullDiscountServiceImpl(), "checkFullDiscount", activity);
+        ReflectionTestUtils.invokeMethod(newService(mock(FullDiscountMapper.class), mock(GoodsSkuReadSupport.class)), "checkFullDiscount", activity);
+    }
+
+    /**
+     * 构造满优惠活动服务实例。
+     *
+     * @param mapper   满优惠持久层
+     * @param skuReads 商品规格只读支撑组件
+     * @return 满优惠活动服务
+     */
+    private static FullDiscountServiceImpl newService(FullDiscountMapper mapper, GoodsSkuReadSupport skuReads) {
+        return new FullDiscountServiceImpl(
+                mapper,
+                mock(PromotionGoodsService.class),
+                mock(CouponPromotionReferenceSupport.class),
+                skuReads,
+                mock(PromotionConflictService.class));
     }
 
     /**

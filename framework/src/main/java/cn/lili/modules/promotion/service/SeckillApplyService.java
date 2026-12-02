@@ -7,8 +7,8 @@ import cn.lili.modules.promotion.entity.dto.search.SeckillSearchParams;
 import cn.lili.modules.promotion.entity.vos.SeckillApplyVO;
 import cn.lili.modules.promotion.entity.vos.SeckillGoodsVO;
 import cn.lili.modules.promotion.entity.vos.SeckillTimelineVO;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -18,7 +18,23 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/18 9:45 上午
  */
-public interface SeckillApplyService extends IService<SeckillApply> {
+public interface SeckillApplyService {
+
+    /**
+     * 根据 ID 查询秒杀申请。
+     *
+     * @param id 秒杀申请 ID
+     * @return 秒杀申请，不存在时返回 null
+     */
+    SeckillApply getById(String id);
+
+    /**
+     * 按条件更新秒杀申请。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<SeckillApply> updateWrapper);
 
 
     /**

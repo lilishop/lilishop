@@ -13,6 +13,7 @@ import cn.lili.modules.promotion.entity.dos.SeckillApply;
 import cn.lili.modules.promotion.entity.dto.search.SeckillSearchParams;
 import cn.lili.modules.promotion.entity.vos.SeckillVO;
 import cn.lili.modules.promotion.mapper.SeckillMapper;
+import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.service.SeckillApplyService;
 import cn.lili.modules.promotion.service.SeckillService;
 import cn.lili.modules.promotion.support.SeckillMetadataSupport;
@@ -24,7 +25,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.google.gson.Gson;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +42,34 @@ import java.util.List;
 @Service
 public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMapper, Seckill> implements SeckillService {
 
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private SeckillApplyService seckillApplyService;
-    @Autowired
-    private SeckillMetadataSupport seckillMetadata;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
+    /** 秒杀申请服务 */
+    private final SeckillApplyService seckillApplyService;
+
+    /** 秒杀活动元数据支撑组件 */
+    private final SeckillMetadataSupport seckillMetadata;
+
+    /**
+     * 构造秒杀活动服务。
+     *
+     * @param seckillMapper         秒杀活动持久层
+     * @param promotionGoodsService 促销商品服务
+     * @param settingService        系统设置服务
+     * @param seckillApplyService   秒杀申请服务
+     * @param seckillMetadata       秒杀活动元数据支撑组件
+     */
+    public SeckillServiceImpl(SeckillMapper seckillMapper,
+                              PromotionGoodsService promotionGoodsService,
+                              SettingService settingService,
+                              SeckillApplyService seckillApplyService,
+                              SeckillMetadataSupport seckillMetadata) {
+        super(seckillMapper, promotionGoodsService);
+        this.settingService = settingService;
+        this.seckillApplyService = seckillApplyService;
+        this.seckillMetadata = seckillMetadata;
+    }
 
     @Override
     public SeckillVO getSeckillDetail(String id) {
@@ -66,13 +87,13 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
     public void init() {
         //清除演示数据
 
-        List<Seckill> seckillList = this.list();
+        List<Seckill> seckillList = this.list(new QueryWrapper<>());
         for (Seckill seckill : seckillList) {
             seckill.setStartTime(null);
             seckill.setEndTime(null);
             this.updateGoodsIndex(seckill);
         }
-        this.remove(new QueryWrapper<>());
+        baseMapper.delete(new QueryWrapper<>());
 
         Setting setting = settingService.get(SettingEnum.SECKILL_SETTING.name());
         SeckillSetting seckillSetting = new Gson().fromJson(setting.getSettingValue(), SeckillSetting.class);
@@ -90,7 +111,8 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         queryWrapper.ge(Seckill::getApplyEndTime, now);
         queryWrapper.le(Seckill::getStartTime, now);
         queryWrapper.ge(Seckill::getEndTime, now);
-        return this.count(queryWrapper);
+        Long total = baseMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
     }
 
     /**
@@ -163,25 +185,6 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         seckillMetadata.setSeckillApplyTime(seckill, seckillApply);
     }
 
-    /**
-     * 检查该秒杀活动是否存在
-     *
-     * @param id 秒杀活动编号
-     * @return 秒杀活动信息
-     */
-    private Seckill checkSeckillExist(String id) {
-        Seckill seckill = this.getById(id);
-        if (seckill == null) {
-            throw new ServiceException(ResultCode.SECKILL_NOT_EXIST_ERROR);
-        }
-        return seckill;
-    }
-
-    /**
-     * 初始化促销字段
-     *
-     * @param promotions 促销实体
-     */
     @Override
     public void initPromotion(Seckill promotions) {
         super.initPromotion(promotions);
@@ -193,11 +196,6 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         }
     }
 
-    /**
-     * 检查促销状态
-     *
-     * @param promotions 促销实体
-     */
     @Override
     public void checkStatus(Seckill promotions) {
         super.checkStatus(promotions);
@@ -210,13 +208,22 @@ public class SeckillServiceImpl extends AbstractPromotionsServiceImpl<SeckillMap
         }
     }
 
-    /**
-     * 当前促销类型
-     *
-     * @return 当前促销类型
-     */
     @Override
     public PromotionTypeEnum getPromotionType() {
         return PromotionTypeEnum.SECKILL;
+    }
+
+    /**
+     * 检查该秒杀活动是否存在
+     *
+     * @param id 秒杀活动编号
+     * @return 秒杀活动信息
+     */
+    private Seckill checkSeckillExist(String id) {
+        Seckill seckill = this.getById(id);
+        if (seckill == null) {
+            throw new ServiceException(ResultCode.SECKILL_NOT_EXIST_ERROR);
+        }
+        return seckill;
     }
 }

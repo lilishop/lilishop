@@ -14,8 +14,7 @@ import cn.lili.modules.member.service.MemberService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,17 +24,26 @@ import org.springframework.stereotype.Service;
  * @since 2020-02-25 14:10:16
  */
 @Service
-public class MemberPointsHistoryServiceImpl extends ServiceImpl<MemberPointsHistoryMapper, MemberPointsHistory> implements MemberPointsHistoryService {
+@RequiredArgsConstructor
+public class MemberPointsHistoryServiceImpl implements MemberPointsHistoryService {
 
+    /** 客户积分历史数据访问层 */
+    private final MemberPointsHistoryMapper memberPointsHistoryMapper;
 
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberMapper memberMapper;
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户数据访问层 */
+    private final MemberMapper memberMapper;
+
+    @Override
+    public boolean save(MemberPointsHistory entity) {
+        return memberPointsHistoryMapper.insert(entity) > 0;
+    }
 
     @Override
     public MemberPointsHistoryVO getMemberPointsHistoryVO(String memberId) {
-        //获取客户积分历史
+        // 获取客户积分历史
         Member member = memberService.getById(memberId);
         MemberPointsHistoryVO memberPointsHistoryVO = new MemberPointsHistoryVO();
         if (member != null) {
@@ -51,12 +59,12 @@ public class MemberPointsHistoryServiceImpl extends ServiceImpl<MemberPointsHist
         LambdaQueryWrapper<MemberPointsHistory> lambdaQueryWrapper = new LambdaQueryWrapper<MemberPointsHistory>()
                 .eq(CharSequenceUtil.isNotEmpty(memberId), MemberPointsHistory::getMemberId, memberId)
                 .like(CharSequenceUtil.isNotEmpty(memberName), MemberPointsHistory::getMemberName, memberName);
-        //如果排序为空，则默认创建时间倒序
+        // 如果排序为空，则默认创建时间倒序
         if (CharSequenceUtil.isEmpty(page.getSort())) {
             page.setSort("createTime");
             page.setOrder("desc");
         }
-        return this.page(PageUtil.initPage(page), lambdaQueryWrapper);
+        return memberPointsHistoryMapper.selectPage(PageUtil.initPage(page), lambdaQueryWrapper);
     }
 
     @Override
@@ -64,7 +72,7 @@ public class MemberPointsHistoryServiceImpl extends ServiceImpl<MemberPointsHist
         LambdaQueryWrapper<MemberPointsHistory> queryWrapper = new LambdaQueryWrapper<MemberPointsHistory>()
                 .eq(MemberPointsHistory::getMemberId, memberId)
                 .orderByDesc(MemberPointsHistory::getCreateTime);
-        return this.page(PageUtil.initPage(pageVO), queryWrapper);
+        return memberPointsHistoryMapper.selectPage(PageUtil.initPage(pageVO), queryWrapper);
     }
 
     @Override

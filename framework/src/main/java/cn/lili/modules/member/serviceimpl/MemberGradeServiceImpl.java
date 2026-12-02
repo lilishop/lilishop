@@ -15,10 +15,11 @@ import cn.lili.modules.member.mapper.MemberMapper;
 import cn.lili.modules.member.service.MemberGradeService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.io.Serializable;
 import java.net.URI;
 import java.util.*;
 import java.util.function.Function;
@@ -32,14 +33,24 @@ import java.util.stream.Collectors;
  * @since 2021/5/14 5:58 下午
  */
 @Service
-public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, MemberGrade> implements MemberGradeService {
+@RequiredArgsConstructor
+public class MemberGradeServiceImpl implements MemberGradeService {
 
     private static final Pattern HEX_COLOR = Pattern.compile("^#([A-Fa-f0-9]{6})$");
 
-    @Autowired
-    private MemberMapper memberMapper;
-    @Autowired
-    private MemberBenefitMapper memberBenefitMapper;
+    /** 客户等级数据访问层 */
+    private final MemberGradeMapper memberGradeMapper;
+
+    /** 客户数据访问层 */
+    private final MemberMapper memberMapper;
+
+    /** 客户权益数据访问层 */
+    private final MemberBenefitMapper memberBenefitMapper;
+
+    @Override
+    public MemberGrade getById(Serializable id) {
+        return memberGradeMapper.selectById(id);
+    }
 
     @Override
     public void saveGrade(MemberGrade memberGrade) {
@@ -47,10 +58,11 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
             memberGrade.setIsDefault(false);
         }
         this.validateGrade(memberGrade, null);
-        if (this.count() <= 0) {
+        Long total = memberGradeMapper.selectCount(Wrappers.emptyWrapper());
+        if (total == null || total <= 0) {
             memberGrade.setIsDefault(true);
         }
-        if (!this.save(memberGrade)) {
+        if (memberGradeMapper.insert(memberGrade) <= 0) {
             throw new ServiceException(ResultCode.ERROR, "客户等级保存失败");
         }
         if (Boolean.TRUE.equals(memberGrade.getIsDefault())) {
@@ -74,7 +86,7 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
                 throw new ServiceException(ResultCode.PARAMS_ERROR, "至少保留一个默认等级");
             }
         }
-        if (!this.updateById(memberGrade)) {
+        if (memberGradeMapper.updateById(memberGrade) <= 0) {
             throw new ServiceException(ResultCode.ERROR, "客户等级更新失败");
         }
         if (Boolean.TRUE.equals(memberGrade.getIsDefault())) {
@@ -95,7 +107,7 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
             throw new ServiceException(ResultCode.PARAMS_ERROR, "默认等级必须为开启状态");
         }
         memberGrade.setGradeState(state);
-        this.updateById(memberGrade);
+        memberGradeMapper.updateById(memberGrade);
     }
 
     @Override
@@ -106,9 +118,9 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
                 .le(MemberGrade::getRequiredExperience, currentExperience)
                 .orderByDesc(MemberGrade::getRequiredExperience)
                 .last("limit 1");
-        MemberGrade grade = this.getOne(queryWrapper, false);
-        if (grade != null) {
-            return grade;
+        List<MemberGrade> matched = memberGradeMapper.selectList(queryWrapper);
+        if (matched != null && !matched.isEmpty()) {
+            return matched.get(0);
         }
         return this.getDefaultGrade();
     }
@@ -117,7 +129,7 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
     public List<MemberGrade> listForUpgrade() {
         LambdaQueryWrapper<MemberGrade> queryWrapper = new LambdaQueryWrapper<MemberGrade>()
                 .orderByAsc(MemberGrade::getGradeSort);
-        return this.list(queryWrapper);
+        return memberGradeMapper.selectList(queryWrapper);
     }
 
     @Override
@@ -140,6 +152,58 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
             throw new ServiceException(ResultCode.USER_NOT_EXIST, "客户等级不存在");
         }
         return this.buildGradeDetailVo(grade, false);
+    }
+
+    @Override
+    public void deleteGrade(String id) {
+        MemberGrade memberGrade = this.getById(id);
+        if (memberGrade == null) {
+            throw new ServiceException(ResultCode.USER_NOT_EXIST, "客户等级不存在");
+        }
+        if (Boolean.TRUE.equals(memberGrade.getIsDefault())) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "默认等级不支持删除");
+        }
+        LambdaQueryWrapper<Member> memberWrapper = new LambdaQueryWrapper<Member>()
+                .eq(Member::getGradeId, id);
+        Long count = memberMapper.selectCount(memberWrapper);
+        if (count != null && count > 0) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "当前等级下存在会员，无法删除");
+        }
+        if (memberGradeMapper.deleteById(id) <= 0) {
+            throw new ServiceException(ResultCode.ERROR, "客户等级删除失败");
+        }
+    }
+
+    @Override
+    public void updateGradeBenefits(String gradeId, List<String> benefitIds) {
+        MemberGrade memberGrade = this.getById(gradeId);
+        if (memberGrade == null) {
+            throw new ServiceException(ResultCode.USER_NOT_EXIST, "客户等级不存在");
+        }
+        List<String> normalized = this.normalizeBenefitIds(benefitIds);
+        if (CollUtil.isNotEmpty(normalized)) {
+            Long count = memberBenefitMapper.selectCount(new LambdaQueryWrapper<MemberBenefit>().ne(MemberBenefit::getBenefitType, "MEMBER_DISCOUNT")
+                    .in(MemberBenefit::getId, normalized));
+            long actual = count == null ? 0L : count;
+            if (actual != normalized.size()) {
+                throw new ServiceException(ResultCode.PARAMS_ERROR, "存在无效的权益ID");
+            }
+            memberGrade.setBenefitIds(String.join(",", normalized));
+        } else {
+            memberGrade.setBenefitIds(null);
+        }
+        if (memberGradeMapper.updateById(memberGrade) <= 0) {
+            throw new ServiceException(ResultCode.ERROR, "客户等级权益更新失败");
+        }
+    }
+
+    @Override
+    public List<String> getGradeBenefitIdList(String gradeId) {
+        MemberGrade memberGrade = this.getById(gradeId);
+        if (memberGrade == null) {
+            return new ArrayList<>();
+        }
+        return parseBenefitIdList(memberGrade.getBenefitIds());
     }
 
     /**
@@ -176,64 +240,6 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
         }
         vo.setBenefits(ordered);
         return vo;
-    }
-
-    @Override
-    public void deleteGrade(String id) {
-        MemberGrade memberGrade = this.getById(id);
-        if (memberGrade == null) {
-            throw new ServiceException(ResultCode.USER_NOT_EXIST, "客户等级不存在");
-        }
-        if (Boolean.TRUE.equals(memberGrade.getIsDefault())) {
-            throw new ServiceException(ResultCode.PARAMS_ERROR, "默认等级不支持删除");
-        }
-        LambdaQueryWrapper<Member> memberWrapper = new LambdaQueryWrapper<Member>()
-                .eq(Member::getGradeId, id);
-        long count = memberMapper.selectCount(memberWrapper);
-        if (count > 0) {
-            throw new ServiceException(ResultCode.PARAMS_ERROR, "当前等级下存在会员，无法删除");
-        }
-        if (!this.removeById(id)) {
-            throw new ServiceException(ResultCode.ERROR, "客户等级删除失败");
-        }
-    }
-
-    @Override
-    public void updateGradeBenefits(String gradeId, List<String> benefitIds) {
-        MemberGrade memberGrade = this.getById(gradeId);
-        if (memberGrade == null) {
-            throw new ServiceException(ResultCode.USER_NOT_EXIST, "客户等级不存在");
-        }
-        List<String> normalized = this.normalizeBenefitIds(benefitIds);
-        if (CollUtil.isNotEmpty(normalized)) {
-            Long count = memberBenefitMapper.selectCount(new LambdaQueryWrapper<MemberBenefit>().ne(MemberBenefit::getBenefitType, "MEMBER_DISCOUNT")
-                    .in(MemberBenefit::getId, normalized));
-            long actual = count == null ? 0L : count;
-            if (actual != normalized.size()) {
-                throw new ServiceException(ResultCode.PARAMS_ERROR, "存在无效的权益ID");
-            }
-            memberGrade.setBenefitIds(String.join(",", normalized));
-        } else {
-            memberGrade.setBenefitIds(null);
-        }
-        if (!this.updateById(memberGrade)) {
-            throw new ServiceException(ResultCode.ERROR, "客户等级权益更新失败");
-        }
-    }
-
-    @Override
-    public List<String> getGradeBenefitIdList(String gradeId) {
-        MemberGrade memberGrade = this.getById(gradeId);
-        if (memberGrade == null) {
-            return new ArrayList<>();
-        }
-        /**
-         * 拆分逗号分隔的权益主键，去掉空白项并保留配置顺序，此处不去重。
-         *
-         * @param benefitIds 等级配置的权益主键字符串
-         * @return 权益主键列表，空白配置返回空列表
-         */
-        return parseBenefitIdList(memberGrade.getBenefitIds());
     }
 
     /**
@@ -289,7 +295,8 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
         if (CharSequenceUtil.isNotBlank(ignoreId)) {
             nameWrapper.ne(MemberGrade::getId, ignoreId);
         }
-        if (this.count(nameWrapper) > 0) {
+        Long nameCount = memberGradeMapper.selectCount(nameWrapper);
+        if (nameCount != null && nameCount > 0) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "等级名称不能重复");
         }
 
@@ -298,11 +305,18 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
         if (CharSequenceUtil.isNotBlank(ignoreId)) {
             expWrapper.ne(MemberGrade::getId, ignoreId);
         }
-        if (this.count(expWrapper) > 0) {
+        Long expCount = memberGradeMapper.selectCount(expWrapper);
+        if (expCount != null && expCount > 0) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "所需经验值不能重复");
         }
     }
 
+    /**
+     * 拆分逗号分隔的权益主键，去掉空白项并保留配置顺序，此处不去重。
+     *
+     * @param benefitIds 等级配置的权益主键字符串
+     * @return 权益主键列表，空白配置返回空列表
+     */
     private static List<String> parseBenefitIdList(String benefitIds) {
         if (CharSequenceUtil.isBlank(benefitIds)) {
             return new ArrayList<>();
@@ -349,7 +363,7 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
                 .set(MemberGrade::getIsDefault, false)
                 .ne(MemberGrade::getId, id)
                 .eq(MemberGrade::getIsDefault, true);
-        this.update(updateWrapper);
+        memberGradeMapper.update(null, updateWrapper);
     }
 
     /**
@@ -362,7 +376,8 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
         LambdaQueryWrapper<MemberGrade> wrapper = new LambdaQueryWrapper<MemberGrade>()
                 .eq(MemberGrade::getIsDefault, true)
                 .ne(Objects.nonNull(ignoreId), MemberGrade::getId, ignoreId);
-        return this.count(wrapper) > 0;
+        Long total = memberGradeMapper.selectCount(wrapper);
+        return total != null && total > 0;
     }
 
     /**
@@ -375,7 +390,8 @@ public class MemberGradeServiceImpl extends ServiceImpl<MemberGradeMapper, Membe
                 .eq(MemberGrade::getGradeState, SwitchEnum.OPEN.name())
                 .eq(MemberGrade::getIsDefault, true)
                 .last("limit 1");
-        return this.getOne(wrapper, false);
+        List<MemberGrade> list = memberGradeMapper.selectList(wrapper);
+        return list != null && !list.isEmpty() ? list.get(0) : null;
     }
 
     /**

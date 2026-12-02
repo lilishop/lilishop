@@ -2,8 +2,8 @@ package cn.lili.modules.distribution.listener;
 
 import cn.lili.modules.distribution.event.DistributionRecruitAutoApplyEvent;
 import cn.lili.modules.distribution.service.DistributionRecruitAutoApplyFacade;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -21,10 +21,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DistributionRecruitAutoApplyListener {
 
-    @Autowired
-    private DistributionRecruitAutoApplyFacade distributionRecruitAutoApplyFacade;
+    /** 分销招募自动申请独立事务门面 */
+    private final DistributionRecruitAutoApplyFacade distributionRecruitAutoApplyFacade;
 
     /**
      * 支付提交后尝试自动申请。

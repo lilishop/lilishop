@@ -4,8 +4,8 @@ import cn.lili.common.enums.PromotionTypeEnum;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.promotion.entity.dos.BasePromotions;
 import cn.lili.modules.promotion.entity.dto.search.BasePromotionsSearchParams;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -17,7 +17,47 @@ import java.util.List;
  * @author paulG
  * @since 2021/11/18
  **/
-public interface AbstractPromotionsService<T extends BasePromotions> extends IService<T> {
+public interface AbstractPromotionsService<T extends BasePromotions> {
+
+    /**
+     * 根据 ID 查询促销活动。
+     *
+     * @param id 促销活动 ID
+     * @return 促销活动实体，不存在时返回 null
+     */
+    T getById(String id);
+
+    /**
+     * 按条件查询促销活动列表。
+     *
+     * @param queryWrapper 查询条件
+     * @return 促销活动列表
+     */
+    List<T> list(Wrapper<T> queryWrapper);
+
+    /**
+     * 按条件统计促销活动数量。
+     *
+     * @param queryWrapper 查询条件
+     * @return 促销活动数量
+     */
+    long count(Wrapper<T> queryWrapper);
+
+    /**
+     * 根据 ID 更新促销活动。
+     *
+     * @param entity 促销活动实体
+     * @return 是否更新成功
+     */
+    boolean updateById(T entity);
+
+    /**
+     * 按条件更新促销活动。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<T> updateWrapper);
 
     /**
      * 通用促销保存

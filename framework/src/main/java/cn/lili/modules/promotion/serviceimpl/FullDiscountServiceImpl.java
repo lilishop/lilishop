@@ -25,13 +25,13 @@ import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -77,14 +77,42 @@ public class FullDiscountServiceImpl extends AbstractPromotionsServiceImpl<FullD
      */
     private static final double MAX_THRESHOLD_MONEY = 99999999.00D;
 
-    @Autowired
-    private CouponPromotionReferenceSupport couponReferences;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private GoodsSkuReadSupport skuReads;
-    @Autowired
-    private PromotionConflictService promotionConflictService;
+    /** 优惠券满额引用校验支撑组件 */
+    private final CouponPromotionReferenceSupport couponReferences;
+
+    /** 商品规格只读支撑组件 */
+    private final GoodsSkuReadSupport skuReads;
+
+    /** 促销冲突校验服务 */
+    private final PromotionConflictService promotionConflictService;
+
+    /**
+     * 构造满优惠活动服务。
+     *
+     * @param fullDiscountMapper       满优惠活动持久层
+     * @param promotionGoodsService    促销商品服务
+     * @param couponReferences         优惠券满额引用校验支撑组件
+     * @param skuReads                 商品规格只读支撑组件
+     * @param promotionConflictService 促销冲突校验服务
+     */
+    public FullDiscountServiceImpl(FullDiscountMapper fullDiscountMapper,
+                                   PromotionGoodsService promotionGoodsService,
+                                   CouponPromotionReferenceSupport couponReferences,
+                                   GoodsSkuReadSupport skuReads,
+                                   PromotionConflictService promotionConflictService) {
+        super(fullDiscountMapper, promotionGoodsService);
+        this.couponReferences = couponReferences;
+        this.skuReads = skuReads;
+        this.promotionConflictService = promotionConflictService;
+    }
+
+    @Override
+    public List<FullDiscount> listByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return baseMapper.selectBatchIds(ids);
+    }
 
     @Override
     public List<FullDiscountVO> currentPromotion(List<String> storeId) {

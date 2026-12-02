@@ -42,8 +42,7 @@ class PickupCardOrderServiceImplTest {
     void resolvesCredentialIdsInOneQuery() {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "pickup-relation"), OrderGiftCardRecord.class);
         OrderGiftCardRecordMapper records = mock(OrderGiftCardRecordMapper.class);
-        PickupCardOrderServiceImpl service = new PickupCardOrderServiceImpl();
-        ReflectionTestUtils.setField(service, "recordMapper", records);
+        PickupCardOrderServiceImpl service = new PickupCardOrderServiceImpl(records);
         OrderGiftCardRecord row = new OrderGiftCardRecord();
         row.setOrderSn("order");
         row.setCredentialId("card");

@@ -40,8 +40,8 @@ import cn.lili.modules.system.entity.dto.DistributionRecruitFieldSetting;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,43 +59,33 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class DistributionRecruitServiceImpl implements DistributionRecruitService {
 
-    @Autowired
-    private DistributionRecruitSettingSupport recruitSettingSupport;
-
-    @Autowired
-    private DistributionSettingSupport distributionSettingSupport;
-
-    @Autowired
-    private DistributionRecruitApplicationMapper applicationMapper;
-
-    @Autowired
-    private DistributionMemberSupport distributionMemberSupport;
-
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
-
-    @Autowired
-    private DistributionParentBindSupport distributionParentBindSupport;
-
-    @Autowired
-    private DistributionRecruitPendingTokenSupport pendingTokenSupport;
-
-    @Autowired
-    private MemberService memberService;
-
-    @Autowired
-    private OrderService orderService;
-
-    @Autowired
-    private OrderItemService orderItemService;
-
-    @Autowired
-    private GoodsService goodsService;
-
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 分销招募配置支撑 */
+    private final DistributionRecruitSettingSupport recruitSettingSupport;
+    /** 分销基础配置支撑 */
+    private final DistributionSettingSupport distributionSettingSupport;
+    /** 招募申请数据访问层 */
+    private final DistributionRecruitApplicationMapper applicationMapper;
+    /** 分销员基础信息支撑 */
+    private final DistributionMemberSupport distributionMemberSupport;
+    /** 分销客户绑定关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
+    /** 上级分销员绑定支撑 */
+    private final DistributionParentBindSupport distributionParentBindSupport;
+    /** 待生效招募令牌支撑 */
+    private final DistributionRecruitPendingTokenSupport pendingTokenSupport;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 子订单服务 */
+    private final OrderItemService orderItemService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品 SKU 服务 */
+    private final GoodsSkuService goodsSkuService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

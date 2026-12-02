@@ -33,7 +33,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,25 +48,35 @@ import java.util.*;
  * @since 2026-11-04
  */
 @Service("paidMemberService")
+@RequiredArgsConstructor
 public class PaidMemberServiceImpl implements PaidMemberService {
-    @Autowired
-    private SettingService settings;
-    @Autowired
-    private PaidMemberOrderMapper orders;
-    @Autowired
-    private MemberService members;
-    @Autowired
-    private StoreService stores;
-    @Autowired
-    private GoodsSkuService skus;
-    @Autowired
-    private CategoryService categories;
-    @Autowired
-    private BrandService brands;
-    @Autowired
-    private MemberBenefitQueryService benefits;
-    @Autowired
-    private ApplicationEventPublisher events;
+
+    /** 系统设置服务 */
+    private final SettingService settings;
+
+    /** 付费会员订单数据访问层 */
+    private final PaidMemberOrderMapper orders;
+
+    /** 客户服务 */
+    private final MemberService members;
+
+    /** 店铺服务 */
+    private final StoreService stores;
+
+    /** 商品规格服务 */
+    private final GoodsSkuService skus;
+
+    /** 商品分类服务 */
+    private final CategoryService categories;
+
+    /** 品牌服务 */
+    private final BrandService brands;
+
+    /** 客户权益查询服务 */
+    private final MemberBenefitQueryService benefits;
+
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher events;
 
     /**
      * 读取 li_setting 的单一会员配置，未配置或空值时返回默认关闭的设置。

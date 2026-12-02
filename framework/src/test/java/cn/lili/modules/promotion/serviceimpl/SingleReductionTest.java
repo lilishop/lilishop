@@ -139,8 +139,7 @@ class SingleReductionTest {
     void rejectsSeckillWhenSingleReductionAlreadyExists() {
         PromotionGoodsService bindings = mock(PromotionGoodsService.class);
         when(bindings.findInnerOverlapPromotionGoods(eq("SINGLE_REDUCTION"), any(), any(), any(), any())).thenReturn(1);
-        PromotionConflictServiceImpl conflicts = new PromotionConflictServiceImpl();
-        ReflectionTestUtils.setField(conflicts, "promotionGoodsService", bindings);
+        PromotionConflictServiceImpl conflicts = new PromotionConflictServiceImpl(bindings);
         assertThrows(ServiceException.class, () -> conflicts.checkSkuExclusiveConflict(PromotionTypeEnum.SECKILL,
                 "sku", new Date(), new Date(), null, "商品"));
     }
@@ -400,8 +399,12 @@ class SingleReductionTest {
         index.setPromotionMapJson(JSON.toJSONString(promotions(activity)));
         GoodsIndexService indices = mock(GoodsIndexService.class);
         when(indices.findById("sku")).thenReturn(index);
-        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl();
-        ReflectionTestUtils.setField(service, "goodsIndexService", indices);
+        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl(
+                mock(cn.lili.modules.promotion.mapper.PromotionGoodsMapper.class),
+                mock(cn.lili.modules.promotion.support.SeckillApplySalesSupport.class),
+                mock(cn.lili.modules.promotion.support.SkuPromotionQuerySupport.class),
+                indices,
+                mock(cn.lili.cache.Cache.class));
         assertThat(service.getCurrentGoodsPromotion(goods, "CART")).isNullOrEmpty();
         assertThat(goods.getPromotionFlag()).isFalse();
         assertThat(goods.getPromotionPrice()).isNull();
@@ -465,7 +468,12 @@ class SingleReductionTest {
     @Test
     void specialCartModeDoesNotSelectSingleReductionPrice() {
         GoodsSku goods = goods(100);
-        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl();
+        PromotionGoodsServiceImpl service = new PromotionGoodsServiceImpl(
+                mock(cn.lili.modules.promotion.mapper.PromotionGoodsMapper.class),
+                mock(cn.lili.modules.promotion.support.SeckillApplySalesSupport.class),
+                mock(cn.lili.modules.promotion.support.SkuPromotionQuerySupport.class),
+                mock(GoodsIndexService.class),
+                mock(cn.lili.cache.Cache.class));
         ReflectionTestUtils.invokeMethod(service, "applyBestSkuPromotionPrice", goods, promotions(activity(20)), "PINTUAN");
         assertThat(goods.getPromotionFlag()).isFalse();
         assertThat(goods.getPromotionPrice()).isNull();
@@ -475,13 +483,16 @@ class SingleReductionTest {
      * 构造真实校验链并模拟存储，price为当前商品售价（元）。
      */
     private FullDiscountServiceImpl service(double price) {
-        FullDiscountServiceImpl service = spy(new FullDiscountServiceImpl());
+        cn.lili.modules.promotion.mapper.FullDiscountMapper mapper = mock(cn.lili.modules.promotion.mapper.FullDiscountMapper.class);
         GoodsSkuReadSupport reads = mock(GoodsSkuReadSupport.class);
         when(reads.getGoodsSkuByIdFromCache("sku")).thenReturn(goods(price));
-        ReflectionTestUtils.setField(service, "skuReads", reads);
-        ReflectionTestUtils.setField(service, "promotionConflictService", mock(PromotionConflictService.class));
-        doReturn(List.of()).when(service).list(any(Wrapper.class));
-        return service;
+        when(mapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+        return spy(new FullDiscountServiceImpl(
+                mapper,
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                mock(cn.lili.modules.promotion.support.CouponPromotionReferenceSupport.class),
+                reads,
+                mock(PromotionConflictService.class)));
     }
 
     /**
@@ -585,7 +596,6 @@ class SingleReductionTest {
         sku.setMarketEnable(GoodsStatusEnum.UPPER.name());
 
         // 秒杀报名冲突拦截
-        SeckillApplyServiceImpl seckillApplyService = new SeckillApplyServiceImpl();
         SeckillMetadataSupport seckillMetadata = mock(SeckillMetadataSupport.class);
         GoodsSkuReadSupport skuReads = mock(GoodsSkuReadSupport.class);
         Seckill seckill = new Seckill();
@@ -595,9 +605,14 @@ class SingleReductionTest {
         seckill.setEndTime(new Date(System.currentTimeMillis() + 7200_000));
         when(seckillMetadata.getById("seckill-1")).thenReturn(seckill);
         when(skuReads.getGoodsSkuByIdFromCache("sku")).thenReturn(sku);
-        ReflectionTestUtils.setField(seckillApplyService, "seckillMetadata", seckillMetadata);
-        ReflectionTestUtils.setField(seckillApplyService, "skuReads", skuReads);
-        ReflectionTestUtils.setField(seckillApplyService, "promotionConflictService", conflicts);
+        SeckillApplyServiceImpl seckillApplyService = new SeckillApplyServiceImpl(
+                mock(cn.lili.modules.promotion.mapper.SeckillApplyMapper.class),
+                mock(cn.lili.cache.Cache.class),
+                skuReads,
+                mock(cn.lili.modules.promotion.support.SeckillApplySalesSupport.class),
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                conflicts,
+                seckillMetadata);
         SeckillApplyVO applyVO = new SeckillApplyVO();
         applyVO.setSkuId("sku");
         applyVO.setTimeLine(10);
@@ -607,11 +622,17 @@ class SingleReductionTest {
         assertThrows(ServiceException.class, () -> seckillApplyService.addSeckillApply("seckill-1", "store", List.of(applyVO)));
 
         // 拼团绑定冲突拦截
-        PintuanServiceImpl pintuanService = new PintuanServiceImpl();
         GoodsSkuService goodsSkuService = mock(GoodsSkuService.class);
         when(goodsSkuService.getCanPromotionGoodsSkuByIdFromCache("sku")).thenReturn(sku);
-        ReflectionTestUtils.setField(pintuanService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(pintuanService, "promotionConflictService", conflicts);
+        PintuanServiceImpl pintuanService = new PintuanServiceImpl(
+                mock(cn.lili.modules.promotion.mapper.PintuanMapper.class),
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                conflicts,
+                goodsSkuService,
+                mock(cn.lili.modules.member.service.MemberService.class),
+                mock(cn.lili.modules.order.order.service.OrderService.class),
+                mock(cn.lili.trigger.interfaces.TimeTrigger.class),
+                mock(cn.lili.common.properties.MessageTopicProperties.class));
         PintuanVO pintuan = new PintuanVO();
         pintuan.setId("pintuan-1");
         pintuan.setStartTime(new Date(System.currentTimeMillis() + 3600_000));
@@ -621,10 +642,14 @@ class SingleReductionTest {
         assertThrows(ServiceException.class, () -> ReflectionTestUtils.invokeMethod(pintuanService, "updatePintuanPromotionGoods", pintuan));
 
         // 砍价新增冲突拦截
-        KanjiaActivityGoodsServiceImpl kanjiaService = spy(new KanjiaActivityGoodsServiceImpl());
-        ReflectionTestUtils.setField(kanjiaService, "goodsSkuService", goodsSkuService);
-        ReflectionTestUtils.setField(kanjiaService, "promotionConflictService", conflicts);
-        doReturn(null).when(kanjiaService).getOne(any());
+        cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper kanjiaMapper =
+                mock(cn.lili.modules.promotion.mapper.KanJiaActivityGoodsMapper.class);
+        when(kanjiaMapper.selectOne(any())).thenReturn(null);
+        KanjiaActivityGoodsServiceImpl kanjiaService = new KanjiaActivityGoodsServiceImpl(
+                kanjiaMapper,
+                mock(cn.lili.modules.promotion.service.PromotionGoodsService.class),
+                goodsSkuService,
+                conflicts);
         KanjiaActivityGoodsOperationDTO kanjiaOp = new KanjiaActivityGoodsOperationDTO();
         kanjiaOp.setStartTime(new Date(System.currentTimeMillis() + 3600_000));
         kanjiaOp.setEndTime(new Date(System.currentTimeMillis() + 7200_000));

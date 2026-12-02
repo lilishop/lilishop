@@ -6,11 +6,11 @@ import cn.lili.modules.member.entity.enums.PointSourceEnum;
 import cn.lili.modules.member.entity.enums.PointTypeEnum;
 import cn.lili.modules.member.service.MemberPointsHistoryService;
 import cn.lili.modules.member.service.MemberService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.After;
 import org.aspectj.lang.annotation.Aspect;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,13 +22,14 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Aspect
 @Component
+@RequiredArgsConstructor
 public class PointLogInterceptor {
 
-    @Autowired
-    private MemberPointsHistoryService memberPointsHistoryService;
+    /** 客户积分历史服务 */
+    private final MemberPointsHistoryService memberPointsHistoryService;
 
-    @Autowired
-    private MemberService memberService;
+    /** 客户服务 */
+    private final MemberService memberService;
 
     @After("@annotation(cn.lili.modules.member.aop.annotation.PointLogPoint)")
     public void doAfter(JoinPoint pjp) {

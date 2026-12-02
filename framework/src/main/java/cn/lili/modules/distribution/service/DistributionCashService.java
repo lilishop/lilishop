@@ -4,11 +4,9 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.distribution.entity.dos.DistributionCash;
 import cn.lili.modules.distribution.entity.vos.DistributionCashSearchParams;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import jakarta.servlet.http.HttpServletResponse;
 
 import java.math.BigDecimal;
 
@@ -22,7 +20,15 @@ import java.math.BigDecimal;
  * @author pikachu
  * @since 2020-03-14
  */
-public interface DistributionCashService extends IService<DistributionCash> {
+public interface DistributionCashService {
+
+    /**
+     * 根据 ID 查询分销提现申请。
+     *
+     * @param id 提现申请 ID
+     * @return 分销提现申请，不存在时返回 null
+     */
+    DistributionCash getById(String id);
 
     /**
      * 分销员提交提现申请。
@@ -64,5 +70,4 @@ public interface DistributionCashService extends IService<DistributionCash> {
      * @return 更新后的提现申请
      */
     DistributionCash audit(@PathVariable String id, @RequestParam String result);
-
 }

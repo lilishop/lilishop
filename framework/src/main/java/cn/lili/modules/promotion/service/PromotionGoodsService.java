@@ -6,10 +6,11 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.goods.entity.dos.GoodsSku;
 import cn.lili.modules.promotion.entity.dos.PromotionGoods;
 import cn.lili.modules.promotion.entity.dto.search.PromotionGoodsSearchParams;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,39 @@ import java.util.Map;
  * @author Chopper
  * @since 2020/11/18 9:45 上午
  */
-public interface PromotionGoodsService extends IService<PromotionGoods> {
+public interface PromotionGoodsService {
+
+    /**
+     * 保存单条促销商品记录。
+     *
+     * @param entity 促销商品实体
+     * @return 是否保存成功
+     */
+    boolean save(PromotionGoods entity);
+
+    /**
+     * 批量保存促销商品记录。
+     *
+     * @param entities 促销商品集合
+     * @return 是否保存成功
+     */
+    boolean saveBatch(Collection<PromotionGoods> entities);
+
+    /**
+     * 批量新增或按主键更新促销商品记录。
+     *
+     * @param entities 促销商品集合
+     * @return 是否写入成功
+     */
+    boolean saveOrUpdateBatch(Collection<PromotionGoods> entities);
+
+    /**
+     * 按条件更新促销商品。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<PromotionGoods> updateWrapper);
 
 
     /**

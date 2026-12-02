@@ -1,6 +1,6 @@
 package cn.lili.modules.distribution.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,13 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @date 2026-09-07
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionPaymentRewardsFacade {
 
-    /**
-     * 分销奖励服务（写单、冻结、流水）。
-     */
-    @Autowired
-    private DistributionRewardService distributionRewardService;
+    /** 分销奖励服务（写单、冻结、流水） */
+    private final DistributionRewardService distributionRewardService;
 
     /**
      * 在新事务中写入分销订单并冻结佣金。

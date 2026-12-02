@@ -4,7 +4,7 @@ import cn.lili.modules.order.order.entity.dos.OrderGiftCardRecord;
 import cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper;
 import cn.lili.modules.promotion.service.PickupCardOrderService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -20,10 +20,11 @@ import java.util.Objects;
  * @since 2026-11-06
  */
 @Service
+@RequiredArgsConstructor
 public class PickupCardOrderServiceImpl implements PickupCardOrderService {
 
-    @Autowired
-    private OrderGiftCardRecordMapper recordMapper;
+    /** 订单礼品卡记录持久层 */
+    private final OrderGiftCardRecordMapper recordMapper;
 
     /** 根据订单编号获取原兑换流水，不以金额或支付方式推断订单来源。 */
     @Override

@@ -1,6 +1,5 @@
 package cn.lili.modules.distribution.support;
 
-import cn.lili.modules.distribution.serviceimpl.DistributionCustomerRelationServiceImpl;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.StringUtils;
@@ -71,24 +70,24 @@ public class DistributionBuyerCustomerSupport {
     /**
      * 更新客户星标状态。
      *
-     * @param service 关系服务
+     * @param relationMapper 关系持久层映射
      * @param distributionId 分销员ID
      * @param relationId 关系ID
      * @param starred 是否星标
      */
-    public static void updateBuyerCustomerStarred(DistributionCustomerRelationServiceImpl service,
+    public static void updateBuyerCustomerStarred(DistributionCustomerRelationMapper relationMapper,
                                                  String distributionId,
                                                  String relationId,
                                                  Boolean starred) {
         if (StringUtils.isBlank(distributionId) || StringUtils.isBlank(relationId) || starred == null) {
             throw new ServiceException(ResultCode.ERROR);
         }
-        DistributionCustomerRelation relation = service.getById(relationId);
+        DistributionCustomerRelation relation = relationMapper.selectById(relationId);
         if (relation == null || !distributionId.equals(relation.getDistributionId())) {
             throw new ServiceException(ResultCode.ERROR);
         }
         relation.setStarred(Boolean.TRUE.equals(starred));
-        service.updateById(relation);
+        relationMapper.updateById(relation);
     }
 
     /**

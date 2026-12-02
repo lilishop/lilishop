@@ -21,10 +21,12 @@ import cn.lili.modules.promotion.entity.dto.FullDiscountGiftItem;
 import cn.lili.modules.promotion.entity.dto.FullDiscountRuleDTO;
 import cn.lili.modules.promotion.entity.enums.FullDiscountTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsScopeTypeEnum;
+import cn.lili.modules.promotion.mapper.FullDiscountMapper;
+import cn.lili.modules.promotion.service.PromotionConflictService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,11 +59,14 @@ class FullDiscountServiceImplGiftValidationTest {
      */
     @BeforeEach
     void setUp() {
-        fullDiscountService = spy(new FullDiscountServiceImpl());
         skuReads = mock(GoodsSkuReadSupport.class);
         promotionGoodsService = mock(PromotionGoodsService.class);
-        ReflectionTestUtils.setField(fullDiscountService, "skuReads", skuReads);
-        ReflectionTestUtils.setField(fullDiscountService, "promotionGoodsService", promotionGoodsService);
+        fullDiscountService = spy(new FullDiscountServiceImpl(
+                mock(FullDiscountMapper.class),
+                promotionGoodsService,
+                mock(CouponPromotionReferenceSupport.class),
+                skuReads,
+                mock(PromotionConflictService.class)));
         doReturn(true).when(fullDiscountService).allowExistSame();
         doReturn(Collections.emptyList()).when(fullDiscountService).list(any(Wrapper.class));
     }

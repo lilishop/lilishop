@@ -1,28 +1,20 @@
 package cn.lili.modules.statistics.serviceimpl;
 
-import cn.lili.modules.promotion.entity.dos.Coupon;
-import cn.lili.modules.promotion.entity.dos.FullDiscount;
 import cn.lili.modules.promotion.entity.enums.FullDiscountTypeEnum;
-import cn.lili.modules.promotion.service.CouponService;
-import cn.lili.modules.promotion.service.FullDiscountService;
-import cn.lili.modules.promotion.service.KanjiaActivityGoodsService;
-import cn.lili.modules.promotion.service.PintuanService;
-import cn.lili.modules.promotion.service.PointsGoodsService;
-import cn.lili.modules.promotion.service.SeckillService;
 import cn.lili.modules.statistics.entity.dto.StatisticsQueryParam;
 import cn.lili.modules.statistics.entity.vo.MarketingOverviewVO;
+import cn.lili.modules.statistics.mapper.MarketingStatisticsMapper;
 import cn.lili.modules.statistics.service.MarketingStatisticsService;
 import cn.lili.modules.statistics.service.OrderStatisticsService;
 import cn.lili.modules.statistics.util.StatisticsDateUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.IService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 营销概况统计业务层实现
@@ -34,18 +26,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MarketingStatisticsServiceImpl implements MarketingStatisticsService {
 
-    /** 优惠券服务 */
-    private final CouponService couponService;
-    /** 秒杀服务 */
-    private final SeckillService seckillService;
-    /** 拼团服务 */
-    private final PintuanService pintuanService;
-    /** 满优惠服务 */
-    private final FullDiscountService fullDiscountService;
-    /** 砍价活动商品服务 */
-    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
-    /** 积分商品服务 */
-    private final PointsGoodsService pointsGoodsService;
+    /** 营销概况只读统计数据访问层 */
+    private final MarketingStatisticsMapper marketingStatisticsMapper;
+
     /** 订单统计服务 */
     private final OrderStatisticsService orderStatisticsService;
 
@@ -53,29 +36,30 @@ public class MarketingStatisticsServiceImpl implements MarketingStatisticsServic
     public MarketingOverviewVO overview(StatisticsQueryParam statisticsQueryParam) {
         Date now = new Date();
         MarketingOverviewVO vo = new MarketingOverviewVO();
-        vo.setCouponActiveNum(countActive(couponService, now));
-        vo.setSeckillActiveNum(countActive(seckillService, now));
-        vo.setPintuanActiveNum(countActive(pintuanService, now));
-        vo.setFullDiscountActiveNum(countActive(fullDiscountService, now));
-        vo.setFullMinusActiveNum(countActiveFullDiscountByType(now, FullDiscountTypeEnum.FULL_MINUS));
-        vo.setFullRateActiveNum(countActiveFullDiscountByType(now, FullDiscountTypeEnum.FULL_RATE));
-        vo.setFullGiftActiveNum(countActiveFullDiscountByType(now, FullDiscountTypeEnum.FULL_GIFT));
-        vo.setKanjiaActiveNum(countActive(kanjiaActivityGoodsService, now));
-        vo.setPointsGoodsActiveNum(countActive(pointsGoodsService, now));
 
-        List<Coupon> coupons = couponService.list();
-        long publish = 0L, received = 0L, used = 0L;
-        if (coupons != null) {
-            for (Coupon c : coupons) {
-                publish += c.getPublishNum() == null ? 0 : c.getPublishNum();
-                received += c.getReceivedNum() == null ? 0 : c.getReceivedNum();
-                used += c.getUsedNum() == null ? 0 : c.getUsedNum();
-            }
-        }
-        vo.setCouponPublishNum(publish);
-        vo.setCouponReceivedNum(received);
-        vo.setCouponUsedNum(used);
+        // 1. 一次查询统计各类促销活动当前进行中的数量
+        Map<String, Object> activeCounts = marketingStatisticsMapper.selectActivePromotionCounts(now);
+        vo.setCouponActiveNum(toLong(activeCounts, "couponActiveNum"));
+        vo.setSeckillActiveNum(toLong(activeCounts, "seckillActiveNum"));
+        vo.setPintuanActiveNum(toLong(activeCounts, "pintuanActiveNum"));
+        vo.setFullDiscountActiveNum(toLong(activeCounts, "fullDiscountActiveNum"));
+        vo.setKanjiaActiveNum(toLong(activeCounts, "kanjiaActiveNum"));
+        vo.setPointsGoodsActiveNum(toLong(activeCounts, "pointsGoodsActiveNum"));
 
+        // 2. 按 activity_type 一次分组统计满额活动子类型（不再兼容历史标志位字段）
+        Map<String, Long> fullDiscountByType = indexCountsByType(
+                marketingStatisticsMapper.countActiveFullDiscountGroupByType(now));
+        vo.setFullMinusActiveNum(fullDiscountByType.getOrDefault(FullDiscountTypeEnum.FULL_MINUS.name(), 0L));
+        vo.setFullRateActiveNum(fullDiscountByType.getOrDefault(FullDiscountTypeEnum.FULL_RATE.name(), 0L));
+        vo.setFullGiftActiveNum(fullDiscountByType.getOrDefault(FullDiscountTypeEnum.FULL_GIFT.name(), 0L));
+
+        // 3. 数据库端直接汇总优惠券发放/领取/使用总数，避免全表拉取到内存
+        Map<String, Object> couponTotals = marketingStatisticsMapper.selectCouponTotals();
+        vo.setCouponPublishNum(toLong(couponTotals, "publishNum"));
+        vo.setCouponReceivedNum(toLong(couponTotals, "receivedNum"));
+        vo.setCouponUsedNum(toLong(couponTotals, "usedNum"));
+
+        // 4. 统计查询时间段内的订单优惠总额
         Date[] dates = StatisticsDateUtil.getDateArray(statisticsQueryParam);
         BigDecimal discount = orderStatisticsService.getDiscountPrice(dates);
         vo.setDiscountAmount(discount == null ? BigDecimal.ZERO : discount);
@@ -83,42 +67,43 @@ public class MarketingStatisticsServiceImpl implements MarketingStatisticsServic
     }
 
     /**
-     * 按满额活动子类型统计当前进行中的活动数量（兼容未迁移的旧字段标志位）
+     * 将满额活动子类型分组统计结果转为类型编码到数量的映射。
      *
-     * @param now      当前时间
-     * @param typeEnum 满额活动子类型枚举
-     * @return 进行中活动数量
+     * @param rows 分组聚合结果列表
+     * @return 子类型到数量的映射
      */
-    private long countActiveFullDiscountByType(Date now, FullDiscountTypeEnum typeEnum) {
-        QueryWrapper<FullDiscount> qw = Wrappers.query();
-        qw.apply("start_time <= {0} AND (end_time IS NULL OR end_time >= {0})", now);
-        qw.eq("delete_flag", false);
-        if (FullDiscountTypeEnum.FULL_RATE == typeEnum) {
-            qw.and(w -> w.eq("activity_type", FullDiscountTypeEnum.FULL_RATE.name())
-                    .or(legacy -> legacy.isNull("activity_type").eq("full_rate_flag", true)));
-        } else if (FullDiscountTypeEnum.FULL_GIFT == typeEnum) {
-            qw.and(w -> w.eq("activity_type", FullDiscountTypeEnum.FULL_GIFT.name())
-                    .or(legacy -> legacy.isNull("activity_type").eq("gift_flag", true)
-                            .and(m -> m.isNull("full_minus_flag").or().eq("full_minus_flag", false))));
-        } else {
-            qw.and(w -> w.eq("activity_type", FullDiscountTypeEnum.FULL_MINUS.name())
-                    .or(legacy -> legacy.isNull("activity_type").eq("full_minus_flag", true)));
+    private Map<String, Long> indexCountsByType(List<Map<String, Object>> rows) {
+        Map<String, Long> result = new HashMap<>();
+        if (rows == null) {
+            return result;
         }
-        return fullDiscountService.count(qw);
+        for (Map<String, Object> row : rows) {
+            if (row == null || row.get("activityType") == null) {
+                continue;
+            }
+            result.put(String.valueOf(row.get("activityType")), toLong(row, "cnt"));
+        }
+        return result;
     }
 
     /**
-     * 统计指定促销服务当前进行中的活动数量
+     * 从聚合结果映射中安全读取长整型数值，缺失或空值返回 0L。
      *
-     * @param service 促销业务服务
-     * @param now     当前时间
-     * @return 进行中活动数量
+     * @param row 聚合结果映射
+     * @param key 列名
+     * @return 长整型数值
      */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private long countActive(IService service, Date now) {
-        QueryWrapper qw = Wrappers.query();
-        qw.apply("start_time <= {0} AND (end_time IS NULL OR end_time >= {0})", now);
-        qw.eq("delete_flag", false);
-        return service.count(qw);
+    private long toLong(Map<String, Object> row, String key) {
+        if (row == null) {
+            return 0L;
+        }
+        Object value = row.get(key);
+        if (value == null) {
+            return 0L;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        return Long.parseLong(value.toString());
     }
 }

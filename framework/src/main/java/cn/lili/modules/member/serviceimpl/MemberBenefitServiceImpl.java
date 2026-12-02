@@ -25,9 +25,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -45,35 +44,42 @@ import java.util.stream.Stream;
  */
 @Slf4j
 @Service
-public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, MemberBenefit> implements MemberBenefitService {
+@RequiredArgsConstructor
+public class MemberBenefitServiceImpl implements MemberBenefitService {
 
-    @Autowired
-    private MemberGradeMapper memberGradeMapper;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberGradeService memberGradeService;
-    @Autowired
-    private MemberGradeBenefitGrantMapper memberGradeBenefitGrantMapper;
-    @Autowired
-    private MemberBenefitDeliveryService deliveryService;
-    @Autowired
-    private PaidMemberService paidMembers;
-    @Autowired
-    private MemberBenefitQueryService benefitQueries;
-    @Autowired
-    private MemberBenefitConfigSupport configSupport;
-    @Autowired
-    private MemberBenefitCouponDisplaySupport couponDisplaySupport;
-    @Autowired
-    private MemberBenefitGrantSupport grantSupport;
+    /** 客户权益数据访问层 */
+    private final MemberBenefitMapper memberBenefitMapper;
 
-    /**
-     * 新增权益，默认排序为1、状态为OPEN，完成类型及扩展配置校验后保存。
-     *
-     * @param memberBenefit 待新增权益，说明及扩展配置按权益类型校验
-     * @throws ServiceException 参数非法或保存失败
-     */
+    /** 客户等级数据访问层 */
+    private final MemberGradeMapper memberGradeMapper;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户等级服务 */
+    private final MemberGradeService memberGradeService;
+
+    /** 客户等级权益发放记录数据访问层 */
+    private final MemberGradeBenefitGrantMapper memberGradeBenefitGrantMapper;
+
+    /** 客户权益发放账本服务 */
+    private final MemberBenefitDeliveryService deliveryService;
+
+    /** 付费会员服务 */
+    private final PaidMemberService paidMembers;
+
+    /** 客户权益查询服务 */
+    private final MemberBenefitQueryService benefitQueries;
+
+    /** 客户权益配置校验支撑组件 */
+    private final MemberBenefitConfigSupport configSupport;
+
+    /** 客户权益券礼包展示支撑组件 */
+    private final MemberBenefitCouponDisplaySupport couponDisplaySupport;
+
+    /** 客户权益发放执行支撑组件 */
+    private final MemberBenefitGrantSupport grantSupport;
+
     @Override
     public void saveBenefit(MemberBenefit memberBenefit) {
         if (memberBenefit.getBenefitSort() == null) {
@@ -83,22 +89,14 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
             memberBenefit.setBenefitState(SwitchEnum.OPEN.name());
         }
         configSupport.validateBenefit(memberBenefit);
-        if (!this.save(memberBenefit)) {
+        if (memberBenefitMapper.insert(memberBenefit) <= 0) {
             throw new ServiceException(ResultCode.ERROR, "客户权益保存失败");
         }
     }
 
-    /**
-     * 更新已存在权益，未提供的排序、状态、类型及空白扩展配置沿用原值。
-     * 已创建权益不允许变更类型；完整校验后按主键更新。
-     *
-     * @param id            权益主键
-     * @param memberBenefit 待更新内容，主键以方法参数为准
-     * @throws ServiceException 权益不存在、类型变更、参数非法或更新失败
-     */
     @Override
     public void updateBenefit(String id, MemberBenefit memberBenefit) {
-        MemberBenefit original = this.getById(id);
+        MemberBenefit original = memberBenefitMapper.selectById(id);
         if (original == null) {
             throw new ServiceException(ResultCode.ERROR, "客户权益不存在");
         }
@@ -118,40 +116,27 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
             memberBenefit.setBenefitConfig(original.getBenefitConfig());
         }
         configSupport.validateBenefit(memberBenefit);
-        if (!this.updateById(memberBenefit)) {
+        if (memberBenefitMapper.updateById(memberBenefit) <= 0) {
             throw new ServiceException(ResultCode.ERROR, "客户权益更新失败");
         }
     }
 
-    /**
-     * 校验权益存在性及OPEN/CLOSE状态值后切换启停状态。
-     *
-     * @param id    权益主键
-     * @param state 目标状态，OPEN启用、CLOSE关闭
-     * @throws ServiceException 权益不存在或状态非法
-     */
     @Override
     public void updateBenefitState(String id, String state) {
         if (!SwitchEnum.OPEN.name().equals(state) && !SwitchEnum.CLOSE.name().equals(state)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "权益状态非法");
         }
-        MemberBenefit memberBenefit = this.getById(id);
+        MemberBenefit memberBenefit = memberBenefitMapper.selectById(id);
         if (memberBenefit == null) {
             throw new ServiceException(ResultCode.ERROR, "客户权益不存在");
         }
         memberBenefit.setBenefitState(state);
-        this.updateById(memberBenefit);
+        memberBenefitMapper.updateById(memberBenefit);
     }
 
-    /**
-     * 删除未被普通客户等级引用的权益，存在等级关联时拒绝删除。
-     *
-     * @param id 权益主键
-     * @throws ServiceException 权益不存在、已被等级引用或删除失败
-     */
     @Override
     public void deleteBenefit(String id) {
-        MemberBenefit memberBenefit = this.getById(id);
+        MemberBenefit memberBenefit = memberBenefitMapper.selectById(id);
         if (memberBenefit == null) {
             throw new ServiceException(ResultCode.ERROR, "客户权益不存在");
         }
@@ -162,42 +147,23 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         if (count != null && count > 0) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "权益已被等级引用，无法删除");
         }
-        if (!this.removeById(id)) {
+        if (memberBenefitMapper.deleteById(id) <= 0) {
             throw new ServiceException(ResultCode.ERROR, "客户权益删除失败");
         }
     }
 
-    /**
-     * 按名称及启停状态分页查询权益，排除已移除的会员折扣类型。
-     *
-     * @param keyword 权益名称模糊查询条件，可为空
-     * @param state   OPEN/CLOSE筛选条件，可为空
-     * @param page    分页参数
-     * @return 按权益排序值升序的分页结果
-     */
     @Override
     public IPage<MemberBenefit> getBenefitPage(String keyword, String state, PageVO page) {
         LambdaQueryWrapper<MemberBenefit> wrapper = this.getBenefitQueryWrapper(keyword, state, null);
-        return this.page(PageUtil.initPage(page), wrapper);
+        return memberBenefitMapper.selectPage(PageUtil.initPage(page), wrapper);
     }
 
-    /**
-     * 查询权益列表，排除已移除的会员折扣类型并按排序值升序排列。
-     *
-     * @param onlyOpen true仅返回启用权益，其他值不按启停状态过滤
-     * @return 权益列表
-     */
     @Override
     public List<MemberBenefit> listBenefits(Boolean onlyOpen) {
         LambdaQueryWrapper<MemberBenefit> wrapper = this.getBenefitQueryWrapper(null, null, onlyOpen);
-        return this.list(wrapper);
+        return memberBenefitMapper.selectList(wrapper);
     }
 
-    /**
-     * 将当前支持的权益类型转换为管理端下拉选项。
-     *
-     * @return 包含类型编码和中文说明的列表
-     */
     @Override
     public List<EnumValueVO> listBenefitTypes() {
         List<EnumValueVO> list = new ArrayList<>();
@@ -207,27 +173,11 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         return list;
     }
 
-    /**
-     * 按主键集合查询权益，排除会员折扣类型，按权益排序值排列而非入参顺序。
-     *
-     * @param ids      权益主键列表，空值或空列表直接返回空列表
-     * @param onlyOpen true仅查询OPEN状态
-     * @return 匹配的权益列表
-     */
     @Override
     public List<MemberBenefit> listByIdList(List<String> ids, Boolean onlyOpen) {
         return benefitQueries.listByIdList(ids, onlyOpen);
     }
 
-    /**
-     * 读取客户绑定的有效普通等级，缺失或停用时按经验回退查询等级，仅返回开启权益。
-     * 同时计算下一启用等级、所差经验及0～100的成长进度；查询不修改客户等级绑定。
-     * 默认等级以0经验为进度起点，最高等级进度为100，无等级时为0。
-     *
-     * @param memberId 客户主键
-     * @return 普通等级权益及升级经验进度，不合并付费会员权益列表
-     * @throws ServiceException 客户不存在
-     */
     @Override
     public MemberCurrentBenefitVO getCurrentMemberBenefits(String memberId) {
         Member member = memberService.getById(memberId);
@@ -273,16 +223,9 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         return result;
     }
 
-    /**
-     * 查询管理端权益详情，券礼包额外组装券名称、面值和有效期等展示数据。
-     *
-     * @param id 权益主键
-     * @return 权益及券礼包展示明细
-     * @throws ServiceException 权益不存在
-     */
     @Override
     public MemberBenefitDetailVO getManagerBenefitDetail(String id) {
-        MemberBenefit benefit = this.getById(id);
+        MemberBenefit benefit = memberBenefitMapper.selectById(id);
         if (benefit == null) {
             throw new ServiceException(ResultCode.ERROR, "客户权益不存在");
         }
@@ -294,14 +237,6 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         return vo;
     }
 
-    /**
-     * 分页查询等级权益初始化记录，按客户手机号和等级筛选，不代表全部权益发放成功。
-     *
-     * @param mobile  客户手机号，精确匹配，可为空；号码不存在时返回空页
-     * @param gradeId 等级主键，可为空
-     * @param page    分页参数
-     * @return 按初始化时间倒序排列的记录
-     */
     @Override
     public IPage<MemberBenefitGrantRecordVO> pageBenefitGrantRecords(String mobile, String gradeId, PageVO page) {
         QueryWrapper<Object> wrapper = new QueryWrapper<>();
@@ -322,13 +257,6 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         return this.memberGradeBenefitGrantMapper.pageGrantRecords(p, wrapper);
     }
 
-    /**
-     * 客户达到等级后尝试发放权益，有事务同步时注册提交后回调，否则直接执行。
-     * 延后到经验更新提交后再开启发放事务，避免权益失败回滚升级或等待客户行锁。
-     *
-     * @param memberId 客户主键，空白值不处理
-     * @param gradeId  达到的等级主键，空白值不处理
-     */
     @Override
     public void tryGrantBenefitsForGradeReached(String memberId, String gradeId) {
         if (CharSequenceUtil.isBlank(memberId) || CharSequenceUtil.isBlank(gradeId)) return;
@@ -347,28 +275,6 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
         }
     }
 
-    /**
-     * 重新读取客户当前普通等级，仅仍处于目标等级时委托逐项权益发放服务处理。
-     * 捕获并记录失败，避免影响升级或调度中的其他客户，后续周期任务可再次扫描。
-     *
-     * @param memberId 客户主键
-     * @param gradeId  本次拟发放的来源等级主键
-     */
-    private void deliverGradeBenefits(String memberId, String gradeId) {
-        try {
-            MemberCurrentBenefitVO current = getCurrentMemberBenefits(memberId);
-            if (!gradeId.equals(current.getGradeId())) return;
-            deliveryService.deliverGrade(memberId, gradeId, current.getBenefits(), grantSupport::grantBenefitToMember);
-        } catch (Exception e) {
-            log.error("等级权益发放失败 memberId={} gradeId={}", memberId, gradeId, e);
-        }
-    }
-
-    /**
-     * 按主键游标每批扫描200条，先处理有效付费订单，再处理客户当前普通等级。
-     * 随后恢复PENDING及尝试次数小于10的FAILED明细，重试前重新检查来源资格。
-     * 成功记录由账本防重；仅生成当前应发周期，不追补尚未生成的历史周期。
-     */
     @Override
     public void processScheduledBenefits() {
         String paidCursor = "";
@@ -463,17 +369,28 @@ public class MemberBenefitServiceImpl extends ServiceImpl<MemberBenefitMapper, M
                 .max(BigDecimal::compareTo).orElse(BigDecimal.ONE);
     }
 
-    /**
-     * 按已支付且处于有效区间的付费订单快照发放仍开启的权益，未来续费区间暂不发放。
-     * 来源订单和周期防重、事务及发放前再次核验由逐项发放服务执行。
-     *
-     * @param orderId li_paid_member_order主键，不是业务订单号
-     */
     @Override
     public void deliverPaidMemberBenefits(String orderId) {
         var order = paidMembers.findById(orderId);
         if (order == null || !paidMembers.isActive(order)) return;
         deliveryService.deliverPaid(order, this.listByIdList(paidMembers.snapshot(order).getBenefitIds(), true), grantSupport::grantBenefitToMember);
+    }
+
+    /**
+     * 重新读取客户当前普通等级，仅仍处于目标等级时委托逐项权益发放服务处理。
+     * 捕获并记录失败，避免影响升级或调度中的其他客户，后续周期任务可再次扫描。
+     *
+     * @param memberId 客户主键
+     * @param gradeId  本次拟发放的来源等级主键
+     */
+    private void deliverGradeBenefits(String memberId, String gradeId) {
+        try {
+            MemberCurrentBenefitVO current = getCurrentMemberBenefits(memberId);
+            if (!gradeId.equals(current.getGradeId())) return;
+            deliveryService.deliverGrade(memberId, gradeId, current.getBenefits(), grantSupport::grantBenefitToMember);
+        } catch (Exception e) {
+            log.error("等级权益发放失败 memberId={} gradeId={}", memberId, gradeId, e);
+        }
     }
 
     /**

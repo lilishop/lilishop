@@ -7,11 +7,11 @@ import cn.lili.modules.member.entity.dto.ClerkAddDTO;
 import cn.lili.modules.member.entity.dto.ClerkEditDTO;
 import cn.lili.modules.member.entity.dto.ClerkQueryDTO;
 import cn.lili.modules.member.entity.vo.ClerkVO;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.io.Serializable;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -22,7 +22,47 @@ import java.util.List;
  * @projectName lilishop
  * @date 2021/12/28 7:42 下午
  */
-public interface ClerkService extends IService<Clerk> {
+public interface ClerkService {
+
+    /**
+     * 根据主键查询店员
+     *
+     * @param id 主键
+     * @return 店员
+     */
+    Clerk getById(Serializable id);
+
+    /**
+     * 按条件查询单个店员
+     *
+     * @param queryWrapper 查询条件
+     * @return 店员
+     */
+    Clerk getOne(Wrapper<Clerk> queryWrapper);
+
+    /**
+     * 按条件查询店员列表
+     *
+     * @param queryWrapper 查询条件
+     * @return 店员列表
+     */
+    List<Clerk> list(Wrapper<Clerk> queryWrapper);
+
+    /**
+     * 按条件删除店员
+     *
+     * @param queryWrapper 删除条件
+     * @return 是否成功
+     */
+    boolean remove(Wrapper<Clerk> queryWrapper);
+
+    /**
+     * 批量保存店员
+     *
+     * @param entityList 店员集合
+     * @return 是否成功
+     */
+    boolean saveBatch(Collection<Clerk> entityList);
 
     /**
      * 店员查询

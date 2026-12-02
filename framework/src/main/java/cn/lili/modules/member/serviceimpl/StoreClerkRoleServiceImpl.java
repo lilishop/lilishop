@@ -3,15 +3,14 @@ package cn.lili.modules.member.serviceimpl;
 import cn.lili.modules.member.entity.dos.StoreClerkRole;
 import cn.lili.modules.member.mapper.StoreClerkRoleMapper;
 import cn.lili.modules.member.service.StoreClerkRoleService;
-import cn.lili.modules.permission.entity.dos.UserRole;
-import cn.lili.modules.permission.mapper.UserRoleMapper;
-import cn.lili.modules.permission.service.UserRoleService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -21,14 +20,40 @@ import java.util.List;
  * @since 2020/11/17 3:52 下午
  */
 @Service
+@RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class StoreClerkRoleServiceImpl extends ServiceImpl<StoreClerkRoleMapper, StoreClerkRole> implements StoreClerkRoleService {
+public class StoreClerkRoleServiceImpl implements StoreClerkRoleService {
+
+    /** 店铺店员角色数据访问层 */
+    private final StoreClerkRoleMapper storeClerkRoleMapper;
+
+    @Override
+    public long count(Wrapper<StoreClerkRole> queryWrapper) {
+        Long total = storeClerkRoleMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
+    }
+
+    @Override
+    public boolean remove(Wrapper<StoreClerkRole> queryWrapper) {
+        return storeClerkRoleMapper.delete(queryWrapper) > 0;
+    }
+
+    @Override
+    public boolean saveBatch(Collection<StoreClerkRole> entityList) {
+        if (entityList == null || entityList.isEmpty()) {
+            return true;
+        }
+        for (StoreClerkRole entity : entityList) {
+            storeClerkRoleMapper.insert(entity);
+        }
+        return true;
+    }
 
     @Override
     public List<StoreClerkRole> listByUserId(String clerkId) {
         QueryWrapper<StoreClerkRole> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("clerk_id", clerkId);
-        return this.baseMapper.selectList(queryWrapper);
+        return storeClerkRoleMapper.selectList(queryWrapper);
     }
 
     @Override
@@ -41,11 +66,11 @@ public class StoreClerkRoleServiceImpl extends ServiceImpl<StoreClerkRoleMapper,
 
     @Override
     public void updateClerkRole(String clerkId, List<StoreClerkRole> storeClerkRoles) {
-        //删除
+        // 删除
         QueryWrapper<StoreClerkRole> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("clerk_id", clerkId);
-        this.remove(queryWrapper);
-        //保存
+        storeClerkRoleMapper.delete(queryWrapper);
+        // 保存
         this.saveBatch(storeClerkRoles);
     }
 

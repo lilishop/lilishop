@@ -2,7 +2,7 @@ package cn.lili.modules.member.service;
 
 import cn.lili.modules.member.entity.dos.StoreMenuRole;
 import cn.lili.modules.member.entity.vo.StoreUserMenuVO;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
 import java.util.List;
 
@@ -12,7 +12,23 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/22 11:43
  */
-public interface StoreMenuRoleService extends IService<StoreMenuRole> {
+public interface StoreMenuRoleService {
+
+    /**
+     * 按条件统计角色菜单关联数量
+     *
+     * @param queryWrapper 查询条件
+     * @return 记录数
+     */
+    long count(Wrapper<StoreMenuRole> queryWrapper);
+
+    /**
+     * 按条件删除角色菜单关联
+     *
+     * @param queryWrapper 删除条件
+     * @return 是否成功
+     */
+    boolean remove(Wrapper<StoreMenuRole> queryWrapper);
 
     /**
      * 通过角色获取菜单权限列表

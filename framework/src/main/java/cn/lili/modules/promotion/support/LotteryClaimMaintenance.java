@@ -5,8 +5,8 @@ import cn.lili.modules.promotion.entity.dto.LotteryClaimReadyEvent;
 import cn.lili.modules.promotion.mapper.LotteryClaimMapper;
 import cn.lili.modules.promotion.service.LotteryClaimService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import java.util.Date;
@@ -20,11 +20,12 @@ import java.util.Date;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class LotteryClaimMaintenance {
-    @Autowired
-    private LotteryClaimMapper claims;
-    @Autowired
-    private LotteryClaimService service;
+    /** 抽奖领奖记录持久层 */
+    private final LotteryClaimMapper claims;
+    /** 抽奖领奖服务 */
+    private final LotteryClaimService service;
 
     /**
      * 中奖事务提交后尝试发送消息，异常不影响已完成抽奖。

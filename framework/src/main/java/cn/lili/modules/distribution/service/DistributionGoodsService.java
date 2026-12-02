@@ -8,9 +8,9 @@ import cn.lili.modules.distribution.entity.vos.DistributionGoodsPosterVO;
 import cn.lili.modules.distribution.entity.vos.DistributionGoodsShareVO;
 import cn.lili.modules.distribution.entity.vos.DistributionGoodsVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -22,7 +22,48 @@ import java.util.List;
  * @author pikachu
  * @since 2020-03-24
  */
-public interface DistributionGoodsService extends IService<DistributionGoods> {
+public interface DistributionGoodsService {
+
+    /**
+     * 根据 ID 查询分销商品。
+     *
+     * @param id 分销商品 ID
+     * @return 分销商品，不存在时返回 null
+     */
+    DistributionGoods getById(String id);
+
+    /**
+     * 批量查询已审核通过的分销商品列表。
+     *
+     * @param skuIds SKU ID 集合
+     * @return 审核状态为 PASS 的分销商品列表
+     */
+    List<DistributionGoods> listPassedBySkuIds(Collection<String> skuIds);
+
+    /**
+     * 同步更新指定店铺下分销商品的店铺名称。
+     *
+     * @param storeId   店铺 ID
+     * @param storeName 新店铺名称
+     * @return 是否更新成功
+     */
+    boolean updateStoreName(String storeId, String storeName);
+
+    /**
+     * 商家取消分销商品（校验店铺归属后删除）。
+     *
+     * @param id 分销商品 ID
+     * @return 是否删除成功
+     */
+    boolean cancelByStore(String id);
+
+    /**
+     * 根据 ID 集合批量删除分销商品。
+     *
+     * @param ids 分销商品 ID 集合
+     * @return 是否删除成功
+     */
+    boolean removeByIds(Collection<String> ids);
 
     /**
      * 管理端分页查询分销商品（含 SKU、品牌、类目等扩展信息）。
@@ -55,14 +96,6 @@ public interface DistributionGoodsService extends IService<DistributionGoods> {
      * @return 是否删除成功
      */
     boolean deleteDistributionGoods(DistributionGoodsSearchParams distributionGoodsSearchParams);
-
-    /**
-     * 根据分销商品 ID 获取详情。
-     *
-     * @param id 分销商品 ID
-     * @return 分销商品
-     */
-    DistributionGoods distributionGoodsVO(String id);
 
     /**
      * 根据 SKU ID 获取分销商品。

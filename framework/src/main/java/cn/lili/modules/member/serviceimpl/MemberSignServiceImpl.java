@@ -23,11 +23,10 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.rocketmq.tags.MemberTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -41,55 +40,50 @@ import java.util.List;
  */
 @Service
 @Slf4j
-public class MemberSignServiceImpl extends ServiceImpl<MemberSignMapper, MemberSign> implements MemberSignService {
+@RequiredArgsConstructor
+public class MemberSignServiceImpl implements MemberSignService {
 
-    /**
-     * RocketMQ
-     */
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
-    /**
-     * RocketMQ 配置
-     */
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-    /**
-     * 配置
-     */
-    @Autowired
-    private SettingService settingService;
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
+    /** 客户签到数据访问层 */
+    private final MemberSignMapper memberSignMapper;
 
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /** 系统设置服务 */
+    private final SettingService settingService;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户经验值服务 */
+    private final MemberExperienceService memberExperienceService;
 
     @Override
     public Boolean memberSign() {
-        //获取当前客户信息
+        // 获取当前客户信息
         AuthUser authUser = UserContext.getCurrentUser();
         if (ObjectUtil.isNotNull(authUser)) {
-            //获取当前用户当日签到日信息
+            // 获取当前用户当日签到日信息
             LambdaQueryWrapper<MemberSign> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MemberSign::getMemberId, authUser.getId());
-            queryWrapper.eq(MemberSign::getDay,DateUtil.getDayOfStart().intValue());
-            List<MemberSign> signSize = this.baseMapper.getTodayMemberSign(queryWrapper);
-            //当日签到信息不为空
+            queryWrapper.eq(MemberSign::getDay, DateUtil.getDayOfStart().intValue());
+            List<MemberSign> signSize = memberSignMapper.getTodayMemberSign(queryWrapper);
+            // 当日签到信息不为空
             if (!signSize.isEmpty()) {
                 throw new ServiceException(ResultCode.MEMBER_SIGN_REPEAT);
             }
-            //当前签到天数的前一天日期
-            List<MemberSign> signs = this.baseMapper.getBeforeMemberSign(authUser.getId());
-            //构建参数
+            // 当前签到天数的前一天日期
+            List<MemberSign> signs = memberSignMapper.getBeforeMemberSign(authUser.getId());
+            // 构建参数
             MemberSign memberSign = new MemberSign();
             memberSign.setMemberId(authUser.getId());
             memberSign.setMemberName(authUser.getUsername());
-            //如果size大于0 说明昨天已经签到过，获取昨天的签到数，反之新签到
+            // 如果size大于0 说明昨天已经签到过，获取昨天的签到数，反之新签到
             if (!signs.isEmpty()) {
-                //截止目前为止 签到总天数 不带今天
+                // 截止目前为止 签到总天数 不带今天
                 Integer signDay = signs.get(0).getSignDay();
                 memberSign.setSignDay(CurrencyUtil.add(signDay, 1).intValue());
             } else {
@@ -98,8 +92,8 @@ public class MemberSignServiceImpl extends ServiceImpl<MemberSignMapper, MemberS
 
             memberSign.setDay(DateUtil.getDayOfStart().intValue());
             try {
-                this.baseMapper.insert(memberSign);
-                //签到成功后发送消息赠送积分
+                memberSignMapper.insert(memberSign);
+                // 签到成功后发送消息赠送积分
                 String destination = messageTopicProperties.getMemberTopic() + ":" + MemberTagsEnum.MEMBER_SING.name();
                 liliMessageTemplate.asyncSend(destination, memberSign, MessageSendCallbackBuilder.commonCallback());
                 return true;
@@ -112,10 +106,10 @@ public class MemberSignServiceImpl extends ServiceImpl<MemberSignMapper, MemberS
 
     @Override
     public List<MemberSign> getMonthSignDay(String time) {
-        //获取当前客户
+        // 获取当前客户
         AuthUser authUser = UserContext.getCurrentUser();
         if (authUser != null) {
-            return this.baseMapper.getMonthMemberSign(authUser.getId(), time);
+            return memberSignMapper.getMonthMemberSign(authUser.getId(), time);
         }
         throw new ServiceException(ResultCode.USER_NOT_LOGIN);
     }

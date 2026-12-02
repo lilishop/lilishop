@@ -22,12 +22,14 @@ import cn.lili.modules.promotion.support.CouponReceiveSupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.*;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 平台抽奖。按会员、活动、奖项、券模板或商品顺序加锁，积分、次数、库存和发奖共同提交。
@@ -38,47 +40,44 @@ import java.util.*;
  * @since 2026-11-14
  */
 @Service
+@RequiredArgsConstructor
 public class LotteryServiceImpl implements LotteryService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private final SecureRandom random = new SecureRandom();
-    private final Clock clock;
+    private Clock clock = Clock.system(ZONE);
+    /** 抽奖活动持久层 */
     private final LotteryActivityMapper activities;
+    /** 抽奖奖项持久层 */
     private final LotteryPrizeMapper prizes;
+    /** 抽奖记录持久层 */
     private final LotteryRecordMapper records;
+    /** 会员持久层 */
     private final MemberMapper members;
+    /** 会员服务 */
     private final MemberService memberService;
+    /** 会员积分流水持久层 */
     private final MemberPointsHistoryMapper histories;
+    /** 优惠券持久层 */
     private final CouponMapper couponLocks;
+    /** 会员优惠券服务 */
     private final MemberCouponService memberCoupons;
+    /** 优惠券领取支撑组件 */
     private final CouponReceiveSupport receive;
-    @Autowired
-    private LotteryGoodsSupport goods;
-    @Autowired
-    private LotteryClaimMapper claims;
-    @Autowired
-    private LotteryOrderSupport lotteryOrders;
-    @Autowired
-    private ApplicationEventPublisher events;
+    /** 抽奖商品库存支撑组件 */
+    private final LotteryGoodsSupport goods;
+    /** 抽奖领奖记录持久层 */
+    private final LotteryClaimMapper claims;
+    /** 抽奖奖品订单支撑组件 */
+    private final LotteryOrderSupport lotteryOrders;
+    /** 应用事件发布器 */
+    private final ApplicationEventPublisher events;
 
     /**
-     * 注入业务存储和公共积分、发券能力。
+     * 供单元测试替换时钟以验证活动边界与北京时间日切。
+     *
+     * @param clock 测试时钟
      */
-    @Autowired
-    public LotteryServiceImpl(LotteryActivityMapper activities, LotteryPrizeMapper prizes, LotteryRecordMapper records,
-            MemberMapper members, MemberService memberService, MemberPointsHistoryMapper histories,
-            CouponMapper couponLocks, MemberCouponService memberCoupons, CouponReceiveSupport receive) {
-        this(activities, prizes, records, members, memberService, histories, couponLocks, memberCoupons, receive, Clock.system(ZONE));
-    }
-
-    /**
-     * 使用可控时钟验证活动边界与北京时间日切，生产构造器使用系统时钟。
-     */
-    LotteryServiceImpl(LotteryActivityMapper activities, LotteryPrizeMapper prizes, LotteryRecordMapper records,
-            MemberMapper members, MemberService memberService, MemberPointsHistoryMapper histories,
-            CouponMapper couponLocks, MemberCouponService memberCoupons, CouponReceiveSupport receive, Clock clock) {
-        this.activities = activities; this.prizes = prizes; this.records = records; this.members = members;
-        this.memberService = memberService; this.histories = histories; this.couponLocks = couponLocks;
-        this.memberCoupons = memberCoupons; this.receive = receive;
+    void setClock(Clock clock) {
         this.clock = clock;
     }
 
@@ -93,19 +92,34 @@ public class LotteryServiceImpl implements LotteryService {
     public IPage<LotteryActivity> activities(PageVO page, boolean buyer) {
         var query = new LambdaQueryWrapper<LotteryActivity>().orderByDesc(LotteryActivity::getCreateTime).orderByDesc(LotteryActivity::getId);
         Date current = now();
-        if (buyer) query.eq(LotteryActivity::getEnabled, true).le(LotteryActivity::getStartTime, current).gt(LotteryActivity::getEndTime, current);
-        return activities.selectPage(page(page), query).convert(activity -> {
-            activity.setPrizes(prizes.selectList(new LambdaQueryWrapper<LotteryPrize>().eq(LotteryPrize::getActivityId, activity.getId()).orderByAsc(LotteryPrize::getSortOrder))
-                .stream().map(prize -> {
-                    if (!buyer) return prize;
-                    LotteryPrize view = new LotteryPrize();
-                    view.setId(prize.getId()); view.setName(prize.getName()); view.setType(prize.getType());
-                    view.setPoints(prize.getPoints()); view.setSortOrder(prize.getSortOrder()); view.setWeight(prize.getWeight());
-                    view.setGoodsName(prize.getGoodsName()); view.setGoodsSpecs(prize.getGoodsSpecs()); view.setGoodsImage(prize.getGoodsImage());
-                    return view;
-                }).toList());
-            return activity;
-        });
+        if (buyer) {
+            query.eq(LotteryActivity::getEnabled, true)
+                    .le(LotteryActivity::getStartTime, current)
+                    .gt(LotteryActivity::getEndTime, current);
+        }
+        IPage<LotteryActivity> result = activities.selectPage(page(page), query);
+        List<LotteryActivity> activityList = result.getRecords();
+        if (activityList == null || activityList.isEmpty()) {
+            return result;
+        }
+        List<String> activityIds = activityList.stream().map(LotteryActivity::getId).filter(Objects::nonNull).toList();
+        List<LotteryPrize> allPrizes = activityIds.isEmpty()
+                ? Collections.emptyList()
+                : prizes.selectList(new LambdaQueryWrapper<LotteryPrize>()
+                        .in(LotteryPrize::getActivityId, activityIds)
+                        .orderByAsc(LotteryPrize::getSortOrder));
+        Map<String, List<LotteryPrize>> prizesByActivity = (allPrizes == null ? Collections.<LotteryPrize>emptyList() : allPrizes)
+                .stream()
+                .collect(Collectors.groupingBy(LotteryPrize::getActivityId));
+        for (LotteryActivity activity : activityList) {
+            List<LotteryPrize> list = prizesByActivity.getOrDefault(activity.getId(), Collections.emptyList());
+            if (buyer) {
+                activity.setPrizes(list.stream().map(this::toBuyerPrizeView).toList());
+            } else {
+                activity.setPrizes(list);
+            }
+        }
+        return result;
     }
 
     /**
@@ -296,9 +310,34 @@ public class LotteryServiceImpl implements LotteryService {
      */
     @Override
     public IPage<LotteryRecord> records(PageVO page, String memberId, String activityId) {
-        return records.selectPage(page(page), new LambdaQueryWrapper<LotteryRecord>().eq(memberId != null, LotteryRecord::getMemberId, memberId)
-            .eq(activityId != null && !activityId.isBlank(), LotteryRecord::getActivityId, activityId)
-            .orderByDesc(LotteryRecord::getCreateTime).orderByDesc(LotteryRecord::getId)).convert(this::withClaim);
+        IPage<LotteryRecord> result = records.selectPage(page(page), new LambdaQueryWrapper<LotteryRecord>()
+                .eq(memberId != null, LotteryRecord::getMemberId, memberId)
+                .eq(activityId != null && !activityId.isBlank(), LotteryRecord::getActivityId, activityId)
+                .orderByDesc(LotteryRecord::getCreateTime)
+                .orderByDesc(LotteryRecord::getId));
+        List<LotteryRecord> recordList = result.getRecords();
+        if (recordList == null || recordList.isEmpty()) {
+            return result;
+        }
+        List<String> goodsRecordIds = recordList.stream()
+                .filter(r -> "GOODS".equals(r.getPrizeType()))
+                .map(LotteryRecord::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (goodsRecordIds.isEmpty()) {
+            return result;
+        }
+        List<LotteryClaim> claimList = claims.selectBatchIds(goodsRecordIds);
+        Map<String, LotteryClaim> claimById = (claimList == null ? Collections.<LotteryClaim>emptyList() : claimList)
+                .stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toMap(LotteryClaim::getId, Function.identity(), (a, b) -> a));
+        for (LotteryRecord record : recordList) {
+            if ("GOODS".equals(record.getPrizeType())) {
+                attachClaimView(record, claimById.get(record.getId()));
+            }
+        }
+        return result;
     }
 
     /**
@@ -352,8 +391,9 @@ public class LotteryServiceImpl implements LotteryService {
      * @return 已完成抽奖次数
      */
     private long used(String id, String member, LocalDate day) {
-        return records.selectCount(new LambdaQueryWrapper<LotteryRecord>().eq(LotteryRecord::getActivityId, id)
+        Long total = records.selectCount(new LambdaQueryWrapper<LotteryRecord>().eq(LotteryRecord::getActivityId, id)
                 .eq(LotteryRecord::getMemberId, member).eq(LotteryRecord::getDrawDay, day));
+        return total == null ? 0L : total;
     }
 
     /**
@@ -473,6 +513,26 @@ public class LotteryServiceImpl implements LotteryService {
     }
 
     /**
+     * 将奖品实体裁剪为买家公开视图，隐藏库存与内部券/SKU关联字段。
+     *
+     * @param prize 原始奖项配置
+     * @return 买家公开奖项视图
+     */
+    private LotteryPrize toBuyerPrizeView(LotteryPrize prize) {
+        LotteryPrize view = new LotteryPrize();
+        view.setId(prize.getId());
+        view.setName(prize.getName());
+        view.setType(prize.getType());
+        view.setPoints(prize.getPoints());
+        view.setSortOrder(prize.getSortOrder());
+        view.setWeight(prize.getWeight());
+        view.setGoodsName(prize.getGoodsName());
+        view.setGoodsSpecs(prize.getGoodsSpecs());
+        view.setGoodsImage(prize.getGoodsImage());
+        return view;
+    }
+
+    /**
      * 对商品结果附加同主键履约，归属由抽奖记录筛选保证，到期投影不修改持久化状态。
      *
      * @param record 已完成抽奖记录
@@ -480,16 +540,28 @@ public class LotteryServiceImpl implements LotteryService {
      */
     private LotteryRecord withClaim(LotteryRecord record) {
         if ("GOODS".equals(record.getPrizeType())) {
-            LotteryClaim row = claims.selectById(record.getId());
-            if (row != null) {
-                LotteryClaim view = new LotteryClaim();
-                org.springframework.beans.BeanUtils.copyProperties(row, view);
-                lotteryOrders.attach(view);
-                if ("PENDING_ADDRESS".equals(view.getStatus()) && !view.getDeadline().after(now())) view.setStatus("EXPIRED");
-                record.setClaim(view);
-            }
+            attachClaimView(record, claims.selectById(record.getId()));
         }
         return record;
+    }
+
+    /**
+     * 基于已查询的领奖记录构建脱敏/到期投影视图并回填至抽奖记录。
+     *
+     * @param record 抽奖记录
+     * @param row    领奖持久化记录（可为空）
+     */
+    private void attachClaimView(LotteryRecord record, LotteryClaim row) {
+        if (row == null) {
+            return;
+        }
+        LotteryClaim view = new LotteryClaim();
+        org.springframework.beans.BeanUtils.copyProperties(row, view);
+        lotteryOrders.attach(view);
+        if ("PENDING_ADDRESS".equals(view.getStatus()) && !view.getDeadline().after(now())) {
+            view.setStatus("EXPIRED");
+        }
+        record.setClaim(view);
     }
 
     /**

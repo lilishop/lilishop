@@ -49,9 +49,9 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -70,34 +70,35 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class GiftCardCashServiceImpl implements GiftCardCashService {
 
-    @Autowired
-    private GiftCardCashActivityMapper activityMapper;
+    /** 礼品卡活动持久层 */
+    private final GiftCardCashActivityMapper activityMapper;
 
-    @Autowired
-    private GiftCardCashCreateBatchMapper createBatchMapper;
+    /** 礼品卡制卡批次持久层 */
+    private final GiftCardCashCreateBatchMapper createBatchMapper;
 
-    @Autowired
-    private GiftCardCashIssueBatchMapper issueBatchMapper;
+    /** 礼品卡发卡批次持久层 */
+    private final GiftCardCashIssueBatchMapper issueBatchMapper;
 
-    @Autowired
-    private GiftCardCashCredentialMapper credentialMapper;
+    /** 礼品卡凭证持久层 */
+    private final GiftCardCashCredentialMapper credentialMapper;
 
-    @Autowired
-    private MemberService memberService;
+    /** 会员服务 */
+    private final MemberService memberService;
 
-    @Autowired
-    private AdminUserService adminUserService;
+    /** 管理员用户服务 */
+    private final AdminUserService adminUserService;
 
-    @Autowired
-    private OrderGiftCardRecordMapper orderGiftCardRecordMapper;
+    /** 订单礼品卡记录持久层 */
+    private final OrderGiftCardRecordMapper orderGiftCardRecordMapper;
 
-    @Autowired
-    private OrderItemService orderItemService;
+    /** 子订单服务 */
+    private final OrderItemService orderItemService;
 
-    @Autowired
-    private PickupCardRuleService pickupCardRuleService;
+    /** 提货卡规则校验服务 */
+    private final PickupCardRuleService pickupCardRuleService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

@@ -4,10 +4,20 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.enums.DistributionStatusEnum;
+import cn.lili.modules.distribution.mapper.DistributionRecruitApplicationMapper;
+import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
 import cn.lili.modules.distribution.support.DistributionMemberSupport;
+import cn.lili.modules.distribution.support.DistributionParentBindSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitPendingTokenSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitSettingSupport;
+import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,9 +55,8 @@ class DistributionRecruitServiceImplChannelTest {
      */
     @Test
     void closedEntry_nonBlankInvalidToken_throwsInviteInvalid() {
-        DistributionRecruitServiceImpl service = newService();
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
+        DistributionRecruitServiceImpl service = newService(memberSupport);
         when(memberSupport.getById("fake")).thenReturn(null);
 
         assertThatThrownBy(() -> service.assertOnlineRecruitChannelAllowed(closedEntry(), "fake", "M1"))
@@ -68,9 +77,8 @@ class DistributionRecruitServiceImplChannelTest {
      */
     @Test
     void closedEntry_validInviter_returnsInviterId() {
-        DistributionRecruitServiceImpl service = newService();
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
+        DistributionRecruitServiceImpl service = newService(memberSupport);
 
         when(memberSupport.getById("D1")).thenReturn(passInviter("D1", "M2"));
 
@@ -97,9 +105,8 @@ class DistributionRecruitServiceImplChannelTest {
      */
     @Test
     void closedEntry_selfInvite_throwsInviteInvalid() {
-        DistributionRecruitServiceImpl service = newService();
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
+        DistributionRecruitServiceImpl service = newService(memberSupport);
 
         Distribution self = passInviter("D1", "M1");
         when(memberSupport.getById("D1")).thenReturn(self);
@@ -115,9 +122,8 @@ class DistributionRecruitServiceImplChannelTest {
      */
     @Test
     void closedEntry_nonPassInviter_throwsInviteInvalid() {
-        DistributionRecruitServiceImpl service = newService();
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
+        DistributionRecruitServiceImpl service = newService(memberSupport);
 
         Distribution refuse = new Distribution();
         refuse.setId("D1");
@@ -149,9 +155,29 @@ class DistributionRecruitServiceImplChannelTest {
      * @return 已注入测试依赖的分销招募服务
      */
     private static DistributionRecruitServiceImpl newService() {
-        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl();
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", mock(DistributionMemberSupport.class));
-        return service;
+        return newService(mock(DistributionMemberSupport.class));
+    }
+
+    /**
+     * 创建分销招募服务并注入指定的分销员档案支撑组件。
+     *
+     * @param memberSupport 分销员档案支撑组件
+     * @return 已注入测试依赖的分销招募服务
+     */
+    private static DistributionRecruitServiceImpl newService(DistributionMemberSupport memberSupport) {
+        return new DistributionRecruitServiceImpl(
+                mock(DistributionRecruitSettingSupport.class),
+                mock(DistributionSettingSupport.class),
+                mock(DistributionRecruitApplicationMapper.class),
+                memberSupport,
+                mock(DistributionCustomerRelationService.class),
+                mock(DistributionParentBindSupport.class),
+                mock(DistributionRecruitPendingTokenSupport.class),
+                mock(MemberService.class),
+                mock(OrderService.class),
+                mock(OrderItemService.class),
+                mock(GoodsService.class),
+                mock(GoodsSkuService.class));
     }
 
     /**

@@ -2,7 +2,6 @@ package cn.lili.modules.distribution.service;
 
 import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dos.DistributionGrade;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -16,7 +15,7 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2026-07-28
  */
-public interface DistributionGradeService extends IService<DistributionGrade> {
+public interface DistributionGradeService {
 
     /**
      * 批量保存分销等级（整页保存，统一校验后写入）。

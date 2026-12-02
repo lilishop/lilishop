@@ -6,7 +6,6 @@ import cn.lili.modules.member.entity.dos.MemberReceipt;
 import cn.lili.modules.member.entity.vo.MemberReceiptAddVO;
 import cn.lili.modules.member.entity.vo.MemberReceiptVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 
 /**
@@ -15,7 +14,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Chopper
  * @since 2021-03-29 14:10:16
  */
-public interface MemberReceiptService extends IService<MemberReceipt> {
+public interface MemberReceiptService {
 
     /**
      * 查询客户发票列表

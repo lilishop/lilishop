@@ -38,7 +38,7 @@ import cn.lili.modules.promotion.service.PickupCardService;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
@@ -60,39 +60,40 @@ import java.util.*;
  * @since 2026-11-05
  */
 @Service
+@RequiredArgsConstructor
 public class PickupCardServiceImpl implements PickupCardService {
-    @Autowired
-    private PickupCardRuleService pickupCardRuleService;
-    @Autowired
-    private GiftCardCashActivityMapper activityMapper;
-    @Autowired
-    private GiftCardCashCredentialMapper credentialMapper;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private cn.lili.cache.Cache<Object> cache;
-    @Autowired
-    private GoodsStockAggregateSupport stockAggregates;
-    @Autowired
-    private MemberAddressService memberAddressService;
-    @Autowired
-    private TradeService tradeService;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderGiftCardRecordMapper recordMapper;
-    @Autowired
-    private CheckDataRender checkDataRender;
-    @Autowired
-    private SkuFreightRender freightRender;
-    @Autowired
-    private CartPriceRender priceRender;
-    @Autowired
-    private CartSnRender snRender;
-    @Autowired
-    private StringRedisTemplate redis;
-    @Autowired
-    private DefaultRedisScript<Boolean> quantityScript;
+    /** 提货卡规则校验服务 */
+    private final PickupCardRuleService pickupCardRuleService;
+    /** 礼品卡活动持久层 */
+    private final GiftCardCashActivityMapper activityMapper;
+    /** 礼品卡凭证持久层 */
+    private final GiftCardCashCredentialMapper credentialMapper;
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 缓存服务 */
+    private final cn.lili.cache.Cache<Object> cache;
+    /** 商品库存汇总支撑组件 */
+    private final GoodsStockAggregateSupport stockAggregates;
+    /** 会员收货地址服务 */
+    private final MemberAddressService memberAddressService;
+    /** 交易服务 */
+    private final TradeService tradeService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单礼品卡记录持久层 */
+    private final OrderGiftCardRecordMapper recordMapper;
+    /** 购物车商品校验渲染器 */
+    private final CheckDataRender checkDataRender;
+    /** 商品运费渲染器 */
+    private final SkuFreightRender freightRender;
+    /** 购物车价格渲染器 */
+    private final CartPriceRender priceRender;
+    /** 交易单号渲染器 */
+    private final CartSnRender snRender;
+    /** Redis 字符串模板 */
+    private final StringRedisTemplate redis;
+    /** 库存原子扣减/归还 Lua 脚本 */
+    private final DefaultRedisScript<Boolean> quantityScript;
 
     /**
      * 复用轻量规则服务，校验与活动管理保持一致。

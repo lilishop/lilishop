@@ -9,7 +9,6 @@ import cn.lili.modules.member.entity.vo.MemberEvaluationListVO;
 import cn.lili.modules.member.entity.vo.MemberEvaluationVO;
 import cn.lili.modules.member.entity.vo.StoreRatingVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 import java.util.Map;
@@ -20,7 +19,16 @@ import java.util.Map;
  * @author Bulbasaur
  * @since 2020-02-25 14:10:16
  */
-public interface MemberEvaluationService extends IService<MemberEvaluation> {
+public interface MemberEvaluationService {
+
+    /**
+     * 同步更新指定店铺下商品评价的店铺名称
+     *
+     * @param storeId   店铺ID
+     * @param storeName 新店铺名称
+     * @return 是否成功
+     */
+    boolean updateStoreName(String storeId, String storeName);
 
     /**
      * 查询客户的评价分页列表

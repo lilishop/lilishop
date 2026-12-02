@@ -30,23 +30,19 @@ class MemberBenefitDeliveryServiceTest {
     private final MemberService members=mock(MemberService.class);
     /** 模拟事务API，仅验证提交和回滚调用，不代表真实数据库事务。 */
     private final PlatformTransactionManager transactions=mock(PlatformTransactionManager.class);
-    /** 被测试的权益逐项发放服务。 */
-    private final MemberBenefitDeliveryService service=new MemberBenefitDeliveryServiceImpl();
-    /** 用于补发、防重和失败场景的账本快照。 */
-    private final MemberBenefitDelivery record=new MemberBenefitDelivery();
     /** 模拟付费来源订单的状态、归属及有效期。 */
     private final PaidMemberOrderMapper paidOrders=mock(PaidMemberOrderMapper.class);
     /** 模拟权益当前开启状态。 */
     private final MemberBenefitMapper benefits=mock(MemberBenefitMapper.class);
+    /** 被测试的权益逐项发放服务。 */
+    private final MemberBenefitDeliveryService service=new MemberBenefitDeliveryServiceImpl(mapper, null, members, transactions, paidOrders, benefits);
+    /** 用于补发、防重和失败场景的账本快照。 */
+    private final MemberBenefitDelivery record=new MemberBenefitDelivery();
     /**
      * 准备失败账本、客户及模拟事务管理器，用于验证发放回调与事务API调用。
      * 不连接真实数据库，不能据此认定多连接锁及数据库回滚已验收。
      */
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(service,"baseMapper",mapper); ReflectionTestUtils.setField(service,"memberService",members);
-        ReflectionTestUtils.setField(service,"transactionManager",transactions);
-        ReflectionTestUtils.setField(service,"paidOrders",paidOrders);
-        ReflectionTestUtils.setField(service,"benefits",benefits);
         when(transactions.getTransaction(any())).thenAnswer(call->new SimpleTransactionStatus());
         record.setId("delivery");record.setMemberId("member");record.setBenefitId("benefit");record.setBenefitType("GIFT_POINT");
         record.setBenefitConfig("{\"giftPoint\":100}");record.setStatus("FAILED");record.setAttempts(1);

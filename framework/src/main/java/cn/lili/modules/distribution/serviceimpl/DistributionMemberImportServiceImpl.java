@@ -32,10 +32,9 @@ import cn.lili.modules.member.service.MemberService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -56,41 +55,38 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Service
-public class DistributionMemberImportServiceImpl
-        extends ServiceImpl<DistributionImportBatchMapper, DistributionImportBatch>
-        implements DistributionMemberImportService {
+@RequiredArgsConstructor
+public class DistributionMemberImportServiceImpl implements DistributionMemberImportService {
 
     private static final Pattern MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
     private static final int MAX_IMPORT_ROWS = 5000;
     private static final List<String> TEMPLATE_HEADERS = List.of(
             "手机号", "分销员openid", "昵称", "邀请人手机号", "邀请人openid", "等级序号");
 
-    @Autowired
-    private DistributionImportItemMapper importItemMapper;
+    /** 分销员导入批次持久层 */
+    private final DistributionImportBatchMapper importBatchMapper;
 
-    @Autowired
-    private MemberService memberService;
+    /** 分销员导入明细持久层 */
+    private final DistributionImportItemMapper importItemMapper;
 
-    @Autowired
-    private ConnectService connectService;
+    /** 会员服务 */
+    private final MemberService memberService;
 
-    @Autowired
-    private DistributionMemberSupport distributionMemberSupport;
+    /** 第三方联合登录服务 */
+    private final ConnectService connectService;
 
-    @Autowired
-    private DistributionGradeService gradeService;
+    /** 分销员档案支撑组件 */
+    private final DistributionMemberSupport distributionMemberSupport;
 
-    @Autowired
-    private DistributionService distributionService;
+    /** 分销等级服务 */
+    private final DistributionGradeService gradeService;
 
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
 
-    /**
-     * 下载分销员批量导入 Excel 模板。
-     *
-     * @param response HTTP 响应
-     */
+    /** 分销客户关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
+
     @Override
     public void downloadTemplate(HttpServletResponse response) {
         List<List<Object>> sample = List.of(List.of(
@@ -99,12 +95,6 @@ public class DistributionMemberImportServiceImpl
                 FinanceExportHelper.writeSheet(writer, "分销员导入", TEMPLATE_HEADERS, sample));
     }
 
-    /**
-     * 批量导入分销员 Excel。
-     *
-     * @param file 导入文件
-     * @return 导入批次结果
-     */
     @Override
     public DistributionImportBatch importExcel(MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -122,7 +112,7 @@ public class DistributionMemberImportServiceImpl
             batch.setOperatorName(StringUtils.isNotEmpty(currentUser.getNickName())
                     ? currentUser.getNickName() : currentUser.getUsername());
         }
-        this.save(batch);
+        importBatchMapper.insert(batch);
 
         // 跳过表头行（从第 2 行开始读取）
         List<List<Object>> rows;
@@ -132,7 +122,7 @@ public class DistributionMemberImportServiceImpl
         } catch (Exception e) {
             batch.setStatus("FAILED");
             batch.setRemark("读取Excel失败：" + e.getMessage());
-            this.updateById(batch);
+            importBatchMapper.updateById(batch);
             throw new ServiceException(ResultCode.PARAMS_ERROR, "读取Excel失败");
         }
 
@@ -142,7 +132,7 @@ public class DistributionMemberImportServiceImpl
         if (rows.size() > MAX_IMPORT_ROWS) {
             batch.setStatus("FAILED");
             batch.setRemark("单次最多导入" + MAX_IMPORT_ROWS + "行");
-            this.updateById(batch);
+            importBatchMapper.updateById(batch);
             throw new ServiceException(ResultCode.PARAMS_ERROR, "单次最多导入" + MAX_IMPORT_ROWS + "行");
         }
 
@@ -181,30 +171,16 @@ public class DistributionMemberImportServiceImpl
         batch.setSuccessCount(success);
         batch.setFailCount(fail);
         batch.setStatus("DONE");
-        this.updateById(batch);
+        importBatchMapper.updateById(batch);
         return batch;
     }
 
-    /**
-     * 分页查询导入批次。
-     *
-     * @param page 分页参数
-     * @return 批次分页
-     */
     @Override
     public IPage<DistributionImportBatch> pageBatches(PageVO page) {
-        return this.page(PageUtil.initPage(page),
+        return importBatchMapper.selectPage(PageUtil.initPage(page),
                 new LambdaQueryWrapper<DistributionImportBatch>().orderByDesc(DistributionImportBatch::getCreateTime));
     }
 
-    /**
-     * 分页查询指定批次的导入明细。
-     *
-     * @param batchId 批次ID
-     * @param status  明细状态 SUCCESS/FAIL
-     * @param page    分页参数
-     * @return 明细分页
-     */
     @Override
     public IPage<DistributionImportItem> pageItems(String batchId, String status, PageVO page) {
         if (StringUtils.isEmpty(batchId)) {
@@ -217,18 +193,12 @@ public class DistributionMemberImportServiceImpl
         return importItemMapper.selectPage(PageUtil.initPage(page), wrapper);
     }
 
-    /**
-     * 导出指定批次的失败明细 Excel。
-     *
-     * @param batchId  批次ID
-     * @param response HTTP 响应
-     */
     @Override
     public void downloadFailItems(String batchId, HttpServletResponse response) {
         if (StringUtils.isEmpty(batchId)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "批次ID不能为空");
         }
-        DistributionImportBatch batch = this.getById(batchId);
+        DistributionImportBatch batch = importBatchMapper.selectById(batchId);
         if (batch == null) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "导入记录不存在");
         }

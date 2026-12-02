@@ -9,7 +9,7 @@ import cn.lili.modules.promotion.entity.dto.GiftCardCashActivityDTO;
 import cn.lili.modules.promotion.entity.vos.PickupCardSkuVO;
 import cn.lili.modules.promotion.service.PickupCardRuleService;
 import com.alibaba.fastjson2.JSON;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,10 +25,11 @@ import java.util.Set;
  * @since 2026-11-06
  */
 @Service
+@RequiredArgsConstructor
 public class PickupCardRuleServiceImpl implements PickupCardRuleService {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
 
     /**
      * 校验 1～50 个不同的有效实物 SKU，并将 ONE、ALL 的种数及零面额归一化。

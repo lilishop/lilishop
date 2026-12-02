@@ -38,7 +38,7 @@ class LotteryOrderSupportTest {
     private final OrderLogMapper logs = mock(OrderLogMapper.class);
     private final LotteryClaimMapper claims = mock(LotteryClaimMapper.class);
     private final LotterySettlementSupport settlements = mock(LotterySettlementSupport.class);
-    private final LotteryOrderSupport support = new LotteryOrderSupport();
+    private final LotteryOrderSupport support = new LotteryOrderSupport(orders, items, trades, logs, claims, settlements);
     private LotteryClaim claim;
     private Order order;
 
@@ -47,9 +47,6 @@ class LotteryOrderSupportTest {
      */
     @BeforeEach
     void setup() {
-        ReflectionTestUtils.setField(support, "orders", orders); ReflectionTestUtils.setField(support, "items", items);
-        ReflectionTestUtils.setField(support, "trades", trades); ReflectionTestUtils.setField(support, "logs", logs);
-        ReflectionTestUtils.setField(support, "claims", claims); ReflectionTestUtils.setField(support, "settlements", settlements);
         claim = new LotteryClaim(); claim.setId("claim"); claim.setMemberId("member"); claim.setStoreId("store");
         claim.setMemberName("会员"); claim.setStoreName("商家店铺"); claim.setActivityName("每日抽奖");
         claim.setGoodsId("goods"); claim.setSkuId("sku"); claim.setGoodsName("保温杯"); claim.setGoodsSpecs("红色");

@@ -1,13 +1,9 @@
 package cn.lili.modules.promotion.serviceimpl;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.map.MapBuilder;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.json.JSONUtil;
 import cn.lili.common.enums.ResultCode;
-import cn.lili.common.event.TransactionCommitSendMQEvent;
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.properties.MessageTopicProperties;
 import cn.lili.common.sensitive.SensitiveFilterScene;
 import cn.lili.common.sensitive.SensitiveWordsHelper;
 import cn.lili.common.vo.PageVO;
@@ -21,14 +17,11 @@ import cn.lili.modules.promotion.service.AbstractPromotionsService;
 import cn.lili.modules.promotion.service.PromotionGoodsService;
 import cn.lili.modules.promotion.tools.PromotionTools;
 import cn.lili.mybatis.util.PageUtil;
-import cn.lili.rocketmq.tags.GoodsTagsEnum;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.validation.constraints.NotNull;
@@ -42,32 +35,51 @@ import static cn.lili.modules.promotion.tools.PromotionTools.queryPromotionStatu
  * @author paulG
  * @since 2021/11/30
  **/
-public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T extends BasePromotions> extends ServiceImpl<M, T> implements AbstractPromotionsService<T> {
+public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T extends BasePromotions> implements AbstractPromotionsService<T> {
 
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
+    /** 促销活动持久层 */
+    protected final M baseMapper;
 
-    /**
-     * rocketMq配置
-     */
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
-
-    @Autowired
-    private ApplicationEventPublisher applicationEventPublisher;
+    /** 促销商品服务 */
+    protected final PromotionGoodsService promotionGoodsService;
 
     /**
-     * 通用促销保存
-     * 调用顺序:
-     * 1. initPromotion 初始化促销信息
-     * 2. checkPromotions 检查促销参数
-     * 3. save 保存促销信息
-     * 4. updatePromotionGoods 更新促销商品信息
-     * 5. updateGoodsIndex 促销变更后处理
+     * 构造通用促销服务基类。
      *
-     * @param promotions 促销信息
-     * @return 是否保存成功
+     * @param baseMapper            促销活动持久层
+     * @param promotionGoodsService 促销商品服务
      */
+    protected AbstractPromotionsServiceImpl(M baseMapper, PromotionGoodsService promotionGoodsService) {
+        this.baseMapper = baseMapper;
+        this.promotionGoodsService = promotionGoodsService;
+    }
+
+    @Override
+    public T getById(String id) {
+        return baseMapper.selectById(id);
+    }
+
+    @Override
+    public List<T> list(Wrapper<T> queryWrapper) {
+        return baseMapper.selectList(queryWrapper);
+    }
+
+    @Override
+    public long count(Wrapper<T> queryWrapper) {
+        Long total = baseMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
+    }
+
+    @Override
+    public boolean updateById(T entity) {
+        return baseMapper.updateById(entity) > 0;
+    }
+
+    @Override
+    public boolean update(Wrapper<T> updateWrapper) {
+        return baseMapper.update(null, updateWrapper) > 0;
+    }
+
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean savePromotions(T promotions) {
@@ -75,25 +87,13 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
         filterPromotionsSensitiveWords(promotions);
         this.initPromotion(promotions);
         this.checkPromotions(promotions);
-        boolean save = this.save(promotions);
+        boolean save = baseMapper.insert(promotions) > 0;
         if (this.updatePromotionsGoods(promotions)) {
             this.updateGoodsIndex(promotions);
         }
         return save;
     }
 
-    /**
-     * 通用促销更新
-     * 调用顺序:
-     * 1. checkStatus 检查促销状态
-     * 2. checkPromotions 检查促销参数
-     * 3. saveOrUpdate 保存促销信息
-     * 4. updatePromotionGoods 更新促销商品信息
-     * 5. updateGoodsIndex 促销变更后处理
-     *
-     * @param promotions 促销信息
-     * @return 是否更新成功
-     */
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean updatePromotions(T promotions) {
@@ -101,7 +101,7 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
         filterPromotionsSensitiveWords(promotions);
         this.checkStatus(promotions);
         this.checkPromotions(promotions);
-        boolean save = this.saveOrUpdate(promotions);
+        boolean save = saveOrUpdateEntity(promotions);
         if (this.updatePromotionsGoods(promotions)) {
             this.updateGoodsIndex(promotions);
         }
@@ -122,15 +122,6 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
         }
     }
 
-    /**
-     * 更新促销状态
-     * 如果要更新促销状态为关闭，startTime和endTime置为空即可
-     *
-     * @param ids       促销id集合
-     * @param startTime 开始时间
-     * @param endTime   结束时间
-     * @return 是否更新成功
-     */
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean updateStatus(List<String> ids, Long startTime, Long endTime) {
@@ -155,12 +146,6 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
         }
     }
 
-    /**
-     * 移除促销活动
-     *
-     * @param ids 促销活动id集合
-     * @return 是否移除成功
-     */
     @Override
     @Transactional(rollbackFor = {Exception.class})
     public boolean removePromotions(List<String> ids) {
@@ -172,30 +157,17 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
             this.updateGoodsIndex(promotions);
         }
         this.promotionGoodsService.deletePromotionGoods(ids);
-        return this.removeByIds(ids);
+        return ids != null && !ids.isEmpty() && baseMapper.deleteBatchIds(ids) > 0;
     }
 
-    /**
-     * 分页查询促销信息
-     *
-     * @param searchParams 查询参数，继承自继承促销查询参数
-     * @param page         分页参数
-     * @return 分页促销信息
-     */
     @Override
     public <S extends BasePromotionsSearchParams> IPage<T> pageFindAll(S searchParams, PageVO page) {
-        return this.page(PageUtil.initPage(page), searchParams.queryWrapper());
+        return baseMapper.selectPage(PageUtil.initPage(page), searchParams.queryWrapper());
     }
 
-    /**
-     * 列表查询促销信息
-     *
-     * @param searchParams 查询参数，继承自继承促销查询参数
-     * @return 列表促销信息
-     */
     @Override
     public <S extends BasePromotionsSearchParams> List<T> listFindAll(S searchParams) {
-        return this.list(searchParams.queryWrapper());
+        return baseMapper.selectList(searchParams.queryWrapper());
     }
 
     /**
@@ -332,6 +304,19 @@ public abstract class AbstractPromotionsServiceImpl<M extends BaseMapper<T>, T e
     public static boolean isOverlapping(Date a1, Date a2, Date b1, Date b2) {
         // 两个时间段有交集的条件是：b1在a1和a2之间，或者b2在a1和a2之间，或者a1在b1和b2之间
         return (b1.before(a2) && b2.after(a1)) || (b1.before(a1) && b2.after(a2)) || (a1.before(b1) && a2.after(b2));
+    }
+
+    /**
+     * 新增或按主键更新促销实体。
+     *
+     * @param promotions 促销实体
+     * @return 是否写入成功
+     */
+    private boolean saveOrUpdateEntity(T promotions) {
+        if (CharSequenceUtil.isBlank(promotions.getId()) || baseMapper.selectById(promotions.getId()) == null) {
+            return baseMapper.insert(promotions) > 0;
+        }
+        return baseMapper.updateById(promotions) > 0;
     }
 
 }

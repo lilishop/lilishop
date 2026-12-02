@@ -5,6 +5,7 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
+import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.promotion.entity.dos.KanjiaActivity;
@@ -23,7 +24,6 @@ import org.mockito.MockedStatic;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
@@ -33,10 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,19 +56,20 @@ class KanjiaActivityServiceImplHelpTest {
 
     @BeforeEach
     void setUp() throws InterruptedException {
-        kanjiaActivityService = spy(new KanjiaActivityServiceImpl());
         kanjiaActivityGoodsService = mock(KanjiaActivityGoodsService.class);
         kanjiaActivityLogService = mock(KanjiaActivityLogService.class);
         memberService = mock(MemberService.class);
         redissonClient = mock(RedissonClient.class);
         rLock = mock(RLock.class);
         kanJiaActivityMapper = mock(KanJiaActivityMapper.class);
-
-        ReflectionTestUtils.setField(kanjiaActivityService, "kanjiaActivityGoodsService", kanjiaActivityGoodsService);
-        ReflectionTestUtils.setField(kanjiaActivityService, "kanjiaActivityLogService", kanjiaActivityLogService);
-        ReflectionTestUtils.setField(kanjiaActivityService, "memberService", memberService);
-        ReflectionTestUtils.setField(kanjiaActivityService, "redissonClient", redissonClient);
-        ReflectionTestUtils.setField(kanjiaActivityService, "baseMapper", kanJiaActivityMapper);
+        kanjiaActivityService = new KanjiaActivityServiceImpl(
+                kanJiaActivityMapper,
+                kanjiaActivityGoodsService,
+                kanjiaActivityLogService,
+                memberService,
+                mock(GoodsSkuService.class),
+                redissonClient,
+                null);
 
         when(redissonClient.getLock(anyString())).thenReturn(rLock);
         when(rLock.tryLock(anyLong(), anyLong(), any(TimeUnit.class))).thenReturn(true);
@@ -112,8 +111,8 @@ class KanjiaActivityServiceImplHelpTest {
         try (MockedStatic<UserContext> userContextMock = mockStatic(UserContext.class)) {
             userContextMock.when(UserContext::getCurrentUser).thenReturn(mockUser());
 
-            doReturn(mockActivity()).when(kanjiaActivityService).getById("act_1");
-            doReturn(true).when(kanjiaActivityService).updateById(any(KanjiaActivity.class));
+            when(kanJiaActivityMapper.selectById("act_1")).thenReturn(mockActivity());
+            when(kanJiaActivityMapper.updateById(any(KanjiaActivity.class))).thenReturn(1);
             when(memberService.getById("10001")).thenReturn(mockMember());
             when(kanjiaActivityGoodsService.getById("goods_1")).thenReturn(mockGoods());
             when(kanjiaActivityLogService.count(any(LambdaQueryWrapper.class))).thenReturn(0L);
@@ -151,7 +150,7 @@ class KanjiaActivityServiceImplHelpTest {
         try (MockedStatic<UserContext> userContextMock = mockStatic(UserContext.class)) {
             userContextMock.when(UserContext::getCurrentUser).thenReturn(mockUser());
 
-            doReturn(mockActivity()).when(kanjiaActivityService).getById("act_1");
+            when(kanJiaActivityMapper.selectById("act_1")).thenReturn(mockActivity());
             when(memberService.getById("10001")).thenReturn(mockMember());
             when(kanjiaActivityGoodsService.getById("goods_1")).thenReturn(mockGoods());
             when(kanjiaActivityLogService.count(any(LambdaQueryWrapper.class))).thenReturn(1L);
@@ -171,7 +170,7 @@ class KanjiaActivityServiceImplHelpTest {
         try (MockedStatic<UserContext> userContextMock = mockStatic(UserContext.class)) {
             userContextMock.when(UserContext::getCurrentUser).thenReturn(mockUser());
 
-            doReturn(mockActivity()).when(kanjiaActivityService).getById("act_1");
+            when(kanJiaActivityMapper.selectById("act_1")).thenReturn(mockActivity());
             when(memberService.getById("10001")).thenReturn(mockMember());
             when(kanjiaActivityGoodsService.getById("goods_1")).thenReturn(mockGoods());
             when(kanjiaActivityLogService.count(any(LambdaQueryWrapper.class))).thenReturn(0L);

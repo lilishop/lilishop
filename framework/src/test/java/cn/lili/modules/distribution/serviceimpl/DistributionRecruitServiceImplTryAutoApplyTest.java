@@ -12,15 +12,20 @@ import cn.lili.modules.distribution.entity.vos.DistributionRecruitConditionProgr
 import cn.lili.modules.distribution.mapper.DistributionRecruitApplicationMapper;
 import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
 import cn.lili.modules.distribution.support.DistributionMemberSupport;
+import cn.lili.modules.distribution.support.DistributionParentBindSupport;
 import cn.lili.modules.distribution.support.DistributionRecruitPendingTokenSupport;
 import cn.lili.modules.distribution.support.DistributionRecruitSettingSupport;
 import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -47,6 +52,7 @@ import static org.mockito.Mockito.when;
 class DistributionRecruitServiceImplTryAutoApplyTest {
 
     private DistributionRecruitServiceImpl service;
+    private DistributionRecruitApplicationMapper applicationMapper;
     private DistributionMemberSupport memberSupport;
     private DistributionRecruitSettingSupport recruitSettingSupport;
     private DistributionRecruitPendingTokenSupport pendingTokenSupport;
@@ -56,7 +62,7 @@ class DistributionRecruitServiceImplTryAutoApplyTest {
      */
     @BeforeEach
     void setUp() {
-        service = spy(new DistributionRecruitServiceImpl());
+        applicationMapper = mock(DistributionRecruitApplicationMapper.class);
         memberSupport = mock(DistributionMemberSupport.class);
         recruitSettingSupport = mock(DistributionRecruitSettingSupport.class);
         DistributionSettingSupport distributionSettingSupport = mock(DistributionSettingSupport.class);
@@ -64,11 +70,19 @@ class DistributionRecruitServiceImplTryAutoApplyTest {
         DistributionCustomerRelationService customerRelationService = mock(DistributionCustomerRelationService.class);
         when(customerRelationService.getActiveRelation("M1")).thenReturn(null);
 
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
-        ReflectionTestUtils.setField(service, "recruitSettingSupport", recruitSettingSupport);
-        ReflectionTestUtils.setField(service, "distributionSettingSupport", distributionSettingSupport);
-        ReflectionTestUtils.setField(service, "pendingTokenSupport", pendingTokenSupport);
-        ReflectionTestUtils.setField(service, "customerRelationService", customerRelationService);
+        service = spy(new DistributionRecruitServiceImpl(
+                recruitSettingSupport,
+                distributionSettingSupport,
+                applicationMapper,
+                memberSupport,
+                customerRelationService,
+                mock(DistributionParentBindSupport.class),
+                pendingTokenSupport,
+                mock(MemberService.class),
+                mock(OrderService.class),
+                mock(OrderItemService.class),
+                mock(GoodsService.class),
+                mock(GoodsSkuService.class)));
 
         DistributionSetting open = new DistributionSetting();
         open.setIsOpen(true);
@@ -86,11 +100,9 @@ class DistributionRecruitServiceImplTryAutoApplyTest {
     void tryAutoApply_autoSatisfied_createsAutoEntry() {
         DistributionRecruitSetting setting = autoSetting(null);
         doReturn(setting).when(service).getSetting();
-        DistributionRecruitApplicationMapper mapper = mock(DistributionRecruitApplicationMapper.class);
-        ReflectionTestUtils.setField(service, "applicationMapper", mapper);
         ArgumentCaptor<DistributionRecruitApplication> captor =
                 ArgumentCaptor.forClass(DistributionRecruitApplication.class);
-        when(mapper.insert(captor.capture())).thenReturn(1);
+        when(applicationMapper.insert(captor.capture())).thenReturn(1);
 
         service.tryAutoApply("M1");
 

@@ -1,6 +1,6 @@
 package cn.lili.modules.distribution.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
  * @date 2026-09-18
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionRecruitAutoApplyFacade {
 
-    @Autowired
-    private DistributionRecruitService distributionRecruitService;
+    /** 分销招募服务 */
+    private final DistributionRecruitService distributionRecruitService;
 
     /**
      * 在新事务中尝试自动申请。

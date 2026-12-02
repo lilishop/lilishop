@@ -16,8 +16,7 @@ import cn.lili.modules.member.service.MemberShareLogService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,14 +26,20 @@ import java.util.Date;
  * 会员分享记录业务层实现
  */
 @Service
-public class MemberShareLogServiceImpl extends ServiceImpl<MemberShareLogMapper, MemberShareLog> implements MemberShareLogService {
+@RequiredArgsConstructor
+public class MemberShareLogServiceImpl implements MemberShareLogService {
 
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
-    @Autowired
-    private MemberExperienceLogMapper memberExperienceLogMapper;
+    /** 会员分享记录数据访问层 */
+    private final MemberShareLogMapper memberShareLogMapper;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户经验值服务 */
+    private final MemberExperienceService memberExperienceService;
+
+    /** 客户经验值流水数据访问层 */
+    private final MemberExperienceLogMapper memberExperienceLogMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -56,7 +61,7 @@ public class MemberShareLogServiceImpl extends ServiceImpl<MemberShareLogMapper,
         shareLog.setShareScene(shareScene);
         shareLog.setSharePage(sharePage);
         shareLog.setRelatedId(CharSequenceUtil.blankToDefault(relatedId, ""));
-        this.save(shareLog);
+        memberShareLogMapper.insert(shareLog);
         if (CharSequenceUtil.isBlank(experienceBizId)) {
             experienceBizId = shareLog.getId();
         }
@@ -84,6 +89,6 @@ public class MemberShareLogServiceImpl extends ServiceImpl<MemberShareLogMapper,
         wrapper.ge(startTime != null, "sl.create_time", startTime);
         wrapper.le(endTime != null, "sl.create_time", endTime);
         wrapper.orderByDesc("sl.create_time");
-        return this.baseMapper.pageWithMember(PageUtil.initPage(page), wrapper);
+        return memberShareLogMapper.pageWithMember(PageUtil.initPage(page), wrapper);
     }
 }

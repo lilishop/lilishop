@@ -37,7 +37,7 @@ class LotteryClaimServiceTest {
     private final LotteryOrderSupport lotteryOrders = mock(LotteryOrderSupport.class);
     private final OrderService orderService = mock(OrderService.class);
     private final LotteryGoodsSupport goods = mock(LotteryGoodsSupport.class);
-    private final LotteryClaimServiceImpl service = new LotteryClaimServiceImpl();
+    private final LotteryClaimServiceImpl service = new LotteryClaimServiceImpl(claims, addresses, messages, goods, lotteryOrders, orderService);
     private final Instant instant = Instant.parse("2026-11-24T04:00:00Z");
     private LotteryClaim row;
     private MemberAddress address;
@@ -47,11 +47,6 @@ class LotteryClaimServiceTest {
      */
     @BeforeEach
     void setup() {
-        ReflectionTestUtils.setField(service, "claims", claims); ReflectionTestUtils.setField(service, "addresses", addresses);
-        ReflectionTestUtils.setField(service, "messages", messages);
-        ReflectionTestUtils.setField(service, "goods", goods);
-        ReflectionTestUtils.setField(service, "lotteryOrders", lotteryOrders);
-        ReflectionTestUtils.setField(service, "orderService", orderService);
         doAnswer(call -> { LotteryClaim value = call.getArgument(0); if (!"PENDING_ADDRESS".equals(value.getStatus())) value.setOrderSn("LOclaim"); return null; }).when(lotteryOrders).attach(any());
         when(lotteryOrders.create(any(), any())).thenAnswer(call -> { ((LotteryClaim)call.getArgument(0)).setOrderSn("LOclaim"); return null; });
         ReflectionTestUtils.setField(service, "clock", Clock.fixed(instant, ZoneOffset.UTC));

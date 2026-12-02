@@ -1,12 +1,21 @@
 package cn.lili.modules.distribution.serviceimpl;
 
 import cn.lili.modules.distribution.entity.vos.DistributionRecruitConditionProgressVO;
+import cn.lili.modules.distribution.mapper.DistributionRecruitApplicationMapper;
+import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
+import cn.lili.modules.distribution.support.DistributionMemberSupport;
+import cn.lili.modules.distribution.support.DistributionParentBindSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitPendingTokenSupport;
 import cn.lili.modules.distribution.support.DistributionRecruitSettingSupport;
 import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -25,18 +34,29 @@ class DistributionRecruitServiceImplConditionProgressTest {
      */
     @Test
     void getConditionProgress_planVersionZero_notSatisfied() {
-        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl();
         DistributionSettingSupport settingSupport = mock(DistributionSettingSupport.class);
         DistributionSetting open = new DistributionSetting();
         open.setIsOpen(true);
         when(settingSupport.getSetting()).thenReturn(open);
-        ReflectionTestUtils.setField(service, "distributionSettingSupport", settingSupport);
 
         DistributionRecruitSettingSupport recruitSettingSupport = mock(DistributionRecruitSettingSupport.class);
         DistributionRecruitSetting setting = new DistributionRecruitSetting();
         setting.setPlanVersion(0);
         when(recruitSettingSupport.readSetting()).thenReturn(setting);
-        ReflectionTestUtils.setField(service, "recruitSettingSupport", recruitSettingSupport);
+
+        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl(
+                recruitSettingSupport,
+                settingSupport,
+                mock(DistributionRecruitApplicationMapper.class),
+                mock(DistributionMemberSupport.class),
+                mock(DistributionCustomerRelationService.class),
+                mock(DistributionParentBindSupport.class),
+                mock(DistributionRecruitPendingTokenSupport.class),
+                mock(MemberService.class),
+                mock(OrderService.class),
+                mock(OrderItemService.class),
+                mock(GoodsService.class),
+                mock(GoodsSkuService.class));
 
         DistributionRecruitConditionProgressVO progress = service.getConditionProgress("M1");
         assertThat(progress.getSatisfied()).isFalse();

@@ -9,11 +9,11 @@ import cn.lili.modules.member.entity.vo.StoreUserMenuVO;
 import cn.lili.modules.member.mapper.StoreMenuRoleMapper;
 import cn.lili.modules.member.mapper.StoreMenuMapper;
 import cn.lili.modules.member.service.StoreMenuRoleService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,19 +28,35 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class StoreMenuRoleServiceImpl extends ServiceImpl<StoreMenuRoleMapper, StoreMenuRole> implements StoreMenuRoleService {
+public class StoreMenuRoleServiceImpl implements StoreMenuRoleService {
 
-    @Autowired
-    private StoreMenuMapper storeMenuMapper;
-    @Autowired
-    private Cache<Object> cache;
+    /** 店铺角色菜单数据访问层 */
+    private final StoreMenuRoleMapper storeMenuRoleMapper;
+
+    /** 店铺菜单数据访问层 */
+    private final StoreMenuMapper storeMenuMapper;
+
+    /** 缓存服务 */
+    private final Cache<Object> cache;
+
+    @Override
+    public long count(Wrapper<StoreMenuRole> queryWrapper) {
+        Long total = storeMenuRoleMapper.selectCount(queryWrapper);
+        return total == null ? 0L : total;
+    }
+
+    @Override
+    public boolean remove(Wrapper<StoreMenuRole> queryWrapper) {
+        return storeMenuRoleMapper.delete(queryWrapper) > 0;
+    }
 
     @Override
     public List<StoreMenuRole> findByRoleId(String roleId) {
         LambdaQueryWrapper<StoreMenuRole> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(StoreMenuRole::getRoleId, roleId);
-        return this.baseMapper.selectList(queryWrapper);
+        return storeMenuRoleMapper.selectList(queryWrapper);
     }
 
     /**
@@ -62,15 +78,16 @@ public class StoreMenuRoleServiceImpl extends ServiceImpl<StoreMenuRoleMapper, S
         return menuList;
     }
 
-
     @Override
     public void updateRoleMenu(String roleId, List<StoreMenuRole> roleMenus) {
         try {
             roleMenus.forEach(role -> role.setStoreId(UserContext.requireCurrentStoreId()));
-            //删除角色已经绑定的菜单
+            // 删除角色已经绑定的菜单
             this.delete(roleId);
-            //重新保存角色菜单关系
-            this.saveBatch(roleMenus);
+            // 重新保存角色菜单关系
+            for (StoreMenuRole roleMenu : roleMenus) {
+                storeMenuRoleMapper.insert(roleMenu);
+            }
 
             cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
             cache.vagueDel(CachePrefix.STORE_USER_MENU.getPrefix());
@@ -81,20 +98,20 @@ public class StoreMenuRoleServiceImpl extends ServiceImpl<StoreMenuRoleMapper, S
 
     @Override
     public void delete(String roleId) {
-        //删除
+        // 删除
         QueryWrapper<StoreMenuRole> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("role_id", roleId);
-        this.remove(queryWrapper);
+        storeMenuRoleMapper.delete(queryWrapper);
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
         cache.vagueDel(CachePrefix.STORE_USER_MENU.getPrefix());
     }
 
     @Override
     public void delete(List<String> roleId) {
-        //删除
+        // 删除
         QueryWrapper<StoreMenuRole> queryWrapper = new QueryWrapper<>();
         queryWrapper.in("role_id", roleId);
-        this.remove(queryWrapper);
+        storeMenuRoleMapper.delete(queryWrapper);
         cache.vagueDel(CachePrefix.PERMISSION_LIST.getPrefix(UserEnums.STORE));
         cache.vagueDel(CachePrefix.STORE_USER_MENU.getPrefix());
     }

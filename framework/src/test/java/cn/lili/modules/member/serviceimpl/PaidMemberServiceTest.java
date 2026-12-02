@@ -30,10 +30,6 @@ import static org.mockito.Mockito.*;
  */
 class PaidMemberServiceTest {
     /**
-     * 被测试的付费会员服务。
-     */
-    private final PaidMemberService service=new PaidMemberServiceImpl();
-    /**
      * 模拟会员购买订单存储。
      */
     private final PaidMemberOrderMapper orders=mock(PaidMemberOrderMapper.class);
@@ -60,17 +56,17 @@ class PaidMemberServiceTest {
      */
     private final cn.lili.modules.goods.service.GoodsSkuService skus=mock(cn.lili.modules.goods.service.GoodsSkuService.class);
     /**
+     * 被测试的付费会员服务。
+     */
+    private final PaidMemberService service=new PaidMemberServiceImpl(settings, orders, members, stores, skus, null, null, benefits, events);
+    /**
      * 各场景使用的单一会员配置样本。
      */
     private final PaidMemberSetting config=new PaidMemberSetting();
     /**
-     * 注入模拟依赖及可购买配置，初始化客户和当前线程事务同步环境。
+     * 准备可购买配置，初始化客户和当前线程事务同步环境。
      */
     @BeforeEach void setup(){
-        ReflectionTestUtils.setField(service,"orders",orders);ReflectionTestUtils.setField(service,"settings",settings);
-        ReflectionTestUtils.setField(service,"members",members);ReflectionTestUtils.setField(service,"benefits",benefits);ReflectionTestUtils.setField(service,"stores",stores);
-        ReflectionTestUtils.setField(service,"skus",skus);
-        ReflectionTestUtils.setField(service,"events",events);
         var member=new Member();member.setId("member");member.setNickName("测试会员");when(members.getOne(any())).thenReturn(member);
         config.setEnabled(true);config.setAgreement("测试会员协议");var setting=new Setting();setting.setId(SettingEnum.PAID_MEMBER_SETTING.name());setting.setSettingValue(JSONUtil.toJsonStr(config));when(settings.get(SettingEnum.PAID_MEMBER_SETTING.name())).thenReturn(setting);
         when(settings.saveUpdate(any(Setting.class))).thenReturn(true);

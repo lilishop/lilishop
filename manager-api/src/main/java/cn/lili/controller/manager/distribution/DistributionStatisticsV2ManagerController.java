@@ -11,7 +11,7 @@ import cn.lili.modules.distribution.service.DistributionStatisticsV2Service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,10 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "管理端,分销统计V2接口")
 @RequestMapping("/manager/statistics/distribution/v2")
+@RequiredArgsConstructor
 public class DistributionStatisticsV2ManagerController {
 
-    @Autowired
-    private DistributionStatisticsV2Service statisticsV2Service;
+    /** 分销统计V2服务 */
+    private final DistributionStatisticsV2Service statisticsV2Service;
 
     @Operation(summary = "分销概览V2")
     @GetMapping("/overview")

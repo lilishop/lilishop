@@ -5,11 +5,21 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.modules.distribution.entity.dto.DistributionRecruitApplyDTO;
+import cn.lili.modules.distribution.mapper.DistributionRecruitApplicationMapper;
+import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
+import cn.lili.modules.distribution.support.DistributionMemberSupport;
+import cn.lili.modules.distribution.support.DistributionParentBindSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitPendingTokenSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitSettingSupport;
 import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,8 +40,7 @@ class DistributionRecruitServiceImplOpenGateTest {
      */
     @Test
     void submitApplication_throwsDistributionCloseWhenIsOpenFalse() {
-        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl();
-        injectClosedDistribution(service);
+        DistributionRecruitServiceImpl service = newClosedDistributionService();
 
         AuthUser user = new AuthUser();
         user.setId("M1");
@@ -49,8 +58,7 @@ class DistributionRecruitServiceImplOpenGateTest {
      */
     @Test
     void getRecruitPage_throwsDistributionCloseWhenIsOpenFalse() {
-        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl();
-        injectClosedDistribution(service);
+        DistributionRecruitServiceImpl service = newClosedDistributionService();
 
         assertThatThrownBy(service::getRecruitPage)
                 .isInstanceOf(ServiceException.class)
@@ -62,8 +70,7 @@ class DistributionRecruitServiceImplOpenGateTest {
      */
     @Test
     void getConditionProgress_throwsDistributionCloseWhenIsOpenFalse() {
-        DistributionRecruitServiceImpl service = new DistributionRecruitServiceImpl();
-        injectClosedDistribution(service);
+        DistributionRecruitServiceImpl service = newClosedDistributionService();
 
         assertThatThrownBy(() -> service.getConditionProgress("M1"))
                 .isInstanceOf(ServiceException.class)
@@ -71,16 +78,28 @@ class DistributionRecruitServiceImplOpenGateTest {
     }
 
     /**
-     * 注入已关闭分销功能的系统配置。
+     * 构造已关闭分销功能的招募服务实例。
      *
-     * @param service 待测服务
+     * @return 待测服务
      */
-    private static void injectClosedDistribution(DistributionRecruitServiceImpl service) {
+    private static DistributionRecruitServiceImpl newClosedDistributionService() {
         DistributionSettingSupport settingSupport = mock(DistributionSettingSupport.class);
         DistributionSetting setting = new DistributionSetting();
         setting.setIsOpen(false);
         when(settingSupport.getSetting()).thenReturn(setting);
-        ReflectionTestUtils.setField(service, "distributionSettingSupport", settingSupport);
+        return new DistributionRecruitServiceImpl(
+                mock(DistributionRecruitSettingSupport.class),
+                settingSupport,
+                mock(DistributionRecruitApplicationMapper.class),
+                mock(DistributionMemberSupport.class),
+                mock(DistributionCustomerRelationService.class),
+                mock(DistributionParentBindSupport.class),
+                mock(DistributionRecruitPendingTokenSupport.class),
+                mock(MemberService.class),
+                mock(OrderService.class),
+                mock(OrderItemService.class),
+                mock(GoodsService.class),
+                mock(GoodsSkuService.class));
     }
 
     /**

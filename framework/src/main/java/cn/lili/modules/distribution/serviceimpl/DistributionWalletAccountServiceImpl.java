@@ -10,8 +10,8 @@ import cn.lili.modules.distribution.service.DistributionService;
 import cn.lili.modules.distribution.service.DistributionWalletAccountService;
 import cn.lili.modules.distribution.util.DistributionCommissionCalculator;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +24,13 @@ import java.math.BigDecimal;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class DistributionWalletAccountServiceImpl implements DistributionWalletAccountService {
 
-    @Autowired
-    private DistributionService distributionService;
-
-    @Autowired
-    private DistributionWalletLogMapper distributionWalletLogMapper;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 分销钱包流水数据访问层 */
+    private final DistributionWalletLogMapper distributionWalletLogMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

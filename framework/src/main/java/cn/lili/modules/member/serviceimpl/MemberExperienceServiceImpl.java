@@ -26,8 +26,8 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.google.gson.Gson;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,18 +45,23 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class MemberExperienceServiceImpl implements MemberExperienceService {
 
-    @Autowired
-    private SettingService settingService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private MemberGradeService memberGradeService;
-    @Autowired
-    private MemberBenefitService memberBenefitService;
-    @Autowired
-    private MemberExperienceLogMapper memberExperienceLogMapper;
+    /** 系统设置服务 */
+    private final SettingService settingService;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 客户等级服务 */
+    private final MemberGradeService memberGradeService;
+
+    /** 客户权益服务 */
+    private final MemberBenefitService memberBenefitService;
+
+    /** 客户经验值流水数据访问层 */
+    private final MemberExperienceLogMapper memberExperienceLogMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

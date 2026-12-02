@@ -1,7 +1,7 @@
 package cn.lili.modules.member.service;
 
 import cn.lili.modules.member.entity.dos.StoreDepartmentRole;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 
 import java.util.List;
 
@@ -11,7 +11,15 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/22 12:08
  */
-public interface StoreDepartmentRoleService extends IService<StoreDepartmentRole> {
+public interface StoreDepartmentRoleService {
+
+    /**
+     * 按条件统计部门角色关联数量
+     *
+     * @param queryWrapper 查询条件
+     * @return 记录数
+     */
+    long count(Wrapper<StoreDepartmentRole> queryWrapper);
 
     /**
      * 根据部门获取角色集合

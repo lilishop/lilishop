@@ -7,7 +7,6 @@ import cn.lili.modules.member.entity.vo.MemberBenefitDetailVO;
 import cn.lili.modules.member.entity.vo.MemberBenefitGrantRecordVO;
 import cn.lili.modules.member.entity.vo.MemberCurrentBenefitVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -17,7 +16,7 @@ import java.util.List;
  * @author Bulbasaur
  * @since 2026-11-04
  */
-public interface MemberBenefitService extends IService<MemberBenefit> {
+public interface MemberBenefitService {
 
     /**
      * 新增客户权益（含业务校验）

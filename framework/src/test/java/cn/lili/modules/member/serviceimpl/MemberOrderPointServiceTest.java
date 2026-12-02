@@ -45,9 +45,9 @@ class MemberOrderPointServiceTest {
     private final SettingService settings=mock(SettingService.class);
     /** 模拟客户当前有效权益最高倍率。 */
     private final MemberBenefitService benefits=mock(MemberBenefitService.class);
-    /** 被测试的积分发放服务。 */
-    private final MemberOrderPointService service=new MemberOrderPointServiceImpl();
     private final cn.lili.modules.promotion.service.PickupCardOrderService pickupOrders=mock(cn.lili.modules.promotion.service.PickupCardOrderService.class);
+    /** 被测试的积分发放服务。 */
+    private final MemberOrderPointService service=new MemberOrderPointServiceImpl(pickupOrders, orders, items, afterSales, members, histories, settings, benefits);
     /** 表示积分变动切面已保存现有流水。 */
     private final AtomicBoolean rewarded=new AtomicBoolean();
     /** 持久化订单样本，不包含额外积分状态。 */
@@ -57,11 +57,6 @@ class MemberOrderPointServiceTest {
 
     /** 准备已完成且售后入口关闭、原金额十元及1.5倍积分的样本。 */
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(service,"pickupCardOrderService",pickupOrders);
-        ReflectionTestUtils.setField(service,"orders",orders); ReflectionTestUtils.setField(service,"items",items);
-        ReflectionTestUtils.setField(service,"afterSales",afterSales); ReflectionTestUtils.setField(service,"histories",histories);
-        ReflectionTestUtils.setField(service,"memberService",members);
-        ReflectionTestUtils.setField(service,"settings",settings); ReflectionTestUtils.setField(service,"benefits",benefits);
         order=new Order(); order.setId("id"); order.setSn("order"); order.setMemberId("member"); order.setFlowPrice(java.math.BigDecimal.valueOf(10D));
         order.setOrderStatus("COMPLETED"); order.setCompleteTime(Date.from(Instant.now().minusSeconds(10*86400)));
         item=new OrderItem(); item.setAfterSaleStatus("EXPIRED");

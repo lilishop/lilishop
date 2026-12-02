@@ -3,7 +3,6 @@ package cn.lili.modules.distribution.service;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.distribution.entity.dos.DistributionWalletLog;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 分销钱包流水服务。
@@ -14,7 +13,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Bulbasaur
  * @since 2026-07-28
  */
-public interface DistributionWalletLogService extends IService<DistributionWalletLog> {
+public interface DistributionWalletLogService {
 
     /**
      * 分页查询指定分销员的钱包流水。

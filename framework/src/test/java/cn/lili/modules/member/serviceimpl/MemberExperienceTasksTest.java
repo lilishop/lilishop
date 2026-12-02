@@ -27,14 +27,12 @@ class MemberExperienceTasksTest {
     /**
      * 被测试的经验任务查询服务。
      */
-    private final MemberExperienceServiceImpl service = new MemberExperienceServiceImpl();
+    private final MemberExperienceServiceImpl service = new MemberExperienceServiceImpl(settings, null, null, null, logs);
 
     /**
-     * 注入经验规则设置及客户经验流水的模拟查询依赖。
+     * 初始化测试环境（依赖已通过构造器注入）。
      */
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(service, "settingService", settings);
-        ReflectionTestUtils.setField(service, "memberExperienceLogMapper", logs);
     }
 
     /**

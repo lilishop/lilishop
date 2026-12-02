@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
  */
 class LotterySettlementSupportTest {
     private final StoreFlowMapper flows = mock(StoreFlowMapper.class);
-    private final LotterySettlementSupport support = new LotterySettlementSupport();
+    private final LotterySettlementSupport support = new LotterySettlementSupport(flows);
     private final Date completedAt = new Date(1795492800000L);
     private LotteryClaim claim;
 
@@ -36,7 +36,6 @@ class LotterySettlementSupportTest {
      */
     @BeforeEach
     void setup() {
-        ReflectionTestUtils.setField(support, "flows", flows);
         claim = new LotteryClaim(); claim.setId("claim"); claim.setOrderSn("LOclaim"); claim.setStatus("SHIPPED");
         claim.setStoreId("store"); claim.setMemberId("member"); claim.setStoreName("商家店铺");
         claim.setGoodsName("保温杯"); claim.setSettlementPrice(new BigDecimal("18.20"));

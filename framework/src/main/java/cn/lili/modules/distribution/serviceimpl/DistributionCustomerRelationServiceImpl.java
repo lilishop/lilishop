@@ -36,8 +36,7 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,28 +50,29 @@ import java.util.stream.Collectors;
  * @author pikachu
  */
 @Service
-public class DistributionCustomerRelationServiceImpl
-        extends ServiceImpl<DistributionCustomerRelationMapper, DistributionCustomerRelation>
-        implements DistributionCustomerRelationService {
+@RequiredArgsConstructor
+public class DistributionCustomerRelationServiceImpl implements DistributionCustomerRelationService {
 
-    @Autowired
-    private SettingService settingService;
+    /** 分销客户关系持久层 */
+    private final DistributionCustomerRelationMapper relationMapper;
 
-    @Autowired
-    private DistributionCustomerRelationLogMapper relationLogMapper;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
-    @Autowired
-    private DistributionMapper distributionMapper;
+    /** 分销客户关系变更日志持久层 */
+    private final DistributionCustomerRelationLogMapper relationLogMapper;
 
-    @Autowired
-    private DistributionMemberSupport distributionMemberSupport;
+    /** 分销员持久层 */
+    private final DistributionMapper distributionMapper;
 
-    @Autowired
-    private MemberService memberService;
+    /** 分销员档案支撑组件 */
+    private final DistributionMemberSupport distributionMemberSupport;
 
-    @Autowired
-    @SuppressWarnings("unchecked")
-    private Cache<String> cache;
+    /** 会员服务 */
+    private final MemberService memberService;
+
+    /** 缓存服务 */
+    private final Cache<String> cache;
 
     @Override
     public DistributionCustomerSetting getCustomerSetting() {
@@ -86,36 +86,43 @@ public class DistributionCustomerRelationServiceImpl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void bindOnScan(String distributionId, String memberId, String source) {
-        DistributionCustomerRelationBindSupport.bindOnScan(this, distributionMemberSupport, relationLogMapper, distributionMapper, cache, distributionId, memberId, source);
+        DistributionCustomerRelationBindSupport.bindOnScan(
+                relationMapper, getCustomerSetting(), distributionMemberSupport,
+                relationLogMapper, distributionMapper, cache, distributionId, memberId, source);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void bindPermanentOnPaid(String memberId, String orderSn) {
-        DistributionCustomerRelationBindSupport.bindPermanentOnPaid(this, relationLogMapper, distributionMapper, memberId, orderSn);
+        DistributionCustomerRelationBindSupport.bindPermanentOnPaid(
+                relationMapper, relationLogMapper, distributionMapper, memberId, orderSn);
     }
 
     @Override
     public DistributionCustomerRelation getActiveRelation(String memberId) {
-        return DistributionCustomerRelationBindSupport.getActiveRelation(this, memberId);
+        return DistributionCustomerRelationBindSupport.getActiveRelation(relationMapper, memberId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void adminRebind(String memberId, String distributionId, String reason, String operatorId) {
-        DistributionCustomerRelationBindSupport.adminRebind(this, relationLogMapper, distributionMapper, cache, memberId, distributionId, reason, operatorId);
+        DistributionCustomerRelationBindSupport.adminRebind(
+                relationMapper, getCustomerSetting(), relationLogMapper,
+                distributionMapper, cache, memberId, distributionId, reason, operatorId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void adminUnbind(String memberId, String reason, String operatorId) {
-        DistributionCustomerRelationBindSupport.adminUnbind(this, relationLogMapper, distributionMapper, cache, memberId, reason, operatorId);
+        DistributionCustomerRelationBindSupport.adminUnbind(
+                relationMapper, relationLogMapper, distributionMapper, cache, memberId, reason, operatorId);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int expirePendingRelations() {
-        return DistributionCustomerRelationBindSupport.expirePendingRelations(this, relationLogMapper, distributionMapper, cache);
+        return DistributionCustomerRelationBindSupport.expirePendingRelations(
+                relationMapper, relationLogMapper, distributionMapper, cache);
     }
 
     @Override
@@ -184,7 +191,7 @@ public class DistributionCustomerRelationServiceImpl
             }
         }
         IPage<DistributionCustomerRelation> relationPage =
-                this.page(PageUtil.<DistributionCustomerRelation>initPage(page), queryWrapper);
+                relationMapper.selectPage(PageUtil.<DistributionCustomerRelation>initPage(page), queryWrapper);
         Page<DistributionCustomerRelationVO> result = new Page<>(relationPage.getCurrent(), relationPage.getSize(), relationPage.getTotal());
         result.setRecords(relationPage.getRecords().stream().map(this::toVO).toList());
         return result;
@@ -192,7 +199,7 @@ public class DistributionCustomerRelationServiceImpl
 
     @Override
     public DistributionCustomerRelationDetailVO getRelationDetail(String id) {
-        DistributionCustomerRelation relation = getById(id);
+        DistributionCustomerRelation relation = relationMapper.selectById(id);
         if (relation == null) {
             throw new ServiceException(ResultCode.ERROR);
         }
@@ -206,13 +213,13 @@ public class DistributionCustomerRelationServiceImpl
 
     @Override
     public DistributionBuyerCustomerPageVO pageBuyerCustomers(String distributionId, DistributionBuyerCustomerQueryDTO query) {
-        return DistributionBuyerCustomerSupport.pageBuyerCustomers(baseMapper, distributionId, query);
+        return DistributionBuyerCustomerSupport.pageBuyerCustomers(relationMapper, distributionId, query);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateBuyerCustomerStarred(String distributionId, String relationId, Boolean starred) {
-        DistributionBuyerCustomerSupport.updateBuyerCustomerStarred(this, distributionId, relationId, starred);
+        DistributionBuyerCustomerSupport.updateBuyerCustomerStarred(relationMapper, distributionId, relationId, starred);
     }
 
     @Override
@@ -220,16 +227,28 @@ public class DistributionCustomerRelationServiceImpl
         if (StringUtils.isBlank(distributionId) || StringUtils.isBlank(relationId)) {
             throw new ServiceException(ResultCode.ERROR);
         }
-        DistributionCustomerRelation relation = getById(relationId);
-        return DistributionBuyerCustomerSupport.getBuyerCustomerDetail(baseMapper, memberService, relation, distributionId);
+        DistributionCustomerRelation relation = relationMapper.selectById(relationId);
+        return DistributionBuyerCustomerSupport.getBuyerCustomerDetail(relationMapper, memberService, relation, distributionId);
     }
 
+    /**
+     * 构造空的客户关系分页结果。
+     *
+     * @param page 分页参数
+     * @return 空分页对象
+     */
     private Page<DistributionCustomerRelationVO> emptyRelationPage(PageVO page) {
         Page<DistributionCustomerRelationVO> result = new Page<>(page.getPageNumber(), page.getPageSize(), 0);
         result.setRecords(List.of());
         return result;
     }
 
+    /**
+     * 将客户关系实体转换为管理端列表 VO。
+     *
+     * @param relation 客户关系实体
+     * @return 客户关系 VO
+     */
     private DistributionCustomerRelationVO toVO(DistributionCustomerRelation relation) {
         DistributionCustomerRelationVO vo = new DistributionCustomerRelationVO();
         vo.setId(relation.getId());
@@ -263,6 +282,12 @@ public class DistributionCustomerRelationServiceImpl
         return vo;
     }
 
+    /**
+     * 将客户关系实体转换为管理端详情 VO。
+     *
+     * @param relation 客户关系实体
+     * @return 客户关系详情 VO
+     */
     private DistributionCustomerRelationDetailVO toDetailVO(DistributionCustomerRelation relation) {
         DistributionCustomerRelationVO base = toVO(relation);
         DistributionCustomerRelationDetailVO detail = new DistributionCustomerRelationDetailVO();
@@ -293,6 +318,12 @@ public class DistributionCustomerRelationServiceImpl
         return detail;
     }
 
+    /**
+     * 判断客户关系当前是否仍处于有效状态。
+     *
+     * @param relation 客户关系实体
+     * @return 是否有效
+     */
     private boolean isRelationEffective(DistributionCustomerRelation relation) {
         if (relation == null || relation.getRelationStatus() == null) {
             return false;
@@ -302,6 +333,12 @@ public class DistributionCustomerRelationServiceImpl
                 && !DistributionRelationStatusEnum.UNBOUND.name().equals(status);
     }
 
+    /**
+     * 补充失效关系的失效时间与失效原因。
+     *
+     * @param vo       客户关系 VO
+     * @param relation 客户关系实体
+     */
     private void fillInvalidInfo(DistributionCustomerRelationVO vo, DistributionCustomerRelation relation) {
         DistributionCustomerRelationLog log = relationLogMapper.selectOne(
                 new LambdaQueryWrapper<DistributionCustomerRelationLog>()

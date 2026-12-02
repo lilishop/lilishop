@@ -42,6 +42,7 @@ class PickupCardStockTest {
     private DefaultRedisScript<Boolean> script;
     private TradeDTO trade;
     private OrderGiftCardRecordMapper records;
+    private OrderService orderService;
 
     /**
      * 创建库存模拟依赖与事务回调容器，不连接 Redis 或数据库。
@@ -52,17 +53,28 @@ class PickupCardStockTest {
         cn.lili.common.utils.SnowFlake.initialize(1, 1);
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
                 new org.apache.ibatis.builder.MapperBuilderAssistant(new com.baomidou.mybatisplus.core.MybatisConfiguration(), "pickup-test"), Order.class);
-        service = new PickupCardServiceImpl();
         records = mock(OrderGiftCardRecordMapper.class);
-        ReflectionTestUtils.setField(service, "recordMapper", records);
         skus = mock(GoodsSkuService.class);
         redis = mock(StringRedisTemplate.class);
         script = new DefaultRedisScript<>();
-        ReflectionTestUtils.setField(service, "goodsSkuService", skus);
-        ReflectionTestUtils.setField(service, "stockAggregates", mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class));
-        ReflectionTestUtils.setField(service, "cache", mock(Cache.class));
-        ReflectionTestUtils.setField(service, "redis", redis);
-        ReflectionTestUtils.setField(service, "quantityScript", script);
+        orderService = mock(OrderService.class);
+        service = new PickupCardServiceImpl(
+                mock(cn.lili.modules.promotion.service.PickupCardRuleService.class),
+                mock(cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper.class),
+                mock(cn.lili.modules.promotion.mapper.GiftCardCashCredentialMapper.class),
+                skus,
+                mock(Cache.class),
+                mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
+                mock(cn.lili.modules.member.service.MemberAddressService.class),
+                mock(cn.lili.modules.order.order.service.TradeService.class),
+                orderService,
+                records,
+                mock(cn.lili.modules.order.cart.render.impl.CheckDataRender.class),
+                mock(cn.lili.modules.order.cart.render.impl.SkuFreightRender.class),
+                mock(cn.lili.modules.order.cart.render.impl.CartPriceRender.class),
+                mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class),
+                redis,
+                script);
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
         sku.setGoodsId("goods");
@@ -124,9 +136,7 @@ class PickupCardStockTest {
      */
     @Test
     void repeatedCancellationDoesNotReleaseAgain() {
-        OrderService orders = mock(OrderService.class);
-        when(orders.update(any())).thenReturn(false);
-        ReflectionTestUtils.setField(service, "orderService", orders);
+        when(orderService.update(any())).thenReturn(false);
         Order order = new Order();
         order.setSn("order");
         order.setOrderStatus("CANCELLED");

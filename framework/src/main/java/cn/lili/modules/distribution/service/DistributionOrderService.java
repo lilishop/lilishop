@@ -4,8 +4,10 @@ import cn.lili.modules.distribution.entity.dos.DistributionOrder;
 import cn.lili.modules.distribution.entity.vos.DistributionOrderSearchParams;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.order.entity.dos.StoreFlow;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.util.List;
 
 /**
  * 分销订单业务层。
@@ -17,7 +19,31 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author pikachu
  * @since 2020-03-15
  */
-public interface DistributionOrderService extends IService<DistributionOrder> {
+public interface DistributionOrderService {
+
+    /**
+     * 根据 ID 查询分销订单。
+     *
+     * @param id 分销订单 ID
+     * @return 分销订单，不存在时返回 null
+     */
+    DistributionOrder getById(String id);
+
+    /**
+     * 按条件查询分销订单列表。
+     *
+     * @param queryWrapper 查询条件
+     * @return 分销订单列表
+     */
+    List<DistributionOrder> list(Wrapper<DistributionOrder> queryWrapper);
+
+    /**
+     * 按条件更新分销订单。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<DistributionOrder> updateWrapper);
 
     /**
      * 分页查询分销订单。

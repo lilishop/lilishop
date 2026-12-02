@@ -5,7 +5,6 @@ import cn.lili.modules.member.entity.dos.MemberPointsHistory;
 import cn.lili.modules.member.entity.vo.MemberPointsHistoryVO;
 import cn.lili.modules.member.entity.vo.MemberPointsStatisticsVO;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 客户积分历史业务层
@@ -13,7 +12,15 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author Bulbasaur
  * @since 2020-02-25 14:10:16
  */
-public interface MemberPointsHistoryService extends IService<MemberPointsHistory> {
+public interface MemberPointsHistoryService {
+
+    /**
+     * 保存积分历史记录
+     *
+     * @param entity 积分历史实体
+     * @return 是否成功
+     */
+    boolean save(MemberPointsHistory entity);
 
     /**
      * 获取客户积分VO

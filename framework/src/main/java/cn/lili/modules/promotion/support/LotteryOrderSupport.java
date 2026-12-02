@@ -15,7 +15,7 @@ import cn.lili.modules.order.trade.entity.dos.OrderLog;
 import cn.lili.modules.order.trade.mapper.OrderLogMapper;
 import cn.lili.modules.promotion.entity.dos.LotteryClaim;
 import cn.lili.modules.promotion.mapper.LotteryClaimMapper;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,19 +33,20 @@ import java.util.Objects;
  * @since 2026-11-24
  */
 @Component
+@RequiredArgsConstructor
 public class LotteryOrderSupport {
-    @Autowired
-    private OrderMapper orders;
-    @Autowired
-    private OrderItemMapper items;
-    @Autowired
-    private TradeMapper trades;
-    @Autowired
-    private OrderLogMapper logs;
-    @Autowired
-    private LotteryClaimMapper claims;
-    @Autowired
-    private LotterySettlementSupport settlements;
+    /** 订单持久层 */
+    private final OrderMapper orders;
+    /** 子订单持久层 */
+    private final OrderItemMapper items;
+    /** 交易持久层 */
+    private final TradeMapper trades;
+    /** 订单日志持久层 */
+    private final OrderLogMapper logs;
+    /** 抽奖领奖记录持久层 */
+    private final LotteryClaimMapper claims;
+    /** 抽奖商家结算支撑组件 */
+    private final LotterySettlementSupport settlements;
 
     /**
      * 在已锁定领奖行的地址提交事务中创建待发货订单，同一领奖重试复用原单，任何写入失败整体回滚。

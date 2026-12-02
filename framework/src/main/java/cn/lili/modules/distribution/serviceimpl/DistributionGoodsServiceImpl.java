@@ -7,6 +7,7 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.common.security.AuthUser;
+import cn.lili.common.security.OperationalJudgment;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.distribution.entity.dos.Distribution;
@@ -39,18 +40,16 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wechat.util.WechatMpCodeUtil;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -69,46 +68,84 @@ import java.util.stream.Collectors;
  */
 @Service
 @Slf4j
-public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsMapper, DistributionGoods> implements DistributionGoodsService {
+@RequiredArgsConstructor
+public class DistributionGoodsServiceImpl implements DistributionGoodsService {
 
-    /**
-     * 分销员
-     */
-    @Autowired
-    private DistributionService distributionService;
-    /**
-     * 规格商品
-     */
-    @Autowired
-    private GoodsSkuService goodsSkuService;
+    /** 分销商品持久层 */
+    private final DistributionGoodsMapper distributionGoodsMapper;
 
-    @Autowired
-    private CategoryService categoryService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
 
-    @Autowired
-    private DistributionGoodsSettingSupport distributionGoodsSettingSupport;
+    /** 规格商品服务 */
+    private final GoodsSkuService goodsSkuService;
 
-    @Autowired
-    private SettingService settingService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
 
-    @Autowired
-    private WechatMpCodeUtil wechatMpCodeUtil;
+    /** 分销商品配置支撑组件 */
+    private final DistributionGoodsSettingSupport distributionGoodsSettingSupport;
 
-    @Autowired
-    private DistributionBuyerCommissionSupport buyerCommissionSupport;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
-    @Autowired
-    private DistributionShareEventService shareEventService;
+    /** 微信小程序码生成工具 */
+    private final WechatMpCodeUtil wechatMpCodeUtil;
+
+    /** 分销员端佣金展示支撑组件 */
+    private final DistributionBuyerCommissionSupport buyerCommissionSupport;
+
+    /** 分销分享事件服务 */
+    private final DistributionShareEventService shareEventService;
 
     private static final String SHARE_TRIGGER_PAGE = "distribution_share";
     private static final String SHARE_BUTTON_GENERATE_POSTER = "GENERATE_POSTER";
+
+    @Override
+    public DistributionGoods getById(String id) {
+        return distributionGoodsMapper.selectById(id);
+    }
+
+    @Override
+    public List<DistributionGoods> listPassedBySkuIds(Collection<String> skuIds) {
+        if (CollUtil.isEmpty(skuIds)) {
+            return new ArrayList<>();
+        }
+        return distributionGoodsMapper.selectList(Wrappers.<DistributionGoods>lambdaQuery()
+                .in(DistributionGoods::getSkuId, skuIds)
+                .eq(DistributionGoods::getAuthStatus, DistributionGoodsAuthEnum.PASS.name()));
+    }
+
+    @Override
+    public boolean updateStoreName(String storeId, String storeName) {
+        if (CharSequenceUtil.isBlank(storeId)) {
+            return false;
+        }
+        return distributionGoodsMapper.update(null, Wrappers.<DistributionGoods>lambdaUpdate()
+                .eq(DistributionGoods::getStoreId, storeId)
+                .set(DistributionGoods::getStoreName, storeName)) > 0;
+    }
+
+    @Override
+    public boolean cancelByStore(String id) {
+        OperationalJudgment.judgment(distributionGoodsMapper.selectById(id));
+        return distributionGoodsMapper.deleteById(id) > 0;
+    }
+
+    @Override
+    public boolean removeByIds(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return false;
+        }
+        return distributionGoodsMapper.deleteBatchIds(ids) > 0;
+    }
 
     @Override
     public IPage<DistributionGoodsVO> goodsPage(DistributionGoodsSearchParams searchParams) {
         IPage<DistributionGoodsVO> page;
         //获取商家的分销商品列表
         if (Objects.requireNonNull(UserContext.getCurrentUser()).getRole().equals(UserEnums.STORE)) {
-            page = this.baseMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), searchParams.storeQueryWrapper());
+            page = distributionGoodsMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), searchParams.storeQueryWrapper());
         } else if (UserContext.getCurrentUser().getRole().equals(UserEnums.MEMBER)) {
             // 买家端：仅展示已审核商品，按配置排序并叠加等级佣金
             Distribution distribution = distributionService.getDistribution();
@@ -117,65 +154,45 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
                 memberWrapper.eq("dg.auth_status", DistributionGoodsAuthEnum.PASS.name());
                 distributionGoodsSettingSupport.applyMemberSort(
                         memberWrapper, searchParams.getSortField(), searchParams.getSortOrder());
-                page = this.baseMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), memberWrapper);
+                page = distributionGoodsMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), memberWrapper);
                 buyerCommissionSupport.applyToGoods(page.getRecords(), distribution);
             } else {
                 throw new ServiceException(ResultCode.DISTRIBUTION_NOT_EXIST);
             }
         } else {
             //如果是平台则直接进行查询
-            page = this.baseMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), searchParams.distributionQueryWrapper());
+            page = distributionGoodsMapper.getDistributionGoodsVO(PageUtil.initPage(searchParams), searchParams.distributionQueryWrapper());
         }
         enrichPlatformCategoryName(page.getRecords());
         return page;
     }
 
-    /**
-     * 根据条件查询分销商品信息列表
-     *
-     * @param distributionGoodsSearchParams 商品条件
-     * @return 分销商品信息列表
-     */
     @Override
     public List<DistributionGoods> getDistributionGoodsList(DistributionGoodsSearchParams distributionGoodsSearchParams) {
-        return this.list(distributionGoodsSearchParams.queryWrapper());
+        return distributionGoodsMapper.selectList(distributionGoodsSearchParams.queryWrapper());
     }
 
-    /**
-     * 根据条件查询分销商品信息
-     *
-     * @param distributionGoodsSearchParams 条件
-     * @return 分销商品信息
-     */
     @Override
     public DistributionGoods getDistributionGoods(DistributionGoodsSearchParams distributionGoodsSearchParams) {
-        return this.getOne(distributionGoodsSearchParams.queryWrapper(), false);
+        List<DistributionGoods> list = distributionGoodsMapper.selectList(distributionGoodsSearchParams.queryWrapper());
+        return list == null || list.isEmpty() ? null : list.get(0);
     }
 
-    /**
-     * 根据条件删除分销商品
-     *
-     * @param distributionGoodsSearchParams 条件
-     */
     @Override
     public boolean deleteDistributionGoods(DistributionGoodsSearchParams distributionGoodsSearchParams) {
-        return this.remove(distributionGoodsSearchParams.queryWrapper());
-    }
-
-    @Override
-    public DistributionGoods distributionGoodsVO(String id) {
-
-        return this.getById(id);
+        return distributionGoodsMapper.delete(distributionGoodsSearchParams.queryWrapper()) > 0;
     }
 
     @Override
     public DistributionGoods distributionGoodsVOBySkuId(String skuId) {
-        return this.getOne(new LambdaUpdateWrapper<DistributionGoods>().eq(DistributionGoods::getSkuId, skuId));
+        return distributionGoodsMapper.selectOne(Wrappers.<DistributionGoods>lambdaQuery()
+                .eq(DistributionGoods::getSkuId, skuId));
     }
 
     @Override
     public List<DistributionGoods> distributionGoods(List<String> skuIds) {
-        return this.list(new LambdaUpdateWrapper<DistributionGoods>().in(DistributionGoods::getSkuId, skuIds));
+        return distributionGoodsMapper.selectList(Wrappers.<DistributionGoods>lambdaQuery()
+                .in(DistributionGoods::getSkuId, skuIds));
     }
 
     @Override
@@ -185,8 +202,8 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
         distributionService.checkDistributionSetting();
 
         //判断是否存在分销商品，已存在则直接跳过
-        QueryWrapper queryWrapper = Wrappers.query().eq("sku_id", skuId);
-        DistributionGoods existing = this.getOne(queryWrapper);
+        DistributionGoods existing = distributionGoodsMapper.selectOne(Wrappers.<DistributionGoods>lambdaQuery()
+                .eq(DistributionGoods::getSkuId, skuId));
         if (existing != null) {
             return existing;
         }
@@ -195,7 +212,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
         }
         DistributionGoods distributionGoods = new DistributionGoods(goodsSku, commission);
-        this.save(distributionGoods);
+        distributionGoodsMapper.insert(distributionGoods);
         return distributionGoods;
     }
 
@@ -216,7 +233,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
         }
 
         // 过滤已存在的分销商品，仅新增未入库的 SKU
-        Set<String> existingSkuIds = this.list(Wrappers.<DistributionGoods>lambdaQuery()
+        Set<String> existingSkuIds = distributionGoodsMapper.selectList(Wrappers.<DistributionGoods>lambdaQuery()
                         .in(DistributionGoods::getSkuId, skuIds))
                 .stream()
                 .map(DistributionGoods::getSkuId)
@@ -247,8 +264,8 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
             }
             distributionGoodsList.add(new DistributionGoods(goodsSku, item.getCommission()));
         }
-        if (!distributionGoodsList.isEmpty()) {
-            this.saveBatch(distributionGoodsList);
+        for (DistributionGoods distributionGoods : distributionGoodsList) {
+            distributionGoodsMapper.insert(distributionGoods);
         }
         return distributionGoodsList;
     }
@@ -256,7 +273,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
     @Override
     public DistributionGoods updateCommission(DistributionGoods distributionGoods, BigDecimal commission) {
         distributionGoods.setCommission(commission);
-        this.updateById(distributionGoods);
+        distributionGoodsMapper.updateById(distributionGoods);
         return distributionGoods;
     }
 
@@ -271,7 +288,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
                 && CharSequenceUtil.isBlank(auditDTO.getAuthRemark())) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "请填写审核备注");
         }
-        List<DistributionGoods> goodsList = listByIds(auditDTO.getIds());
+        List<DistributionGoods> goodsList = distributionGoodsMapper.selectBatchIds(auditDTO.getIds());
         if (goodsList == null || goodsList.isEmpty()) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "分销商品不存在");
         }
@@ -284,7 +301,9 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
             goods.setAuthRemark(DistributionGoodsAuthEnum.REFUSE.name().equals(auditDTO.getAuthStatus())
                     ? auditDTO.getAuthRemark() : null);
         }
-        updateBatchById(goodsList);
+        for (DistributionGoods goods : goodsList) {
+            distributionGoodsMapper.updateById(goods);
+        }
     }
 
     public static boolean isApproved(DistributionGoods goods) {
@@ -438,10 +457,11 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
                 || distributionService.isRetreated(distribution.getMemberId())) {
             return false;
         }
-        return this.count(Wrappers.lambdaQuery(DistributionGoods.class)
+        Long matchedCount = distributionGoodsMapper.selectCount(Wrappers.lambdaQuery(DistributionGoods.class)
                 .eq(DistributionGoods::getSkuId, skuId)
                 .eq(DistributionGoods::getGoodsId, goodsId)
-                .eq(DistributionGoods::getAuthStatus, DistributionGoodsAuthEnum.PASS.name())) > 0;
+                .eq(DistributionGoods::getAuthStatus, DistributionGoodsAuthEnum.PASS.name()));
+        return matchedCount != null && matchedCount > 0;
     }
 
     /**
@@ -463,7 +483,7 @@ public class DistributionGoodsServiceImpl extends ServiceImpl<DistributionGoodsM
                 || !DistributionStatusEnum.PASS.name().equals(distribution.getDistributionStatus())) {
             throw new ServiceException(ResultCode.DISTRIBUTION_NOT_EXIST);
         }
-        DistributionGoods distributionGoods = this.getOne(Wrappers.lambdaQuery(DistributionGoods.class)
+        DistributionGoods distributionGoods = distributionGoodsMapper.selectOne(Wrappers.lambdaQuery(DistributionGoods.class)
                 .eq(DistributionGoods::getSkuId, skuId)
                 .eq(DistributionGoods::getGoodsId, goodsId)
                 .eq(DistributionGoods::getAuthStatus, DistributionGoodsAuthEnum.PASS.name()));

@@ -27,8 +27,8 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,15 +43,32 @@ import java.util.List;
  * @author qiuqiu
  * @since 2021/7/1
  */
+@Slf4j
 @Service
 public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImpl<KanJiaActivityGoodsMapper, KanjiaActivityGoods> implements KanjiaActivityGoodsService {
 
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private PromotionConflictService promotionConflictService;
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
+
+    /** 促销冲突校验服务 */
+    private final PromotionConflictService promotionConflictService;
+
+    /**
+     * 构造砍价商品服务。
+     *
+     * @param kanJiaActivityGoodsMapper 砍价活动商品持久层
+     * @param promotionGoodsService     促销商品服务
+     * @param goodsSkuService           商品规格服务
+     * @param promotionConflictService  促销冲突校验服务
+     */
+    public KanjiaActivityGoodsServiceImpl(KanJiaActivityGoodsMapper kanJiaActivityGoodsMapper,
+                                          PromotionGoodsService promotionGoodsService,
+                                          GoodsSkuService goodsSkuService,
+                                          PromotionConflictService promotionConflictService) {
+        super(kanJiaActivityGoodsMapper, promotionGoodsService);
+        this.goodsSkuService = goodsSkuService;
+        this.promotionConflictService = promotionConflictService;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,7 +100,10 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
             kanJiaActivityGoodsDTO.setScopeId(goodsSku.getId());
             kanjiaActivityGoodsList.add(kanJiaActivityGoodsDTO);
         }
-        boolean result = this.saveBatch(kanjiaActivityGoodsList);
+        boolean result = !kanjiaActivityGoodsList.isEmpty();
+        for (KanjiaActivityGoods kanjiaActivityGoods : kanjiaActivityGoodsList) {
+            baseMapper.insert(kanjiaActivityGoods);
+        }
         if (result) {
             for (KanjiaActivityGoods kanjiaActivityGoods : kanjiaActivityGoodsList) {
                 PromotionGoods promotionGoods = new PromotionGoods();
@@ -114,91 +134,6 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
         return this.baseMapper.kanjiaActivityGoodsVOPage(PageUtil.initPage(pageVO), kanjiaActivityGoodsParams.queryWrapper());
     }
 
-
-    /**
-     * 检查商品Sku是否存
-     *
-     * @param skuId skuId
-     * @return 商品sku
-     */
-    private GoodsSku checkSkuExist(String skuId) {
-        GoodsSku goodsSku = this.goodsSkuService.getCanPromotionGoodsSkuByIdFromCache(skuId);
-        if (goodsSku == null) {
-            log.error("商品ID为" + skuId + "的商品不存在！");
-            throw new ServiceException();
-        }
-        return goodsSku;
-    }
-
-    /**
-     * 检查参与砍价商品参数
-     *
-     * @param kanJiaActivityGoodsDTO 砍价商品信息
-     * @param goodsSku               商品sku信息
-     */
-    private void checkParam(KanjiaActivityGoodsDTO kanJiaActivityGoodsDTO, GoodsSku goodsSku) {
-        //校验商品是否存在
-        if (goodsSku == null) {
-            throw new ServiceException(ResultCode.PROMOTION_GOODS_NOT_EXIT);
-        }
-        //校验商品状态
-        if (goodsSku.getMarketEnable().equals(GoodsStatusEnum.DOWN.name())) {
-            throw new ServiceException(ResultCode.GOODS_NOT_EXIST);
-        }
-        //校验活动库存是否超出此sku的库存
-        if (goodsSku.getQuantity() < kanJiaActivityGoodsDTO.getStock()) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_STOCK_ERROR);
-        }
-        //校验最低购买金额不能高于商品金额
-        if (kanJiaActivityGoodsDTO.getPurchasePrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getPurchasePrice()) < 0) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_PRICE_ERROR);
-        }
-        //校验结算价格不能超过商品金额
-        if (kanJiaActivityGoodsDTO.getSettlementPrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getSettlementPrice()) < 0) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_SETTLEMENT_PRICE_ERROR);
-        }
-        //校验最高砍价金额
-        if (kanJiaActivityGoodsDTO.getHighestPrice() == null || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_HIGHEST_PRICE_ERROR);
-        }
-        //校验最低砍价金额
-        if (kanJiaActivityGoodsDTO.getLowestPrice() == null || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
-        }
-        //校验最低砍价金额不能高于最高砍价金额
-        if (kanJiaActivityGoodsDTO.getLowestPrice().compareTo(kanJiaActivityGoodsDTO.getHighestPrice()) > 0) {
-            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
-        }
-    }
-
-    /**
-     * 检查砍价商品是否重复存在
-     *
-     * @param kanJiaActivityGoodsDTO 砍价商品
-     * @return 积分商品信息
-     */
-    private KanjiaActivityGoods checkSkuDuplicate(KanjiaActivityGoodsDTO kanJiaActivityGoodsDTO) {
-        QueryWrapper<KanjiaActivityGoods> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("sku_id", kanJiaActivityGoodsDTO.getSkuId());
-        if (kanJiaActivityGoodsDTO != null && CharSequenceUtil.isNotEmpty(kanJiaActivityGoodsDTO.getId())) {
-            queryWrapper.ne("id", kanJiaActivityGoodsDTO.getId());
-        }
-        queryWrapper.and(i -> i
-                .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START))
-                .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.NEW)));
-
-//        if (kanJiaActivityGoodsDTO != null && kanJiaActivityGoodsDTO.getStartTime() != null) {
-//            queryWrapper.ge("start_time", kanJiaActivityGoodsDTO.getStartTime());
-//        }
-//
-//        if (kanJiaActivityGoodsDTO != null && kanJiaActivityGoodsDTO.getEndTime() != null) {
-//            queryWrapper.le("end_time", kanJiaActivityGoodsDTO.getEndTime());
-//        }
-
-        return this.getOne(queryWrapper);
-
-    }
-
     @Override
     public KanjiaActivityGoodsDTO getKanjiaGoodsDetail(String goodsId) {
         KanjiaActivityGoods kanjiaActivityGoods = this.getById(goodsId);
@@ -217,7 +152,7 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
 
     @Override
     public KanjiaActivityGoods getKanjiaGoodsBySkuId(String skuId) {
-        KanjiaActivityGoods kanjiaActivityGoods = this.getOne(
+        KanjiaActivityGoods kanjiaActivityGoods = baseMapper.selectOne(
                 new LambdaQueryWrapper<KanjiaActivityGoods>()
                         .eq(KanjiaActivityGoods::getSkuId, skuId)
                         .ge(KanjiaActivityGoods::getEndTime, new Date())
@@ -288,16 +223,85 @@ public class KanjiaActivityGoodsServiceImpl extends AbstractPromotionsServiceImp
 
     @Override
     public void deleteByGoodsIds(List<String> goodsIds) {
-        this.remove(new LambdaQueryWrapper<KanjiaActivityGoods>().in(KanjiaActivityGoods::getGoodsId, goodsIds));
+        baseMapper.delete(new LambdaQueryWrapper<KanjiaActivityGoods>().in(KanjiaActivityGoods::getGoodsId, goodsIds));
     }
 
-    /**
-     * 当前促销类型
-     *
-     * @return 当前促销类型
-     */
     @Override
     public PromotionTypeEnum getPromotionType() {
         return PromotionTypeEnum.KANJIA;
+    }
+
+    /**
+     * 检查商品Sku是否存在
+     *
+     * @param skuId skuId
+     * @return 商品sku
+     */
+    private GoodsSku checkSkuExist(String skuId) {
+        GoodsSku goodsSku = this.goodsSkuService.getCanPromotionGoodsSkuByIdFromCache(skuId);
+        if (goodsSku == null) {
+            log.error("商品ID为" + skuId + "的商品不存在！");
+            throw new ServiceException();
+        }
+        return goodsSku;
+    }
+
+    /**
+     * 检查参与砍价商品参数
+     *
+     * @param kanJiaActivityGoodsDTO 砍价商品信息
+     * @param goodsSku               商品sku信息
+     */
+    private void checkParam(KanjiaActivityGoodsDTO kanJiaActivityGoodsDTO, GoodsSku goodsSku) {
+        //校验商品是否存在
+        if (goodsSku == null) {
+            throw new ServiceException(ResultCode.PROMOTION_GOODS_NOT_EXIT);
+        }
+        //校验商品状态
+        if (goodsSku.getMarketEnable().equals(GoodsStatusEnum.DOWN.name())) {
+            throw new ServiceException(ResultCode.GOODS_NOT_EXIST);
+        }
+        //校验活动库存是否超出此sku的库存
+        if (goodsSku.getQuantity() < kanJiaActivityGoodsDTO.getStock()) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_STOCK_ERROR);
+        }
+        //校验最低购买金额不能高于商品金额
+        if (kanJiaActivityGoodsDTO.getPurchasePrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getPurchasePrice()) < 0) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_PRICE_ERROR);
+        }
+        //校验结算价格不能超过商品金额
+        if (kanJiaActivityGoodsDTO.getSettlementPrice() == null || goodsSku.getPrice().compareTo(kanJiaActivityGoodsDTO.getSettlementPrice()) < 0) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_SETTLEMENT_PRICE_ERROR);
+        }
+        //校验最高砍价金额
+        if (kanJiaActivityGoodsDTO.getHighestPrice() == null || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getHighestPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_HIGHEST_PRICE_ERROR);
+        }
+        //校验最低砍价金额
+        if (kanJiaActivityGoodsDTO.getLowestPrice() == null || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(goodsSku.getPrice()) > 0 || kanJiaActivityGoodsDTO.getLowestPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
+        }
+        //校验最低砍价金额不能高于最高砍价金额
+        if (kanJiaActivityGoodsDTO.getLowestPrice().compareTo(kanJiaActivityGoodsDTO.getHighestPrice()) > 0) {
+            throw new ServiceException(ResultCode.KANJIA_GOODS_ACTIVE_LOWEST_PRICE_ERROR);
+        }
+    }
+
+    /**
+     * 检查砍价商品是否重复存在
+     *
+     * @param kanJiaActivityGoodsDTO 砍价商品
+     * @return 砍价商品信息
+     */
+    private KanjiaActivityGoods checkSkuDuplicate(KanjiaActivityGoodsDTO kanJiaActivityGoodsDTO) {
+        QueryWrapper<KanjiaActivityGoods> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("sku_id", kanJiaActivityGoodsDTO.getSkuId());
+        if (kanJiaActivityGoodsDTO != null && CharSequenceUtil.isNotEmpty(kanJiaActivityGoodsDTO.getId())) {
+            queryWrapper.ne("id", kanJiaActivityGoodsDTO.getId());
+        }
+        queryWrapper.and(i -> i
+                .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.START))
+                .or(PromotionTools.queryPromotionStatus(PromotionsStatusEnum.NEW)));
+        return baseMapper.selectOne(queryWrapper);
     }
 }

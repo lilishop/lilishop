@@ -6,12 +6,12 @@ import cn.lili.modules.distribution.entity.dos.DistributionGoods;
 import cn.lili.modules.distribution.entity.dto.DistributionFeaturedGoodsSettingSaveDTO;
 import cn.lili.modules.distribution.entity.enums.DistributionFeaturedMatchRuleEnum;
 import cn.lili.modules.distribution.entity.enums.DistributionFeaturedSourceModeEnum;
+import cn.lili.modules.distribution.mapper.DistributionFeaturedGoodsMapper;
 import cn.lili.modules.distribution.service.DistributionGoodsService;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.DistributionFeaturedGoodsSetting;
 import cn.lili.modules.system.service.SettingService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,6 +28,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -59,11 +60,10 @@ class DistributionFeaturedGoodsServiceImplSaveSettingTest {
      */
     @BeforeEach
     void setUp() {
-        service = new DistributionFeaturedGoodsServiceImpl();
         settingService = mock(SettingService.class);
         distributionGoodsService = mock(DistributionGoodsService.class);
-        ReflectionTestUtils.setField(service, "settingService", settingService);
-        ReflectionTestUtils.setField(service, "distributionGoodsService", distributionGoodsService);
+        service = new DistributionFeaturedGoodsServiceImpl(
+                settingService, distributionGoodsService, mock(DistributionFeaturedGoodsMapper.class));
         when(settingService.getById(any())).thenReturn(null);
         when(settingService.saveUpdate(any(Setting.class))).thenReturn(true);
     }
@@ -156,7 +156,7 @@ class DistributionFeaturedGoodsServiceImplSaveSettingTest {
         service.saveSetting(dto);
 
         assertThat(savedSetting().getSkuIds()).isEmpty();
-        verify(distributionGoodsService, never()).list(any(Wrapper.class));
+        verify(distributionGoodsService, never()).listPassedBySkuIds(anyCollection());
     }
 
     /**
@@ -186,7 +186,7 @@ class DistributionFeaturedGoodsServiceImplSaveSettingTest {
             item.setSkuId(skuId);
             return item;
         }).collect(Collectors.toList());
-        when(distributionGoodsService.list(any(Wrapper.class))).thenReturn(goods);
+        when(distributionGoodsService.listPassedBySkuIds(anyCollection())).thenReturn(goods);
     }
 
     /**

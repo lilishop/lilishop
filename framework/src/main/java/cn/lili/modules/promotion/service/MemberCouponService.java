@@ -4,11 +4,12 @@ import cn.lili.common.vo.PageVO;
 import cn.lili.modules.promotion.entity.dos.MemberCoupon;
 import cn.lili.modules.promotion.entity.dto.search.MemberCouponSearchParams;
 import cn.lili.modules.promotion.entity.vos.MemberCouponVO;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -17,7 +18,47 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/18 9:45 上午
  */
-public interface MemberCouponService extends IService<MemberCoupon> {
+public interface MemberCouponService {
+
+    /**
+     * 根据 ID 查询客户优惠券。
+     *
+     * @param id 客户优惠券 ID
+     * @return 客户优惠券，不存在时返回 null
+     */
+    MemberCoupon getById(String id);
+
+    /**
+     * 保存单条客户优惠券。
+     *
+     * @param entity 客户优惠券实体
+     * @return 是否保存成功
+     */
+    boolean save(MemberCoupon entity);
+
+    /**
+     * 批量保存客户优惠券。
+     *
+     * @param entities 客户优惠券集合
+     * @return 是否保存成功
+     */
+    boolean saveBatch(Collection<MemberCoupon> entities);
+
+    /**
+     * 按条件更新客户优惠券。
+     *
+     * @param updateWrapper 更新条件
+     * @return 是否更新成功
+     */
+    boolean update(Wrapper<MemberCoupon> updateWrapper);
+
+    /**
+     * 按条件删除客户优惠券。
+     *
+     * @param queryWrapper 删除条件
+     * @return 是否删除成功
+     */
+    boolean remove(Wrapper<MemberCoupon> queryWrapper);
 
     /**
      * 运营任务发放一张券并返回会员券，供任务明细与发放权益在调用方事务内共同提交。

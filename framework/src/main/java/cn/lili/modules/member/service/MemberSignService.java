@@ -1,7 +1,6 @@
 package cn.lili.modules.member.service;
 
 import cn.lili.modules.member.entity.dos.MemberSign;
-import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
 
@@ -11,7 +10,7 @@ import java.util.List;
  * @author pikachu
  * @since 2020-02-25 14:10:16
  */
-public interface MemberSignService extends IService<MemberSign> {
+public interface MemberSignService {
 
     /**
      * 客户签到

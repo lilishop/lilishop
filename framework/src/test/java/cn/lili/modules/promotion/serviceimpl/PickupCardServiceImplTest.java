@@ -61,6 +61,7 @@ class PickupCardServiceImplTest {
     private GoodsSkuService goods;
     private MemberAddressService addresses;
     private TradeService trades;
+    private CheckDataRender checkDataRender;
     private GiftCardCashCredential card;
     private PickupCardRedeemDTO request;
 
@@ -68,21 +69,32 @@ class PickupCardServiceImplTest {
      * 初始化独立模拟依赖，测试不连接数据库或 Redis。
      */
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setUp() {
-        service = new PickupCardServiceImpl();
-        rules = new PickupCardRuleServiceImpl();
-        ReflectionTestUtils.setField(service, "pickupCardRuleService", rules);
         cards = mock(GiftCardCashCredentialMapper.class);
         activities = mock(GiftCardCashActivityMapper.class);
         goods = mock(GoodsSkuService.class);
         addresses = mock(MemberAddressService.class);
         trades = mock(TradeService.class);
-        ReflectionTestUtils.setField(service, "credentialMapper", cards);
-        ReflectionTestUtils.setField(service, "activityMapper", activities);
-        ReflectionTestUtils.setField(service, "goodsSkuService", goods);
-        ReflectionTestUtils.setField(rules, "goodsSkuService", goods);
-        ReflectionTestUtils.setField(service, "memberAddressService", addresses);
-        ReflectionTestUtils.setField(service, "tradeService", trades);
+        checkDataRender = mock(CheckDataRender.class);
+        rules = new PickupCardRuleServiceImpl(goods);
+        service = new PickupCardServiceImpl(
+                rules,
+                activities,
+                cards,
+                goods,
+                mock(cn.lili.cache.Cache.class),
+                mock(cn.lili.modules.goods.support.GoodsStockAggregateSupport.class),
+                addresses,
+                trades,
+                mock(OrderService.class),
+                mock(cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper.class),
+                checkDataRender,
+                mock(SkuFreightRender.class),
+                new CartPriceRender(),
+                mock(cn.lili.modules.order.cart.render.impl.CartSnRender.class),
+                mock(org.springframework.data.redis.core.StringRedisTemplate.class),
+                new org.springframework.data.redis.core.script.DefaultRedisScript<>());
         card = new GiftCardCashCredential();
         card.setId("card");
         card.setCardType("PICKUP");

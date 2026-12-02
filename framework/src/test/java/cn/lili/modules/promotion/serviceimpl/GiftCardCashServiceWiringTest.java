@@ -4,11 +4,10 @@ import cn.lili.modules.promotion.service.GiftCardCashService;
 import cn.lili.modules.promotion.service.PickupCardRuleService;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.lang.reflect.Field;
+import java.lang.reflect.Constructor;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -37,9 +36,11 @@ class GiftCardCashServiceWiringTest {
                     : new Class<?>[]{GiftCardCashServiceImpl.class, PickupCardRuleServiceImpl.class};
             Set<Class<?>> dependencies = new HashSet<>();
             for (Class<?> service : services) {
-                for (Field field : service.getDeclaredFields()) {
-                    if (field.isAnnotationPresent(Autowired.class) && field.getType() != PickupCardRuleService.class) {
-                        dependencies.add(field.getType());
+                for (Constructor<?> constructor : service.getDeclaredConstructors()) {
+                    for (Class<?> paramType : constructor.getParameterTypes()) {
+                        if (paramType != PickupCardRuleService.class) {
+                            dependencies.add(paramType);
+                        }
                     }
                 }
             }

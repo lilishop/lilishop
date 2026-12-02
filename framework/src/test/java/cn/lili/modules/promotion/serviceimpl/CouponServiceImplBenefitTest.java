@@ -1,7 +1,14 @@
 package cn.lili.modules.promotion.serviceimpl;
 
 import cn.lili.common.exception.ServiceException;
+import cn.lili.modules.goods.support.GoodsSkuReadSupport;
 import cn.lili.modules.promotion.entity.vos.CouponVO;
+import cn.lili.modules.promotion.mapper.CouponMapper;
+import cn.lili.modules.promotion.service.CouponActivityItemService;
+import cn.lili.modules.promotion.service.MemberCouponService;
+import cn.lili.modules.promotion.service.PromotionGoodsService;
+import cn.lili.modules.promotion.support.CouponPromotionReferenceSupport;
+import cn.lili.modules.promotion.support.CouponReceiveSupport;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -10,13 +17,21 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 /**
  * 优惠券优惠形式校验（{@link CouponServiceImpl#checkPromotions}）的单元测试。
  * 覆盖三种优惠形式：立减券（现金券 + 零门槛）、现金券（有门槛）、满折券。
  */
 class CouponServiceImplBenefitTest {
-    private final CouponServiceImpl service = new CouponServiceImpl();
+    private final CouponServiceImpl service = new CouponServiceImpl(
+            mock(CouponMapper.class),
+            mock(PromotionGoodsService.class),
+            mock(GoodsSkuReadSupport.class),
+            mock(MemberCouponService.class),
+            mock(CouponPromotionReferenceSupport.class),
+            mock(CouponReceiveSupport.class),
+            mock(CouponActivityItemService.class));
 
     /**
      * 构造一张基准合法的优惠券：面值 20 元 / 8.5 折、限领 1 张、发行 100 张、

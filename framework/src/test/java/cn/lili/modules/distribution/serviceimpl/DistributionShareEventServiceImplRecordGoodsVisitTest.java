@@ -2,6 +2,7 @@ package cn.lili.modules.distribution.serviceimpl;
 
 import cn.hutool.core.date.DateUtil;
 import cn.lili.modules.distribution.entity.dos.DistributionVisitEvent;
+import cn.lili.modules.distribution.mapper.DistributionShareEventMapper;
 import cn.lili.modules.distribution.mapper.DistributionVisitEventMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
 
@@ -52,9 +52,8 @@ class DistributionShareEventServiceImplRecordGoodsVisitTest {
      */
     @BeforeEach
     void setUp() {
-        service = new DistributionShareEventServiceImpl();
         visitEventMapper = mock(DistributionVisitEventMapper.class);
-        ReflectionTestUtils.setField(service, "visitEventMapper", visitEventMapper);
+        service = new DistributionShareEventServiceImpl(mock(DistributionShareEventMapper.class), visitEventMapper);
         when(visitEventMapper.selectCount(any())).thenReturn(0L);
         when(visitEventMapper.insert(any(DistributionVisitEvent.class))).thenReturn(1);
     }

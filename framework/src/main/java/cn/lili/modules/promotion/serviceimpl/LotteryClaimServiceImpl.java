@@ -13,8 +13,8 @@ import cn.lili.modules.promotion.service.LotteryClaimService;
 import cn.lili.modules.promotion.support.LotteryGoodsSupport;
 import cn.lili.modules.promotion.support.LotteryOrderSupport;
 import cn.lili.modules.order.order.service.OrderService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,19 +33,20 @@ import java.util.Objects;
  * @since 2026-11-24
  */
 @Service
+@RequiredArgsConstructor
 public class LotteryClaimServiceImpl implements LotteryClaimService {
-    @Autowired
-    private LotteryClaimMapper claims;
-    @Autowired
-    private MemberAddressService addresses;
-    @Autowired
-    private MemberMessageService messages;
-    @Autowired
-    private LotteryGoodsSupport goods;
-    @Autowired
-    private LotteryOrderSupport lotteryOrders;
-    @Autowired
-    private OrderService orderService;
+    /** 抽奖领奖记录持久层 */
+    private final LotteryClaimMapper claims;
+    /** 会员收货地址服务 */
+    private final MemberAddressService addresses;
+    /** 会员站内信服务 */
+    private final MemberMessageService messages;
+    /** 抽奖商品库存支撑组件 */
+    private final LotteryGoodsSupport goods;
+    /** 抽奖奖品订单支撑组件 */
+    private final LotteryOrderSupport lotteryOrders;
+    /** 订单服务 */
+    private final OrderService orderService;
     private Clock clock = Clock.systemUTC();
 
     /**

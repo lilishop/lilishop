@@ -12,7 +12,7 @@ import cn.lili.modules.member.entity.dos.Member;
 import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.rocketmq.tags.MemberTagsEnum;
 import cn.lili.message.LiliMessageTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
@@ -25,14 +25,17 @@ import java.util.Date;
  * @since 2020/11/16 10:50
  */
 @Component
+@RequiredArgsConstructor
 public class MemberTokenGenerate extends AbstractTokenGenerate<Member> {
-    @Autowired
-    private TokenUtil tokenUtil;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
 
-    @Autowired
-    private LiliMessageTemplate liliMessageTemplate;
+    /** 令牌工具 */
+    private final TokenUtil tokenUtil;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /** 消息发送模板 */
+    private final LiliMessageTemplate liliMessageTemplate;
 
     @Override
     public Token createToken(Member member, Boolean longTerm) {

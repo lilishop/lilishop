@@ -32,10 +32,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -57,24 +56,38 @@ import java.util.function.Supplier;
  * @since 2021/7/1
  */
 @Service
-public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper, KanjiaActivity> implements KanjiaActivityService {
+@RequiredArgsConstructor
+public class KanjiaActivityServiceImpl implements KanjiaActivityService {
 
-    @Autowired
-    private KanjiaActivityGoodsService kanjiaActivityGoodsService;
-    @Autowired
-    private KanjiaActivityLogService kanjiaActivityLogService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private RedissonClient redissonClient;
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    /** 砍价活动参与记录持久层 */
+    private final KanJiaActivityMapper kanJiaActivityMapper;
+
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
+
+    /** 砍价活动日志服务 */
+    private final KanjiaActivityLogService kanjiaActivityLogService;
+
+    /** 会员服务 */
+    private final MemberService memberService;
+
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
+
+    /** Redisson 分布式锁客户端 */
+    private final RedissonClient redissonClient;
+
+    /** 平台事务管理器 */
+    private final PlatformTransactionManager transactionManager;
+
+    @Override
+    public KanjiaActivity getById(String id) {
+        return kanJiaActivityMapper.selectById(id);
+    }
 
     @Override
     public KanjiaActivity getKanjiaActivity(KanjiaActivitySearchParams kanJiaActivitySearchParams) {
-        return this.getOne(kanJiaActivitySearchParams.wrapper());
+        return kanJiaActivityMapper.selectOne(kanJiaActivitySearchParams.wrapper());
     }
 
     @Override
@@ -122,7 +135,8 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
         QueryWrapper<KanjiaActivity> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("kanjia_activity_goods_id", kanJiaActivityGoods.getId());
         queryWrapper.eq("member_id", member.getId());
-        if (this.count(queryWrapper) > 0) {
+        Long existingCount = kanJiaActivityMapper.selectCount(queryWrapper);
+        if (existingCount != null && existingCount > 0) {
             throw new ServiceException(ResultCode.KANJIA_ACTIVITY_MEMBER_ERROR);
         }
         KanjiaActivity kanJiaActivity = new KanjiaActivity();
@@ -141,7 +155,7 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
             //砍价最低购买金额
             kanJiaActivity.setPurchasePrice(kanJiaActivityGoods.getPurchasePrice());
             //保存我的砍价活动
-            boolean result = this.save(kanJiaActivity);
+            boolean result = kanJiaActivityMapper.insert(kanJiaActivity) > 0;
 
             //因为发起砍价就是自己给自己砍一刀，所以要添加砍价记录信息
             if (result) {
@@ -207,7 +221,7 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
                     kanjiaActivity.setStatus(KanJiaStatusEnum.SUCCESS.name());
                 }
                 kanjiaActivity.setSurplusPrice(kanjiaActivityLog.getSurplusPrice());
-                this.updateById(kanjiaActivity);
+                kanJiaActivityMapper.updateById(kanjiaActivity);
                 return kanjiaActivityLog;
             });
         } catch (InterruptedException e) {
@@ -223,25 +237,17 @@ public class KanjiaActivityServiceImpl extends ServiceImpl<KanJiaActivityMapper,
         }
     }
 
-
-
     @Override
     public IPage<KanjiaActivity> getForPage(KanjiaActivityQuery kanjiaActivityQuery, PageVO page) {
         QueryWrapper<KanjiaActivity> queryWrapper = kanjiaActivityQuery.wrapper();
-        return this.page(PageUtil.initPage(page), queryWrapper);
+        return kanJiaActivityMapper.selectPage(PageUtil.initPage(page), queryWrapper);
     }
 
-    /**
-     * 结束砍价活动
-     *
-     * @param kanjiaId 砍价活动id
-     * @return 是否更新成功
-     */
     @Override
     public boolean endKanjiaActivity(String kanjiaId) {
-        return this.update(new LambdaUpdateWrapper<KanjiaActivity>()
+        return kanJiaActivityMapper.update(null, new LambdaUpdateWrapper<KanjiaActivity>()
                 .eq(KanjiaActivity::getId, kanjiaId)
-                .set(KanjiaActivity::getStatus, KanJiaStatusEnum.END.name()));
+                .set(KanjiaActivity::getStatus, KanJiaStatusEnum.END.name())) > 0;
     }
 
     /**

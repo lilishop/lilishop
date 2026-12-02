@@ -11,8 +11,8 @@ import cn.lili.modules.promotion.entity.enums.FullDiscountTypeEnum;
 import cn.lili.modules.promotion.entity.enums.PromotionsStatusEnum;
 import cn.lili.modules.promotion.service.*;
 import cn.lili.modules.promotion.tools.PromotionTools;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -31,19 +31,20 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PromotionServiceImpl implements PromotionService {
 
-    @Autowired
-    private SkuPromotionQuerySupport skuPromotionQueries;
+    /** 商品规格促销查询支撑组件 */
+    private final SkuPromotionQuerySupport skuPromotionQueries;
 
-    @Autowired
-    private FullDiscountService fullDiscountService;
+    /** 满额活动服务 */
+    private final FullDiscountService fullDiscountService;
 
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
-    @Autowired
-    private KanjiaActivityGoodsService kanjiaActivityGoodsService;
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanjiaActivityGoodsService;
 
     /**
      * 获取当前进行的所有促销活动信息（满额活动按子类型拆分为 FULL_MINUS、FULL_RATE、FULL_GIFT 供装修组件选择，同时保留 FULL_DISCOUNT 兼容）
@@ -90,6 +91,23 @@ public class PromotionServiceImpl implements PromotionService {
         return grouped;
     }
 
+    @Override
+    public Map<String, Object> getGoodsSkuPromotionMap(String storeId, String goodsSkuId) {
+        return skuPromotionQueries.getGoodsSkuPromotionMap(storeId, goodsSkuId);
+    }
+
+    @Override
+    public void removeByGoodsIds(String goodsIdsJsonStr) {
+        List<String> goodsIds = JSON.parseArray(goodsIdsJsonStr, String.class);
+        promotionGoodsService.deletePromotionGoodsByGoods(goodsIds);
+        kanjiaActivityGoodsService.deleteByGoodsIds(goodsIds);
+    }
+
+    @Override
+    public Map<String, Object> wrapperPromotionMapList(List<PromotionGoods> promotionGoodsList) {
+        return skuPromotionQueries.wrapperPromotionMapList(promotionGoodsList);
+    }
+
     /**
      * 解析满额活动对应的子类型编码
      *
@@ -111,30 +129,5 @@ public class PromotionServiceImpl implements PromotionService {
         }
         return FullDiscountTypeEnum.FULL_MINUS.name();
     }
-
-    /**
-     * 根据商品索引获取当前商品索引的所有促销活动信息
-     *
-     * @param storeId    店铺id
-     * @param goodsSkuId 商品skuId
-     * @return 当前促销活动集合
-     */
-    @Override
-    public Map<String, Object> getGoodsSkuPromotionMap(String storeId, String goodsSkuId) {
-        return skuPromotionQueries.getGoodsSkuPromotionMap(storeId, goodsSkuId);
-    }
-
-    @Override
-    public void removeByGoodsIds(String goodsIdsJsonStr) {
-        List<String> goodsIds = JSON.parseArray(goodsIdsJsonStr, String.class);
-        promotionGoodsService.deletePromotionGoodsByGoods(goodsIds);
-        kanjiaActivityGoodsService.deleteByGoodsIds(goodsIds);
-    }
-
-    @Override
-    public Map<String, Object> wrapperPromotionMapList(List<PromotionGoods> promotionGoodsList) {
-        return skuPromotionQueries.wrapperPromotionMapList(promotionGoodsList);
-    }
-
 
 }

@@ -1,8 +1,11 @@
 package cn.lili.modules.member.service;
 
 import cn.lili.modules.member.entity.dos.MemberNotice;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 
+import java.io.Serializable;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -11,7 +14,48 @@ import java.util.List;
  * @author Chopper
  * @since 2020/11/17 3:44 下午
  */
-public interface MemberNoticeService extends IService<MemberNotice> {
+public interface MemberNoticeService {
+
+    /**
+     * 根据主键查询站内信
+     *
+     * @param id 主键
+     * @return 站内信
+     */
+    MemberNotice getById(Serializable id);
+
+    /**
+     * 无条件分页查询站内信
+     *
+     * @param page 分页对象
+     * @return 站内信分页结果
+     */
+    <E extends IPage<MemberNotice>> E page(E page);
+
+    /**
+     * 分页查询站内信
+     *
+     * @param page         分页对象
+     * @param queryWrapper 查询条件
+     * @return 站内信分页结果
+     */
+    <E extends IPage<MemberNotice>> E page(E page, Wrapper<MemberNotice> queryWrapper);
+
+    /**
+     * 批量删除站内信
+     *
+     * @param idList 主键集合
+     * @return 是否成功
+     */
+    boolean removeByIds(Collection<?> idList);
+
+    /**
+     * 批量保存站内信
+     *
+     * @param entityList 站内信集合
+     * @return 是否成功
+     */
+    boolean saveBatch(Collection<MemberNotice> entityList);
 
     /**
      * 批量标记站内信已读

@@ -1,12 +1,13 @@
 package cn.lili.modules.member.classification;
 
+import cn.lili.cache.Cache;
 import cn.lili.common.exception.ServiceException;
+import cn.lili.modules.live.support.LiveCouponReadSupport;
 import cn.lili.modules.promotion.entity.dos.Coupon;
 import cn.lili.modules.promotion.mapper.MemberCouponMapper;
 import cn.lili.modules.promotion.serviceimpl.MemberCouponServiceImpl;
 import cn.lili.modules.promotion.support.CouponReceiveSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -37,9 +38,8 @@ class ClassificationCouponLimitTest {
         when(coupon.getCouponLimitNum()).thenReturn(1);
         when(mapper.lockReceivedIds("coupon", "member")).thenReturn(List.of("received"));
 
-        MemberCouponServiceImpl service = new MemberCouponServiceImpl();
-        ReflectionTestUtils.setField(service, "couponReceive", support);
-        ReflectionTestUtils.setField(service, "baseMapper", mapper);
+        MemberCouponServiceImpl service = new MemberCouponServiceImpl(
+                mapper, support, mock(Cache.class), mock(LiveCouponReadSupport.class));
 
         assertThrows(ServiceException.class, () -> service.checkCouponLimit("coupon", "member"));
         verify(support).lockCoupon("coupon");
@@ -59,9 +59,8 @@ class ClassificationCouponLimitTest {
         when(coupon.getCouponLimitNum()).thenReturn(1);
         when(mapper.lockReceivedIds("coupon", "member")).thenReturn(List.of("received"));
 
-        MemberCouponServiceImpl service = new MemberCouponServiceImpl();
-        ReflectionTestUtils.setField(service, "couponReceive", support);
-        ReflectionTestUtils.setField(service, "baseMapper", mapper);
+        MemberCouponServiceImpl service = new MemberCouponServiceImpl(
+                mapper, support, mock(Cache.class), mock(LiveCouponReadSupport.class));
 
         assertDoesNotThrow(() -> service.checkCouponLimit("coupon", "member"));
     }

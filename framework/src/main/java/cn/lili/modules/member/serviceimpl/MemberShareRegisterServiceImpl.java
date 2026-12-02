@@ -23,7 +23,7 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import cn.lili.modules.order.order.entity.dos.Order;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,29 +33,36 @@ import java.util.Date;
  * 会员分享注册奖励服务实现
  */
 @Service
+@RequiredArgsConstructor
 public class MemberShareRegisterServiceImpl implements MemberShareRegisterService {
-
-    @Autowired
-    private MemberShareSourceSupport memberShareSourceSupport;
 
     private static final String OPEN_STATE = "OPEN";
     private static final String SUCCESS_STATUS = "SUCCESS";
     private static final String SKIPPED_STATUS = "SKIPPED";
 
-    @Autowired
-    private MemberShareCodeMapper memberShareCodeMapper;
-    @Autowired
-    private MemberShareRegisterLogMapper memberShareRegisterLogMapper;
-    @Autowired
-    private MemberShareBuyLogMapper memberShareBuyLogMapper;
-    @Autowired
-    private MemberExperienceLogMapper memberExperienceLogMapper;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
-    @Autowired
-    private Cache cache;
-    @Autowired
-    private MemberMapper memberMapper;
+    /** 会员分享来源支撑组件 */
+    private final MemberShareSourceSupport memberShareSourceSupport;
+
+    /** 会员分享码数据访问层 */
+    private final MemberShareCodeMapper memberShareCodeMapper;
+
+    /** 会员分享注册日志数据访问层 */
+    private final MemberShareRegisterLogMapper memberShareRegisterLogMapper;
+
+    /** 会员分享购买日志数据访问层 */
+    private final MemberShareBuyLogMapper memberShareBuyLogMapper;
+
+    /** 客户经验值流水数据访问层 */
+    private final MemberExperienceLogMapper memberExperienceLogMapper;
+
+    /** 客户经验值服务 */
+    private final MemberExperienceService memberExperienceService;
+
+    /** 缓存服务 */
+    private final Cache cache;
+
+    /** 客户数据访问层 */
+    private final MemberMapper memberMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

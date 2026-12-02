@@ -10,7 +10,8 @@ import cn.lili.modules.promotion.service.PointsGoodsCategoryService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,52 +20,32 @@ import org.springframework.stereotype.Service;
  * @author paulG
  * @since 2020/8/21
  **/
+@Slf4j
 @Service
-public class PointsGoodsCategoryServiceImpl extends ServiceImpl<PointsGoodsCategoryMapper, PointsGoodsCategory> implements PointsGoodsCategoryService {
+@RequiredArgsConstructor
+public class PointsGoodsCategoryServiceImpl implements PointsGoodsCategoryService {
 
-    /**
-     * 添加积分商品分类
-     *
-     * @param pointsGoodsCategory 积分商品分类信息
-     * @return 是否添加成功
-     */
+    /** 积分商品分类持久层 */
+    private final PointsGoodsCategoryMapper pointsGoodsCategoryMapper;
+
     @Override
     public boolean addCategory(PointsGoodsCategory pointsGoodsCategory) {
         this.checkNameDuplicate(pointsGoodsCategory.getName(), null);
-        return this.save(pointsGoodsCategory);
+        return pointsGoodsCategoryMapper.insert(pointsGoodsCategory) > 0;
     }
 
-    /**
-     * 更新积分商品分类
-     *
-     * @param pointsGoodsCategory 积分商品分类信息
-     * @return 是否更新成功
-     */
     @Override
     public boolean updateCategory(PointsGoodsCategory pointsGoodsCategory) {
         this.checkExist(pointsGoodsCategory.getId());
         this.checkNameDuplicate(pointsGoodsCategory.getName(), pointsGoodsCategory.getId());
-        return this.updateById(pointsGoodsCategory);
+        return pointsGoodsCategoryMapper.updateById(pointsGoodsCategory) > 0;
     }
 
-    /**
-     * 删除积分商品类型
-     *
-     * @param id 积分商品分类id
-     * @return 是否删除成功
-     */
     @Override
     public boolean deleteCategory(String id) {
-        return this.removeById(id);
+        return pointsGoodsCategoryMapper.deleteById(id) > 0;
     }
 
-    /**
-     * 分页获取积分商品类型
-     *
-     * @param name 类型名称
-     * @param page 分页参数
-     * @return 积分商品类型分页数据
-     */
     @Override
     public IPage<PointsGoodsCategory> getCategoryByPage(String name, PageVO page) {
         LambdaQueryWrapper<PointsGoodsCategory> queryWrapper = new LambdaQueryWrapper<>();
@@ -73,40 +54,40 @@ public class PointsGoodsCategoryServiceImpl extends ServiceImpl<PointsGoodsCateg
         }
         page.setOrder("ASC");
         page.setSort("sort_order");
-        return this.page(PageUtil.initPage(page), queryWrapper);
+        return pointsGoodsCategoryMapper.selectPage(PageUtil.initPage(page), queryWrapper);
     }
 
-    /**
-     * 获取积分商品类型详情
-     *
-     * @param id 积分商品类型id
-     * @return 积分商品类型详情
-     */
     @Override
     public PointsGoodsCategory getCategoryDetail(String id) {
         return this.checkExist(id);
     }
 
+    /**
+     * 校验积分商品分类名称是否重复。
+     *
+     * @param name 分类名称
+     * @param id   更新时排除的分类 ID
+     */
     private void checkNameDuplicate(String name, String id) {
         LambdaQueryWrapper<PointsGoodsCategory> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(PointsGoodsCategory::getName, name);
         if (id != null) {
             queryWrapper.ne(PointsGoodsCategory::getId, id);
         }
-        if (this.getOne(queryWrapper) != null) {
+        if (pointsGoodsCategoryMapper.selectOne(queryWrapper) != null) {
             log.error("当前积分商品分类名称" + name + "已存在！");
             throw new ServiceException(ResultCode.POINT_GOODS_CATEGORY_EXIST);
         }
     }
 
     /**
-     * 根据ID检查积分商品分类是否存在，如存在则范围积分商品分类
+     * 根据ID检查积分商品分类是否存在，如存在则返回积分商品分类。
      *
      * @param id 积分商品分类ID
      * @return 积分商品分类
      */
     private PointsGoodsCategory checkExist(String id) {
-        PointsGoodsCategory category = this.getById(id);
+        PointsGoodsCategory category = pointsGoodsCategoryMapper.selectById(id);
         if (category == null) {
             log.error("积分商品分类id为" + id + "的分类不存在");
             throw new ServiceException();

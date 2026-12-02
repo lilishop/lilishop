@@ -1,13 +1,20 @@
 package cn.lili.modules.promotion.serviceimpl;
 
 import cn.lili.common.vo.PageVO;
+import cn.lili.modules.member.service.MemberService;
 import cn.lili.modules.order.order.mapper.OrderGiftCardRecordMapper;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.permission.service.AdminUserService;
 import cn.lili.modules.promotion.entity.dto.search.GiftCardUsageRecordSearchParams;
 import cn.lili.modules.promotion.entity.vos.GiftCardUsageRecordVO;
+import cn.lili.modules.promotion.mapper.GiftCardCashActivityMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashCreateBatchMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashCredentialMapper;
+import cn.lili.modules.promotion.mapper.GiftCardCashIssueBatchMapper;
+import cn.lili.modules.promotion.service.PickupCardRuleService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,9 +61,17 @@ class GiftCardCashUsageRecordTest {
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private Wrapper<GiftCardUsageRecordVO> captureQuery(GiftCardUsageRecordSearchParams params) {
-        GiftCardCashServiceImpl service = new GiftCardCashServiceImpl();
         OrderGiftCardRecordMapper mapper = mock(OrderGiftCardRecordMapper.class);
-        ReflectionTestUtils.setField(service, "orderGiftCardRecordMapper", mapper);
+        GiftCardCashServiceImpl service = new GiftCardCashServiceImpl(
+                mock(GiftCardCashActivityMapper.class),
+                mock(GiftCardCashCreateBatchMapper.class),
+                mock(GiftCardCashIssueBatchMapper.class),
+                mock(GiftCardCashCredentialMapper.class),
+                mock(MemberService.class),
+                mock(AdminUserService.class),
+                mapper,
+                mock(OrderItemService.class),
+                mock(PickupCardRuleService.class));
         service.pageUsageRecord(params, new PageVO());
         ArgumentCaptor<Wrapper> query = ArgumentCaptor.forClass(Wrapper.class);
         verify(mapper).pageUsageRecord(any(), query.capture());

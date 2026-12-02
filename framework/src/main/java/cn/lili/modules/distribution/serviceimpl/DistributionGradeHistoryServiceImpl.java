@@ -19,8 +19,7 @@ import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -35,17 +34,17 @@ import java.util.stream.Collectors;
  * @since 2026-08-05
  */
 @Service
-public class DistributionGradeHistoryServiceImpl extends ServiceImpl<DistributionGradeHistoryMapper, DistributionGradeHistory>
-        implements DistributionGradeHistoryService {
+@RequiredArgsConstructor
+public class DistributionGradeHistoryServiceImpl implements DistributionGradeHistoryService {
 
-    @Autowired
-    private DistributionMapper distributionMapper;
-
-    @Autowired
-    private MemberService memberService;
-
-    @Autowired
-    private DistributionGradeService distributionGradeService;
+    /** 等级变更历史数据访问层 */
+    private final DistributionGradeHistoryMapper distributionGradeHistoryMapper;
+    /** 分销员数据访问层 */
+    private final DistributionMapper distributionMapper;
+    /** 会员服务 */
+    private final MemberService memberService;
+    /** 分销等级服务 */
+    private final DistributionGradeService distributionGradeService;
 
     @Override
     public IPage<DistributionGradeHistoryVO> historyPage(DistributionGradeHistorySearchParams params) {
@@ -84,7 +83,7 @@ public class DistributionGradeHistoryServiceImpl extends ServiceImpl<Distributio
         }
 
         IPage<DistributionGradeHistory> historyPage =
-                this.page(PageUtil.initPage(safeParams), queryWrapper);
+                distributionGradeHistoryMapper.selectPage(PageUtil.initPage(safeParams), queryWrapper);
         Page<DistributionGradeHistoryVO> result = new Page<>(
                 historyPage.getCurrent(), historyPage.getSize(), historyPage.getTotal());
         result.setRecords(historyPage.getRecords().stream().map(this::toVO).toList());
@@ -93,6 +92,9 @@ public class DistributionGradeHistoryServiceImpl extends ServiceImpl<Distributio
 
     /**
      * 按分销员筛选条件解析分销员 ID 列表；无相关筛选时返回 null。
+     *
+     * @param params 查询参数
+     * @return 分销员 ID 列表
      */
     private List<String> resolveDistributionIds(DistributionGradeHistorySearchParams params) {
         boolean hasDistributionFilter = StringUtils.isNotEmpty(params.getMemberName())

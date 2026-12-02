@@ -4,6 +4,7 @@ import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dos.DistributionGradeHistory;
 import cn.lili.modules.distribution.entity.dto.DistributionGradeHistorySearchParams;
 import cn.lili.modules.distribution.entity.vos.DistributionGradeHistoryVO;
+import cn.lili.modules.distribution.mapper.DistributionGradeHistoryMapper;
 import cn.lili.modules.distribution.mapper.DistributionMapper;
 import cn.lili.modules.distribution.service.DistributionGradeService;
 import cn.lili.modules.member.service.MemberService;
@@ -15,7 +16,6 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -23,9 +23,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 /**
@@ -37,6 +35,7 @@ import static org.mockito.Mockito.when;
 class DistributionGradeHistoryServiceImplHistoryPageTest {
 
     private DistributionGradeHistoryServiceImpl service;
+    private DistributionGradeHistoryMapper historyMapper;
     private DistributionMapper distributionMapper;
     private DistributionGradeService distributionGradeService;
 
@@ -55,12 +54,11 @@ class DistributionGradeHistoryServiceImplHistoryPageTest {
      */
     @BeforeEach
     void setUp() {
-        service = spy(new DistributionGradeHistoryServiceImpl());
+        historyMapper = mock(DistributionGradeHistoryMapper.class);
         distributionMapper = mock(DistributionMapper.class);
         distributionGradeService = mock(DistributionGradeService.class);
-        ReflectionTestUtils.setField(service, "distributionMapper", distributionMapper);
-        ReflectionTestUtils.setField(service, "memberService", mock(MemberService.class));
-        ReflectionTestUtils.setField(service, "distributionGradeService", distributionGradeService);
+        service = new DistributionGradeHistoryServiceImpl(
+                historyMapper, distributionMapper, mock(MemberService.class), distributionGradeService);
     }
 
     /**
@@ -80,7 +78,7 @@ class DistributionGradeHistoryServiceImplHistoryPageTest {
 
         Page<DistributionGradeHistory> page = new Page<>(1, 10, 1);
         page.setRecords(List.of(history));
-        doReturn(page).when(service).page(any(), any());
+        when(historyMapper.selectPage(any(), any())).thenReturn(page);
 
         Distribution distribution = new Distribution();
         distribution.setId("D1");

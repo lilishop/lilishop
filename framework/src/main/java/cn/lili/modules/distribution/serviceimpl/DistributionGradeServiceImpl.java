@@ -11,8 +11,7 @@ import cn.lili.modules.distribution.mapper.DistributionMapper;
 import cn.lili.modules.distribution.service.DistributionGradeService;
 import cn.lili.modules.distribution.support.DistributionGradeReferenceSupport;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,24 +27,27 @@ import java.util.Objects;
  * @author pikachu
  */
 @Service
-public class DistributionGradeServiceImpl extends ServiceImpl<DistributionGradeMapper, DistributionGrade>
-        implements DistributionGradeService {
+@RequiredArgsConstructor
+public class DistributionGradeServiceImpl implements DistributionGradeService {
 
     private static final int MAX_GRADE_COUNT = 5;
 
-    @Autowired
-    private DistributionGradeHistoryMapper gradeHistoryMapper;
+    /** 分销等级持久层 */
+    private final DistributionGradeMapper distributionGradeMapper;
 
-    @Autowired
-    private DistributionMapper distributionMapper;
+    /** 分销等级变更历史持久层 */
+    private final DistributionGradeHistoryMapper gradeHistoryMapper;
 
-    @Autowired
-    private DistributionGradeReferenceSupport gradeReferenceSupport;
+    /** 分销员持久层 */
+    private final DistributionMapper distributionMapper;
+
+    /** 分销等级引用支撑组件 */
+    private final DistributionGradeReferenceSupport gradeReferenceSupport;
 
     @Override
     public List<DistributionGrade> listGrades() {
         gradeReferenceSupport.ensureBaseGrade();
-        return list(new LambdaQueryWrapper<DistributionGrade>()
+        return distributionGradeMapper.selectList(new LambdaQueryWrapper<DistributionGrade>()
                 .orderByAsc(DistributionGrade::getSortOrder));
     }
 
@@ -57,7 +59,7 @@ public class DistributionGradeServiceImpl extends ServiceImpl<DistributionGradeM
     @Override
     public DistributionGrade getBaseGrade() {
         gradeReferenceSupport.ensureBaseGrade();
-        return getOne(new LambdaQueryWrapper<DistributionGrade>()
+        return distributionGradeMapper.selectOne(new LambdaQueryWrapper<DistributionGrade>()
                 .eq(DistributionGrade::getSortOrder, DistributionGradeReferenceSupport.MIN_GRADE_VALUE)
                 .last("limit 1"));
     }
@@ -126,9 +128,9 @@ public class DistributionGradeServiceImpl extends ServiceImpl<DistributionGradeM
         validateCrossRates(normalized);
         for (DistributionGrade grade : normalized) {
             if (grade.getId() != null && !grade.getId().isBlank()) {
-                updateById(grade);
+                distributionGradeMapper.updateById(grade);
             } else {
-                save(grade);
+                distributionGradeMapper.insert(grade);
             }
         }
     }
@@ -136,11 +138,11 @@ public class DistributionGradeServiceImpl extends ServiceImpl<DistributionGradeM
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteGrade(String id) {
-        DistributionGrade grade = getById(id);
+        DistributionGrade grade = distributionGradeMapper.selectById(id);
         if (grade != null && isBaseGrade(grade)) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "默认分销等级不能删除");
         }
-        removeById(id);
+        distributionGradeMapper.deleteById(id);
     }
 
     @Override
@@ -288,10 +290,10 @@ public class DistributionGradeServiceImpl extends ServiceImpl<DistributionGradeM
                 .map(DistributionGrade::getId)
                 .filter(id -> id != null && !id.isBlank())
                 .toList();
-        long duplicateInDatabase = count(new LambdaQueryWrapper<DistributionGrade>()
+        Long duplicateInDatabase = distributionGradeMapper.selectCount(new LambdaQueryWrapper<DistributionGrade>()
                 .eq(DistributionGrade::getSortOrder, grade.getSortOrder())
                 .notIn(!batchIds.isEmpty(), DistributionGrade::getId, batchIds));
-        if (duplicateInDatabase > 0) {
+        if (duplicateInDatabase != null && duplicateInDatabase > 0) {
             throw new ServiceException(ResultCode.PARAMS_ERROR, "等级值已存在，请选择其他等级值");
         }
     }

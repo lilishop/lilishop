@@ -73,8 +73,7 @@ public class DistributionGoodsStoreController {
     @Parameter(name = "id", description = "分销员商品ID", required = true)
     @DeleteMapping("/cancel/{id}")
     public ResultMessage<Object> cancel(@NotNull @PathVariable String id) {
-        OperationalJudgment.judgment(distributionGoodsService.getById(id));
-        distributionGoodsService.removeById(id);
+        distributionGoodsService.cancelByStore(id);
         return ResultUtil.success();
     }
 

@@ -8,7 +8,7 @@ import cn.lili.modules.distribution.service.DistributionWalletLogService;
 import cn.lili.mybatis.util.PageUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,18 +18,12 @@ import org.springframework.stereotype.Service;
  * @since 2026-07-28
  */
 @Service
-public class DistributionWalletLogServiceImpl extends ServiceImpl<DistributionWalletLogMapper, DistributionWalletLog>
-        implements DistributionWalletLogService {
+@RequiredArgsConstructor
+public class DistributionWalletLogServiceImpl implements DistributionWalletLogService {
 
-    /**
-     * 分页查询分销员钱包流水。
-     *
-     * @param distributionId 分销员ID
-     * @param bizType        业务类型
-     * @param bizSn          业务单号
-     * @param page           分页参数
-     * @return 流水分页
-     */
+    /** 分销钱包流水数据访问层 */
+    private final DistributionWalletLogMapper distributionWalletLogMapper;
+
     @Override
     public IPage<DistributionWalletLog> pageByDistribution(String distributionId, String bizType, String bizSn, PageVO page) {
         LambdaQueryWrapper<DistributionWalletLog> wrapper = new LambdaQueryWrapper<>();
@@ -37,6 +31,6 @@ public class DistributionWalletLogServiceImpl extends ServiceImpl<DistributionWa
         wrapper.eq(CharSequenceUtil.isNotEmpty(bizType), DistributionWalletLog::getBizType, bizType);
         wrapper.eq(CharSequenceUtil.isNotEmpty(bizSn), DistributionWalletLog::getBizSn, bizSn);
         wrapper.orderByDesc(DistributionWalletLog::getCreateTime);
-        return this.page(PageUtil.initPage(page), wrapper);
+        return distributionWalletLogMapper.selectPage(PageUtil.initPage(page), wrapper);
     }
 }

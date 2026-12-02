@@ -32,7 +32,7 @@ import cn.lili.trigger.interfaces.TimeTrigger;
 import cn.lili.trigger.model.TimeExecuteConstant;
 import cn.lili.trigger.model.TimeTriggerMsg;
 import cn.lili.trigger.util.DelayQueueTools;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -44,23 +44,56 @@ import java.util.List;
  * @author Chopper
  * @since 2020/8/21
  */
+@Slf4j
 @Service
 public class PintuanServiceImpl extends AbstractPromotionsServiceImpl<PintuanMapper, Pintuan> implements PintuanService {
 
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
-    @Autowired
-    private PromotionConflictService promotionConflictService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private MemberService memberService;
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private TimeTrigger timeTrigger;
-    @Autowired
-    private MessageTopicProperties messageTopicProperties;
+    /** 促销冲突校验服务 */
+    private final PromotionConflictService promotionConflictService;
+
+    /** 商品规格服务 */
+    private final GoodsSkuService goodsSkuService;
+
+    /** 会员服务 */
+    private final MemberService memberService;
+
+    /** 订单服务 */
+    private final OrderService orderService;
+
+    /** 延时任务触发器 */
+    private final TimeTrigger timeTrigger;
+
+    /** 消息主题配置 */
+    private final MessageTopicProperties messageTopicProperties;
+
+    /**
+     * 构造拼团活动服务。
+     *
+     * @param pintuanMapper            拼团活动持久层
+     * @param promotionGoodsService    促销商品服务
+     * @param promotionConflictService 促销冲突校验服务
+     * @param goodsSkuService          商品规格服务
+     * @param memberService            会员服务
+     * @param orderService             订单服务
+     * @param timeTrigger              延时任务触发器
+     * @param messageTopicProperties   消息主题配置
+     */
+    public PintuanServiceImpl(PintuanMapper pintuanMapper,
+                              PromotionGoodsService promotionGoodsService,
+                              PromotionConflictService promotionConflictService,
+                              GoodsSkuService goodsSkuService,
+                              MemberService memberService,
+                              OrderService orderService,
+                              TimeTrigger timeTrigger,
+                              MessageTopicProperties messageTopicProperties) {
+        super(pintuanMapper, promotionGoodsService);
+        this.promotionConflictService = promotionConflictService;
+        this.goodsSkuService = goodsSkuService;
+        this.memberService = memberService;
+        this.orderService = orderService;
+        this.timeTrigger = timeTrigger;
+        this.messageTopicProperties = messageTopicProperties;
+    }
 
     /**
      * 获取当前拼团的客户
@@ -222,6 +255,13 @@ public class PintuanServiceImpl extends AbstractPromotionsServiceImpl<PintuanMap
         }
     }
 
+    /**
+     * 统计拼团已参团与待成团人数并写入成员 VO。
+     *
+     * @param memberVO    拼团成员展示对象
+     * @param requiredNum 成团所需人数
+     * @param orderSn     团长订单号
+     */
     private void setMemberVONum(PintuanMemberVO memberVO, Integer requiredNum, String orderSn) {
         long count = this.orderService.queryCountByPromotion(PromotionTypeEnum.PINTUAN.name(), PayStatusEnum.PAID.name(), orderSn, orderSn);
         Order order = orderService.getBySn(orderSn);

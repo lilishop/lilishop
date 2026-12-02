@@ -3,6 +3,7 @@ package cn.lili.modules.promotion.service;
 import cn.lili.modules.order.cart.entity.vo.FullDiscountVO;
 import cn.lili.modules.promotion.entity.dos.FullDiscount;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -12,6 +13,14 @@ import java.util.List;
  * @since 2020/8/21
  */
 public interface FullDiscountService extends AbstractPromotionsService<FullDiscount> {
+
+    /**
+     * 根据 ID 集合批量查询满优惠活动。
+     *
+     * @param ids 满优惠活动 ID 集合
+     * @return 满优惠活动列表
+     */
+    List<FullDiscount> listByIds(Collection<String> ids);
 
     /**
      * 当前满优惠活动

@@ -9,7 +9,7 @@ import cn.lili.modules.distribution.mapper.DistributionCustomerRelationMapper;
 import cn.lili.modules.distribution.mapper.DistributionInviteMapper;
 import cn.lili.modules.distribution.service.DistributionBuyerPerformanceService;
 import cn.lili.modules.distribution.support.DistributionInviteRangeSupport;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -22,19 +22,17 @@ import java.util.Date;
  * @since 2026-07-28
  */
 @Service
+@RequiredArgsConstructor
 public class DistributionBuyerPerformanceServiceImpl implements DistributionBuyerPerformanceService {
 
-    @Autowired
-    private DistributionBuyerPerformanceMapper performanceMapper;
-
-    @Autowired
-    private DistributionBuyerOrderMapper buyerOrderMapper;
-
-    @Autowired
-    private DistributionCustomerRelationMapper customerRelationMapper;
-
-    @Autowired
-    private DistributionInviteMapper distributionInviteMapper;
+    /** 买家端业绩统计数据访问层 */
+    private final DistributionBuyerPerformanceMapper performanceMapper;
+    /** 分销员订单查询数据访问层 */
+    private final DistributionBuyerOrderMapper buyerOrderMapper;
+    /** 分销客户关系数据访问层 */
+    private final DistributionCustomerRelationMapper customerRelationMapper;
+    /** 分销邀请关系数据访问层 */
+    private final DistributionInviteMapper distributionInviteMapper;
 
     /**
      * 查询分销员业绩汇总（佣金、销售额、客户与邀请数）。

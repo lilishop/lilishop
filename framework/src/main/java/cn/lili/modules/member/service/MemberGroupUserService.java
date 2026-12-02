@@ -3,10 +3,9 @@ package cn.lili.modules.member.service;
 import cn.lili.common.vo.PageVO;
 import cn.lili.modules.member.entity.dos.MemberGroupUser;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 
-public interface MemberGroupUserService extends IService<MemberGroupUser> {
+public interface MemberGroupUserService {
     /**
      * 给分组添加客户（已存在关联关系则跳过）
      *

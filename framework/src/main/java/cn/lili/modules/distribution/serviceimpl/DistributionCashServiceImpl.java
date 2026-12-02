@@ -15,22 +15,22 @@ import cn.lili.modules.distribution.service.DistributionService;
 import cn.lili.modules.distribution.service.DistributionWalletAccountService;
 import cn.lili.modules.wallet.entity.enums.WithdrawStatusEnum;
 import cn.lili.mybatis.util.PageUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 
@@ -42,13 +42,20 @@ import java.util.List;
  */
 @Service
 @Slf4j
-public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMapper, DistributionCash> implements DistributionCashService {
+@RequiredArgsConstructor
+public class DistributionCashServiceImpl implements DistributionCashService {
 
-    @Autowired
-    private DistributionService distributionService;
+    /** 分销提现数据访问层 */
+    private final DistributionCashMapper distributionCashMapper;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
+    /** 分销钱包账户服务 */
+    private final DistributionWalletAccountService walletAccountService;
 
-    @Autowired
-    private DistributionWalletAccountService walletAccountService;
+    @Override
+    public DistributionCash getById(String id) {
+        return distributionCashMapper.selectById(id);
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -66,7 +73,7 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
             walletAccountService.applyWithdraw(distribution.getId(), applyMoney, sn,
                     "withdraw:apply:" + sn, "分销提现申请");
             DistributionCash distributionCash = new DistributionCash(sn, applyMoney, distribution);
-            return this.save(distributionCash);
+            return distributionCashMapper.insert(distributionCash) > 0;
         }
         throw new ServiceException(ResultCode.DISTRIBUTION_NOT_EXIST);
     }
@@ -74,21 +81,20 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
     @Override
     public IPage<DistributionCash> getDistributionCash(PageVO page) {
         Distribution distribution = distributionService.getDistribution();
-        QueryWrapper<DistributionCash> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("distribution_id", distribution.getId());
-        return this.page(PageUtil.initPage(page), queryWrapper);
+        return distributionCashMapper.selectPage(PageUtil.initPage(page),
+                Wrappers.<DistributionCash>lambdaQuery().eq(DistributionCash::getDistributionId, distribution.getId()));
     }
 
     @Override
     public IPage<DistributionCash> getDistributionCash(DistributionCashSearchParams distributionCashSearchParams) {
-        return this.page(PageUtil.initPage(distributionCashSearchParams), distributionCashSearchParams.queryWrapper());
+        return distributionCashMapper.selectPage(PageUtil.initPage(distributionCashSearchParams), distributionCashSearchParams.queryWrapper());
     }
 
     @Override
     public void queryExport(HttpServletResponse response, DistributionCashSearchParams distributionCashSearchParams) {
-        XSSFWorkbook workbook = initExportData(this.list(distributionCashSearchParams.queryWrapper()));
+        XSSFWorkbook workbook = initExportData(distributionCashMapper.selectList(distributionCashSearchParams.queryWrapper()));
         try {
-            String fileName = URLEncoder.encode("分销提现列表", "UTF-8");
+            String fileName = URLEncoder.encode("分销提现列表", StandardCharsets.UTF_8);
             response.setContentType("application/vnd.ms-excel;charset=UTF-8");
             response.setHeader("Content-Disposition", "attachment;filename=" + fileName + ".xlsx");
             ServletOutputStream out = response.getOutputStream();
@@ -108,7 +114,7 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
     @Transactional(rollbackFor = Exception.class)
     public DistributionCash audit(String id, String result) {
         distributionService.checkDistributionSetting();
-        DistributionCash distributorCash = this.getById(id);
+        DistributionCash distributorCash = distributionCashMapper.selectById(id);
         if (distributorCash != null) {
             Distribution distribution = distributionService.getById(distributorCash.getDistributionId());
             if (distribution != null) {
@@ -125,7 +131,7 @@ public class DistributionCashServiceImpl extends ServiceImpl<DistributionCashMap
                     walletAccountService.rejectWithdraw(distribution.getId(), amount, distributorCash.getSn(),
                             idempotentKey, "分销提现审核拒绝");
                 }
-                this.updateById(distributorCash);
+                distributionCashMapper.updateById(distributorCash);
                 return distributorCash;
             }
             throw new ServiceException(ResultCode.DISTRIBUTION_NOT_EXIST);

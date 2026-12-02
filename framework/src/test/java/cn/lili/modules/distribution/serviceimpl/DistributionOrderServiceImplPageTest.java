@@ -2,6 +2,8 @@ package cn.lili.modules.distribution.serviceimpl;
 
 import cn.lili.modules.distribution.entity.dos.DistributionOrder;
 import cn.lili.modules.distribution.entity.vos.DistributionOrderSearchParams;
+import cn.lili.modules.distribution.mapper.DistributionOrderMapper;
+import cn.lili.modules.distribution.service.DistributionRewardService;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
@@ -12,15 +14,16 @@ import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * 分销订单分页走 MP page，条件不带 do. 别名，无 sort 时默认按创建时间倒序。
  */
 class DistributionOrderServiceImplPageTest {
 
+    private DistributionOrderMapper distributionOrderMapper;
     private DistributionOrderServiceImpl service;
 
     /**
@@ -28,8 +31,10 @@ class DistributionOrderServiceImplPageTest {
      */
     @BeforeEach
     void setUp() {
-        service = spy(new DistributionOrderServiceImpl());
-        doReturn(new Page<DistributionOrder>()).when(service).page(any(IPage.class), any(Wrapper.class));
+        distributionOrderMapper = mock(DistributionOrderMapper.class);
+        service = new DistributionOrderServiceImpl(distributionOrderMapper, mock(DistributionRewardService.class));
+        when(distributionOrderMapper.selectPage(any(IPage.class), any(Wrapper.class)))
+                .thenReturn(new Page<DistributionOrder>());
     }
 
     /**
@@ -44,7 +49,7 @@ class DistributionOrderServiceImplPageTest {
 
         ArgumentCaptor<Page<DistributionOrder>> pageCaptor = ArgumentCaptor.forClass(Page.class);
         ArgumentCaptor<Wrapper<DistributionOrder>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
-        verify(service).page(pageCaptor.capture(), wrapperCaptor.capture());
+        verify(distributionOrderMapper).selectPage(pageCaptor.capture(), wrapperCaptor.capture());
 
         assertThat(pageCaptor.getValue().orders())
                 .anyMatch(item -> "create_time".equals(item.getColumn()) && !item.isAsc());
@@ -65,7 +70,7 @@ class DistributionOrderServiceImplPageTest {
         service.getDistributionOrderPage(params);
 
         ArgumentCaptor<Page<DistributionOrder>> pageCaptor = ArgumentCaptor.forClass(Page.class);
-        verify(service).page(pageCaptor.capture(), any(Wrapper.class));
+        verify(distributionOrderMapper).selectPage(pageCaptor.capture(), any(Wrapper.class));
         assertThat(pageCaptor.getValue().orders())
                 .extracting(OrderItem::getColumn)
                 .containsExactly("member_name");

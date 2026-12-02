@@ -6,6 +6,7 @@ import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.modules.member.entity.dos.Clerk;
+import cn.lili.modules.member.mapper.ClerkMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -18,10 +19,10 @@ import org.mockito.MockedStatic;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * 店员服务越权防护单元测试，覆盖商家跨店铺禁用/启用店员及详情查询的安全隔离校验。
@@ -35,6 +36,7 @@ class ClerkServiceImplSecurityTest {
     private static final String OTHER_STORE_ID = "store-other";
     private static final String CLERK_ID = "clerk-100";
 
+    private ClerkMapper clerkMapper;
     private ClerkServiceImpl clerkService;
 
     @BeforeAll
@@ -45,7 +47,8 @@ class ClerkServiceImplSecurityTest {
 
     @BeforeEach
     void setUp() {
-        clerkService = spy(new ClerkServiceImpl());
+        clerkMapper = mock(ClerkMapper.class);
+        clerkService = new ClerkServiceImpl(clerkMapper, null, null, null, null, null);
     }
 
     private AuthUser currentStoreUser() {
@@ -66,7 +69,7 @@ class ClerkServiceImplSecurityTest {
         otherClerk.setStatus(true);
         otherClerk.setShopkeeper(false);
 
-        doReturn(otherClerk).when(clerkService).getById(CLERK_ID);
+        when(clerkMapper.selectById(CLERK_ID)).thenReturn(otherClerk);
 
         try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
@@ -87,8 +90,8 @@ class ClerkServiceImplSecurityTest {
         ownClerk.setStatus(true);
         ownClerk.setShopkeeper(false);
 
-        doReturn(ownClerk).when(clerkService).getById(CLERK_ID);
-        doReturn(true).when(clerkService).updateById(any(Clerk.class));
+        when(clerkMapper.selectById(CLERK_ID)).thenReturn(ownClerk);
+        when(clerkMapper.updateById(any(Clerk.class))).thenReturn(1);
 
         try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());
@@ -96,7 +99,7 @@ class ClerkServiceImplSecurityTest {
             clerkService.disable(CLERK_ID, false);
 
             assertThat(ownClerk.getStatus()).isFalse();
-            verify(clerkService).updateById(ownClerk);
+            verify(clerkMapper).updateById(ownClerk);
         }
     }
 
@@ -107,7 +110,7 @@ class ClerkServiceImplSecurityTest {
         otherClerk.setId(CLERK_ID);
         otherClerk.setStoreId(OTHER_STORE_ID);
 
-        doReturn(otherClerk).when(clerkService).getById(CLERK_ID);
+        when(clerkMapper.selectById(CLERK_ID)).thenReturn(otherClerk);
 
         try (MockedStatic<UserContext> userContext = mockStatic(UserContext.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             userContext.when(UserContext::getCurrentUser).thenReturn(currentStoreUser());

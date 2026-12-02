@@ -34,19 +34,17 @@ class MemberCurrentBenefitTest {
     /**
      * 被测试的客户权益服务，成长进度使用真实实现。
      */
-    private final MemberBenefitServiceImpl service = new MemberBenefitServiceImpl();
+    private final MemberBenefitServiceImpl service = new MemberBenefitServiceImpl(
+            null, null, members, grades, null, null, null, queries, null, null, null);
     /**
      * 各测试场景复用的客户资料样本。
      */
     private final Member member = new Member();
 
     /**
-     * 注入模拟客户、等级及公共权益查询服务，准备已绑定白银等级的客户样本。
+     * 准备已绑定白银等级的客户样本。
      */
     @BeforeEach void setup() {
-        ReflectionTestUtils.setField(service, "memberService", members);
-        ReflectionTestUtils.setField(service, "benefitQueries", queries);
-        ReflectionTestUtils.setField(service, "memberGradeService", grades);
         member.setId("member"); member.setGradeId("silver");
         when(members.getById("member")).thenReturn(member);
     }

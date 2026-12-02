@@ -25,6 +25,7 @@ import cn.lili.modules.order.order.entity.dos.OrderItem;
 import cn.lili.modules.order.order.entity.enums.PayStatusEnum;
 import cn.lili.modules.order.order.service.OrderItemService;
 import cn.lili.modules.order.order.service.OrderService;
+import cn.lili.modules.promotion.service.PickupCardOrderService;
 import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.service.SettingService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -35,7 +36,6 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -106,9 +106,6 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         storedOrders.clear();
         walletLogs.clear();
 
-        rewardService = new DistributionRewardServiceImpl();
-
-        ReflectionTestUtils.setField(rewardService, "pickupCardOrderService", org.mockito.Mockito.mock(cn.lili.modules.promotion.service.PickupCardOrderService.class));
         orderService = mock(OrderService.class);
         orderItemService = mock(OrderItemService.class);
         distributionOrderMapper = mock(DistributionOrderMapper.class);
@@ -119,21 +116,19 @@ class DistributionRewardServiceImplPaymentRewardsTest {
         walletLogMapper = mock(DistributionWalletLogMapper.class);
         settingService = mock(SettingService.class);
 
-        DistributionWalletAccountService walletAccountService = new DistributionWalletAccountServiceImpl();
-        ReflectionTestUtils.setField(walletAccountService, "distributionService", distributionService);
-        ReflectionTestUtils.setField(walletAccountService, "distributionWalletLogMapper", walletLogMapper);
+        DistributionWalletAccountService walletAccountService =
+                new DistributionWalletAccountServiceImpl(distributionService, walletLogMapper);
 
-        ReflectionTestUtils.setField(rewardService, "orderItemService", orderItemService);
-        ReflectionTestUtils.setField(rewardService, "distributionService", distributionService);
-        ReflectionTestUtils.setField(rewardService, "distributionGradeService", distributionGradeService);
-        ReflectionTestUtils.setField(rewardService, "customerRelationService", customerRelationService);
-        ReflectionTestUtils.setField(rewardService, "persistSupport",
-                new DistributionOrderPersistSupport(orderService, distributionOrderMapper));
-        ReflectionTestUtils.setField(rewardService, "contextSupport",
+        rewardService = new DistributionRewardServiceImpl(
+                mock(PickupCardOrderService.class),
+                orderItemService,
+                distributionService,
+                distributionGradeService,
+                customerRelationService,
+                new DistributionRewardWalletSupport(walletAccountService),
                 new DistributionRewardContextSupport(distributionGoodsService, distributionService,
-                        distributionGradeService, customerRelationService, settingService));
-        ReflectionTestUtils.setField(rewardService, "walletSupport",
-                new DistributionRewardWalletSupport(walletAccountService));
+                        distributionGradeService, customerRelationService, settingService),
+                new DistributionOrderPersistSupport(orderService, distributionOrderMapper));
 
         when(settingService.get(anyString())).thenReturn(null);
         when(distributionOrderMapper.selectList(org.mockito.ArgumentMatchers.<Wrapper<DistributionOrder>>any()))

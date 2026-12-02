@@ -31,9 +31,8 @@ class PickupCardRuleServiceImplTest {
     /** 仅模拟商品查询边界，规则使用真实实现。 */
     @BeforeEach
     void setUp() {
-        rules = new PickupCardRuleServiceImpl();
         goods = mock(GoodsSkuService.class);
-        ReflectionTestUtils.setField(rules, "goodsSkuService", goods);
+        rules = new PickupCardRuleServiceImpl(goods);
         GoodsSku sku = new GoodsSku();
         sku.setId("sku");
         sku.setGoodsName("候选商品");

@@ -7,13 +7,22 @@ import cn.lili.common.security.context.UserContext;
 import cn.lili.modules.distribution.entity.dos.Distribution;
 import cn.lili.modules.distribution.entity.dto.DistributionRecruitApplyDTO;
 import cn.lili.modules.distribution.entity.enums.DistributionStatusEnum;
+import cn.lili.modules.distribution.mapper.DistributionRecruitApplicationMapper;
+import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
 import cn.lili.modules.distribution.support.DistributionMemberSupport;
+import cn.lili.modules.distribution.support.DistributionParentBindSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitPendingTokenSupport;
+import cn.lili.modules.distribution.support.DistributionRecruitSettingSupport;
 import cn.lili.modules.distribution.support.DistributionSettingSupport;
+import cn.lili.modules.goods.service.GoodsService;
+import cn.lili.modules.goods.service.GoodsSkuService;
+import cn.lili.modules.member.service.MemberService;
+import cn.lili.modules.order.order.service.OrderItemService;
+import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import cn.lili.modules.system.entity.dto.DistributionSetting;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,10 +45,8 @@ class DistributionRecruitServiceImplSubmitApplicationTest {
      */
     @Test
     void submitApplication_throwsIndependentCodeWhenRetreated() {
-        DistributionRecruitServiceImpl service = spy(new DistributionRecruitServiceImpl());
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
-        injectOpenDistribution(service);
+        DistributionRecruitServiceImpl service = newOpenDistributionService(memberSupport);
 
         DistributionRecruitSetting setting = new DistributionRecruitSetting();
         setting.setPlanVersion(1);
@@ -73,10 +80,8 @@ class DistributionRecruitServiceImplSubmitApplicationTest {
      */
     @Test
     void submitApplication_reusesApplyCodeWhenAlreadyPass() {
-        DistributionRecruitServiceImpl service = spy(new DistributionRecruitServiceImpl());
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
-        injectOpenDistribution(service);
+        DistributionRecruitServiceImpl service = newOpenDistributionService(memberSupport);
 
         DistributionRecruitSetting setting = new DistributionRecruitSetting();
         setting.setPlanVersion(1);
@@ -107,10 +112,8 @@ class DistributionRecruitServiceImplSubmitApplicationTest {
      */
     @Test
     void submitApplication_stillThrowsRetreatedWhenOnlineEntryClosed() {
-        DistributionRecruitServiceImpl service = spy(new DistributionRecruitServiceImpl());
         DistributionMemberSupport memberSupport = mock(DistributionMemberSupport.class);
-        ReflectionTestUtils.setField(service, "distributionMemberSupport", memberSupport);
-        injectOpenDistribution(service);
+        DistributionRecruitServiceImpl service = newOpenDistributionService(memberSupport);
 
         DistributionRecruitSetting setting = new DistributionRecruitSetting();
         setting.setPlanVersion(1);
@@ -140,15 +143,28 @@ class DistributionRecruitServiceImplSubmitApplicationTest {
     }
 
     /**
-     * 注入已开启分销功能的系统配置。
+     * 构造已开启分销功能的招募服务 Spy 实例。
      *
-     * @param service 待测服务
+     * @param memberSupport 分销员档案支撑组件
+     * @return 待测服务
      */
-    private static void injectOpenDistribution(DistributionRecruitServiceImpl service) {
+    private static DistributionRecruitServiceImpl newOpenDistributionService(DistributionMemberSupport memberSupport) {
         DistributionSettingSupport settingSupport = mock(DistributionSettingSupport.class);
         DistributionSetting setting = new DistributionSetting();
         setting.setIsOpen(true);
         when(settingSupport.getSetting()).thenReturn(setting);
-        ReflectionTestUtils.setField(service, "distributionSettingSupport", settingSupport);
+        return spy(new DistributionRecruitServiceImpl(
+                mock(DistributionRecruitSettingSupport.class),
+                settingSupport,
+                mock(DistributionRecruitApplicationMapper.class),
+                memberSupport,
+                mock(DistributionCustomerRelationService.class),
+                mock(DistributionParentBindSupport.class),
+                mock(DistributionRecruitPendingTokenSupport.class),
+                mock(MemberService.class),
+                mock(OrderService.class),
+                mock(OrderItemService.class),
+                mock(GoodsService.class),
+                mock(GoodsSkuService.class)));
     }
 }
