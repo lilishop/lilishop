@@ -123,9 +123,8 @@ class SingleReductionTest {
      */
     @Test
     void checksExclusiveSkuActivities() {
-        FullDiscountServiceImpl service = service(100);
         PromotionConflictService conflicts = mock(PromotionConflictService.class);
-        ReflectionTestUtils.setField(service, "promotionConflictService", conflicts);
+        FullDiscountServiceImpl service = service(100, conflicts);
         doThrow(new ServiceException("已存在秒杀活动")).when(conflicts)
                 .checkSkuExclusiveConflict(any(), anyString(), any(), any(), any(), any());
         assertThrows(ServiceException.class, () -> service.checkPromotions(activity(20)));
@@ -483,6 +482,13 @@ class SingleReductionTest {
      * 构造真实校验链并模拟存储，price为当前商品售价（元）。
      */
     private FullDiscountServiceImpl service(double price) {
+        return service(price, mock(PromotionConflictService.class));
+    }
+
+    /**
+     * 构造真实校验链并模拟存储与促销冲突校验，price为当前商品售价（元）。
+     */
+    private FullDiscountServiceImpl service(double price, PromotionConflictService conflicts) {
         cn.lili.modules.promotion.mapper.FullDiscountMapper mapper = mock(cn.lili.modules.promotion.mapper.FullDiscountMapper.class);
         GoodsSkuReadSupport reads = mock(GoodsSkuReadSupport.class);
         when(reads.getGoodsSkuByIdFromCache("sku")).thenReturn(goods(price));
@@ -493,9 +499,11 @@ class SingleReductionTest {
                 mapper,
                 new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
                 promotionGoodsService,
-                mock(cn.lili.modules.promotion.support.CouponPromotionReferenceSupport.class),
-                reads,
-                mock(PromotionConflictService.class)));
+                new cn.lili.modules.promotion.support.FullDiscountRuleSupport(
+                        mock(cn.lili.modules.promotion.support.CouponPromotionReferenceSupport.class),
+                        reads,
+                        conflicts),
+                new cn.lili.modules.promotion.support.FullDiscountViewSupport(reads)));
     }
 
     /**

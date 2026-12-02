@@ -286,7 +286,11 @@ class FullCountMinusTest {
      * 直接执行共享阶梯校验，避免依赖数据库及促销敏感词服务。
      */
     private void validate(FullDiscountVO activity) {
-        ReflectionTestUtils.invokeMethod(newService(mock(FullDiscountMapper.class), mock(GoodsSkuReadSupport.class)), "checkFullDiscount", activity);
+        new cn.lili.modules.promotion.support.FullDiscountRuleSupport(
+                mock(CouponPromotionReferenceSupport.class),
+                mock(GoodsSkuReadSupport.class),
+                mock(PromotionConflictService.class))
+                .validateAndNormalizeRules(activity);
     }
 
     /**
@@ -302,9 +306,11 @@ class FullCountMinusTest {
                 mapper,
                 new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
                 promotionGoodsService,
-                mock(CouponPromotionReferenceSupport.class),
-                skuReads,
-                mock(PromotionConflictService.class));
+                new cn.lili.modules.promotion.support.FullDiscountRuleSupport(
+                        mock(CouponPromotionReferenceSupport.class),
+                        skuReads,
+                        mock(PromotionConflictService.class)),
+                new cn.lili.modules.promotion.support.FullDiscountViewSupport(skuReads));
     }
 
     /**

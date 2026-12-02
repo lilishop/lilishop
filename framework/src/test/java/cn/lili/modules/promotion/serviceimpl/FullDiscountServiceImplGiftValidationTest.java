@@ -65,9 +65,11 @@ class FullDiscountServiceImplGiftValidationTest {
                 mock(FullDiscountMapper.class),
                 new cn.lili.modules.promotion.support.PromotionLifecycleSupport(promotionGoodsService),
                 promotionGoodsService,
-                mock(CouponPromotionReferenceSupport.class),
-                skuReads,
-                mock(PromotionConflictService.class)));
+                new cn.lili.modules.promotion.support.FullDiscountRuleSupport(
+                        mock(CouponPromotionReferenceSupport.class),
+                        skuReads,
+                        mock(PromotionConflictService.class)),
+                new cn.lili.modules.promotion.support.FullDiscountViewSupport(skuReads)));
         doReturn(true).when(fullDiscountService).allowExistSame();
         doReturn(Collections.emptyList()).when(fullDiscountService).list(any(Wrapper.class));
     }
