@@ -19,7 +19,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -34,9 +34,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户接口")
 @RequestMapping("/manager/passport/member")
+@RequiredArgsConstructor
 public class MemberManagerController {
-    @Autowired
-    private MemberService memberService;
+
+    /** 客户服务 */
+    private final MemberService memberService;
 
     @Operation(description = "客户分页列表")
     @Parameter(name = "memberSearchVO", description = "客户查询参数", required = false)

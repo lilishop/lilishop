@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,12 +30,13 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户权益接口")
 @RequestMapping("/manager/member/benefit")
+@RequiredArgsConstructor
 public class MemberBenefitManagerController {
 
-    @Autowired
-    private MemberBenefitService memberBenefitService;
-    @Autowired
-    private MemberBenefitDeliveryService memberBenefitDeliveryService;
+    /** 客户权益服务 */
+    private final MemberBenefitService memberBenefitService;
+    /** 客户权益发放明细服务 */
+    private final MemberBenefitDeliveryService memberBenefitDeliveryService;
 
     @GetMapping("/deliveries")
     @Operation(description = "逐项权益发放明细")

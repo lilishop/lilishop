@@ -22,8 +22,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,17 +44,17 @@ import java.util.List;
 @Tag(name = "管理员")
 @RequestMapping("/manager/passport/user")
 @Validated
+@RequiredArgsConstructor
 public class AdminUserManagerController {
-    @Autowired
-    private AdminUserService adminUserService;
-    /**
-     * 客户
-     */
-    @Autowired
-    private MemberService memberService;
 
-    @Autowired
-    private VerificationService verificationService;
+    /** 管理员服务 */
+    private final AdminUserService adminUserService;
+
+    /** 客户服务 */
+    private final MemberService memberService;
+
+    /** 验证码校验服务 */
+    private final VerificationService verificationService;
 
     @PostMapping("/login")
     @Operation(description = "登录管理员")

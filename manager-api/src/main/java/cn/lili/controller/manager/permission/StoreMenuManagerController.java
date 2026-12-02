@@ -11,8 +11,8 @@ import cn.lili.modules.permission.entity.dto.MenuSearchParams;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,10 +28,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,菜单管理接口")
 @RequestMapping("/manager/permission/storeMenu")
+@RequiredArgsConstructor
 public class StoreMenuManagerController {
 
-    @Autowired
-    private StoreMenuService storeMenuService;
+    /** 店铺菜单服务 */
+    private final StoreMenuService storeMenuService;
 
     @Operation(description = "搜索菜单")
     @Parameter(name = "searchParams", description = "菜单搜索参数")

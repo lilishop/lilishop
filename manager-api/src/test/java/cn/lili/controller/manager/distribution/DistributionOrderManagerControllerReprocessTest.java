@@ -26,9 +26,8 @@ class DistributionOrderManagerControllerReprocessTest {
      */
     @BeforeEach
     void setUp() {
-        controller = new DistributionOrderManagerController();
         distributionOrderService = mock(DistributionOrderService.class);
-        ReflectionTestUtils.setField(controller, "distributionOrderService", distributionOrderService);
+        controller = new DistributionOrderManagerController(distributionOrderService);
     }
 
     /**

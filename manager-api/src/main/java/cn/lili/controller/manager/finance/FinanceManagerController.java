@@ -14,7 +14,7 @@ import cn.lili.modules.store.entity.dto.BillSearchParams;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,13 +28,14 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,财务中心")
 @RequestMapping("/manager/finance")
+@RequiredArgsConstructor
 public class FinanceManagerController {
 
-    @Autowired
-    private FinanceExportService financeExportService;
+    /** 财务流水与结算单导出服务 */
+    private final FinanceExportService financeExportService;
 
-    @Autowired
-    private FinanceReportService financeReportService;
+    /** 财务经营与结算报表服务 */
+    private final FinanceReportService financeReportService;
 
     @Operation(summary = "导出支付流水")
     @GetMapping(value = "/payment-flow/export", produces = "application/octet-stream")

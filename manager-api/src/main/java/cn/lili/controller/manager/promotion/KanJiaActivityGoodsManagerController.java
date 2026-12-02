@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -30,10 +30,11 @@ import java.util.Arrays;
 @RestController
 @Tag(name = "管理端,砍价促销接口")
 @RequestMapping("/manager/promotion/kanJiaGoods")
+@RequiredArgsConstructor
 public class KanJiaActivityGoodsManagerController {
 
-    @Autowired
-    private KanjiaActivityGoodsService kanJiaActivityGoodsService;
+    /** 砍价活动商品服务 */
+    private final KanjiaActivityGoodsService kanJiaActivityGoodsService;
 
     @Operation(description = "添加砍价活动")
     @Parameter(name = "kanJiaActivityGoodsOperationDTO", description = "砍价活动商品操作DTO", required = true)

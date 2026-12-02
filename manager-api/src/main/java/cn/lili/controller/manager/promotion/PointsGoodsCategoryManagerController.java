@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,积分商品分类接口")
 @RequestMapping("/manager/promotion/pointsGoodsCategory")
+@RequiredArgsConstructor
 public class PointsGoodsCategoryManagerController {
-    @Autowired
-    private PointsGoodsCategoryService pointsGoodsCategoryService;
+
+    /** 积分商品分类服务 */
+    private final PointsGoodsCategoryService pointsGoodsCategoryService;
 
     @Operation(summary = "添加积分商品分类")
     @Parameter(name = "pointsGoodsCategory", description = "积分商品分类VO", required = true)

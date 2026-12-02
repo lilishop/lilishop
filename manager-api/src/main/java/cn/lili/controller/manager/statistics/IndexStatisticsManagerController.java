@@ -15,8 +15,8 @@ import cn.lili.modules.statistics.service.IndexStatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,13 +33,11 @@ import java.util.List;
 @Tag(name = "管理端,首页统计数据接口")
 @RestController
 @RequestMapping("/manager/statistics/index")
+@RequiredArgsConstructor
 public class IndexStatisticsManagerController {
 
-    /**
-     * 首页统计
-     */
-    @Autowired
-    private IndexStatisticsService indexStatisticsService;
+    /** 首页统计服务 */
+    private final IndexStatisticsService indexStatisticsService;
 
     @Operation(summary = "获取首页查询数据")
     @Parameter(name = "statisticsQueryParam", description = "统计查询参数", required = true)

@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -20,10 +20,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,消息模板聚合管理")
 @RequestMapping("/manager/setting/messageTemplate")
+@RequiredArgsConstructor
 public class MessageTemplateManagerController {
 
-    @Autowired
-    private NoticeMessageService noticeMessageService;
+    /** 消息通知模板服务 */
+    private final NoticeMessageService noticeMessageService;
 
     @Operation(summary = "消息模板分页（聚合站内信、短信与微信模板）")
     @Parameter(name = "type", description = "模板受众类型: MEMBER/STORE/PLATFORM", required = false)

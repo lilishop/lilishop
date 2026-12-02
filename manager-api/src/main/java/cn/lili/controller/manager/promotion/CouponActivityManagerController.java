@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -29,10 +29,11 @@ import java.util.Collections;
 @RestController
 @Tag(name = "管理端,优惠券活动接口")
 @RequestMapping("/manager/promotion/couponActivity")
+@RequiredArgsConstructor
 public class CouponActivityManagerController {
 
-    @Autowired
-    private CouponActivityService couponActivityService;
+    /** 优惠券活动服务 */
+    private final CouponActivityService couponActivityService;
 
     @Operation(description = "获取优惠券活动分页")
     @Parameter(name = "page", description = "分页参数", required = true)

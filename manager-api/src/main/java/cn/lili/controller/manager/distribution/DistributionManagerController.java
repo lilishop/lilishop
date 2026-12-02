@@ -21,7 +21,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -36,10 +36,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "管理端,分销员管理接口")
 @RequestMapping("/manager/distribution/distribution")
+@RequiredArgsConstructor
 public class DistributionManagerController {
 
-    @Autowired
-    private DistributionService distributionService;
+    /** 分销员服务 */
+    private final DistributionService distributionService;
 
     @Operation(summary = "分页获取")
     @GetMapping("/getByPage")

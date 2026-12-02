@@ -13,7 +13,7 @@ import cn.lili.modules.order.aftersale.service.AfterSaleService;
 import cn.lili.modules.store.entity.dto.StoreAfterSaleAddressDTO;
 import cn.lili.modules.system.entity.vo.Traces;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,13 +32,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/manager/order/afterSale")
 @Tag(name = "管理端,售后接口")
+@RequiredArgsConstructor
 public class AfterSaleManagerController {
 
-    /**
-     * 售后
-     */
-    @Autowired
-    private AfterSaleService afterSaleService;
+    /** 售后服务 */
+    private final AfterSaleService afterSaleService;
 
     @Operation(summary = "分页获取售后服务")
     @Parameter(name = "searchParams", description = "售后查询参数")

@@ -8,8 +8,8 @@ import cn.lili.modules.permission.service.SystemLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;  
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,9 +25,11 @@ import java.util.List;
 @RestController
 @Tag(name = "日志管理接口")
 @RequestMapping("/manager/setting/log")
+@RequiredArgsConstructor
 public class LogManagerController {
-    @Autowired
-    private SystemLogService systemLogService;
+
+    /** 系统日志服务 */
+    private final SystemLogService systemLogService;
 
     @Operation(summary = "分页获取全部")
     @Parameter(name = "type", description = "日志类型", required = false)

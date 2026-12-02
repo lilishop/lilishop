@@ -13,7 +13,7 @@ import cn.lili.modules.goods.service.GoodsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,19 +31,14 @@ import java.util.List;
 @Tag(name = "管理端,商品分类接口")
 @RequestMapping("/manager/goods/category")
 @CacheConfig(cacheNames = "category")
+@RequiredArgsConstructor
 public class CategoryManagerController {
 
-    /**
-     * 分类
-     */
-    @Autowired
-    private CategoryService categoryService;
+    /** 商品分类服务 */
+    private final CategoryService categoryService;
 
-    /**
-     * 商品
-     */
-    @Autowired
-    private GoodsService goodsService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
 
     @Operation(summary = "查询某分类下的全部子分类列表")
     @Parameter(description = "父id，顶级为0", required = true)

@@ -11,7 +11,7 @@ import cn.lili.modules.verification.service.VerificationSourceService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Parameter;
 
@@ -27,13 +27,14 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,验证码资源维护接口")
 @RequestMapping("/manager/other/verificationSource")
+@RequiredArgsConstructor
 public class VerificationSourceController {
 
-    @Autowired
-    private VerificationSourceService verificationSourceService;
+    /** 验证码资源服务 */
+    private final VerificationSourceService verificationSourceService;
 
-    @Autowired
-    private VerificationService verificationService;
+    /** 验证码校验服务 */
+    private final VerificationService verificationService;
 
     @GetMapping("/{id}")
     @Operation(summary = "查看验证码资源维护详情")

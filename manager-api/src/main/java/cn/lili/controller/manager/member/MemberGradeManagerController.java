@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,18 +36,19 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户等级接口")
 @RequestMapping("/manager/member/memberGrade")
+@RequiredArgsConstructor
 public class MemberGradeManagerController {
 
-    @Autowired
-    private MemberGradeService memberGradeService;
-    @Autowired
-    private MemberBenefitService memberBenefitService;
-    @Autowired
-    private MemberExperienceService memberExperienceService;
-    @Autowired
-    private MemberShareLogService memberShareLogService;
-    @Autowired
-    private MemberShareRegisterService memberShareRegisterService;
+    /** 客户等级服务 */
+    private final MemberGradeService memberGradeService;
+    /** 客户权益服务 */
+    private final MemberBenefitService memberBenefitService;
+    /** 客户经验值服务 */
+    private final MemberExperienceService memberExperienceService;
+    /** 客户分享记录服务 */
+    private final MemberShareLogService memberShareLogService;
+    /** 客户分享注册奖励服务 */
+    private final MemberShareRegisterService memberShareRegisterService;
 
     @Operation(description = "通过id获取客户等级详情（含关联客户权益列表）")
     @Parameter(name = "id", description = "客户等级ID", required = true)

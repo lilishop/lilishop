@@ -17,7 +17,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -31,11 +31,14 @@ import java.util.Arrays;
 @RestController
 @Tag(name = "管理端,平台拼团接口")
 @RequestMapping("/manager/promotion/pintuan")
+@RequiredArgsConstructor
 public class PintuanManagerController {
-    @Autowired
-    private PintuanService pintuanService;
-    @Autowired
-    private PromotionGoodsService promotionGoodsService;
+
+    /** 拼团活动服务 */
+    private final PintuanService pintuanService;
+
+    /** 促销商品服务 */
+    private final PromotionGoodsService promotionGoodsService;
 
     @Operation(summary = "通过id获取")
     @Parameter(name = "id", description = "拼团活动ID", required = true)

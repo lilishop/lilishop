@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,10 +36,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @Tag(name = "管理端,礼品卡接口")
 @RequestMapping("/manager/promotion/giftCardCash")
+@RequiredArgsConstructor
 public class GiftCardCashManagerController {
 
-    @Autowired
-    private GiftCardCashService giftCardCashService;
+    /** 现金礼品卡服务 */
+    private final GiftCardCashService giftCardCashService;
 
     @Operation(description = "新建礼品卡活动")
     @PostMapping(value = "/activity", consumes = MediaType.APPLICATION_JSON_VALUE)

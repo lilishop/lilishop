@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,9 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,服务订阅消息接口")
 @RequestMapping("/manager/message/serviceNotice")
+@RequiredArgsConstructor
 public class ServiceNoticeManagerController {
-    @Autowired
-    private ServiceNoticeService serviceNoticeService;
+
+    /** 服务订阅消息服务 */
+    private final ServiceNoticeService serviceNoticeService;
 
     @Operation(summary = "查看服务订阅消息详情")
     @Parameter(name = "id", description = "服务订阅消息ID", required = true)

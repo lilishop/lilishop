@@ -24,7 +24,7 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -36,22 +36,23 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,分销V2设置接口")
 @RequestMapping("/manager/distribution/setting/v2")
+@RequiredArgsConstructor
 public class DistributionSettingV2ManagerController {
 
-    @Autowired
-    private SettingService settingService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
-    @Autowired
-    private DistributionFeaturedGoodsService distributionFeaturedGoodsService;
+    /** 分销精选商品服务 */
+    private final DistributionFeaturedGoodsService distributionFeaturedGoodsService;
 
-    @Autowired
-    private DistributionPromotionPosterSettingSupport distributionPromotionPosterSettingSupport;
+    /** 分销推广海报设置支持组件 */
+    private final DistributionPromotionPosterSettingSupport distributionPromotionPosterSettingSupport;
 
-    @Autowired
-    private DistributionInviteCardSettingSupport distributionInviteCardSettingSupport;
+    /** 分销邀请卡设置支持组件 */
+    private final DistributionInviteCardSettingSupport distributionInviteCardSettingSupport;
 
-    @Autowired
-    private DistributionRecruitService distributionRecruitService;
+    /** 分销招募服务 */
+    private final DistributionRecruitService distributionRecruitService;
 
     @Operation(summary = "获取分销招募设置")
     @GetMapping("/recruit")

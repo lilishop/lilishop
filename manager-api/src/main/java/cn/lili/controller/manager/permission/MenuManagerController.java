@@ -10,8 +10,8 @@ import cn.lili.modules.permission.service.MenuService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,10 +27,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,菜单管理接口")
 @RequestMapping("/manager/permission/menu")
+@RequiredArgsConstructor
 public class MenuManagerController {
 
-    @Autowired
-    private MenuService menuService;
+    /** 平台菜单服务 */
+    private final MenuService menuService;
 
     @Operation(description = "搜索菜单")
     @Parameter(name = "searchParams", description = "查询参数")

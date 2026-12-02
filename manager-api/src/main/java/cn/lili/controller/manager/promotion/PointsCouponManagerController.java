@@ -9,7 +9,7 @@ import cn.lili.modules.promotion.service.PointsCouponService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,积分兑券")
 @RequestMapping("/manager/promotion/pointsGoods/coupons")
+@RequiredArgsConstructor
 public class PointsCouponManagerController {
-    @Autowired
-    private PointsCouponService service;
+
+    /** 积分兑券服务 */
+    private final PointsCouponService service;
 
     @Operation(summary = "分页查询积分兑券活动", description = "查询管理端活动配置，包含上下架状态和库存")
     @GetMapping

@@ -15,7 +15,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,12 +30,14 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "管理端,商家结算单接口")
 @RequestMapping("/manager/order/bill")
+@RequiredArgsConstructor
 public class BillManagerController {
-    @Autowired
-    private BillService billService;
 
-    @Autowired
-    private StoreFlowService storeFlowService;
+    /** 商家结算单服务 */
+    private final BillService billService;
+
+    /** 店铺流水服务 */
+    private final StoreFlowService storeFlowService;
 
     @Operation(summary = "通过id获取结算单")
     @Parameter(name = "id", description = "结算单ID", required = true)

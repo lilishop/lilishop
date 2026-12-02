@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -26,10 +26,11 @@ import java.util.Collections;
 @RestController
 @Tag(name = "管理端,满额活动接口")
 @RequestMapping("/manager/promotion/fullDiscount")
+@RequiredArgsConstructor
 public class FullDiscountManagerController {
 
-    @Autowired
-    private FullDiscountService fullDiscountService;
+    /** 满额活动服务 */
+    private final FullDiscountService fullDiscountService;
 
     @Operation(description = "获取满优惠列表")
     @Parameter(name = "searchParams", description = "查询参数", required = true)

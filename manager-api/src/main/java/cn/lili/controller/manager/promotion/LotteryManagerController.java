@@ -10,7 +10,7 @@ import cn.lili.modules.promotion.service.LotteryClaimService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -22,11 +22,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,抽奖活动")
 @RequestMapping("/manager/promotion/lottery")
+@RequiredArgsConstructor
 public class LotteryManagerController {
-    @Autowired
-    private LotteryService service;
-    @Autowired
-    private LotteryClaimService claimService;
+
+    /** 抽奖活动服务 */
+    private final LotteryService service;
+
+    /** 抽奖中奖核销服务 */
+    private final LotteryClaimService claimService;
 
     /**
      * 分页查询所有状态的抽奖活动，包含奖池配置、累计库存及已发放份数，供管理和只读详情使用。

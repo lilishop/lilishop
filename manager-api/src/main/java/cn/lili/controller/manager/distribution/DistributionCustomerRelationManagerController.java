@@ -12,7 +12,7 @@ import cn.lili.modules.distribution.service.DistributionCustomerRelationService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,10 +26,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,分销客户关系接口")
 @RequestMapping("/manager/distribution/customerRelation")
+@RequiredArgsConstructor
 public class DistributionCustomerRelationManagerController {
 
-    @Autowired
-    private DistributionCustomerRelationService customerRelationService;
+    /** 分销客户关系服务 */
+    private final DistributionCustomerRelationService customerRelationService;
 
     @Operation(summary = "客户关系分页")
     @GetMapping

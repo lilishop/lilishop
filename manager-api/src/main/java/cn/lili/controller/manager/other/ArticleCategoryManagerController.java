@@ -8,8 +8,8 @@ import cn.lili.modules.page.service.ArticleCategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -25,13 +25,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,文章分类管理接口")
 @RequestMapping("/manager/other/articleCategory")
+@RequiredArgsConstructor
 public class ArticleCategoryManagerController {
 
-    /**
-     * 文章分类
-     */
-    @Autowired
-    private ArticleCategoryService articleCategoryService;
+    /** 文章分类服务 */
+    private final ArticleCategoryService articleCategoryService;
 
     @Operation(summary = "查询分类列表")
     @GetMapping("/all-children")

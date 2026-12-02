@@ -17,7 +17,7 @@ import cn.lili.modules.wechat.service.WechatOrderSyncJournal;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -29,13 +29,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/manager/order/order/wechat")
 @Tag(name = "管理端,小程序订单同步")
+@RequiredArgsConstructor
 public class WechatOrderManagerController {
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private WechatOrderSyncJournal journal;
-    @Autowired
-    private WechatMPService wechatService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 微信订单同步日志组件 */
+    private final WechatOrderSyncJournal journal;
+    /** 微信小程序服务 */
+    private final WechatMPService wechatService;
 
     /** 复用订单分页，在服务端强制小程序微信支付范围并批量回填上报状态。 */
     @GetMapping

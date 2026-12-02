@@ -9,7 +9,7 @@ import cn.lili.modules.distribution.entity.vos.DistributionGoodsVO;
 import cn.lili.modules.distribution.service.DistributionGoodsService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -25,10 +25,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,分销商品管理接口")
 @RequestMapping("/manager/distribution/goods")
+@RequiredArgsConstructor
 public class DistributionGoodsManagerController {
 
-    @Autowired
-    private DistributionGoodsService distributionGoodsService;
+    /** 分销商品服务 */
+    private final DistributionGoodsService distributionGoodsService;
 
     @GetMapping("/getByPage")
     @Operation(description = "分页获取")

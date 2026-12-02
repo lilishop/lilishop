@@ -8,7 +8,7 @@ import cn.lili.modules.distribution.service.DistributionGradeHistoryService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,10 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "管理端,分销等级变更历史接口")
 @RequestMapping("/manager/distribution/gradeHistory")
+@RequiredArgsConstructor
 public class DistributionGradeHistoryManagerController {
 
-    @Autowired
-    private DistributionGradeHistoryService gradeHistoryService;
+    /** 分销等级变更历史服务 */
+    private final DistributionGradeHistoryService gradeHistoryService;
 
     @Operation(summary = "等级变更历史分页")
     @GetMapping

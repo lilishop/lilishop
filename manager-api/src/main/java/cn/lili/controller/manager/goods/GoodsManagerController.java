@@ -14,6 +14,7 @@ import cn.lili.modules.goods.entity.enums.GoodsAuthEnum;
 import cn.lili.modules.goods.entity.enums.GoodsStatusEnum;
 import cn.lili.modules.goods.entity.vos.GoodsNumVO;
 import cn.lili.modules.goods.entity.vos.GoodsVO;
+import cn.lili.modules.goods.service.GoodsArrivalNoticeService;
 import cn.lili.modules.goods.service.GoodsService;
 import cn.lili.modules.goods.service.GoodsSkuService;
 import cn.lili.modules.goods.service.GoodsSearchParamService;
@@ -27,7 +28,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,17 +44,17 @@ import java.util.List;
 @Validated
 @Tag(name = "管理端,商品管理接口")
 @RequestMapping("/manager/goods/goods")
+@RequiredArgsConstructor
 public class GoodsManagerController {
 
-    @Autowired
-    private GoodsService goodsService;
-    @Autowired
-    private GoodsSkuService goodsSkuService;
-    @Autowired
-    private GoodsSearchParamService goodsSearchParamService;
-
-    @Autowired
-    private cn.lili.modules.goods.service.GoodsArrivalNoticeService arrivalNoticeService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
+    /** 商品SKU服务 */
+    private final GoodsSkuService goodsSkuService;
+    /** 商品搜索参数服务 */
+    private final GoodsSearchParamService goodsSearchParamService;
+    /** 商品到货提醒服务 */
+    private final GoodsArrivalNoticeService arrivalNoticeService;
 
     /**
      * 后台主动增加普通SKU库存，与商家入口共用库存服务及到货事件规则。

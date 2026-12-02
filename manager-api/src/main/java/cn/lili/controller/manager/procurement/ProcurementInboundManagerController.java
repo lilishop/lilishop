@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,12 +30,13 @@ import java.util.List;
 @Tag(name = "管理端,采购入库接口")
 @RestController
 @RequestMapping("/manager/procurement/inbound")
+@RequiredArgsConstructor
 public class ProcurementInboundManagerController {
 
-    @Autowired
-    private ProcurementInboundService procurementInboundService;
-    @Autowired
-    private ProcurementInboundItemService procurementInboundItemService;
+    /** 采购入库单服务 */
+    private final ProcurementInboundService procurementInboundService;
+    /** 采购入库单明细服务 */
+    private final ProcurementInboundItemService procurementInboundItemService;
 
     @Operation(summary = "入库单分页")
     @GetMapping

@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -25,9 +25,11 @@ import jakarta.validation.Valid;
 @RestController
 @Tag(name = "管理端,app版本控制器")
 @RequestMapping("/manager/other/appVersion")
+@RequiredArgsConstructor
 public class AppVersionManagerController {
-    @Autowired
-    private AppVersionService appVersionService;
+
+    /** APP版本服务 */
+    private final AppVersionService appVersionService;
 
 
     @Operation(summary = "查询app升级消息")

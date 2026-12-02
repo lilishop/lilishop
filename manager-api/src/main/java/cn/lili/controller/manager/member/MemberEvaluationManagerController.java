@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.constraints.NotNull;
@@ -26,9 +26,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "管理端,客户商品评价接口")
 @RequestMapping("/manager/member/evaluation")
+@RequiredArgsConstructor
 public class MemberEvaluationManagerController {
-    @Autowired
-    private MemberEvaluationService memberEvaluationService;
+
+    /** 客户商品评价服务 */
+    private final MemberEvaluationService memberEvaluationService;
 
     @PreventDuplicateSubmissions
     @Operation(description = "通过id获取评论")

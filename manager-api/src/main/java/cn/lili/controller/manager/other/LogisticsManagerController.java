@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -25,9 +25,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "管理端,物流公司接口")
 @RequestMapping("/manager/other/logistics")
+@RequiredArgsConstructor
 public class LogisticsManagerController {
-    @Autowired
-    private LogisticsService logisticsService;
+
+    /** 物流公司服务 */
+    private final LogisticsService logisticsService;
 
     @Operation(summary = "通过id获取物流公司")
     @GetMapping("/{id}")

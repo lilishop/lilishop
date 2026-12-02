@@ -9,16 +9,17 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "管理端,微信视频号商品接口")
 @RequestMapping("/manager/wxchannels/goods")
+@RequiredArgsConstructor
 public class WxChannelGoodsManagerController {
 
-    @Autowired
-    private WxChannelGoodsService wxChannelGoodsService;
+    /** 微信视频号商品服务 */
+    private final WxChannelGoodsService wxChannelGoodsService;
 
     @GetMapping
     @Operation(summary = "分页获取视频号商品")

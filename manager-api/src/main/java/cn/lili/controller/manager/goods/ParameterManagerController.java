@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -26,13 +26,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,商品参数管理接口")
 @RequestMapping("/manager/goods/parameters")
+@RequiredArgsConstructor
 public class ParameterManagerController {
 
-    @Autowired
-    private ParametersService parametersService;
+    /** 商品参数服务 */
+    private final ParametersService parametersService;
 
-    @Autowired
-    private CategoryParameterService categoryParameterService;
+    /** 分类参数关联服务 */
+    private final CategoryParameterService categoryParameterService;
 
     @Operation(summary = "商品参数分页列表")
     @Parameter(name = "pageVo", description = "分页参数")

@@ -8,7 +8,7 @@ import cn.lili.modules.distribution.service.DistributionRecruitService;
 import cn.lili.modules.system.entity.dto.DistributionRecruitSetting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -20,10 +20,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,分销招募接口")
 @RequestMapping("/manager/distribution/recruit")
+@RequiredArgsConstructor
 public class DistributionRecruitManagerController {
 
-    @Autowired
-    private DistributionRecruitService recruitService;
+    /** 分销招募服务 */
+    private final DistributionRecruitService recruitService;
 
     @Operation(summary = "获取当前分销招募设置")
     @GetMapping("/plan/current")

@@ -9,7 +9,7 @@ import cn.lili.modules.system.service.SettingConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,系统设置接口")
 @RequestMapping("/manager/setting/setting")
+@RequiredArgsConstructor
 public class SettingManagerController {
-    @Autowired
-    private SettingConfigService settingConfigService;
+
+    /** 系统配置服务 */
+    private final SettingConfigService settingConfigService;
 
     @DemoSite
     @SystemLogPoint(description = "更新系统配置", customerLog = "'配置项: [' + #key + ']'")

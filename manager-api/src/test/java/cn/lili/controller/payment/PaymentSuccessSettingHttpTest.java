@@ -62,8 +62,7 @@ class PaymentSuccessSettingHttpTest {
                 mock(CategoryMapper.class), stores, mock(PageDataMapper.class),
                 mock(CouponActivityMapper.class), mock(SkuPromotionQuerySupport.class), mock(ArticleMapper.class));
         var service = new SettingConfigServiceImpl(storage, null, null, mock(Cache.class), null, null, rules);
-        var controller = new SettingManagerController();
-        ReflectionTestUtils.setField(controller, "settingConfigService", service);
+        var controller = new SettingManagerController(service);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalControllerExceptionHandler()).build();
     }

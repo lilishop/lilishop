@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,10 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "管理端,发票记录接口")
 @RequestMapping("/manager/trade/receipt")
+@RequiredArgsConstructor
 public class ReceiptManagerController {
 
-    @Autowired
-    private ReceiptService receiptService;
+    /** 发票服务 */
+    private final ReceiptService receiptService;
 
 
     @Operation(description = "获取发票分页信息")

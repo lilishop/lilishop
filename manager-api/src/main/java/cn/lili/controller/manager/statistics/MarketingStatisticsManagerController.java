@@ -8,7 +8,7 @@ import cn.lili.modules.statistics.service.MarketingStatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,10 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "管理端,营销概况接口")
 @RestController
 @RequestMapping("/manager/statistics/marketing")
+@RequiredArgsConstructor
 public class MarketingStatisticsManagerController {
 
-    @Autowired
-    private MarketingStatisticsService marketingStatisticsService;
+    /** 营销统计服务 */
+    private final MarketingStatisticsService marketingStatisticsService;
 
     @Operation(summary = "营销概况")
     @Parameter(name = "statisticsQueryParam", description = "统计查询参数")

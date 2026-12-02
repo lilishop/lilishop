@@ -10,7 +10,7 @@ import cn.lili.modules.search.service.HotWordsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.Data;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +30,14 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,热词管理")
 @RequestMapping("/manager/hotwords/hotwords")
+@RequiredArgsConstructor
 public class HotWordsManagerController {
 
-    @Autowired
-    private HotWordsService hotWordsService;
+    /** 热词服务 */
+    private final HotWordsService hotWordsService;
 
-
-    @Autowired
-    private HotWordsHistoryService hotWordsHistoryService;
+    /** 历史热词服务 */
+    private final HotWordsHistoryService hotWordsHistoryService;
 
     @Operation(summary = "获取热词")
     @GetMapping

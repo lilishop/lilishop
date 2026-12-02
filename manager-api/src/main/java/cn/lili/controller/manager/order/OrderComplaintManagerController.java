@@ -19,7 +19,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -32,19 +32,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,交易投诉接口")
 @RequestMapping("/manager/order/complain")
+@RequiredArgsConstructor
 public class OrderComplaintManagerController {
 
-    /**
-     * 交易投诉
-     */
-    @Autowired
-    private OrderComplaintService orderComplaintService;
+    /** 交易投诉服务 */
+    private final OrderComplaintService orderComplaintService;
 
-    /**
-     * 交易投诉沟通
-     */
-    @Autowired
-    private OrderComplaintCommunicationService orderComplaintCommunicationService;
+    /** 交易投诉沟通服务 */
+    private final OrderComplaintCommunicationService orderComplaintCommunicationService;
 
     @Operation(description = "通过id获取")
     @Parameter(name = "id", description = "投诉单ID", required = true)

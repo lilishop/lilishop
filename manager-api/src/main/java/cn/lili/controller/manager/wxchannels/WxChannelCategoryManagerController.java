@@ -12,7 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,10 +20,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,微信视频号类目接口")
 @RequestMapping("/manager/wxchannels/category")
+@RequiredArgsConstructor
 public class WxChannelCategoryManagerController {
 
-    @Autowired
-    private WxChannelCategoryService wxChannelCategoryService;
+    /** 微信视频号类目服务 */
+    private final WxChannelCategoryService wxChannelCategoryService;
 
     @GetMapping
     @Operation(summary = "分页获取类目申请")

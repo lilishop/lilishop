@@ -15,9 +15,9 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;  
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.EnumUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -34,9 +34,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户站内信管理接口")
 @RequestMapping("/manager/setting/noticeMessage")
+@RequiredArgsConstructor
 public class NoticeMessageManagerController {
-    @Autowired
-    private NoticeMessageService noticeMessageService;
+
+    /** 客户站内信模板服务 */
+    private final NoticeMessageService noticeMessageService;
 
     @Operation(summary = "消息模板分页")
     @Parameter(name = "type", description = "消息类型", required = false)

@@ -11,7 +11,7 @@ import cn.lili.modules.wallet.service.MemberWalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Tag(name = "管理端,预存款接口")
 @RequestMapping("/manager/wallet/wallet")
+@RequiredArgsConstructor
 public class MemberWalletManagerController {
-    @Autowired
-    private MemberWalletService memberWalletService;
+
+    /** 客户预存款服务 */
+    private final MemberWalletService memberWalletService;
 
     @GetMapping
     @Operation(summary = "查询客户预存款余额")

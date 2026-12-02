@@ -20,7 +20,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -35,23 +35,17 @@ import java.util.List;
 @Tag(name = "管理端,店铺管理接口")
 @RestController
 @RequestMapping("/manager/store/store")
+@RequiredArgsConstructor
 public class StoreManagerController {
 
-    /**
-     * 店铺
-     */
-    @Autowired
-    private StoreService storeService;
-    /**
-     * 店铺详情
-     */
-    @Autowired
-    private StoreDetailService storeDetailService;
-    /**
-     * 店员
-     */
-    @Autowired
-    private ClerkService clerkService;
+    /** 店铺服务 */
+    private final StoreService storeService;
+
+    /** 店铺详情服务 */
+    private final StoreDetailService storeDetailService;
+
+    /** 店员服务 */
+    private final ClerkService clerkService;
 
     @Operation(summary = "获取店铺分页列表")
     @GetMapping("/all")

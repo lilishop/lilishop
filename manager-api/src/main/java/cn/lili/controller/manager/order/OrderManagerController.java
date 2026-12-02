@@ -17,7 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,15 +35,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/manager/order/order")
 @Tag(name = "管理端,订单API")
+@RequiredArgsConstructor
 public class  OrderManagerController {
 
-    /**
-     * 订单
-     */
-    @Autowired
-    private OrderService orderService;
-    @Autowired
-    private OrderPriceService orderPriceService;
+    /** 订单服务 */
+    private final OrderService orderService;
+    /** 订单价格服务 */
+    private final OrderPriceService orderPriceService;
 
 
     @Operation(summary = "查询订单列表分页")

@@ -8,8 +8,6 @@ import cn.lili.modules.promotion.entity.dos.MemberCoupon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,7 +21,6 @@ import java.util.List;
  * @author chc
  * @since 2022/6/2114:46
  */
-@Slf4j
 @Validated
 @RestController
 @Tag(name = "直播流接口")
@@ -31,8 +28,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LivePollingManagerController {
 
-    @Autowired
-    private LivePollingDataCacheService livePollingDataCacheService;
+    /** 直播轮询数据缓存服务 */
+    private final LivePollingDataCacheService livePollingDataCacheService;
 
 
     @Operation(summary = "获取直播轮询聚合数据")

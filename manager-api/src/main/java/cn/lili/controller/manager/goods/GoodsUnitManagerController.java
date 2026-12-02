@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -27,10 +27,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,商品计量单位接口")
 @RequestMapping("/manager/goods/goodsUnit")
+@RequiredArgsConstructor
 public class GoodsUnitManagerController {
 
-    @Autowired
-    private GoodsUnitService goodsUnitService;
+    /** 商品计量单位服务 */
+    private final GoodsUnitService goodsUnitService;
 
 
     @Operation(summary = "分页获取商品计量单位")

@@ -10,8 +10,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -24,10 +24,11 @@ import jakarta.validation.constraints.NotNull;
 @RestController
 @Tag(name = "管理端,自定义分词接口")
 @RequestMapping("/manager/other/customWords")
+@RequiredArgsConstructor
 public class CustomWordsController {
 
-    @Autowired
-    private CustomWordsService customWordsService;
+    /** 自定义分词服务 */
+    private final CustomWordsService customWordsService;
 
     @Operation(summary = "添加自定义分词")
     @PostMapping

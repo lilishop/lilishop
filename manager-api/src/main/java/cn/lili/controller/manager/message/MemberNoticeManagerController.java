@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,9 +25,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户站内信管理API")
 @RequestMapping("/manager/message/memberNotice")
+@RequiredArgsConstructor
 public class MemberNoticeManagerController {
-    @Autowired
-    private MemberNoticeService memberNoticeService;
+
+    /** 客户站内信服务 */
+    private final MemberNoticeService memberNoticeService;
 
     @Operation(summary = "获取详情")
     @Parameter(name = "id", description = "客户站内信ID", required = true)

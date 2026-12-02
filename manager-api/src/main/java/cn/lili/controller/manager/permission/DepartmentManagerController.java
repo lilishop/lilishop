@@ -9,7 +9,7 @@ import cn.lili.modules.permission.service.DepartmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,9 +25,11 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,部门管理接口")
 @RequestMapping("/manager/permission/department")
+@RequiredArgsConstructor
 public class DepartmentManagerController {
-    @Autowired
-    private DepartmentService departmentService;
+
+    /** 部门服务 */
+    private final DepartmentService departmentService;
 
     @Operation(description = "查看部门详情")
     @Parameter(name = "id", description = "部门ID", required = true)

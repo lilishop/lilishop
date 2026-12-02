@@ -9,16 +9,17 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "管理端,微信视频号退单接口")
 @RequestMapping("/manager/wxchannels/refund")
+@RequiredArgsConstructor
 public class WxChannelRefundManagerController {
 
-    @Autowired
-    private WxChannelRefundService wxChannelRefundService;
+    /** 微信视频号退单服务 */
+    private final WxChannelRefundService wxChannelRefundService;
 
     @GetMapping
     @Operation(summary = "分页获取视频号退单")

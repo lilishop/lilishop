@@ -11,7 +11,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,9 +30,11 @@ import java.nio.file.StandardOpenOption;
 @RestController
 @Tag(name = "管理端,微信消息接口")
 @RequestMapping("/manager/wechat/wechatMessage")
+@RequiredArgsConstructor
 public class WechatMessageManageController {
-    @Autowired
-    private WechatMessageService wechatMessageService;
+
+    /** 微信消息模板服务 */
+    private final WechatMessageService wechatMessageService;
 
 
     @GetMapping("/init")

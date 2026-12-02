@@ -20,7 +20,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,16 +41,17 @@ import java.util.stream.Collectors;
 @RestController
 @Tag(name = "管理端,商品分组接口")
 @RequestMapping("/manager/goods/goodsGroup")
+@RequiredArgsConstructor
 public class GoodsGroupManagerController {
 
-    @Autowired
-    private GoodsGroupService goodsGroupService;
+    /** 商品分组服务 */
+    private final GoodsGroupService goodsGroupService;
 
-    @Autowired
-    private GoodsGroupGoodsService goodsGroupGoodsService;
+    /** 商品分组关联服务 */
+    private final GoodsGroupGoodsService goodsGroupGoodsService;
 
-    @Autowired
-    private GoodsService goodsService;
+    /** 商品服务 */
+    private final GoodsService goodsService;
 
     /**
      * 通过ID获取商品分组。

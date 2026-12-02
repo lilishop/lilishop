@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,13 +21,14 @@ import java.util.List;
 @RestController
 @Tag(name = "管理端,客户分组接口")
 @RequestMapping("/manager/member/memberGroup")
+@RequiredArgsConstructor
 public class MemberGroupManagerController {
 
-    @Autowired
-    private MemberGroupService memberGroupService;
+    /** 客户分组服务 */
+    private final MemberGroupService memberGroupService;
 
-    @Autowired
-    private MemberGroupUserService memberGroupUserService;
+    /** 客户分组关联用户服务 */
+    private final MemberGroupUserService memberGroupUserService;
 
     @Operation(description = "通过id获取客户分组")
     @Parameter(name = "id", description = "客户分组ID", required = true)

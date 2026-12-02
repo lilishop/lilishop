@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "管理端,余额提现记录接口")
 @RequestMapping("/manager/wallet/withdrawApply")
+@RequiredArgsConstructor
 public class MemberWithdrawApplyManagerController {
-    @Autowired
-    private MemberWithdrawApplyService memberWithdrawApplyService;
+
+    /** 客户余额提现申请服务 */
+    private final MemberWithdrawApplyService memberWithdrawApplyService;
 
 
     @Operation(summary = "分页获取提现记录")

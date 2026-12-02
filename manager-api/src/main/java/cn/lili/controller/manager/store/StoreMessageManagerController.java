@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,10 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Tag(name = "管理端,店铺消息管理接口")
 @RequestMapping("/manager/other/storeMessage")
+@RequiredArgsConstructor
 public class StoreMessageManagerController {
 
-    @Autowired
-    private StoreMessageService storeMessageService;
+    /** 店铺消息服务 */
+    private final StoreMessageService storeMessageService;
 
     @GetMapping
     @Operation(summary = "多条件分页获取")

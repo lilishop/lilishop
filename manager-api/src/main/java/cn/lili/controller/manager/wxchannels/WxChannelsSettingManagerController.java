@@ -9,16 +9,17 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wxchannels.entity.dto.WxChannelsSetting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "管理端,微信视频号设置接口")
 @RequestMapping("/manager/wxchannels/setting")
+@RequiredArgsConstructor
 public class WxChannelsSettingManagerController {
 
-    @Autowired
-    private SettingService settingService;
+    /** 系统设置服务 */
+    private final SettingService settingService;
 
     @GetMapping
     @Operation(summary = "获取视频号小店配置")

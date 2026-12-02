@@ -13,7 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -27,11 +27,14 @@ import java.util.Collections;
 @RestController
 @Tag(name = "管理端,秒杀活动接口")
 @RequestMapping("/manager/promotion/seckill")
+@RequiredArgsConstructor
 public class SeckillManagerController {
-    @Autowired
-    private SeckillService seckillService;
-    @Autowired
-    private SeckillApplyService seckillApplyService;
+
+    /** 秒杀活动服务 */
+    private final SeckillService seckillService;
+
+    /** 秒杀活动申请服务 */
+    private final SeckillApplyService seckillApplyService;
 
 
     @Operation(summary = "初始化秒杀活动(初始化方法，默认初始化30天内的活动）")

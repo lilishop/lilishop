@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,12 +33,13 @@ import java.util.List;
 @Tag(name = "管理端,盘点单接口")
 @RestController
 @RequestMapping("/manager/procurement/inventory-count")
+@RequiredArgsConstructor
 public class InventoryCountManagerController {
 
-    @Autowired
-    private InventoryCountService inventoryCountService;
-    @Autowired
-    private InventoryCountItemService inventoryCountItemService;
+    /** 盘点单服务 */
+    private final InventoryCountService inventoryCountService;
+    /** 盘点单明细服务 */
+    private final InventoryCountItemService inventoryCountItemService;
 
     @Operation(summary = "盘点单分页列表")
     @GetMapping("/page")
