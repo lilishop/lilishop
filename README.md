@@ -5,6 +5,7 @@
   <p>
     <a href="https://github.com/lilishop/lilishop"><img src="https://img.shields.io/github/stars/lilishop/lilishop.svg?style=social&logo=github" alt="GitHub Stars" /></a>
     <a href="https://gitee.com/beijing_hongye_huicheng/lilishop"><img src="https://gitee.com/beijing_hongye_huicheng/lilishop/badge/star.svg?theme=dark" alt="Gitee Stars" /></a>
+    <a href="https://github.com/lilishop/lilishop/actions/workflows/ci.yml"><img src="https://github.com/lilishop/lilishop/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License" /></a>
     <a href="https://openjdk.org/projects/jdk/21/"><img src="https://img.shields.io/badge/Java-21-orange.svg" alt="Java 21" /></a>
     <a href="https://spring.io/projects/spring-boot"><img src="https://img.shields.io/badge/Spring%20Boot-4.0.5-brightgreen.svg" alt="Spring Boot 4.0.5" /></a>
@@ -126,8 +127,7 @@ lilishop
 ├── buyer-api/                # 【买家端 API 服务】面向 PC / H5 / 小程序 / APP 的接口层
 ├── manager-api/              # 【平台管理端 & 商家店铺端 API 服务】面向运营后台与商家后台的接口层
 ├── im-api/                   # 【在线客服 API 服务】面向 IM Web 与移动端的即时通讯服务
-├── DB/                       # 数据库初始化 SQL 脚本
-└── update-sql/               # 历次版本增量升级 SQL 脚本
+├── DB/                       # 数据库初始化脚本与增量升级 SQL（含 DB/update-sql/）
 ```
 
 ---
