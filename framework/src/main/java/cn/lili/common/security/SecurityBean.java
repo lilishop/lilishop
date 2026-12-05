@@ -1,7 +1,11 @@
 package cn.lili.common.security;
 
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.lili.common.properties.CorsProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -12,15 +16,19 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * SecurityBean
  *
  * @author Chopper
  * @version v1.0
- * 2020-11-14 15:03
+ * @since 2020-11-14 15:03
  */
+@Slf4j
 @Configuration
+@EnableConfigurationProperties(CorsProperties.class)
 public class SecurityBean {
 
     @Bean
@@ -30,6 +38,8 @@ public class SecurityBean {
 
     /**
      * JWT 认证不依赖 Spring Security 默认内存用户，提供占位 Bean 避免自动生成随机密码。
+     *
+     * @return 占位用户加载服务
      */
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -41,19 +51,45 @@ public class SecurityBean {
     }
 
     /**
-     * 定义跨域配置
+     * 定义跨域配置（基于 {@link CorsProperties} 白名单，默认仅放行本地开发来源）。
      *
-     * @return bean
+     * @param corsProperties 跨域安全配置属性
+     * @return 跨域配置源 Bean
      */
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(CorsProperties corsProperties) {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowCredentials(true);
-        config.setAllowedOriginPatterns(Collections.singletonList(CorsConfiguration.ALL));
-        config.addAllowedHeader(CorsConfiguration.ALL);
-        config.addAllowedMethod(CorsConfiguration.ALL);
+        List<String> origins = sanitizeList(corsProperties.getAllowedOriginPatterns());
+        List<String> methods = sanitizeList(corsProperties.getAllowedMethods());
+        List<String> headers = sanitizeList(corsProperties.getAllowedHeaders());
+
+        if (corsProperties.isAllowCredentials() && origins.contains(CorsConfiguration.ALL)) {
+            log.warn("检测到 lili.security.cors.allowed-origin-patterns 包含通配符 '*' 且 allowCredentials=true，生产环境请收敛为具体域名白名单");
+        }
+
+        config.setAllowCredentials(corsProperties.isAllowCredentials());
+        config.setAllowedOriginPatterns(origins);
+        config.setAllowedMethods(methods);
+        config.setAllowedHeaders(headers);
+        config.setMaxAge(corsProperties.getMaxAge());
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /**
+     * 过滤配置列表中的空白项并去除首尾空格。
+     *
+     * @param items 原始配置列表
+     * @return 清洗后的非空配置列表
+     */
+    private List<String> sanitizeList(List<String> items) {
+        if (items == null || items.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return items.stream()
+                .filter(CharSequenceUtil::isNotBlank)
+                .map(String::trim)
+                .collect(Collectors.toList());
     }
 }

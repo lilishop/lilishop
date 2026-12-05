@@ -122,4 +122,25 @@ class WebSocketServerPictureValidationTest {
         verify(imMessageService).save(any(ImMessage.class));
         verify(imTalkService).updateLastTalkMessage(eq("1001"), eq("https://im-bucket.oss.com/valid.png"), any(), eq(MessageTypeEnum.PICTURE.name()));
     }
+
+    @Test
+    @DisplayName("无效令牌建连、断开与操作指令均不抛空指针且主动关闭未鉴权会话")
+    void invalidToken_handlesOpenCloseAndOperationWithoutNpe() throws Exception {
+        userContextMock.when(() -> UserContext.getAuthUser(cache, "bad-token")).thenReturn(null);
+
+        jakarta.websocket.Session session = mock(jakarta.websocket.Session.class);
+        webSocketServer.onOpen("bad-token", session);
+        verify(session).close(any(jakarta.websocket.CloseReason.class));
+
+        webSocketServer.onClose("bad-token");
+
+        MessageOperation op = new MessageOperation();
+        op.setOperationType(OperationType.MESSAGE.name());
+        op.setTalkId("1001");
+        op.setTo("store-1");
+        op.setContext("hello");
+        ReflectionTestUtils.invokeMethod(webSocketServer, "operation", "bad-token", op);
+
+        verify(imMessageService, never()).save(any(ImMessage.class));
+    }
 }

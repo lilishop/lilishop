@@ -67,7 +67,7 @@ public class ManagerStoreSecurityConfig {
             .formLogin(f -> f.disable())
             .httpBasic(b -> b.disable())
             .addFilter(new StoreAuthenticationFilter(authManager, storeTokenGenerate,
-                    storeMenuRoleService, clerkService, cache));
+                    storeMenuRoleService, clerkService, cache, ignoredUrlsProperties));
         return http.build();
     }
 
@@ -107,9 +107,11 @@ public class ManagerStoreSecurityConfig {
             .headers(h -> h.frameOptions(f -> f.disable()))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(ignored).permitAll()
-                .anyRequest().permitAll())
+                .requestMatchers("/error", "/actuator/health", "/actuator/health/**", "/files/**").permitAll()
+                .anyRequest().denyAll())
             .cors(c -> c.configurationSource(corsConfigurationSource))
             .csrf(c -> c.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(e -> e
                 .accessDeniedHandler(accessDeniedHandler)
                 .authenticationEntryPoint((req, res, ex) ->

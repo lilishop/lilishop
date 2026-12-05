@@ -74,6 +74,17 @@ class CouponPackagePublicAccessTest {
                 .andExpect(status().isForbidden());
     }
 
+    /** 兜底安全链默认拒绝未列入白名单的任意路径，同时保留健康检查与本地文件访问。 */
+    @Test
+    void fallbackChainDeniesUnknownRoutesButPermitsHealthAndFiles() throws Exception {
+        mvc.perform(get("/internal/unexposed"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/files/demo.png"))
+                .andExpect(status().isOk());
+    }
+
     /**
      * 隔离外部依赖，只注册真实安全配置及用于观察过滤结果的端点。
      *
@@ -115,7 +126,8 @@ class CouponPackagePublicAccessTest {
     static class TestEndpoints {
         /** 所有测试路径均有处理器，避免将404或405误当成权限拦截。 */
         @RequestMapping({"/buyer/promotion/coupon/package/{id}",
-                "/buyer/promotion/coupon/package/receive/{id}", "/buyer/promotion/coupon/get/{id}"})
+                "/buyer/promotion/coupon/package/receive/{id}", "/buyer/promotion/coupon/get/{id}",
+                "/internal/unexposed", "/actuator/health", "/files/demo.png"})
         String endpoint() { return "ok"; }
     }
 }

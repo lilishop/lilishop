@@ -223,4 +223,57 @@ public class UserContextTest {
             Assertions.assertEquals("3003", currentUser.getId());
         }
     }
+
+    /**
+     * 测试 Fail-Closed：Redis 查询抛异常时拒绝放行令牌，防止已注销令牌在缓存故障期间继续有效
+     */
+    @Test
+    @DisplayName("测试 Redis 查询异常时按 Fail-Closed 返回 null")
+    public void testGetCurrentUserFailClosedWhenRedisThrows() {
+        AuthUser tokenUser = new AuthUser();
+        tokenUser.setUsername("redisDownUser");
+        tokenUser.setId("4004");
+        tokenUser.setRole(UserEnums.MEMBER);
+
+        String validSignedToken = Jwts.builder()
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(tokenUser))
+                .subject("redisDownUser")
+                .expiration(new Date(System.currentTimeMillis() + 60000))
+                .signWith(SecretKeyUtil.generalKey())
+                .compact();
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader(SecurityEnum.HEADER_TOKEN.getValue())).thenReturn(validSignedToken);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        ApplicationContext applicationContext = mock(ApplicationContext.class);
+        Cache cache = mock(Cache.class);
+        when(cache.hasKey(anyString())).thenThrow(new RuntimeException("Redis connection refused"));
+
+        try (MockedStatic<SpringContextUtil> springContextUtilMock = Mockito.mockStatic(SpringContextUtil.class)) {
+            springContextUtilMock.when(SpringContextUtil::getApplicationContext).thenReturn(applicationContext);
+            springContextUtilMock.when(() -> SpringContextUtil.getBean(Cache.class)).thenReturn(cache);
+
+            Assertions.assertNull(UserContext.getCurrentUser());
+        }
+    }
+
+    /**
+     * 测试兼容 IM 过滤器将 AuthUser 放入 principal 的场景
+     */
+    @Test
+    @DisplayName("测试从 Authentication.principal 读取 AuthUser")
+    public void testGetCurrentUserFromPrincipal() {
+        AuthUser imUser = new AuthUser();
+        imUser.setId("5005");
+        imUser.setUsername("imUser");
+        imUser.setRole(UserEnums.STORE);
+
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(imUser, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        AuthUser currentUser = UserContext.getCurrentUser();
+        Assertions.assertSame(imUser, currentUser);
+    }
 }

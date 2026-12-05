@@ -78,9 +78,11 @@ public class ImSecurityConfig {
             .headers(h -> h.frameOptions(f -> f.disable()))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(ignored).permitAll()
-                .anyRequest().permitAll())
+                .requestMatchers("/error", "/actuator/health", "/actuator/health/**", "/files/**").permitAll()
+                .anyRequest().denyAll())
             .cors(c -> c.configurationSource(corsConfigurationSource))
             .csrf(c -> c.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(e -> e
                 .accessDeniedHandler(accessDeniedHandler)
                 .authenticationEntryPoint((req, res, ex) ->

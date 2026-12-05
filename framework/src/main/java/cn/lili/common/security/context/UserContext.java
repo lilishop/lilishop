@@ -14,6 +14,7 @@ import com.google.gson.Gson;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -26,6 +27,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * @version v4.0
  * @since 2020/11/14 20:27
  */
+@Slf4j
 public class UserContext {
 
     /**
@@ -37,8 +39,13 @@ public class UserContext {
         // 1. 优先尝试从 Spring Security 上下文获取（已由 Filter 完成 Redis 会话强校验）
         if (SecurityContextHolder.getContext() != null) {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.getDetails() instanceof AuthUser authUser) {
-                return authUser;
+            if (authentication != null) {
+                if (authentication.getDetails() instanceof AuthUser authUser) {
+                    return authUser;
+                }
+                if (authentication.getPrincipal() instanceof AuthUser authUser) {
+                    return authUser;
+                }
             }
         }
         // 2. 若未经过过滤器（如白名单免登录接口），从请求头解析并强制校验 Redis 存活态
@@ -196,28 +203,32 @@ public class UserContext {
     }
 
     /**
-     * 根据访问令牌解析用户并校验 Redis 服务端会话存活态
+     * 根据访问令牌解析用户并校验 Redis 服务端会话存活态（Fail-Closed：容器未就绪、缓存不可用或 Redis 异常时一律拒绝放行）。
      *
      * @param accessToken 访问令牌
-     * @return 授权用户；若令牌非法、过期或在 Redis 中已被注销，则返回 null
+     * @return 授权用户；若令牌非法、过期、在 Redis 中已被注销或无法验证服务端会话态，则返回 null
      */
     private static AuthUser getAuthUserWithCache(String accessToken) {
         AuthUser authUser = getAuthUser(accessToken);
-        if (authUser == null) {
+        if (authUser == null || authUser.getRole() == null || StringUtils.isBlank(authUser.getId())) {
             return null;
         }
         try {
-            if (SpringContextUtil.getApplicationContext() != null) {
-                Cache cache = SpringContextUtil.getBean(Cache.class);
-                if (cache != null) {
-                    if (!cache.hasKey(CachePrefix.ACCESS_TOKEN.getPrefix(authUser.getRole(), authUser.getId()) + accessToken)) {
-                        return null;
-                    }
-                }
+            if (SpringContextUtil.getApplicationContext() == null) {
+                return null;
             }
-        } catch (Exception ignored) {
+            Cache cache = SpringContextUtil.getBean(Cache.class);
+            if (cache == null) {
+                return null;
+            }
+            if (!cache.hasKey(CachePrefix.ACCESS_TOKEN.getPrefix(authUser.getRole(), authUser.getId()) + accessToken)) {
+                return null;
+            }
+            return authUser;
+        } catch (Exception e) {
+            log.warn("校验 Redis 会话存活态异常，按 Fail-Closed 策略拒绝访问", e);
+            return null;
         }
-        return authUser;
     }
 
 }
