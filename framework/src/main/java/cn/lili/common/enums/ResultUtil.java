@@ -1,6 +1,7 @@
 package cn.lili.common.enums;
 
 
+import cn.lili.common.trace.TraceIdContext;
 import cn.lili.common.vo.ResultMessage;
 
 /**
@@ -21,13 +22,14 @@ public class ResultUtil<T> {
 
 
     /**
-     * 构造话方法，给响应结果默认值
+     * 构造方法，给响应结果默认值并自动回填当前请求的追踪号
      */
     public ResultUtil() {
         resultMessage = new ResultMessage<>();
         resultMessage.setSuccess(true);
         resultMessage.setMessage("success");
         resultMessage.setCode(SUCCESS);
+        resultMessage.setTraceId(TraceIdContext.getTraceId());
     }
 
     /**

@@ -1,5 +1,7 @@
 package cn.lili.common.utils;
 
+import cn.hutool.core.text.CharSequenceUtil;
+import cn.lili.common.trace.TraceIdContext;
 import com.google.gson.Gson;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
@@ -120,6 +122,10 @@ public class ResponseUtil {
         resultMap.put("message", msg);
         resultMap.put("code", code);
         resultMap.put("timestamp", System.currentTimeMillis());
+        String traceId = TraceIdContext.getTraceId();
+        if (CharSequenceUtil.isNotBlank(traceId)) {
+            resultMap.put("traceId", traceId);
+        }
         if (data != null) {
             resultMap.put("result", data);
         }

@@ -11,6 +11,8 @@
 server:
   # HTTP 与 WebSocket 服务监听端口
   port: 8885
+  # 优雅停机：收到 SIGTERM 后等待在途请求完成再关闭容器
+  shutdown: graceful
 
   servlet:
     # 根上下文访问路径
@@ -28,13 +30,19 @@ server:
 # -------------------------------------------------------------------
 # Spring Boot Actuator 服务监控配置
 # -------------------------------------------------------------------
-# actuator 仅暴露健康检查端点，保障生产环境安全性
+# 默认仅暴露健康检查与 K8s 探针；需 Prometheus 抓取时通过 MANAGEMENT_ENDPOINTS_EXPOSURE=health,prometheus 按需开启
 management:
   endpoints:
     web:
       exposure:
-        # 仅公开健康检查健康端点 (/actuator/health)
-        include: health
+        include: ${MANAGEMENT_ENDPOINTS_EXPOSURE:health}
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 # -------------------------------------------------------------------
 # Spring 基础组件与中间件配置
@@ -43,6 +51,9 @@ spring:
   application:
     # 应用程序名称
     name: im-api
+  lifecycle:
+    # 优雅停机最长等待在途请求完成时间
+    timeout-per-shutdown-phase: 30s
 
   cache:
     # 默认缓存实现类型：Redis
@@ -141,6 +152,18 @@ logging:
   file:
     # 日志输出根目录
     path: lili-logs
+  logback:
+    rollingpolicy:
+      # 日志最大保存天数
+      max-history: 7
+      # 单个日志文件最大大小
+      max-file-size: 50MB
+      # 日志总容量上限，防止异常刷屏打满磁盘
+      total-size-cap: 1GB
+  structured:
+    format:
+      # 可选按环境变量开启容器结构化 JSON 日志（如 ecs / logstash），默认留空保持可读文本
+      console: ${LOGGING_STRUCTURED_CONSOLE:}
 
 # -------------------------------------------------------------------
 # SpringDoc (OpenAPI 3 / Swagger) 接口文档配置
@@ -161,12 +184,6 @@ springdoc:
     - /im/**
     - /store/**
   override-with-generic-response: false
-  logback:
-    rollingpolicy:
-      # 日志最大保存天数
-      max-history: 7
-      # 单个日志文件最大大小
-      max-file-size: 5MB
 
 # -------------------------------------------------------------------
 # Jasypt 敏感属性加密密钥配置
