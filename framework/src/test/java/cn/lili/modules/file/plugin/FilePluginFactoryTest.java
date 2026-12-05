@@ -65,7 +65,7 @@ class FilePluginFactoryTest {
         assertInstanceOf(LocalFilePlugin.class, plugin);
         assertEquals("/files/default/a.txt", url);
         assertEquals("default", Files.readString(tempDir.resolve("default/a.txt")));
-        assertTrue(factory.registeredTypes().containsAll(List.of("LOCAL", "MINIO", "ALI_OSS", "HUAWEI_OBS", "TENCENT_COS")));
+        assertTrue(factory.registeredTypes().contains("LOCAL"));
     }
 
     /**

@@ -57,10 +57,10 @@
 
     <modules>
         <module>framework</module>
+        <module>plugins</module>
         <module>manager-api</module>
         <module>buyer-api</module>
         <module>im-api</module>
-
     </modules>
 
     <dependencyManagement>

@@ -5,6 +5,7 @@ import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.file.plugin.FilePlugin;
+import cn.lili.modules.file.plugin.FilePluginFactory;
 import cn.lili.modules.im.entity.dos.ImImage;
 import cn.lili.modules.im.entity.dos.ImTalk;
 import cn.lili.modules.im.entity.vo.MessageOperation;
@@ -72,7 +73,7 @@ class ImImageServiceTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        imImageService = spy(new ImImageService(imTalkService, imageMapper, storageSettings));
+        imImageService = spy(new ImImageService(imTalkService, imageMapper, storageSettings, mock(FilePluginFactory.class)));
 
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();

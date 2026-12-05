@@ -5,7 +5,7 @@ import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.utils.SnowFlake;
 import cn.lili.modules.file.plugin.FilePlugin;
-import cn.lili.modules.file.plugin.impl.AliFilePlugin;
+import cn.lili.modules.file.plugin.FilePluginFactory;
 import cn.lili.modules.im.entity.dos.ImImage;
 import cn.lili.modules.im.entity.dos.ImTalk;
 import cn.lili.modules.im.entity.vo.MessageOperation;
@@ -42,9 +42,14 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ImImageService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
+    /** 客服会话服务 */
     private final ImTalkService imTalkService;
+    /** 客服图片数据访问 */
     private final ImImageMapper imageMapper;
+    /** 客服专用存储设置 */
     private final ImImageStorageSettings storageSettings;
+    /** 文件存储 SPI 注册工厂 */
+    private final FilePluginFactory filePluginFactory;
 
     /**
      * 上传并保存图片凭据，失败时不返回可发送地址；同一图片地址可在原上传人的原会话中重发。
@@ -74,32 +79,33 @@ public class ImImageService {
         String date = LocalDate.now(ZoneId.of("Asia/Shanghai")).format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
         String key = "im/store/" + storeId + "/talk/" + talkId + "/" + date + "/" + imageId + "." + extension;
         String contentType = "image/" + ("jpg".equals(extension) ? "jpeg" : extension);
-        FilePlugin plugin = createStorage(setting);
-        String url = plugin.inputStreamUpload(new ByteArrayInputStream(bytes), key, contentType);
-        ImImage image = new ImImage();
-        image.setId(imageId);
-        image.setStoreId(storeId);
-        image.setTalkId(talkId);
-        image.setUploaderId(user.getId());
-        image.setUploaderRole(user.getRole().name());
-        image.setBucket(setting.getAliyunOSSBucketName());
-        image.setEndpoint(setting.getAliyunOSSEndPoint());
-        image.setObjectKey(key);
-        image.setUrl(url);
-        image.setContentType(contentType);
-        image.setFileSize((long) bytes.length);
-        image.setCreateTime(new Date());
-        try {
-            if (imageMapper.insert(image) != 1) throw new ServiceException("保存客服图片记录失败");
-        } catch (RuntimeException e) {
+        try (FilePlugin plugin = createStorage(setting)) {
+            String url = plugin.inputStreamUpload(new ByteArrayInputStream(bytes), key, contentType);
+            ImImage image = new ImImage();
+            image.setId(imageId);
+            image.setStoreId(storeId);
+            image.setTalkId(talkId);
+            image.setUploaderId(user.getId());
+            image.setUploaderRole(user.getRole().name());
+            image.setBucket(setting.getAliyunOSSBucketName());
+            image.setEndpoint(setting.getAliyunOSSEndPoint());
+            image.setObjectKey(key);
+            image.setUrl(url);
+            image.setContentType(contentType);
+            image.setFileSize((long) bytes.length);
+            image.setCreateTime(new Date());
             try {
-                plugin.deleteFile(List.of(key));
-            } catch (RuntimeException cleanupError) {
-                log.error("客服图片凭据写入失败，补偿删除对象失败，图片ID：{}", imageId, cleanupError);
+                if (imageMapper.insert(image) != 1) throw new ServiceException("保存客服图片记录失败");
+            } catch (RuntimeException e) {
+                try {
+                    plugin.deleteFile(List.of(key));
+                } catch (RuntimeException cleanupError) {
+                    log.error("客服图片凭据写入失败，补偿删除对象失败，图片ID：{}", imageId, cleanupError);
+                }
+                throw new ServiceException("保存客服图片记录失败，请重试");
             }
-            throw new ServiceException("保存客服图片记录失败，请重试");
+            return url;
         }
-        return url;
     }
 
     /**
@@ -158,12 +164,12 @@ public class ImImageService {
     }
 
     /**
-     * 复用现有阿里云上传插件，仅传入客服专用配置，不读取全局桶或修改桶权限。
+     * 通过文件存储 SPI 注册工厂按客服专用配置创建隔离存储实例，不读取全局桶或修改桶权限。
      * @param setting 经校验的客服 OSS 设置
      * @return 文件操作插件
      */
     protected FilePlugin createStorage(OssSetting setting) {
-        return new AliFilePlugin(setting);
+        return filePluginFactory.createForSetting(setting);
     }
 
     /**

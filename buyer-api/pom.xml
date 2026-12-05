@@ -17,6 +17,11 @@
             <artifactId>framework</artifactId>
             <version>${revision}</version>
         </dependency>
+        <dependency>
+            <groupId>cn.lili</groupId>
+            <artifactId>lilishop-plugin-oss-cloud</artifactId>
+            <version>${revision}</version>
+        </dependency>
 
     </dependencies>
 

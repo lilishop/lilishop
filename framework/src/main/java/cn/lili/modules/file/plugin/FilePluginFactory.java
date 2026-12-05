@@ -108,6 +108,29 @@ public class FilePluginFactory {
     }
 
     /**
+     * 使用调用方显式传入的独立对象存储配置创建插件实例（例如客服专用隔离桶，不读写全局 OSS_SETTING 缓存）。
+     * 调用方应在操作结束后通过 {@link FilePlugin#close()} 或 try-with-resources 释放资源。
+     *
+     * @param ossSetting 独立对象存储配置
+     * @return 对应策略的新建文件存储插件实例
+     */
+    public FilePlugin createForSetting(OssSetting ossSetting) {
+        if (ossSetting == null) {
+            throw new ServiceException(ResultCode.OSS_EXCEPTION_ERROR, "对象存储配置不能为空");
+        }
+        String typeKey = normalizeType(ossSetting.getType());
+        if (OssEnum.LOCAL.name().equals(typeKey)) {
+            fillLocalDefault(ossSetting);
+        }
+        FilePluginProvider provider = providers.get(typeKey);
+        if (provider == null) {
+            throw new ServiceException(ResultCode.OSS_EXCEPTION_ERROR,
+                    "未找到对应的文件存储插件: " + typeKey);
+        }
+        return provider.create(ossSetting);
+    }
+
+    /**
      * 返回当前已注册的全部文件存储插件类型标识（用于监控、诊断与扩展发现）。
      *
      * @return 不可变类型标识集合
