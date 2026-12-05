@@ -1,15 +1,6 @@
 package cn.lili.timetask.handler.impl.promotion;
 
-import cn.lili.common.enums.PromotionTypeEnum;
-import cn.lili.modules.promotion.entity.dos.Seckill;
 import cn.lili.modules.promotion.service.MemberCouponSignService;
-import cn.lili.modules.promotion.service.SeckillService;
-import cn.lili.modules.promotion.tools.PromotionTools;
-import cn.lili.modules.search.service.GoodsIndexService;
-import cn.lili.modules.system.entity.dos.Setting;
-import cn.lili.modules.system.entity.dto.SeckillSetting;
-import cn.lili.modules.system.entity.enums.SettingEnum;
-import cn.lili.modules.system.service.SettingService;
 import cn.lili.timetask.handler.EveryDayExecute;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

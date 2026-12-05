@@ -1,4 +1,4 @@
-# Lilishop 后端 CI：在 Java 21 环境下执行全量单元测试与多模块打包校验
+# Lilishop 后端 CI：在 Java 21 环境下执行代码质量门禁（Spotless + Checkstyle）、全量单元测试与多模块打包校验
 # @author Bulbasaur
 # @since 2026-12-03
 
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -34,6 +36,57 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+
+      - name: Run Spotless incremental format check
+        id: spotless
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_REF" ] && git rev-parse --verify "origin/${BASE_REF}^{commit}" >/dev/null 2>&1; then
+            RATCHET_FROM="origin/${BASE_REF}"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            RATCHET_FROM="$BEFORE_SHA"
+          elif git rev-parse --verify "HEAD~1^{commit}" >/dev/null 2>&1; then
+            RATCHET_FROM="HEAD~1"
+          else
+            RATCHET_FROM="HEAD"
+          fi
+          echo "ratchet_from=$RATCHET_FROM" >> "$GITHUB_OUTPUT"
+          echo "Spotless ratchetFrom=$RATCHET_FROM"
+          mvn -B -ntp -Pquality spotless:check "-Dspotless.ratchetFrom=${RATCHET_FROM}"
+
+      - name: Run Checkstyle static analysis
+        id: checkstyle
+        run: mvn -B -ntp -Pquality checkstyle:check
+
+      - name: Publish code quality gate summary
+        if: always()
+        shell: bash
+        env:
+          SPOTLESS_OUTCOME: ${{ steps.spotless.outcome }}
+          CHECKSTYLE_OUTCOME: ${{ steps.checkstyle.outcome }}
+          RATCHET_FROM: ${{ steps.spotless.outputs.ratchet_from }}
+        run: |
+          fmt_status() {
+            case "$1" in
+              success) echo "✅ 通过" ;;
+              failure) echo "❌ 未通过" ;;
+              skipped) echo "⏭️ 跳过" ;;
+              *) echo "⚠️ $1" ;;
+            esac
+          }
+          {
+            echo "### 代码质量门禁报告（Spotless + Checkstyle）"
+            echo ""
+            echo "| 检查项 | 覆盖范围与规则 | 状态 |"
+            echo "| :--- | :--- | :---: |"
+            echo "| **Spotless 增量格式门禁** | 相对 \`${RATCHET_FROM:-HEAD}\` 的变更 Java 文件（无用导入 / 行尾空格 / 末尾换行 / 4 空格缩进 / 混合行尾） | $(fmt_status "$SPOTLESS_OUTCOME") |"
+            echo "| **Checkstyle 静态缺陷扫描** | 全仓 7 模块（\`config/checkstyle/checkstyle.xml\`：空 catch / 调试残留 / \`printStackTrace\` / 禁用依赖） | $(fmt_status "$CHECKSTYLE_OUTCOME") |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run unit tests, generate JaCoCo coverage, and package modules
         run: mvn -B -ntp -Pcoverage package

@@ -111,7 +111,7 @@ public class MemberWalletBuyerController {
         }
 
     }
-    
+
 
     @PostMapping("/update-password/ordinary")
     @Operation(description = "普通方式进行支付密码的修改")

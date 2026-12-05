@@ -71,7 +71,8 @@ public class SensitiveWordsLazyLoader {
                     return words;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("从缓存读取敏感词库失败，回退数据库加载", e);
         }
         //兜底直查数据库
         try {

@@ -55,6 +55,10 @@
         <okhttp.version>4.12.0</okhttp.version>
         <jacoco.version>0.8.16</jacoco.version>
         <jacocoArgLine/>
+        <spotless.version>2.44.5</spotless.version>
+        <spotless.ratchetFrom>HEAD</spotless.ratchetFrom>
+        <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
+        <checkstyle.version>10.21.4</checkstyle.version>
     </properties>
 
     <modules>
@@ -167,6 +171,51 @@
                                 </goals>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- 按需开启增量代码格式与轻量静态检查门禁（mvn -Pquality spotless:check / spotless:apply / checkstyle:check），默认仅约束改动文件 -->
+        <profile>
+            <id>quality</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.diffplug.spotless</groupId>
+                        <artifactId>spotless-maven-plugin</artifactId>
+                        <version>${spotless.version}</version>
+                        <configuration>
+                            <ratchetFrom>${spotless.ratchetFrom}</ratchetFrom>
+                            <lineEndings>PRESERVE</lineEndings>
+                            <java>
+                                <removeUnusedImports/>
+                                <trimTrailingWhitespace/>
+                                <endWithNewline/>
+                                <indent>
+                                    <spaces>true</spaces>
+                                    <spacesPerTab>4</spacesPerTab>
+                                </indent>
+                            </java>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-checkstyle-plugin</artifactId>
+                        <version>${checkstyle-plugin.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.puppycrawl.tools</groupId>
+                                <artifactId>checkstyle</artifactId>
+                                <version>${checkstyle.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <configLocation>${maven.multiModuleProjectDirectory}/config/checkstyle/checkstyle.xml</configLocation>
+                            <encoding>UTF-8</encoding>
+                            <consoleOutput>true</consoleOutput>
+                            <violationSeverity>error</violationSeverity>
+                            <failsOnError>true</failsOnError>
+                        </configuration>
                     </plugin>
                 </plugins>
             </build>

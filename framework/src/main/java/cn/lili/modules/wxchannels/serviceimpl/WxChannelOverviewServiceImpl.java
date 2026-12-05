@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 /**
  * 视频号小店经营概览与日报导出业务实现
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
@@ -104,10 +106,12 @@ public class WxChannelOverviewServiceImpl implements WxChannelOverviewService {
             ServletOutputStream out = response.getOutputStream();
             workbook.write(out);
         } catch (Exception e) {
+            log.error("导出视频号经营概览报表失败, startTime={}, endTime={}", startTime, endTime, e);
         } finally {
             try {
                 workbook.close();
             } catch (Exception e) {
+                log.warn("关闭视频号经营概览报表工作簿失败", e);
             }
         }
     }

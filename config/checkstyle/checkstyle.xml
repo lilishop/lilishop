@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Lilishop 后端轻量级静态质量门禁规则（聚焦真实缺陷与安全隐患，避免历史排版噪音）
+  @author Bulbasaur
+  @since 2026-12-05
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="warning"/>
+
+    <!-- 禁止在代码中残留调试日志写入与裸控制台输出 -->
+    <module name="RegexpSingleline">
+        <property name="format" value="debug-ade6ce\.log|#region agent log"/>
+        <property name="message" value="禁止在源码中提交临时调试日志代码"/>
+        <property name="severity" value="error"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- 禁止静默吞掉异常的空 catch 块（带注释说明合理忽略的场景除外） -->
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="expected|ignore"/>
+            <property name="commentFormat" value=".+"/>
+            <property name="severity" value="error"/>
+        </module>
+
+        <!-- 禁止引入内部受限包及已淘汰的 Gson 序列化入口（保留 wechatpay-java 回调所需的 @SerializedName） -->
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="sun"/>
+            <property name="illegalClasses" value="com.google.gson.Gson, com.google.gson.GsonBuilder, com.google.gson.JsonParser"/>
+            <property name="severity" value="error"/>
+        </module>
+
+        <!-- 避免通配符导入引发类名冲突（如 com.alipay.api.domain.Object） -->
+        <module name="AvoidStarImport">
+            <property name="severity" value="warning"/>
+        </module>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+
+        <!-- 禁止裸异常打印与标准输出 -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="\.printStackTrace\(\)"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="请使用 SLF4J 日志替代 printStackTrace()"/>
+            <property name="severity" value="error"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="System\.(out|err)\.print"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="请使用 SLF4J 日志替代 System.out/System.err"/>
+            <property name="severity" value="error"/>
+        </module>
+    </module>
+</module>

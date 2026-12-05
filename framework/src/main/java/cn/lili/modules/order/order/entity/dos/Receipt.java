@@ -3,7 +3,7 @@ package cn.lili.modules.order.order.entity.dos;
 import cn.lili.mybatis.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import lombok.EqualsAndHashCode;    
+import lombok.EqualsAndHashCode;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;

@@ -323,7 +323,8 @@ public class AliPayPlugin implements Payment {
                 if (StringUtils.isNotEmpty(response.getTotalAmount())) {
                     try {
                         totalAmount = new BigDecimal(response.getTotalAmount());
-                    } catch (NumberFormatException ignored) {
+                    } catch (NumberFormatException e) {
+                        log.warn("支付宝查单总金额解析失败, outTradeNo={}, totalAmount={}", outTradeNo, response.getTotalAmount(), e);
                     }
                 }
                 return PaymentQueryResult.builder()

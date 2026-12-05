@@ -75,7 +75,8 @@ public class SensitiveWordsHelper {
             if (systemSettingProperties != null) {
                 return systemSettingProperties.isSensitiveFilterEnabled(scene);
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("读取敏感词过滤开关失败，默认保持开启", e);
         }
         //获取开关失败时默认开启，保持现状
         return true;

@@ -12,6 +12,7 @@ import cn.lili.modules.system.entity.dto.SensitiveWordsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Configuration;
  *
  * @author Chopper
  */
+@Slf4j
 @Data
 @Configuration
 @ConfigurationProperties(prefix = "lili.system")
@@ -58,7 +60,8 @@ public class SystemSettingProperties {
                     return JSONUtil.toBean(setting.getSettingValue(), SecuritySetting.class);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("读取安全设置失败，回退默认系统配置", e);
         }
         return null;
     }
@@ -113,7 +116,8 @@ public class SystemSettingProperties {
                     return JSONUtil.toBean(setting.getSettingValue(), SensitiveWordsSetting.class);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("读取敏感词配置失败，回退默认开关", e);
         }
         return null;
     }

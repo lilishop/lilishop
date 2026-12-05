@@ -19,6 +19,7 @@ import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.SignatureException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
@@ -31,6 +32,7 @@ import java.util.concurrent.TimeUnit;
  * @version v1.0
  * 2020-11-12 18:44
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TokenUtil {
@@ -59,7 +61,8 @@ public class TokenUtil {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                log.debug("读取令牌过期时间安全配置失败，回退默认配置", e);
             }
         }
         return tokenProperties != null ? tokenProperties.getTokenExpireTime() : 60L;
@@ -86,7 +89,8 @@ public class TokenUtil {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                log.debug("读取令牌过期时间安全配置失败，回退默认配置", e);
             }
             if (authUser.getLongTerm() || UserEnums.MEMBER.equals(authUser.getRole())) {
                 return tokenProperties != null && tokenProperties.getRefreshTokenExpireTime() > 0

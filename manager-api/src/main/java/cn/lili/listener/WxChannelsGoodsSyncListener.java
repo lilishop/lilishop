@@ -50,6 +50,7 @@ public class WxChannelsGoodsSyncListener {
                         syncGoods(goodsId);
                     }
                 } catch (Exception e) {
+                    log.error("处理微信视频号商品同步消息失败, tag={}", tag, e);
                 }
                 break;
             case GOODS_AUDIT:
@@ -57,6 +58,7 @@ public class WxChannelsGoodsSyncListener {
                     Goods goods = JSONUtil.toBean(new String(messageExt.getBody()), Goods.class);
                     syncGoods(goods.getId());
                 } catch (Exception e) {
+                    log.error("处理微信视频号商品同步消息失败, tag={}", tag, e);
                 }
                 break;
             case DOWN:
@@ -66,6 +68,7 @@ public class WxChannelsGoodsSyncListener {
                         updateStatus(goodsId, "PENDING");
                     }
                 } catch (Exception e) {
+                    log.error("处理微信视频号商品同步消息失败, tag={}", tag, e);
                 }
                 break;
             case GOODS_DELETE:
@@ -75,6 +78,7 @@ public class WxChannelsGoodsSyncListener {
                         removeByGoodsId(goodsId);
                     }
                 } catch (Exception e) {
+                    log.error("处理微信视频号商品同步消息失败, tag={}", tag, e);
                 }
                 break;
             default:

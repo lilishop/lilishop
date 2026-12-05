@@ -1,0 +1,40 @@
+# Lilishop 后端仓库行尾与二进制文件约定，防止跨平台提交引入混合 CRLF/LF 行尾
+# @author Bulbasaur
+# @since 2026-12-05
+
+* text=auto
+
+# 文本源码与配置
+*.java text
+*.xml text
+*.yml text
+*.yaml text
+*.properties text
+*.sql text
+*.md text
+*.json text
+*.txt text
+
+# 脚本按运行平台锁定行尾
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制资源
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.p12 binary
+*.pem binary
+*.crt binary
+*.jks binary
