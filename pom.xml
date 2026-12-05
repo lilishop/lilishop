@@ -23,7 +23,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <docker-registry>registry.cn-beijing.aliyuncs.com/lili-images</docker-registry>
         <images-version>1</images-version>
-        <alipay-sdk-version>4.22.32.ALL</alipay-sdk-version>
+        <alipay-sdk-version>4.40.1107.ALL</alipay-sdk-version>
         <mybatis-plus-version>3.5.15</mybatis-plus-version>
         <Hutool-version>5.8.41</Hutool-version>
         <jasypt-version>3.0.4</jasypt-version>
@@ -31,14 +31,14 @@
         <lombok-version>1.18.34</lombok-version>
         <redisson>3.52.0</redisson>
 
-        <aliyun-sdk-oss-version>3.14.0</aliyun-sdk-oss-version>
+        <aliyun-sdk-oss-version>3.18.5</aliyun-sdk-oss-version>
         <aliyun-sdk-dysms-version>2.0.9</aliyun-sdk-dysms-version>
         <jwt-version>0.13.0</jwt-version>
         <druid-version>1.2.16</druid-version>
         <simple-http-version>1.0.3</simple-http-version>
 
-        <poi-version>5.2.3</poi-version>
-        <poi-ooxml-version>5.2.3</poi-ooxml-version>
+        <poi-version>5.5.1</poi-version>
+        <poi-ooxml-version>5.5.1</poi-ooxml-version>
         <zxing>3.5.0</zxing>
         <xk-time>3.2.3</xk-time>
         <spotify>1.2.2</spotify>
