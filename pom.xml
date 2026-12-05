@@ -53,6 +53,8 @@
         <fastjson.version>2.0.59</fastjson.version>
         <okio.version>3.14.0</okio.version>
         <okhttp.version>4.12.0</okhttp.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <jacocoArgLine/>
     </properties>
 
     <modules>
@@ -117,10 +119,57 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
-                        <argLine>-XX:+EnableDynamicAgentLoading</argLine>
+                        <argLine>@{jacocoArgLine} -XX:+EnableDynamicAgentLoading</argLine>
                     </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
     </build>
+
+    <profiles>
+        <!-- 按需开启 JaCoCo 代码覆盖率报告（mvn -Pcoverage test/package），日常本地开发默认不介入、零耗时 -->
+        <profile>
+            <id>coverage</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <version>${jacoco.version}</version>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/entity/dos/**</exclude>
+                                <exclude>**/entity/dto/**</exclude>
+                                <exclude>**/entity/vos/**</exclude>
+                                <exclude>**/entity/vo/**</exclude>
+                                <exclude>**/entity/enums/**</exclude>
+                                <exclude>**/common/vo/**</exclude>
+                                <exclude>**/common/enums/**</exclude>
+                                <exclude>**/common/properties/**</exclude>
+                                <exclude>**/*Application.class</exclude>
+                            </excludes>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                                <configuration>
+                                    <propertyName>jacocoArgLine</propertyName>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>report</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
