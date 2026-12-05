@@ -205,6 +205,10 @@ public class SettingConfigServiceImpl implements SettingConfigService {
                 return setting == null ?
                         new SensitiveWordsSetting() :
                         JSONUtil.toBean(setting.getSettingValue(), SensitiveWordsSetting.class);
+            case ELECTRONIC_INVOICE_SETTING:
+                return setting == null ?
+                        new ElectronicInvoiceSetting() :
+                        parseSetting(setting.getSettingValue(), ElectronicInvoiceSetting.class);
             default:
                 throw new ServiceException(ResultCode.SETTING_NOT_TO_SET);
         }
@@ -277,7 +281,63 @@ public class SettingConfigServiceImpl implements SettingConfigService {
         if (settingEnum.equals(SettingEnum.WECHAT_OFFICIAL_ACCOUNT_SETTING)) {
             configValue = validatedSetting(configValue, WechatOfficialAccountSetting.class);
         }
+        if (settingEnum.equals(SettingEnum.ELECTRONIC_INVOICE_SETTING)) {
+            configValue = normalizeElectronicInvoiceSetting(configValue);
+        }
         return configValue;
+    }
+
+    /**
+     * 校验并规范化百望电子发票系统配置；开启状态要求核心鉴权参数和销方税号完整，并在保存后清除旧 Token 缓存。
+     *
+     * @param configValue 提交的配置 JSON
+     * @return 规范化后的配置 JSON
+     * @throws ServiceException 开启电子发票但必填参数缺失或税率格式非法
+     */
+    private String normalizeElectronicInvoiceSetting(String configValue) {
+        ElectronicInvoiceSetting invoiceSetting = parseSetting(configValue, ElectronicInvoiceSetting.class);
+        if (invoiceSetting.getEnabled() == null) {
+            invoiceSetting.setEnabled(Boolean.FALSE);
+        }
+        if (isBlank(invoiceSetting.getIssuerMode())) {
+            invoiceSetting.setIssuerMode("STORE");
+        } else {
+            String normalizedMode = invoiceSetting.getIssuerMode().trim().toUpperCase();
+            if (!"STORE".equals(normalizedMode) && !"PLATFORM".equals(normalizedMode)) {
+                throw new ServiceException("电子开票主体模式仅支持 STORE（商家电子开票）或 PLATFORM（平台电子开票）");
+            }
+            invoiceSetting.setIssuerMode(normalizedMode);
+        }
+        if (invoiceSetting.getGatewayUrl() == null || invoiceSetting.getGatewayUrl().isBlank()) {
+            invoiceSetting.setGatewayUrl("https://sandbox-openapi.baiwang.com/router/rest");
+        }
+        if (invoiceSetting.getDefaultTaxRate() == null || invoiceSetting.getDefaultTaxRate().isBlank()) {
+            invoiceSetting.setDefaultTaxRate("0.13");
+        }
+        if (Boolean.TRUE.equals(invoiceSetting.getEnabled())) {
+            if (isBlank(invoiceSetting.getAppKey())
+                    || isBlank(invoiceSetting.getAppSecret())
+                    || isBlank(invoiceSetting.getUsername())
+                    || isBlank(invoiceSetting.getPassword())
+                    || isBlank(invoiceSetting.getUserSalt())
+                    || isBlank(invoiceSetting.getTaxNo())) {
+                throw new ServiceException("开启百望电子发票时，appKey、appSecret、用户名、密码、用户盐值和销方税号不能为空");
+            }
+        }
+        // 配置变更后主动清理百望 Token 缓存，避免继续使用旧账号或旧环境令牌
+        cache.remove("INVOICE:BAIWANG:ACCESS_TOKEN");
+        cache.remove("INVOICE:BAIWANG:REFRESH_TOKEN");
+        return JSONUtil.toJsonStr(invoiceSetting);
+    }
+
+    /**
+     * 判断字符串是否为空白。
+     *
+     * @param value 待检查文本
+     * @return 为 null 或全空白返回 true
+     */
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /**

@@ -80,10 +80,43 @@ public class Receipt extends BaseEntity {
     @Schema(description = "商家名称")
     private String storeName;
 
-    @Schema(description = "发票状态 0未开 1已开")
+    @Schema(description = "发票状态：0-未开票，1-已开票，2-开票中，3-开票失败，4-已冲红")
     private Integer receiptStatus;
 
     @Schema(description = "发票详情")
     private String receiptDetail;
+
+    @Schema(description = "百望蓝票申请流水号")
+    private String serialNo;
+
+    @Schema(description = "提交百望的蓝票开票单号（全局唯一，防重复提交）")
+    private String invoiceOrderNo;
+
+    @Schema(description = "数电发票号码（开票完成后回填，数电票冲红必填）")
+    private String digitInvoiceNo;
+
+    @Schema(description = "传统税控发票代码（非数电票时回填）")
+    private String invoiceCode;
+
+    @Schema(description = "传统税控发票号码（非数电票时回填）")
+    private String invoiceNo;
+
+    @Schema(description = "电子发票 OFD 版式文件地址")
+    private String ofdUrl;
+
+    @Schema(description = "电子发票 XML 文件地址")
+    private String xmlUrl;
+
+    @Schema(description = "电子发票开具或冲红失败原因")
+    private String failReason;
+
+    @Schema(description = "百望红字发票申请流水号")
+    private String redSerialNo;
+
+    @Schema(description = "提交百望的红票开票单号")
+    private String redOrderNo;
+
+    @Schema(description = "红字发票 PDF 下载地址")
+    private String redPdfUrl;
 
 }

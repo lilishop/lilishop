@@ -84,4 +84,6 @@ public enum SettingEnum {
     PAID_MEMBER_SETTING,
     //敏感词过滤设置
     SENSITIVE_WORDS_SETTING,
+    //电子发票设置（百望云）
+    ELECTRONIC_INVOICE_SETTING,
 }

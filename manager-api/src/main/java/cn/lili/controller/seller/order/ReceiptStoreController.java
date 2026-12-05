@@ -9,6 +9,7 @@ import cn.lili.modules.order.order.entity.dos.Receipt;
 import cn.lili.modules.order.order.entity.dto.OrderReceiptDTO;
 import cn.lili.modules.order.order.entity.dto.ReceiptInvoicingDTO;
 import cn.lili.modules.order.order.entity.dto.ReceiptSearchParams;
+import cn.lili.modules.order.order.invoice.ElectronicInvoiceService;
 import cn.lili.modules.order.order.service.OrderService;
 import cn.lili.modules.order.order.service.ReceiptService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -18,6 +19,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+
+import java.util.Map;
 
 
 /**
@@ -36,6 +39,8 @@ public class ReceiptStoreController {
     private final ReceiptService receiptService;
     /** 订单服务 */
     private final OrderService orderService;
+    /** 电子发票服务 */
+    private final ElectronicInvoiceService electronicInvoiceService;
 
     @Operation(description = "分页获取")
     @Parameter(name = "page", description = "分页参数")
@@ -68,6 +73,41 @@ public class ReceiptStoreController {
     public ResultMessage<Receipt> getByOrderSn(@PathVariable String orderSn) {
         OperationalJudgment.judgment(orderService.getBySn(orderSn));
         return ResultUtil.data(receiptService.getByOrderSn(orderSn));
+    }
+
+    @Operation(description = "获取电子发票开启状态与开票主体模式")
+    @GetMapping("/electronic/mode")
+    public ResultMessage<Map<String, Object>> getElectronicInvoiceMode() {
+        return ResultUtil.data(electronicInvoiceService.getElectronicInvoiceMode());
+    }
+
+    @Operation(description = "提交百望电子发票开具申请")
+    @Parameter(name = "id", description = "发票ID", required = true)
+    @PostMapping("/{id}/electronic/issue")
+    public ResultMessage<Receipt> issueElectronicInvoice(@PathVariable String id) {
+        electronicInvoiceService.assertStoreCanOperateElectronicInvoice();
+        OperationalJudgment.judgment(receiptService.getById(id));
+        return ResultUtil.data(electronicInvoiceService.issueElectronicInvoice(id));
+    }
+
+    @Operation(description = "重推失败的百望电子发票")
+    @Parameter(name = "id", description = "发票ID", required = true)
+    @PostMapping("/{id}/electronic/retry")
+    public ResultMessage<Receipt> retryElectronicInvoice(@PathVariable String id) {
+        electronicInvoiceService.assertStoreCanOperateElectronicInvoice();
+        OperationalJudgment.judgment(receiptService.getById(id));
+        return ResultUtil.data(electronicInvoiceService.retryElectronicInvoice(id));
+    }
+
+    @Operation(description = "百望电子发票快捷冲红")
+    @Parameter(name = "id", description = "发票ID", required = true)
+    @Parameter(name = "redInvoiceLabel", description = "冲红原因：1-销货退回，2-开票有误，3-服务中止，4-发生销售折让")
+    @PostMapping("/{id}/electronic/red")
+    public ResultMessage<Receipt> fastRedElectronicInvoice(@PathVariable String id,
+                                                           @RequestParam(required = false, defaultValue = "1") String redInvoiceLabel) {
+        electronicInvoiceService.assertStoreCanOperateElectronicInvoice();
+        OperationalJudgment.judgment(receiptService.getById(id));
+        return ResultUtil.data(electronicInvoiceService.fastRedElectronicInvoice(id, redInvoiceLabel));
     }
 
 }
