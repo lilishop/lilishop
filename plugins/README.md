@@ -88,7 +88,7 @@ Lilishop 采用 **Spring Boot AutoConfiguration + SPI 注册中心** 架构：�
 ## 四、接入 Outbound Webhook（零代码对接 ERP / WMS / CRM）
 
 ### 1. 初始化数据库与管理接口
-执行可重入升级脚本 [DB/update-sql/2026-12-05-outbound-webhook.sql](../DB/update-sql/2026-12-05-outbound-webhook.sql) 后，可通过运营端接口 `/manager/setting/webhook` 管理订阅端点：
+执行 `docker` 仓库中的可重入升级脚本 `docker/init/mysql/patches/2026-12-05-outbound-webhook.sql`（全新 Docker 启动会自动应用，存量库可执行 `node scripts/apply-sql-patches.mjs`）后，可通过运营端接口 `/manager/setting/webhook` 管理订阅端点：
 - `GET /events`：查询标准事件编码（`order.created`、`order.paid`、`order.shipped`、`order.completed`、`order.cancelled`、`after_sale.updated`、`after_sale.refunded`、`webhook.ping`，支持 `*` 通配订阅）
 - `POST /endpoints`、`PUT /endpoints/{id}`、`DELETE /endpoints/{id}`：维护端点（密钥留空自动生成 `whsec_*`，列表接口自动脱敏）
 - `POST /endpoints/{id}/ping`：同步发起连通性测试

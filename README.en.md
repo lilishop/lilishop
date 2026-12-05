@@ -123,8 +123,7 @@ lilishop
 ├── buyer-api/                # [Buyer API Service] REST APIs for PC / H5 / Mini Program / App
 ├── manager-api/              # [Admin & Seller API Service] REST APIs for Admin & Seller portals
 ├── im-api/                   # [IM API Service] WebSocket & REST APIs for customer service
-├── DB/                       # Database initialization SQL scripts
-└── update-sql/               # Version upgrade SQL scripts
+├── DB/                       # Database guide (all baseline & upgrade SQL scripts live in the companion `docker` repo)
 ```
 
 ---

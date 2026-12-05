@@ -127,7 +127,7 @@ lilishop
 ├── buyer-api/                # 【买家端 API 服务】面向 PC / H5 / 小程序 / APP 的接口层
 ├── manager-api/              # 【平台管理端 & 商家店铺端 API 服务】面向运营后台与商家后台的接口层
 ├── im-api/                   # 【在线客服 API 服务】面向 IM Web 与移动端的即时通讯服务
-├── DB/                       # 数据库初始化脚本与增量升级 SQL（含 DB/update-sql/）
+├── DB/                       # 数据库脚本说明（全部 SQL 统一维护于配套 docker 仓库）
 ```
 
 ---
