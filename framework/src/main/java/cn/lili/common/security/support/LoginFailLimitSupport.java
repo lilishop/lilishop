@@ -13,15 +13,21 @@ import cn.lili.modules.system.entity.dos.Setting;
 import cn.lili.modules.system.entity.dto.SecuritySetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 登录失败限流与防爆破锁定支持组件
- * 用于买家、商家、平台等用户体系在连续输错密码时进行计数与临时锁定
+ * 登录失败限流与防爆破锁定支持组件。
+ * <p>
+ * 用于买家、商家、平台等用户体系在连续输错密码时进行原子计数与临时锁定：
+ * <ul>
+ *     <li>通过 {@link Cache#incr(String, long)} 使用 Redis Lua 原子执行 {@code INCR + EXPIRE}，防止高并发猜测绕过阈值；</li>
+ *     <li>对用户名统一去首尾空白并转小写生成锁定键，防止在大小写不敏感数据库排序规则下通过切换大小写绕过锁定。</li>
+ * </ul>
  *
  * @author Bulbasaur
  * @since 2026-11-11
@@ -31,28 +37,14 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class LoginFailLimitSupport {
 
-    /**
-     * 默认允许最大连续失败次数
-     */
+    /** 默认允许最大连续失败次数 */
     public static final int DEFAULT_MAX_FAIL_COUNT = 5;
 
-    /**
-     * 默认账号锁定持续时长（单位：分钟）
-     */
+    /** 默认账号锁定持续时长（单位：分钟） */
     public static final long DEFAULT_LOCK_MINUTES = 30L;
 
+    /** 缓存服务 */
     private final Cache cache;
-
-    /**
-     * 构建失败计数缓存键
-     *
-     * @param userEnum 角色枚举
-     * @param username 用户名
-     * @return 缓存键
-     */
-    private String getLockKey(UserEnums userEnum, String username) {
-        return CachePrefix.LOGIN_TIME_LIMIT.getPrefix(userEnum) + username;
-    }
 
     /**
      * 登录前检查账号是否已被临时锁定
@@ -79,7 +71,9 @@ public class LoginFailLimitSupport {
     }
 
     /**
-     * 记录密码比对失败，增加失败计数并判断是否触发锁定
+     * 记录密码比对失败，原子增加失败计数并判断是否触发锁定。
+     * <p>
+     * 依赖 {@link Cache#incr(String, long)} 返回自增前旧值（0 起始语义），并发请求下严格单调递增不丢计数。
      *
      * @param userEnum 角色枚举
      * @param username 用户名
@@ -90,15 +84,15 @@ public class LoginFailLimitSupport {
             throw new ServiceException(ResultCode.USER_PASSWORD_ERROR);
         }
         String key = getLockKey(userEnum, username);
-        int currentCount = Convert.toInt(cache.get(key), 0);
-        int failCount = currentCount + 1;
         long lockMinutes = getLockMinutes();
         int maxRetry = getMaxRetry();
+        long lockSeconds = TimeUnit.MINUTES.toSeconds(lockMinutes);
 
-        // 写入最新失败次数并刷新锁定窗口过期时间
-        cache.put(key, failCount, lockMinutes, TimeUnit.MINUTES);
+        // 原子自增并在首次写入或无 TTL 遗留键时写入锁定窗口过期时间
+        Long previousCount = cache.incr(key, lockSeconds);
+        long failCount = (previousCount == null ? 0L : previousCount) + 1L;
 
-        int remaining = maxRetry - failCount;
+        long remaining = maxRetry - failCount;
         if (remaining > 0) {
             log.warn("用户登录密码错误：role={}, username={}, currentFail={}, remaining={}",
                     userEnum.name(), username, failCount, remaining);
@@ -125,7 +119,7 @@ public class LoginFailLimitSupport {
     }
 
     /**
-     * 获取最大允许重试次数（优先读取安全设置，默认5次）
+     * 获取最大允许重试次数（优先读取安全设置，默认 5 次）
      *
      * @return 最大重试次数
      */
@@ -138,7 +132,7 @@ public class LoginFailLimitSupport {
     }
 
     /**
-     * 获取超限锁定持续时长（优先读取安全设置，默认30分钟）
+     * 获取超限锁定持续时长（优先读取安全设置，默认 30 分钟）
      *
      * @return 锁定分钟数
      */
@@ -148,6 +142,18 @@ public class LoginFailLimitSupport {
             return setting.getPasswordLockMinutes();
         }
         return DEFAULT_LOCK_MINUTES;
+    }
+
+    /**
+     * 构建规范化后的失败计数缓存键（统一去空白并小写，防止大小写变体绕过锁定）
+     *
+     * @param userEnum 角色枚举
+     * @param username 用户名
+     * @return 缓存键
+     */
+    private String getLockKey(UserEnums userEnum, String username) {
+        String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
+        return CachePrefix.LOGIN_TIME_LIMIT.getPrefix(userEnum) + normalizedUsername;
     }
 
     /**
@@ -164,7 +170,8 @@ public class LoginFailLimitSupport {
                     return JSONUtil.toBean(setting.getSettingValue(), SecuritySetting.class);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("读取登录失败限流安全配置失败，使用默认值", e);
         }
         return null;
     }

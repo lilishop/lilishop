@@ -54,8 +54,8 @@ public class IpUtils {
                 ip = ip.substring(0, ip.indexOf(","));
             }
         }
-        if ("0:0:0:0:0:0:0:1".equals(ip)) {
-            ip = "106.124.130.167";
+        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+            ip = "127.0.0.1";
         }
         return ip;
     }

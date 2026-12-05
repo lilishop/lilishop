@@ -107,4 +107,21 @@ public class SecretKeyUtilTest {
 
         Assertions.assertEquals("shortKeyUser", claims.getSubject());
     }
+
+    /**
+     * 测试生产环境 JWT 密钥强度校验：拦截空值、公开默认密钥与不足 256 位的弱密钥，放行强密钥
+     */
+    @Test
+    @DisplayName("测试生产环境 JWT 密钥强度强校验")
+    public void testValidateProductionSecret() {
+        Assertions.assertThrows(IllegalStateException.class, () -> SecretKeyUtil.validateProductionSecret(null));
+        Assertions.assertThrows(IllegalStateException.class, () -> SecretKeyUtil.validateProductionSecret("   "));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> SecretKeyUtil.validateProductionSecret(JWTTokenProperties.DEFAULT_SECRET));
+        Assertions.assertThrows(IllegalStateException.class, () -> SecretKeyUtil.validateProductionSecret("too-short-secret"));
+
+        // 32 字节 Base64 强密钥与 >= 32 字节普通强密钥均应通过
+        Assertions.assertDoesNotThrow(() -> SecretKeyUtil.validateProductionSecret("MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="));
+        Assertions.assertDoesNotThrow(() -> SecretKeyUtil.validateProductionSecret("Prod-Strong-Jwt-Secret-Key-AtLeast32Bytes!"));
+    }
 }

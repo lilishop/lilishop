@@ -1,22 +1,36 @@
 # ===================================================================
 # 客服服务 (im-api) - 线上生产环境配置 (Profile: prod)
 # 作用说明：
-# 适用于生产环境高可用部署，默认关闭外网 Swagger 接口文档暴露
+# 适用于生产环境高可用部署，所有敏感凭证均通过环境变量注入，关闭演示模式与 Swagger 文档
+# 必填环境变量：LILI_JWT_SECRET（>=32 字节强密钥）、LILI_DB_PASSWORD
+# 常用环境变量：LILI_DB_URL、LILI_DB_USERNAME、LILI_REDIS_HOST、LILI_REDIS_PORT、LILI_REDIS_PASSWORD、JASYPT_ENCRYPTOR_PASSWORD
 # ===================================================================
 
 spring:
   # Redis 缓存与分布式会话配置（生产环境）
   data:
     redis:
-      host: 127.0.0.1
-      port: 6379
-      password: lilishop
+      host: ${LILI_REDIS_HOST:127.0.0.1}
+      port: ${LILI_REDIS_PORT:6379}
+      password: ${LILI_REDIS_PASSWORD:}
 
   # 主业务数据库连接配置（生产环境）
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-    username: root
-    password: lilishop
+    url: ${LILI_DB_URL:jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${LILI_DB_USERNAME:root}
+    password: ${LILI_DB_PASSWORD:}
+
+jasypt:
+  encryptor:
+    password: ${JASYPT_ENCRYPTOR_PASSWORD:}
+
+lili:
+  system:
+    # 生产环境显式关闭演示模式，避免 SECURITY_SETTING 缺失时误拦写接口
+    isDemoSite: false
+  jwt-setting:
+    # 生产环境强制通过 LILI_JWT_SECRET 注入独立强密钥，留空将在启动阶段被 ProductionSecurityGuard 拦截
+    secret: ${LILI_JWT_SECRET:}
 
 # 生产环境安全加固：关闭对外 Swagger API 文档
 springdoc:

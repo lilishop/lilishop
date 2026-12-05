@@ -1,114 +1,68 @@
 package cn.lili.modules.connect.util;
 
-import cn.hutool.json.JSONUtil;
-import cn.lili.common.utils.Base64Utils;
 import cn.lili.common.utils.StringUtils;
-import cn.lili.modules.connect.exception.AuthException;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.io.UnsupportedEncodingException;
+import java.net.URI;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.security.InvalidKeyException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
- * 全局的工具类
+ * 第三方联合登录通用 URL 编解码、参数解析与回调地址校验工具类
  *
  * @author yadong.zhang (yadong.zhang0415(a)gmail.com)
  * @since 1.0.0
  */
 public class GlobalAuthUtils {
     private static final Charset DEFAULT_ENCODING = StandardCharsets.UTF_8;
-    private static final String HMAC_SHA1 = "HmacSHA1";
-    private static final String HMAC_SHA_256 = "HmacSHA256";
 
     /**
-     * 生成钉钉请求的Signature
+     * 对 URL 参数值执行 RFC 3986 风格 UTF-8 编码
      *
-     * @param secretKey 平台应用的授权密钥
-     * @param timestamp 时间戳
-     * @return Signature
-     */
-    public static String generateDingTalkSignature(String secretKey, String timestamp) {
-        byte[] signData = sign(secretKey.getBytes(DEFAULT_ENCODING), timestamp.getBytes(DEFAULT_ENCODING), HMAC_SHA_256);
-        return urlEncode(new String(Base64Utils.encode(signData, false)));
-    }
-
-    /**
-     * 签名
-     *
-     * @param key       key
-     * @param data      data
-     * @param algorithm algorithm
-     * @return byte[]
-     */
-    private static byte[] sign(byte[] key, byte[] data, String algorithm) {
-        try {
-            Mac mac = Mac.getInstance(algorithm);
-            mac.init(new SecretKeySpec(key, algorithm));
-            return mac.doFinal(data);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new AuthException("Unsupported algorithm: " + algorithm, ex);
-        } catch (InvalidKeyException ex) {
-            throw new AuthException("Invalid key: " + Arrays.toString(key), ex);
-        }
-    }
-
-    /**
-     * 编码
-     *
-     * @param value str
-     * @return encode str
+     * @param value 待编码字符串
+     * @return 编码后的字符串；入参为 {@code null} 时返回空串
      */
     public static String urlEncode(String value) {
         if (value == null) {
             return "";
         }
-        try {
-            String encoded = URLEncoder.encode(value, DEFAULT_ENCODING.displayName());
-            return encoded.replace("+", "%20").replace("*", "%2A").replace("~", "%7E").replace("/", "%2F");
-        } catch (UnsupportedEncodingException e) {
-            throw new AuthException("Failed To Encode Uri", e);
-        }
+        String encoded = URLEncoder.encode(value, DEFAULT_ENCODING);
+        return encoded.replace("+", "%20").replace("*", "%2A").replace("~", "%7E").replace("/", "%2F");
     }
 
-
     /**
-     * 解码
+     * 对 URL 参数值执行 UTF-8 解码
      *
-     * @param value str
-     * @return decode str
+     * @param value 待解码字符串
+     * @return 解码后的字符串；入参为 {@code null} 时返回空串
      */
     public static String urlDecode(String value) {
         if (value == null) {
             return "";
         }
-        try {
-            return URLDecoder.decode(value, DEFAULT_ENCODING.displayName());
-        } catch (UnsupportedEncodingException e) {
-            throw new AuthException("Failed To Decode Uri", e);
-        }
+        return URLDecoder.decode(value, DEFAULT_ENCODING);
     }
 
     /**
-     * string字符串转map，str格式为 {@code xxx=xxx&xxx=xxx}
+     * 将查询串（{@code key=value&key2=value2}）解析为键值 Map
      *
-     * @param accessTokenStr 待转换的字符串
-     * @return map
+     * @param accessTokenStr 待解析字符串
+     * @return 解析结果 Map；入参为空或无键值对时返回空 Map
      */
     public static Map<String, String> parseStringToMap(String accessTokenStr) {
         Map<String, String> res = new HashMap<>(6);
+        if (StringUtils.isEmpty(accessTokenStr)) {
+            return res;
+        }
         if (accessTokenStr.contains("&")) {
             String[] fields = accessTokenStr.split("&");
             for (String field : fields) {
                 if (field.contains("=")) {
-                    String[] keyValue = field.split("=");
+                    String[] keyValue = field.split("=", 2);
                     res.put(urlDecode(keyValue[0]), keyValue.length == 2 ? urlDecode(keyValue[1]) : null);
                 }
             }
@@ -117,32 +71,10 @@ public class GlobalAuthUtils {
     }
 
     /**
-     * map转字符串，转换后的字符串格式为 {@code xxx=xxx&xxx=xxx}
+     * 判断地址是否为 HTTP 协议
      *
-     * @param params 待转换的map
-     * @param encode 是否转码
-     * @return str
-     */
-    public static String parseMapToString(Map<String, String> params, boolean encode) {
-        if (null == params || params.isEmpty()) {
-            return "";
-        }
-        List<String> paramList = new ArrayList<>();
-        params.forEach((k, v) -> {
-            if (null == v) {
-                paramList.add(k + "=");
-            } else {
-                paramList.add(k + "=" + (encode ? urlEncode(v) : v));
-            }
-        });
-        return String.join("&", paramList);
-    }
-
-    /**
-     * 是否为http协议
-     *
-     * @param url 待验证的url
-     * @return true: http协议, false: 非http协议
+     * @param url 待校验地址
+     * @return {@code true} 表示以 {@code http://} 开头
      */
     public static boolean isHttpProtocol(String url) {
         if (StringUtils.isEmpty(url)) {
@@ -152,10 +84,10 @@ public class GlobalAuthUtils {
     }
 
     /**
-     * 是否为https协议
+     * 判断地址是否为 HTTPS 协议
      *
-     * @param url 待验证的url
-     * @return true: https协议, false: 非https协议
+     * @param url 待校验地址
+     * @return {@code true} 表示以 {@code https://} 开头
      */
     public static boolean isHttpsProtocol(String url) {
         if (StringUtils.isEmpty(url)) {
@@ -165,140 +97,48 @@ public class GlobalAuthUtils {
     }
 
     /**
-     * 是否为本地主机（域名）
+     * 判断回调地址是否指向本机回环或未指定主机（如 localhost、127.0.0.0/8、::1、0.0.0.0）
      *
-     * @param url 待验证的url
-     * @return true: 本地主机（域名）, false: 非本地主机（域名）
+     * @param url 待校验回调地址
+     * @return {@code true} 表示为空或本机地址
      */
     public static boolean isLocalHost(String url) {
-        return StringUtils.isEmpty(url) || url.contains("106.124.130.167") || url.contains("localhost");
-    }
-
-
-    /**
-     * Generate nonce with given length
-     *
-     * @param len length
-     * @return nonce string
-     */
-    public static String generateNonce(int len) {
-        String s = "0123456789QWERTYUIOPLKJHGFDSAZXCVBNMqwertyuioplkjhgfdsazxcvbnm";
-        Random rng = new Random();
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < len; i++) {
-            int index = rng.nextInt(62);
-            sb.append(s, index, index + 1);
+        if (StringUtils.isEmpty(url)) {
+            return true;
         }
-        return sb.toString();
-    }
-
-    /**
-     * Get current timestamp
-     *
-     * @return timestamp string
-     */
-    public static String getTimestamp() {
-        return String.valueOf(System.currentTimeMillis() / 1000);
-    }
-
-    /**
-     * Generate Twitter signature
-     * https://developer.twitter.com/en/docs/basics/authentication/guides/creating-a-signature
-     *
-     * @param params      parameters including: oauth headers, query params, body params
-     * @param method      HTTP method
-     * @param baseUrl     base url
-     * @param apiSecret   api key secret can be found in the developer portal by viewing the app details page
-     * @param tokenSecret oauth token secret
-     * @return BASE64 encoded signature string
-     */
-    public static String generateTwitterSignature(Map<String, String> params, String method, String baseUrl, String apiSecret, String tokenSecret) {
-        TreeMap<String, String> map = new TreeMap<>(params);
-        String str = parseMapToString(map, true);
-        String baseStr = method.toUpperCase() + "&" + urlEncode(baseUrl) + "&" + urlEncode(str);
-        String signKey = apiSecret + "&" + (StringUtils.isEmpty(tokenSecret) ? "" : tokenSecret);
-        byte[] signature = sign(signKey.getBytes(DEFAULT_ENCODING), baseStr.getBytes(DEFAULT_ENCODING), HMAC_SHA1);
-
-        return new String(Base64Utils.encode(signature, false));
-    }
-
-    /**
-     * 生成饿了么请求的Signature
-     * <p>
-     * 代码copy并修改自：https://coding.net/u/napos_openapi/p/eleme-openapi-java-sdk/git/blob/master/src/main/java/eleme/openapi/sdk/utils/SignatureUtil.java
-     *
-     * @param appKey     平台应用的授权key
-     * @param secret     平台应用的授权密钥
-     * @param timestamp  时间戳，单位秒。API服务端允许客户端请求最大时间误差为正负5分钟。
-     * @param action     饿了么请求的api方法
-     * @param token      用户授权的token
-     * @param parameters 加密参数
-     * @return Signature
-     */
-    public static String generateElemeSignature(String appKey, String secret, long timestamp, String action, String token, Map<String, Object> parameters) {
-        final Map<String, Object> sorted = new TreeMap<>(parameters);
-        sorted.put("app_key", appKey);
-        sorted.put("timestamp", timestamp);
-        StringBuffer string = new StringBuffer();
-        for (Map.Entry<String, Object> entry : sorted.entrySet()) {
-            string.append(entry.getKey()).append("=").append(JSONUtil.toJsonStr(entry.getValue()));
-        }
-        String splice = String.format("%s%s%s%s", action, token, string, secret);
-        String calculatedSignature = md5(splice);
-        return calculatedSignature.toUpperCase();
-    }
-
-    /**
-     * MD5加密
-     * <p>
-     * 代码copy并修改自：https://coding.net/u/napos_openapi/p/eleme-openapi-java-sdk/git/blob/master/src/main/java/eleme/openapi/sdk/utils/SignatureUtil.java
-     *
-     * @param str 待加密的字符串
-     * @return md5 str
-     */
-    public static String md5(String str) {
-        MessageDigest md = null;
-        StringBuilder buffer = null;
+        String trimmed = url.trim();
         try {
-            md = MessageDigest.getInstance("MD5");
-            md.update(str.getBytes(StandardCharsets.UTF_8));
-            byte[] byteData = md.digest();
-            buffer = new StringBuilder();
-            for (byte byteDatum : byteData) {
-                buffer.append(Integer.toString((byteDatum & 0xff) + 0x100, 16).substring(1));
+            URI uri = URI.create(trimmed);
+            String host = uri.getHost();
+            if (StringUtils.isNotEmpty(host)) {
+                return isLoopbackHost(host);
             }
-        } catch (Exception ignored) {
+        } catch (IllegalArgumentException ignored) {
+            // 非法 URI 退回文本匹配兜底
         }
-
-        return null == buffer ? "" : buffer.toString();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        return lower.contains("localhost")
+                || lower.contains("127.0.0.1")
+                || lower.contains("[::1]")
+                || lower.contains("0.0.0.0");
     }
 
     /**
-     * 生成京东宙斯平台的签名字符串
-     * 宙斯签名规则过程如下:
-     * 将所有请求参数按照字母先后顺序排列，例如将access_token,app_key,method,timestamp,v 排序为access_token,app_key,method,timestamp,v
-     * 1.把所有参数名和参数值进行拼接，例如：access_tokenxxxapp_keyxxxmethodxxxxxxtimestampxxxxxxvx
-     * 2.把appSecret夹在字符串的两端，例如：appSecret+XXXX+appSecret
-     * 3.使用MD5进行加密，再转化成大写
-     * link: http://open.jd.com/home/home#/doc/common?listId=890
-     * link: https://github.com/pingjiang/jd-open-api-sdk-src/blob/master/src/main/java/com/jd/open/api/sdk/DefaultJdClient.java
+     * 判断解析出的主机名是否属于本机回环地址
      *
-     * @param appSecret 京东应用密钥
-     * @param params    签名参数
-     * @return 签名后的字符串
-     * @since 1.15.0
+     * @param host 主机名（可能包含 IPv6 方括号）
+     * @return {@code true} 表示本机地址
      */
-    public static String generateJdSignature(String appSecret, Map<String, Object> params) {
-        Map<String, Object> treeMap = new TreeMap<>(params);
-        StringBuilder signBuilder = new StringBuilder(appSecret);
-        for (Map.Entry<String, Object> entry : treeMap.entrySet()) {
-            String name = entry.getKey();
-            String description = String.valueOf(entry.getValue());
-            if (StringUtils.isNotEmpty(name) && StringUtils.isNotEmpty(description)) {
-                signBuilder.append(name).append(description);
-            }
+    private static boolean isLoopbackHost(String host) {
+        String normalized = host.toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("[") && normalized.endsWith("]")) {
+            normalized = normalized.substring(1, normalized.length() - 1);
         }
-        signBuilder.append(appSecret);
-        return md5(signBuilder.toString()).toUpperCase();
+        return "localhost".equals(normalized)
+                || normalized.endsWith(".localhost")
+                || normalized.startsWith("127.")
+                || "0.0.0.0".equals(normalized)
+                || "::1".equals(normalized)
+                || "0:0:0:0:0:0:0:1".equals(normalized);
     }
 }

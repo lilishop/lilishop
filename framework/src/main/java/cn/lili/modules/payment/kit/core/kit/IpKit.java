@@ -35,7 +35,9 @@ public class IpKit {
                 ip = ip.substring(0, ip.indexOf(","));
             }
         }
-//       return ip;
-        return "27.189.225.9";
+        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+            ip = "127.0.0.1";
+        }
+        return (ip == null || ip.isBlank()) ? "127.0.0.1" : ip.trim();
     }
 }
