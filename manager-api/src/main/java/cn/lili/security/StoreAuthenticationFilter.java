@@ -43,27 +43,44 @@ import java.util.Map;
 
 /**
  * 商家端请求认证与菜单权限过滤器。
+ * <p>执行顺序与状态码约定：
+ * <ol>
+ *     <li>命中免鉴权白名单（{@link IgnoredUrlsProperties}）时直接放行，避免携带失效令牌访问登录/刷新接口被误拦；</li>
+ *     <li>未携带 {@code accessToken} 时交由后续 Spring Security 授权链判定（受保护接口由入口点返回 HTTP 401）；</li>
+ *     <li>校验 JWT 签名、有效期、载荷完整性及 Redis 商家会话存活态，无效或已注销时直接写出 HTTP 401；</li>
+ *     <li>非超级管理员按店员菜单权限集合校验接口访问权（GET 校验 {@code SUPER/QUERY}，写操作仅校验 {@code SUPER}），
+ *         缺失店员记录或无权访问时按 Fail-Closed 策略写出 HTTP 403。</li>
+ * </ol>
  *
  * @author Chopper
  */
 @Slf4j
 public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
 
-    /** 缓存服务 */
+    /** 缓存服务，用于校验商家令牌存活态及读写店员菜单权限缓存 */
     private final Cache cache;
 
-    /** 商家端令牌生成与权限组装器 */
+    /** 商家端令牌生成与菜单权限集合组装器 */
     private final StoreTokenGenerate storeTokenGenerate;
 
     /** 店铺菜单角色服务 */
     private final StoreMenuRoleService storeMenuRoleService;
 
-    /** 店员服务 */
+    /** 店员服务，用于根据会员 ID 查询店员归属与角色 */
     private final ClerkService clerkService;
 
     /** 免鉴权路径白名单配置 */
     private final IgnoredUrlsProperties ignoredUrlsProperties;
 
+    /**
+     * 兼容构造器（不配置免鉴权白名单，所有带令牌请求均进入认证流程）。
+     *
+     * @param authenticationManager 认证管理器
+     * @param storeTokenGenerate    商家端令牌与权限组装器
+     * @param storeMenuRoleService  店铺菜单角色服务
+     * @param clerkService          店员服务
+     * @param cache                 缓存服务
+     */
     public StoreAuthenticationFilter(AuthenticationManager authenticationManager,
                                      StoreTokenGenerate storeTokenGenerate,
                                      StoreMenuRoleService storeMenuRoleService,
@@ -72,6 +89,16 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
         this(authenticationManager, storeTokenGenerate, storeMenuRoleService, clerkService, cache, null);
     }
 
+    /**
+     * 构造商家端认证与权限过滤器。
+     *
+     * @param authenticationManager 认证管理器
+     * @param storeTokenGenerate    商家端令牌与权限组装器
+     * @param storeMenuRoleService  店铺菜单角色服务
+     * @param clerkService          店员服务
+     * @param cache                 缓存服务
+     * @param ignoredUrlsProperties 免鉴权路径白名单配置，可为空
+     */
     public StoreAuthenticationFilter(AuthenticationManager authenticationManager,
                                      StoreTokenGenerate storeTokenGenerate,
                                      StoreMenuRoleService storeMenuRoleService,
@@ -86,10 +113,19 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
         this.ignoredUrlsProperties = ignoredUrlsProperties;
     }
 
+    /**
+     * 拦截 {@code /store/**} 请求，完成白名单跳过、JWT 会话校验及店员菜单权限过滤。
+     *
+     * @param request  HTTP 请求
+     * @param response HTTP 响应
+     * @param chain    过滤器链
+     * @throws IOException      写出响应或放行发生 I/O 异常时抛出
+     * @throws ServletException 过滤器链处理异常时抛出
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        // 忽略无需鉴权的路径，避免携带旧令牌访问登录/公开接口时被误拦为 403
+        // 忽略无需鉴权的路径，避免携带旧令牌访问登录/公开接口时被误拦为 401
         if (isIgnoredUrl(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;
@@ -117,11 +153,11 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
     }
 
     /**
-     * 校验权限
+     * 使用通配符规则判断请求路径是否命中已授权路径集合。
      *
-     * @param permissions 权限集合
-     * @param url         请求地址
-     * @return 是否拥有权限
+     * @param permissions 已授权路径模式集合
+     * @param url         当前请求路径
+     * @return 命中返回 {@code true}，集合为空或未命中返回 {@code false}
      */
     boolean match(List<String> permissions, String url) {
         if (permissions == null || permissions.isEmpty()) {
@@ -153,7 +189,7 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
      *
      * @param jwt      请求头携带的访问令牌
      * @param response HTTP 响应对象
-     * @return 认证通过返回封装后的认证令牌；令牌无效或已注销时写出 403 并返回 {@code null}
+     * @return 认证通过返回封装后的认证令牌；令牌无效或已注销时写出 401 并返回 {@code null}
      */
     private UsernamePasswordAuthenticationToken getAuthentication(String jwt, HttpServletResponse response) {
         try {
@@ -197,13 +233,14 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
     }
 
     /**
-     * 向客户端写出登录失效的 403 响应。
+     * 向客户端写出登录失效的 401 响应。
      *
      * @param response HTTP 响应对象
      */
     private void outputInvalidToken(HttpServletResponse response) {
         if (!response.isCommitted()) {
-            ResponseUtil.output(response, 403, ResponseUtil.resultMap(false, 403, "登录已失效，请重新登录"));
+            ResponseUtil.output(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    ResponseUtil.resultMap(false, HttpServletResponse.SC_UNAUTHORIZED, "登录已失效，请重新登录"));
         }
     }
 
@@ -244,14 +281,16 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
             if (RequestMethod.GET.name().equals(request.getMethod())) {
                 if (!match(permission.get(PermissionEnum.SUPER.name()), requestUrl)
                         && !match(permission.get(PermissionEnum.QUERY.name()), requestUrl)) {
-                    ResponseUtil.output(response, ResponseUtil.resultMap(false, 400, "权限不足"));
+                    ResponseUtil.output(response, HttpServletResponse.SC_FORBIDDEN,
+                            ResponseUtil.resultMap(false, HttpServletResponse.SC_FORBIDDEN, "权限不足"));
                     log.error("当前请求路径：{},所拥有权限：{}", requestUrl, JSONUtil.toJsonStr(permission));
                     throw new NoPermissionException("权限不足");
                 }
             } else {
                 // 非 GET 请求（数据操作）判定鉴权
                 if (!match(permission.get(PermissionEnum.SUPER.name()), requestUrl)) {
-                    ResponseUtil.output(response, ResponseUtil.resultMap(false, 400, "权限不足"));
+                    ResponseUtil.output(response, HttpServletResponse.SC_FORBIDDEN,
+                            ResponseUtil.resultMap(false, HttpServletResponse.SC_FORBIDDEN, "权限不足"));
                     log.error("当前请求路径：{},所拥有权限：{}", requestUrl, JSONUtil.toJsonStr(permission));
                     throw new NoPermissionException("权限不足");
                 }

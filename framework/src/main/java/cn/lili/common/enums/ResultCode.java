@@ -63,7 +63,7 @@ public enum ResultCode {
      * 商品
      */
     GOODS_ERROR(11001, "商品异常，请稍后重试"),
-    GOODS_NOT_EXIST(11001, "商品已下架"),
+    GOODS_NOT_EXIST(11090, "商品已下架"),
     GOODS_NAME_ERROR(11002, "商品名称不正确，名称应为2-50字符"),
     GOODS_UNDER_ERROR(11003, "商品下架失败"),
     GOODS_UPPER_ERROR(11004, "商品上架失败"),
@@ -76,7 +76,7 @@ public enum ResultCode {
     GOODS_SKU_COST_ERROR(11009, "商品SKU成本价不能小于等于0"),
     GOODS_SKU_WEIGHT_ERROR(11010, "商品重量不能为负数"),
     GOODS_SKU_QUANTITY_ERROR(11011, "商品库存数量不能为负数"),
-    GOODS_SKU_QUANTITY_NOT_ENOUGH(11011, "商品库存不足"),
+    GOODS_SKU_QUANTITY_NOT_ENOUGH(11091, "商品库存不足"),
     MUST_HAVE_GOODS_SKU(11012, "规格必须要有一个！"),
     MUST_HAVE_GOODS_SKU_VALUE(11024, "规格值不能为空！"),
     GOODS_NOT_ERROR(11026, "商品不存在"),
@@ -143,14 +143,14 @@ public enum ResultCode {
     APPOINTMENT_SLOT_NOT_FOUND(11083, "预约时段不存在"),
     APPOINTMENT_SLOT_EXPIRED(11084, "请选择当前时间之后的预约时段"),
     APPOINTMENT_ORDER_NOT_FOUND(11081, "预约订单不存在"),
-    APPOINTMENT_CODE_NOT_FOUND(11071, "预约核销码不存在"),
-    APPOINTMENT_CODE_ALREADY_USED(11072, "预约核销码已使用"),
-    APPOINTMENT_CODE_STAFF_MISMATCH(11073, "同一订单核销须使用相同服务人员"),
+    APPOINTMENT_CODE_NOT_FOUND(11092, "预约核销码不存在"),
+    APPOINTMENT_CODE_ALREADY_USED(11093, "预约核销码已使用"),
+    APPOINTMENT_CODE_STAFF_MISMATCH(11094, "同一订单核销须使用相同服务人员"),
     APPOINTMENT_STAFF_DISABLED(11074, "服务人员未启用"),
     APPOINTMENT_STAFF_REQUIRED(11075, "请选择服务人员"),
     APPOINTMENT_WORK_ORDER_NOT_FOUND(11076, "预约工单不存在"),
-    APPOINTMENT_WORK_ORDER_STATUS_ERROR(11077, "预约工单状态不允许此操作"),
-    APPOINTMENT_ORDER_NOT_TAKE(11078, "预约订单当前不可核销"),
+    APPOINTMENT_WORK_ORDER_STATUS_ERROR(11095, "预约工单状态不允许此操作"),
+    APPOINTMENT_ORDER_NOT_TAKE(11096, "预约订单当前不可核销"),
     APPOINTMENT_SERVICE_AREA_INVALID(11085, "请绘制至少 3 个顶点的服务围栏"),
     APPOINTMENT_SERVICE_AREA_POINT_REQUIRED(11086, "请在地图上选择服务地址"),
     APPOINTMENT_SERVICE_AREA_OUTSIDE(11087, "服务地址不在上门范围内"),
@@ -176,10 +176,10 @@ public enum ResultCode {
     BRAND_UPDATE_ERROR(14002, "品牌修改失败"),
     BRAND_DISABLE_ERROR(14003, "品牌禁用失败"),
     BRAND_DELETE_ERROR(14004, "品牌删除失败"),
-    BRAND_NAME_EXIST_ERROR(20002, "品牌名称重复！"),
-    BRAND_USE_DISABLE_ERROR(20003, "分类已经绑定品牌，请先解除关联"),
-    BRAND_BIND_GOODS_ERROR(20005, "品牌已经绑定商品，请先解除关联"),
-    BRAND_NOT_EXIST(20004, "品牌不存在"),
+    BRAND_NAME_EXIST_ERROR(14005, "品牌名称重复！"),
+    BRAND_USE_DISABLE_ERROR(14006, "分类已经绑定品牌，请先解除关联"),
+    BRAND_BIND_GOODS_ERROR(14008, "品牌已经绑定商品，请先解除关联"),
+    BRAND_NOT_EXIST(14007, "品牌不存在"),
 
     /**
      * 用户
@@ -206,7 +206,7 @@ public enum ResultCode {
     USER_OVERDUE_CONNECT_ERROR(20022, "授权信息已过期，请重新授权/登录"),
     USER_CONNECT_BANDING_ERROR(20023, "当前联合登录方式，已绑定其他账号，需进行解绑操作"),
     USER_CONNECT_NOT_EXIST_ERROR(20024, "暂无联合登录信息，无法实现一键注册功能，请点击第三方登录进行授权"),
-    USER_POINTS_ERROR(20024, "用户积分不足"),
+    USER_POINTS_ERROR(20036, "用户积分不足"),
     CLERK_SUPPER(20025, "店主无法操作"),
     CLERK_SAVE_ERROR(20026, "店员保存失败"),
     CLERK_NOT_FOUND_ERROR(20027, "店员不存在"),
@@ -267,7 +267,7 @@ public enum ResultCode {
     ORDER_NOT_USER(31007, "非当前客户的订单"),
     ORDER_TAKE_ERROR(31008, "当前订单无法核销"),
     MEMBER_ADDRESS_NOT_EXIST(31009, "订单无收货地址，请先配置收货地址"),
-    STORE_ADDRESS_NOT_EXIST(31009, "订单没有自提地址,请先选择自提地址"),
+    STORE_ADDRESS_NOT_EXIST(31042, "订单没有自提地址,请先选择自提地址"),
     ORDER_DELIVER_NUM_ERROR(31010, "没有待发货的订单"),
     ORDER_NOT_SUPPORT_DISTRIBUTION(31011, "购物车中包含不支持配送的商品，请重新选择收货地址，或者重新选择商品"),
     ORDER_NOT_EXIST_VALID(31041, "购物车中无有效商品，请检查购物车内商品，或者重新选择商品"),
@@ -277,7 +277,7 @@ public enum ResultCode {
     POINT_NOT_ENOUGH(31015, "当前客户积分不足购买当前积分商品！"),
     ORDER_LABEL_ORDER_ERROR(31016, "订单不能打印电子面单"),
     ORDER_PRICE_ERROR(31017,"订单金额不能小于等于0"),
-    ORDER_PACKAGE_NOT_EXIST(31017, "当前订单包裹不存在！"),
+    ORDER_PACKAGE_NOT_EXIST(31043, "当前订单包裹不存在！"),
 
 
     /**
@@ -308,7 +308,7 @@ public enum ResultCode {
     AFTER_SALES_LOGISTICS_ERROR(33005, "物流公司错误，请重新选择"),
     AFTER_STATUS_ERROR(33006, "售后状态错误，请刷新页面"),
     RETURN_MONEY_OFFLINE_BANK_ERROR(33007, "当账号类型为银行转账时，银行信息不能为空"),
-    AFTER_SALES_PRICE_ERROR(33004, "申请退款金额错误"),
+    AFTER_SALES_PRICE_ERROR(33009, "申请退款金额错误"),
     AFTER_GOODS_NUMBER_ERROR(33008, "申请售后商品数量错误"),
 
     /**
@@ -338,7 +338,7 @@ public enum ResultCode {
     WALLET_ERROR_INSUFFICIENT(34003, "零钱提现失败！"),
     WALLET_REMARK_ERROR(34004, "请填写审核备注！"),
     WALLET_EXIT_ERROR(34005, "钱包已存在，无法重复创建"),
-    WALLET_APPLY_ERROR(34006, "提现申请异常！"),
+    WALLET_APPLY_ERROR(34009, "提现申请异常！"),
     WALLET_APPLY_MIN_PRICE_ERROR(34007, "提现最低提现金额错误!"),
     WALLET_WITHDRAWAL_AMOUNT_ERROR(34008, "申请提现金额异常！"),
     /**
@@ -362,7 +362,7 @@ public enum ResultCode {
     PROMOTION_UPDATE_ERROR(40008, "当前活动已开始/结束，无法编辑！"),
     PROMOTION_ACTIVITY_GOODS_ERROR(40009, "当前活动已经开始无法添加商品"),
     PROMOTION_ACTIVITY_ERROR(400010, "当前促销活动不存在"),
-    PROMOTION_LOG_EXIST(40011, "活动已参加，已发重复参加"),
+    PROMOTION_LOG_EXIST(40021, "活动已参加，已发重复参加"),
     APPLY_END_TIME_ERROR(40012, "参与截至时间不能小于当前时间，不能大于活动开始时间"),
 
     /**
@@ -444,7 +444,7 @@ public enum ResultCode {
     FULL_DISCOUNT_MONEY_ERROR(43008, "请填写满减金额"),
     FULL_DISCOUNT_MONEY_GREATER_THAN_MINUS(43009, "满减金额不能大于优惠门槛"),
     FULL_DISCOUNT_GIFT_E_COUPON_ERROR(43010, "电子卡券不可作为满额活动赠品"),
-    FULL_RATE_NUM_ERROR(43010, "请填写打折数值"),
+    FULL_RATE_NUM_ERROR(43017, "请填写打折数值"),
     FULL_DISCOUNT_TIER_SIZE_ERROR(43011, "阶梯优惠规则数量须为1至3个"),
     FULL_DISCOUNT_TIER_THRESHOLD_ERROR(43012, "各阶梯优惠门槛金额必须大于0且按阶梯严格递增"),
     FULL_DISCOUNT_TIER_MINUS_ERROR(43013, "满减阶梯的优惠金额必须随阶梯严格递增"),
@@ -474,7 +474,7 @@ public enum ResultCode {
     SECKILL_PRICE_ERROR(45003, "活动价格不能大于商品原价"),
     SECKILL_TIME_ERROR(45004, "时刻参数异常"),
     SECKILL_DELETE_ERROR(45005, "该秒杀活动的状态不能删除"),
-    SECKILL_OPEN_ERROR(45010, "该秒杀活动的状态不能删除"),
+    SECKILL_OPEN_ERROR(45011, "该秒杀活动的状态不能删除"),
     SECKILL_CLOSE_ERROR(45006, "该秒杀活动的状态不能关闭"),
 
 
@@ -510,7 +510,7 @@ public enum ResultCode {
     KANJIA_ACTIVITY_LOG_MEMBER_ERROR(48009, "当前客户已经帮砍"),
     KANJIA_ACTIVITY_MEMBER_ERROR(48010, "当前客户已经发起此砍价商品活动"),
     KANJIA_ACTIVITY_NOT_PASS_ERROR(48011, "当前砍价未满足条件，不能进行购买"),
-    KANJIA_NUM_BUY_ERROR(48012, "砍价商品购买数量不正确"),
+    KANJIA_NUM_BUY_ERROR(48013, "砍价商品购买数量不正确"),
     /**
      * 店铺
      */
@@ -560,7 +560,7 @@ public enum ResultCode {
     ALIPAY_EXCEPTION(70003, "支付宝支付错误，请稍后重试"),
     ALIPAY_PARAMS_EXCEPTION(70004, "支付宝参数异常"),
     LOGISTICS_NOT_SETTING(70005, "您还未配置快递查询"),
-    LOGISTICS_CHECK_SETTING(70005, "操作失败,请检查您的快递鸟配置"),
+    LOGISTICS_CHECK_SETTING(70008, "操作失败,请检查您的快递鸟配置"),
     ORDER_SETTING_ERROR(70006, "系统订单配置异常"),
     ALI_SMS_SETTING_ERROR(70007, "您还未配置阿里云短信"),
 
@@ -598,10 +598,10 @@ public enum ResultCode {
     WECHAT_CERT_ERROR(80305, "证书获取失败"),
     WECHAT_MP_MESSAGE_TMPL_ERROR(80306, "未能获取到微信模版消息id"),
     WECHAT_ERROR(80307, "微信接口异常"),
-    APP_VERSION_EXIST(80307, "APP版本已存在"),
+    APP_VERSION_EXIST(80309, "APP版本已存在"),
     APP_VERSION_PARAM_ERROR(80308, "添加APP版本参数异常"),
     // 未选择APP类型
-    APP_VERSION_TYPE_ERROR(80308, "请选择有效的APP类型"),
+    APP_VERSION_TYPE_ERROR(80310, "请选择有效的APP类型"),
 
     /**
      * IM
@@ -631,7 +631,7 @@ public enum ResultCode {
     CUSTOM_WORDS_EXIST_ERROR(90000, "当前自定义分词已存在！"),
     CUSTOM_WORDS_NOT_EXIST_ERROR(90001, "当前自定义分词不存在！"),
     CUSTOM_WORDS_SECRET_KEY_ERROR(90002, "秘钥验证失败！"),
-    CONNECT_NOT_EXIST(90000, "登录方式不存在！"),
+    CONNECT_NOT_EXIST(90006, "登录方式不存在！"),
     PURCHASE_ORDER_DEADLINE_ERROR(90004, "供求单，已超过报名截止时间"),
     USER_ADD_ERROR(90005, "用户添加失败");
 

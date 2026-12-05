@@ -56,29 +56,29 @@ class CouponPackagePublicAccessTest {
                 .header("accessToken", "expired-token")).andExpect(status().isOk());
     }
 
-    /** 匿名领取、嵌套路径及其他会员接口不能借用详情放行规则。 */
+    /** 匿名领取、嵌套路径及其他会员接口不能借用详情放行规则，未登录统一返回 HTTP 401。 */
     @Test
     void keepsReceiveAndOtherMemberEndpointsProtected() throws Exception {
         mvc.perform(post("/buyer/promotion/coupon/package/receive/2121686668011044865"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/buyer/promotion/coupon/package/receive/2121686668011044865"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/buyer/promotion/coupon/get/2121686668011044865"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     /** 公开规则仅限GET，不放行同一路径的写请求。 */
     @Test
     void rejectsAnonymousWriteToDetailPath() throws Exception {
         mvc.perform(post("/buyer/promotion/coupon/package/2121686668011044865"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     /** 兜底安全链默认拒绝未列入白名单的任意路径，同时保留健康检查与本地文件访问。 */
     @Test
     void fallbackChainDeniesUnknownRoutesButPermitsHealthAndFiles() throws Exception {
         mvc.perform(get("/internal/unexposed"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk());
         mvc.perform(get("/files/demo.png"))

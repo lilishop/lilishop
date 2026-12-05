@@ -24,6 +24,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -104,6 +105,31 @@ class StoreAuthenticationFilterTest {
 
         assertDoesNotThrow(() -> filter.doFilterInternal(request, response, chain));
         verify(chain, never()).doFilter(request, response);
+        assertEquals(403, response.getStatus());
         assertTrue(response.getContentAsString().contains("权限不足"));
+    }
+
+    /** 失效或被注销的令牌访问受保护接口时，返回 HTTP 401 而非 403。 */
+    @Test
+    void expiredOrInvalidToken_returnsUnauthorized401() throws Exception {
+        StoreAuthenticationFilter filter = new StoreAuthenticationFilter(
+                mock(AuthenticationManager.class),
+                mock(StoreTokenGenerate.class),
+                mock(StoreMenuRoleService.class),
+                mock(ClerkService.class),
+                mock(Cache.class),
+                new IgnoredUrlsProperties()
+        );
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/store/order/orders");
+        request.addHeader(SecurityEnum.HEADER_TOKEN.getValue(), "invalid.jwt.token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilterInternal(request, response, chain);
+
+        verify(chain, never()).doFilter(request, response);
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentAsString().contains("登录已失效"));
     }
 }
