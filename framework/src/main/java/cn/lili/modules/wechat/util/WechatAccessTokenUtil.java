@@ -14,7 +14,7 @@ import cn.lili.modules.system.entity.dto.connect.WechatConnectSetting;
 import cn.lili.modules.system.entity.dto.connect.dto.WechatConnectSettingItem;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -58,7 +58,7 @@ public class WechatAccessTokenUtil {
                 return null;
             }
             //获取配置，获取对应的配置
-            WechatConnectSetting wechatConnectSetting = new Gson().fromJson(setting.getSettingValue(), WechatConnectSetting.class);
+            WechatConnectSetting wechatConnectSetting = JsonUtil.fromJson(setting.getSettingValue(), WechatConnectSetting.class);
             WechatConnectSettingItem item = null;
             for (WechatConnectSettingItem wechatConnectSettingItem : wechatConnectSetting.getWechatConnectSettingItems()) {
                 if (wechatConnectSettingItem.getClientType().equals(clientTypeEnum.name())) {

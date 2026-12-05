@@ -14,7 +14,7 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wechat.util.WechatSceneMessageSender;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -109,7 +109,7 @@ public class MemberMessageOrchestrator {
         }
         Setting setting = settingService.get(SettingEnum.SMS_SETTING.name());
         SmsSetting smsSetting = setting != null && CharSequenceUtil.isNotBlank(setting.getSettingValue())
-                ? new Gson().fromJson(setting.getSettingValue(), SmsSetting.class) : null;
+                ? JsonUtil.fromJson(setting.getSettingValue(), SmsSetting.class) : null;
         if (smsSetting == null || CharSequenceUtil.isBlank(smsSetting.getSignName())) {
             log.warn("短信默认签名未配置（SMS_SETTING.signName），跳过短信，scene={}", template.getSceneCode());
             return;

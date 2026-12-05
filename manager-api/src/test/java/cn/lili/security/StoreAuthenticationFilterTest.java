@@ -10,7 +10,7 @@ import cn.lili.common.security.token.SecretKeyUtil;
 import cn.lili.modules.member.service.ClerkService;
 import cn.lili.modules.member.service.StoreMenuRoleService;
 import cn.lili.modules.member.token.StoreTokenGenerate;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
@@ -88,7 +88,7 @@ class StoreAuthenticationFilterTest {
         user.setIsSuper(false);
 
         String jwt = Jwts.builder()
-                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(user))
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), JsonUtil.toJson(user))
                 .subject("clerk1")
                 .expiration(new Date(System.currentTimeMillis() + 60_000))
                 .signWith(SecretKeyUtil.generalKey())

@@ -22,7 +22,7 @@ import cn.lili.modules.wallet.entity.dos.MemberWallet;
 import cn.lili.modules.wallet.entity.vo.MemberWalletVO;
 import cn.lili.modules.wallet.service.MemberWalletService;
 import cn.lili.modules.wallet.service.MemberWithdrawApplyService;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.validation.annotation.Validated;
@@ -72,7 +72,7 @@ public class MemberWalletBuyerController {
     @Operation(description = "获取提现设置VO")
     public ResultMessage<Object> minPrice() {
         Setting setting = settingService.get(SettingEnum.WITHDRAWAL_SETTING.name());
-        WithdrawalSetting withdrawalSetting = new Gson().fromJson(setting.getSettingValue(), WithdrawalSetting.class);
+        WithdrawalSetting withdrawalSetting = JsonUtil.fromJson(setting.getSettingValue(), WithdrawalSetting.class);
 
         WithdrawalSettingVO withdrawalSettingVO = new WithdrawalSettingVO();
         withdrawalSettingVO.setMinPrice(withdrawalSetting.getMinPrice());

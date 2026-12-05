@@ -35,7 +35,7 @@ import cn.lili.modules.system.entity.dto.payment.WechatPaymentSetting;
 import cn.lili.modules.wallet.entity.dos.MemberWithdrawApply;
 import cn.lili.modules.wallet.entity.dto.TransferResultDTO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import com.wechat.pay.java.core.Config;
 import com.wechat.pay.java.core.exception.ValidationException;
 import com.wechat.pay.java.core.notification.NotificationConfig;
@@ -319,7 +319,7 @@ public class WechatPlugin implements Payment {
                 Map<String, String> result = new HashMap<>(4);
                 result.put("code", "SUCCESS");
                 result.put("message", "成功");
-                response.getWriter().write(new Gson().toJson(result));
+                response.getWriter().write(JsonUtil.toJson(result));
                 response.getWriter().flush();
             }
         } catch (ValidationException e) {
@@ -331,7 +331,7 @@ public class WechatPlugin implements Payment {
                 result.put("code", "FAIL");
                 result.put("message", "签名验证失败");
                 try {
-                    response.getWriter().write(new Gson().toJson(result));
+                    response.getWriter().write(JsonUtil.toJson(result));
                     response.getWriter().flush();
                 } catch (Exception writeEx) {
                     log.error("微信支付响应写入异常", writeEx);
@@ -346,7 +346,7 @@ public class WechatPlugin implements Payment {
                 result.put("code", "FAIL");
                 result.put("message", e.getMessage() != null ? e.getMessage() : "系统异常");
                 try {
-                    response.getWriter().write(new Gson().toJson(result));
+                    response.getWriter().write(JsonUtil.toJson(result));
                     response.getWriter().flush();
                 } catch (Exception writeEx) {
                     log.error("微信支付响应写入异常", writeEx);
@@ -411,7 +411,7 @@ public class WechatPlugin implements Payment {
         }
 
         String payParamJson = java.net.URLDecoder.decode(transaction.getAttach(), StandardCharsets.UTF_8.name());
-        PayParam payParam = new Gson().fromJson(payParamJson, PayParam.class);
+        PayParam payParam = JsonUtil.fromJson(payParamJson, PayParam.class);
         BigDecimal totalAmount = CurrencyUtil.fromFen(transaction.getAmount().getTotal().longValue());
 
         PaymentSuccessParams paymentSuccessParams = new PaymentSuccessParams(

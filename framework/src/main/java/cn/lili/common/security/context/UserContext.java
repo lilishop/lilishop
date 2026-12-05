@@ -10,7 +10,7 @@ import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.security.token.SecretKeyUtil;
 import cn.lili.common.utils.SpringContextUtil;
 import cn.lili.common.utils.StringUtils;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
@@ -182,7 +182,7 @@ public class UserContext {
                             .getPayload();
             //获取存储在claims中的用户信息
             String json = claims.get(SecurityEnum.USER_CONTEXT.getValue()).toString();
-            return new Gson().fromJson(json, AuthUser.class);
+            return JsonUtil.fromJson(json, AuthUser.class);
         } catch (Exception e) {
             return null;
         }

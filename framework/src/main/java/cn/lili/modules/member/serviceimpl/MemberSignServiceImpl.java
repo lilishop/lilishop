@@ -23,7 +23,7 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.message.MessageSendCallbackBuilder;
 import cn.lili.rocketmq.tags.MemberTagsEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import cn.lili.message.LiliMessageTemplate;
@@ -120,7 +120,7 @@ public class MemberSignServiceImpl implements MemberSignService {
             //获取签到积分赠送设置
             Setting setting = settingService.get(SettingEnum.POINT_SETTING.name());
             if (setting != null) {
-                PointSetting pointSetting = new Gson().fromJson(setting.getSettingValue(), PointSetting.class);
+                PointSetting pointSetting = JsonUtil.fromJson(setting.getSettingValue(), PointSetting.class);
                 String content = "";
                 //赠送积分
                 Long point = null;

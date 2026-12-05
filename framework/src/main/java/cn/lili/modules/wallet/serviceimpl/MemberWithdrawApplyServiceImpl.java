@@ -34,7 +34,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -95,7 +95,7 @@ public class MemberWithdrawApplyServiceImpl implements MemberWithdrawApplyServic
             throw new ServiceException(ResultCode.WALLET_WITHDRAWAL_INSUFFICIENT);
         }
         Setting setting = settingService.get(SettingEnum.WITHDRAWAL_SETTING.name());
-        WithdrawalSetting withdrawalSetting = new Gson().fromJson(setting.getSettingValue(), WithdrawalSetting.class);
+        WithdrawalSetting withdrawalSetting = JsonUtil.fromJson(setting.getSettingValue(), WithdrawalSetting.class);
 
         if (withdrawalSetting.getMinPrice() != null && price.compareTo(withdrawalSetting.getMinPrice()) < 0) {
             throw new ServiceException(ResultCode.WALLET_APPLY_MIN_PRICE_ERROR.message());
@@ -132,7 +132,7 @@ public class MemberWithdrawApplyServiceImpl implements MemberWithdrawApplyServic
         }
         memberWithdrawApply.setInspectTime(new Date());
         Setting setting = settingService.get(SettingEnum.WITHDRAWAL_SETTING.name());
-        WithdrawalSetting withdrawalSetting = new Gson().fromJson(setting.getSettingValue(), WithdrawalSetting.class);
+        WithdrawalSetting withdrawalSetting = JsonUtil.fromJson(setting.getSettingValue(), WithdrawalSetting.class);
 
         TransferResultDTO transferResultDTO = "WECHAT".equals(withdrawalSetting.getType())
                 ? paymentTransfers.transfer(PaymentMethodEnum.WECHAT, memberWithdrawApply)
@@ -214,7 +214,7 @@ public class MemberWithdrawApplyServiceImpl implements MemberWithdrawApplyServic
             }
         }
         WechatTransferInfoVO wechatTransferInfoVO = new WechatTransferInfoVO();
-        WithdrawalSetting withdrawalSetting = new Gson().fromJson(settingService.get(SettingEnum.WITHDRAWAL_SETTING.name()).getSettingValue(),
+        WithdrawalSetting withdrawalSetting = JsonUtil.fromJson(settingService.get(SettingEnum.WITHDRAWAL_SETTING.name()).getSettingValue(),
                 WithdrawalSetting.class);
         Setting systemSetting = settingService.get(SettingEnum.WECHAT_PAYMENT.name());
         WechatPaymentSetting wechatPaymentSetting = JSONUtil.toBean(systemSetting.getSettingValue(), WechatPaymentSetting.class);

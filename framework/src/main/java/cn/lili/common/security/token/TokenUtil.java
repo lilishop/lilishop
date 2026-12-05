@@ -15,7 +15,7 @@ import cn.hutool.json.JSONUtil;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.SecurityEnum;
 import cn.lili.common.security.enums.UserEnums;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.SignatureException;
 import lombok.RequiredArgsConstructor;
@@ -145,7 +145,7 @@ public class TokenUtil {
 
         //获取存储在claims中的用户信息
         String json = claims.get(SecurityEnum.USER_CONTEXT.getValue()).toString();
-        AuthUser authUser = new Gson().fromJson(json, AuthUser.class);
+        AuthUser authUser = JsonUtil.fromJson(json, AuthUser.class);
         UserEnums userEnums = authUser.getRole();
 
         String username = authUser.getUsername();
@@ -191,7 +191,7 @@ public class TokenUtil {
         //JWT 生成
         return Jwts.builder()
                 //jwt 私有声明
-                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(authUser))
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), JsonUtil.toJson(authUser))
                 //JWT的主体
                 .subject(authUser.getUsername())
                 //失效时间 当前时间+过期分钟

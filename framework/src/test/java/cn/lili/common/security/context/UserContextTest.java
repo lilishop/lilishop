@@ -9,7 +9,7 @@ import cn.lili.common.security.enums.SecurityEnum;
 import cn.lili.common.security.enums.UserEnums;
 import cn.lili.common.security.token.SecretKeyUtil;
 import cn.lili.common.utils.SpringContextUtil;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
@@ -151,7 +151,7 @@ public class UserContextTest {
         tokenUser.setRole(UserEnums.MEMBER);
 
         String validSignedToken = Jwts.builder()
-                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(tokenUser))
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), JsonUtil.toJson(tokenUser))
                 .subject("revokedUser")
                 .expiration(new Date(System.currentTimeMillis() + 60000))
                 .signWith(SecretKeyUtil.generalKey())
@@ -195,7 +195,7 @@ public class UserContextTest {
         tokenUser.setRole(UserEnums.MEMBER);
 
         String validSignedToken = Jwts.builder()
-                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(tokenUser))
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), JsonUtil.toJson(tokenUser))
                 .subject("validUser")
                 .expiration(new Date(System.currentTimeMillis() + 60000))
                 .signWith(SecretKeyUtil.generalKey())
@@ -236,7 +236,7 @@ public class UserContextTest {
         tokenUser.setRole(UserEnums.MEMBER);
 
         String validSignedToken = Jwts.builder()
-                .claim(SecurityEnum.USER_CONTEXT.getValue(), new Gson().toJson(tokenUser))
+                .claim(SecurityEnum.USER_CONTEXT.getValue(), JsonUtil.toJson(tokenUser))
                 .subject("redisDownUser")
                 .expiration(new Date(System.currentTimeMillis() + 60000))
                 .signWith(SecretKeyUtil.generalKey())

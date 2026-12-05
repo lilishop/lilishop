@@ -2,7 +2,6 @@ package cn.lili.common.utils;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.common.trace.TraceIdContext;
-import com.google.gson.Gson;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -79,7 +78,7 @@ public class ResponseUtil {
             response.setCharacterEncoding(ENCODING);
             response.setContentType(CONTENT_TYPE);
             servletOutputStream = response.getOutputStream();
-            servletOutputStream.write(new Gson().toJson(resultMap).getBytes());
+            servletOutputStream.write(JsonUtil.toJson(resultMap).getBytes());
         } catch (Exception e) {
             log.error("response output error:", e);
         } finally {

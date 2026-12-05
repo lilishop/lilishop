@@ -19,7 +19,7 @@ import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.cache.Cache;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import java.util.concurrent.TimeUnit;
@@ -114,6 +114,6 @@ public class MemberPointExecute implements MemberRegisterEvent, GoodsCommentComp
      */
     private PointSetting getPointSetting() {
         Setting setting = settingService.get(SettingEnum.POINT_SETTING.name());
-        return new Gson().fromJson(setting.getSettingValue(), PointSetting.class);
+        return JsonUtil.fromJson(setting.getSettingValue(), PointSetting.class);
     }
 }

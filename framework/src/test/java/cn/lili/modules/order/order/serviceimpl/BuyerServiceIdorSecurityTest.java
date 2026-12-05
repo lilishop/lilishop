@@ -30,7 +30,7 @@ import cn.lili.modules.wallet.serviceimpl.MemberWithdrawApplyServiceImpl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -237,7 +237,7 @@ class BuyerServiceIdorSecurityTest {
         WithdrawalSetting withdrawalSetting = new WithdrawalSetting();
         withdrawalSetting.setWechatAppId("wx-app-123");
         Setting settingWithdrawal = new Setting();
-        settingWithdrawal.setSettingValue(new Gson().toJson(withdrawalSetting));
+        settingWithdrawal.setSettingValue(JsonUtil.toJson(withdrawalSetting));
         when(settingService.get(SettingEnum.WITHDRAWAL_SETTING.name())).thenReturn(settingWithdrawal);
 
         WechatPaymentSetting wechatPaymentSetting = new WechatPaymentSetting();

@@ -13,7 +13,7 @@ import cn.lili.common.security.token.SecretKeyUtil;
 import cn.lili.common.utils.ResponseUtil;
 import cn.lili.modules.permission.service.MenuService;
 import cn.lili.modules.system.token.ManagerTokenGenerate;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -215,7 +215,7 @@ public class ManagerAuthenticationFilter extends BasicAuthenticationFilter {
                             .getPayload();
             // 获取存储在 claims 中的用户信息
             String json = claims.get(SecurityEnum.USER_CONTEXT.getValue()).toString();
-            AuthUser authUser = new Gson().fromJson(json, AuthUser.class);
+            AuthUser authUser = JsonUtil.fromJson(json, AuthUser.class);
 
             // 校验 redis 中是否有有效会话
             if (cache.hasKey(CachePrefix.ACCESS_TOKEN.getPrefix(UserEnums.MANAGER, authUser.getId()) + jwt)) {

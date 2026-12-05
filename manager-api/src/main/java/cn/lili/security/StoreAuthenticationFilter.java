@@ -15,7 +15,7 @@ import cn.lili.modules.member.entity.dos.Clerk;
 import cn.lili.modules.member.service.ClerkService;
 import cn.lili.modules.member.service.StoreMenuRoleService;
 import cn.lili.modules.member.token.StoreTokenGenerate;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -204,7 +204,7 @@ public class StoreAuthenticationFilter extends BasicAuthenticationFilter {
                 outputInvalidToken(response);
                 return null;
             }
-            AuthUser authUser = new Gson().fromJson(userContext.toString(), AuthUser.class);
+            AuthUser authUser = JsonUtil.fromJson(userContext.toString(), AuthUser.class);
             if (authUser == null || authUser.getRole() == null || StrUtil.isBlank(authUser.getId())) {
                 outputInvalidToken(response);
                 return null;

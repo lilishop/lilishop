@@ -16,7 +16,7 @@ import cn.lili.modules.system.entity.dto.SmsSetting;
 import cn.lili.modules.system.entity.enums.SettingEnum;
 import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.verification.entity.enums.VerificationEnums;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import com.xkcoding.http.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +53,7 @@ public class SmsUtilAliImplService implements SmsUtil {
         if (StrUtil.isBlank(setting.getSettingValue())) {
             throw new ServiceException(ResultCode.ALI_SMS_SETTING_ERROR);
         }
-        SmsSetting smsSetting = new Gson().fromJson(setting.getSettingValue(), SmsSetting.class);
+        SmsSetting smsSetting = JsonUtil.fromJson(setting.getSettingValue(), SmsSetting.class);
 
         //验证码
         String code = CommonUtil.getRandomNum();

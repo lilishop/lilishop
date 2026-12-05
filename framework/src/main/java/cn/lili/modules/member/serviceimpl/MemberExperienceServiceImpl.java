@@ -25,7 +25,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -150,7 +150,7 @@ public class MemberExperienceServiceImpl implements MemberExperienceService {
             empty.setItems(List.of());
             return empty;
         }
-        ExperienceSetting experienceSetting = new Gson().fromJson(setting.getSettingValue(), ExperienceSetting.class);
+        ExperienceSetting experienceSetting = JsonUtil.fromJson(setting.getSettingValue(), ExperienceSetting.class);
         if (experienceSetting == null || experienceSetting.getItems() == null) {
             ExperienceRuleProgressListVO empty = new ExperienceRuleProgressListVO();
             empty.setItems(List.of());
@@ -360,7 +360,7 @@ public class MemberExperienceServiceImpl implements MemberExperienceService {
         if (setting == null || CharSequenceUtil.isBlank(setting.getSettingValue())) {
             return null;
         }
-        ExperienceSetting experienceSetting = new Gson().fromJson(setting.getSettingValue(), ExperienceSetting.class);
+        ExperienceSetting experienceSetting = JsonUtil.fromJson(setting.getSettingValue(), ExperienceSetting.class);
         if (experienceSetting == null || experienceSetting.getItems() == null) {
             return null;
         }

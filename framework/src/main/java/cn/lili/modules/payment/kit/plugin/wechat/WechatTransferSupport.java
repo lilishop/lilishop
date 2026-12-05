@@ -18,7 +18,8 @@ import cn.lili.modules.system.service.SettingService;
 import cn.lili.modules.wallet.entity.dos.MemberWithdrawApply;
 import cn.lili.modules.wallet.entity.dto.TransferResultDTO;
 import cn.lili.modules.wallet.service.MemberWithdrawApplyService;
-import com.google.gson.Gson;
+import cn.lili.common.utils.JsonUtil;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.gson.annotations.SerializedName;
 import com.wechat.pay.java.core.Config;
 import com.wechat.pay.java.core.cipher.PrivacyEncryptor;
@@ -78,7 +79,7 @@ public class WechatTransferSupport {
     public TransferResultDTO transfer(MemberWithdrawApply memberWithdrawApply, String notifyUrl) {
         try {
             // 获取提现配置
-            WithdrawalSetting withdrawalSetting = new Gson().fromJson(
+            WithdrawalSetting withdrawalSetting = JsonUtil.fromJson(
                     settingService.get(SettingEnum.WITHDRAWAL_SETTING.name()).getSettingValue(),
                     WithdrawalSetting.class
             );
@@ -87,7 +88,7 @@ public class WechatTransferSupport {
             }
 
             // 获取用户 OPENID 渠道来源
-            WechatConnectSetting wechatConnectSetting = new Gson().fromJson(
+            WechatConnectSetting wechatConnectSetting = JsonUtil.fromJson(
                     settingService.get(SettingEnum.WECHAT_CONNECT.name()).getSettingValue(),
                     WechatConnectSetting.class
             );
@@ -249,7 +250,7 @@ public class WechatTransferSupport {
                 .httpMethod(HttpMethod.POST)
                 .url("https://api.mch.weixin.qq.com/v3/fund-app/mch-transfer/transfer-bills")
                 .headers(headers)
-                .body(new JsonRequestBody.Builder().body(new Gson().toJson(request)).build())
+                .body(new JsonRequestBody.Builder().body(JsonUtil.toJson(request)).build())
                 .build();
         HttpResponse<MerchantTransferWithAuthorizationResponse> response = httpClient.execute(
                 httpRequest,
@@ -267,47 +268,47 @@ public class WechatTransferSupport {
     @Data
     public static class MerchantTransferWithAuthorizationRequest {
         @Schema(description = "商户绑定的 AppID")
-        @SerializedName("appid")
+        @JsonProperty("appid")
         private String appid;
 
         @Schema(description = "商户系统内部提现单号")
-        @SerializedName("out_bill_no")
+        @JsonProperty("out_bill_no")
         private String outBillNo;
 
         @Schema(description = "转账场景 ID，固定值如 1000")
-        @SerializedName("transfer_scene_id")
+        @JsonProperty("transfer_scene_id")
         private String transferSceneId;
 
         @Schema(description = "收款用户微信 OpenID")
-        @SerializedName("openid")
+        @JsonProperty("openid")
         private String openid;
 
         @Schema(description = "转账结果异步通知回调地址")
-        @SerializedName("notify_url")
+        @JsonProperty("notify_url")
         private String notifyUrl;
 
         @Schema(description = "收款用户真实姓名（可选）")
-        @SerializedName("user_name")
+        @JsonProperty("user_name")
         private String userName;
 
         @Schema(description = "转账金额，单位：分")
-        @SerializedName("transfer_amount")
+        @JsonProperty("transfer_amount")
         private Long transferAmount;
 
         @Schema(description = "转账备注说明")
-        @SerializedName("transfer_remark")
+        @JsonProperty("transfer_remark")
         private String transferRemark;
 
         @Schema(description = "用户收款感知描述")
-        @SerializedName("user_recv_perception")
+        @JsonProperty("user_recv_perception")
         private String userRecvPerception;
 
         @Schema(description = "转账场景报备信息列表")
-        @SerializedName("transfer_scene_report_infos")
+        @JsonProperty("transfer_scene_report_infos")
         private List<TransferSceneReportInfo> transferSceneReportInfos;
 
         @Schema(description = "用户收款确认样式配置")
-        @SerializedName("user_recv_style")
+        @JsonProperty("user_recv_style")
         private UserRecvStyle userRecvStyle;
     }
 
@@ -320,7 +321,7 @@ public class WechatTransferSupport {
     @Data
     public static class UserRecvStyle {
         @Schema(description = "收款确认样式类型，如 CONFIRM_PAGE")
-        @SerializedName("type")
+        @JsonProperty("type")
         private String type;
     }
 
@@ -333,11 +334,11 @@ public class WechatTransferSupport {
     @Data
     public static class TransferSceneReportInfo {
         @Schema(description = "场景信息类型，如：活动名称、奖励说明")
-        @SerializedName("info_type")
+        @JsonProperty("info_type")
         private String infoType;
 
         @Schema(description = "场景信息具体内容")
-        @SerializedName("info_content")
+        @JsonProperty("info_content")
         private String infoContent;
     }
 
