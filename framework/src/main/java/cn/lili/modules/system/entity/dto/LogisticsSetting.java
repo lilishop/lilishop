@@ -1,9 +1,11 @@
 package cn.lili.modules.system.entity.dto;
 
 import cn.lili.modules.logistics.entity.enums.LogisticsEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * 快递设置
@@ -69,4 +71,7 @@ public class LogisticsSetting implements Serializable {
      * 顺丰月结号
      */
     String monthlyCardNo;
+
+    @Schema(description = "扩展插件自定义配置键值对，供第三方 SPI 物流插件透传参数而无需修改核心配置类")
+    private Map<String, Object> extra;
 }

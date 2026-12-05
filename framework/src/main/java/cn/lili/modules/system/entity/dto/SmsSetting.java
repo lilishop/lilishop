@@ -1,8 +1,10 @@
 package cn.lili.modules.system.entity.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * 短信配置
@@ -87,4 +89,7 @@ public class SmsSetting implements Serializable {
      * 签名名称
      */
     String huaweiSignature;
+
+    @Schema(description = "扩展插件自定义配置键值对，供第三方 SPI 短信插件透传参数而无需修改核心配置类")
+    private Map<String, Object> extra;
 }

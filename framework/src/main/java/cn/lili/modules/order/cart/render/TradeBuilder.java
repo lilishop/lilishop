@@ -1,5 +1,6 @@
 package cn.lili.modules.order.cart.render;
 
+import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.goods.service.CardKeyService;
 import cn.lili.modules.order.cart.entity.dto.TradeDTO;
@@ -117,22 +118,27 @@ public class TradeBuilder {
     }
 
     /**
-     * 根据渲染步骤，渲染购物车信息
+     * 根据渲染步骤顺序执行购物车算价与校验。
+     * <p>
+     * 任意渲染步骤发生非预期异常时必须 Fail-Fast 中止，禁止静默跳过导致运费缺失、优惠未核验或错误金额生单。
      *
-     * @param tradeDTO      交易DTO
-     * @param defaultRender 渲染枚举
+     * @param tradeDTO      交易 DTO
+     * @param defaultRender 渲染步骤序列
      */
     private void renderCartBySteps(TradeDTO tradeDTO, RenderStepEnums[] defaultRender) {
         for (RenderStepEnums step : defaultRender) {
             for (CartRenderStep render : cartRenderSteps) {
+                if (!render.step().equals(step)) {
+                    continue;
+                }
                 try {
-                    if (render.step().equals(step)) {
-                        render.render(tradeDTO);
-                    }
+                    render.render(tradeDTO);
                 } catch (ServiceException e) {
                     throw e;
                 } catch (Exception e) {
-                    log.error("购物车{}渲染异常：", render.getClass(), e);
+                    log.error("购物车渲染步骤 [{} - {}] 执行异常，中止算价以防止错误金额生单",
+                            step, render.getClass().getSimpleName(), e);
+                    throw new ServiceException(ResultCode.ORDER_ERROR, "购物车结算渲染异常，请稍后重试");
                 }
             }
         }

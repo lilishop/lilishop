@@ -2,9 +2,11 @@ package cn.lili.modules.system.entity.dto;
 
 import cn.lili.common.utils.StringUtils;
 import cn.lili.modules.file.entity.enums.OssEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * OSS设置
@@ -132,6 +134,9 @@ public class OssSetting implements Serializable {
      * CDN 访问前缀，例如 https://cdn.example.com
      */
     private String cdnUrlPrefix;
+
+    @Schema(description = "扩展插件自定义配置键值对，供第三方 SPI 文件存储插件透传参数而无需修改核心配置类")
+    private Map<String, Object> extra;
 
     public String getType() {
         //默认给阿里云oss存储类型

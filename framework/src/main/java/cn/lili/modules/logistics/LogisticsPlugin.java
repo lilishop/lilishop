@@ -15,13 +15,23 @@ import java.util.Map;
  * @author Bulbasaur
  * @since 2023-02-16
  */
-public interface LogisticsPlugin {
+public interface LogisticsPlugin extends AutoCloseable {
 
 
     /**
-     * 插件名称
+     * 内置物流插件名称（第三方 SPI 扩展插件若无对应枚举可返回 {@code null} 并覆写 {@link #pluginType()}）
      */
     LogisticsEnum pluginName();
+
+    /**
+     * 返回物流插件唯一策略标识（例如 KDNIAO、KUAIDI100、SF_EXPRESS）。
+     *
+     * @return 物流插件策略标识
+     */
+    default String pluginType() {
+        LogisticsEnum logisticsEnum = pluginName();
+        return logisticsEnum != null ? logisticsEnum.name() : null;
+    }
 
     /**
      * 实时查询快递
@@ -54,5 +64,12 @@ public interface LogisticsPlugin {
     Map labelOrder(LabelOrderDTO labelOrderDTO);
 
     String createOrder(OrderDetailVO orderDetailVO);
+
+    /**
+     * 释放物流客户端资源（配置变更淘汰旧实例或容器停机时调用）。
+     */
+    @Override
+    default void close() {
+    }
 
 }
