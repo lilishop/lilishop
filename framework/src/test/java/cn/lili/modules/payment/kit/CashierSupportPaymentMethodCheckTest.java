@@ -58,8 +58,8 @@ class CashierSupportPaymentMethodCheckTest {
     @BeforeEach
     void setUp() {
         settingService = mock(SettingService.class);
-        cashierSupport = new CashierSupport(mock(PaymentTransferSupport.class), List.of(mock(CashierExecute.class)),
-                mock(MemberWalletService.class), settingService);
+        cashierSupport = new CashierSupport(mock(PaymentTransferSupport.class), mock(PaymentPluginRegistry.class),
+                List.of(mock(CashierExecute.class)), mock(MemberWalletService.class), settingService);
     }
 
     /** 验证支付支持组件可一同装配，收银台按订单类型选择处理器，避免遗漏列表中的其他入口。 */

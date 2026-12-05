@@ -5,7 +5,6 @@ import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.payment.entity.enums.PaymentClientEnum;
-import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import cn.lili.modules.payment.kit.CashierSupport;
 import cn.lili.modules.payment.kit.dto.PayParam;
 import cn.lili.modules.payment.kit.params.dto.CashierParam;
@@ -59,13 +58,17 @@ public class CashierController {
             @PathVariable String paymentMethod,
             @PathVariable String paymentClient,
             @Validated PayParam payParam) {
-        PaymentMethodEnum paymentMethodEnum = PaymentMethodEnum.valueOf(paymentMethod);
-        PaymentClientEnum paymentClientEnum = PaymentClientEnum.valueOf(paymentClient);
+        PaymentClientEnum paymentClientEnum;
+        try {
+            paymentClientEnum = PaymentClientEnum.valueOf(paymentClient);
+        } catch (IllegalArgumentException e) {
+            throw new ServiceException(ResultCode.PAY_CLIENT_TYPE_ERROR);
+        }
 
         try {
-            return cashierSupport.payment(paymentMethodEnum, paymentClientEnum, request, response, payParam);
+            return cashierSupport.payment(paymentMethod, paymentClientEnum, request, response, payParam);
         } catch (ServiceException se) {
-            log.info("支付未完成：订单号={}，支付方式={}，原因={}", payParam.getSn(), paymentMethodEnum, se.getMsg());
+            log.info("支付未完成：订单号={}，支付方式={}，原因={}", payParam.getSn(), paymentMethod, se.getMsg());
             throw se;
         } catch (Exception e) {
             log.error("收银台支付错误", e);
@@ -78,22 +81,14 @@ public class CashierController {
     @Operation(summary = "支付回调")
     @RequestMapping(value = "/callback/{paymentMethod}", method = {RequestMethod.GET, RequestMethod.POST})
     public ResultMessage<Object> callback(HttpServletRequest request, @PathVariable String paymentMethod) {
-
-        PaymentMethodEnum paymentMethodEnum = PaymentMethodEnum.valueOf(paymentMethod);
-
-        cashierSupport.callback(paymentMethodEnum, request);
-
+        cashierSupport.callback(paymentMethod, request);
         return ResultUtil.success(ResultCode.PAY_SUCCESS);
     }
 
     @Operation(summary = "支付异步通知")
     @RequestMapping(value = "/notify/{paymentMethod}", method = {RequestMethod.GET, RequestMethod.POST})
     public void notify(HttpServletRequest request, @PathVariable String paymentMethod) {
-
-        PaymentMethodEnum paymentMethodEnum = PaymentMethodEnum.valueOf(paymentMethod);
-
-        cashierSupport.notify(paymentMethodEnum, request);
-
+        cashierSupport.notify(paymentMethod, request);
     }
 
     @Operation(summary = "查询支付结果")
@@ -106,10 +101,6 @@ public class CashierController {
     @Operation(summary = "转账异步通知")
     @RequestMapping(value = "/transfer/notify/{paymentMethod}", method = {RequestMethod.GET, RequestMethod.POST})
     public void transferNotifyUrl(HttpServletRequest request, @PathVariable String paymentMethod) {
-
-        PaymentMethodEnum paymentMethodEnum = PaymentMethodEnum.valueOf(paymentMethod);
-
-        cashierSupport.transferNotify(paymentMethodEnum, request);
-
+        cashierSupport.transferNotify(paymentMethod, request);
     }
 }

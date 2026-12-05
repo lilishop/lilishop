@@ -1,7 +1,6 @@
 package cn.lili.controller.payment;
 
 import cn.lili.modules.payment.kit.RefundSupport;
-import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +30,6 @@ public class CashierRefundController {
     @Operation(summary = "退款通知")
     @RequestMapping(value = "/notify/{paymentMethod}", method = {RequestMethod.GET, RequestMethod.POST})
     public void notify(HttpServletRequest request, @PathVariable String paymentMethod) {
-        PaymentMethodEnum paymentMethodEnum = PaymentMethodEnum.valueOf(paymentMethod);
-        refundSupport.notify(paymentMethodEnum, request);
+        refundSupport.notify(paymentMethod, request);
     }
 }

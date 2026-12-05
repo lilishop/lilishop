@@ -27,6 +27,8 @@ import cn.lili.modules.search.entity.dto.GoodsSearchDTO;
 import cn.lili.modules.search.entity.dto.ParamOptions;
 import cn.lili.modules.search.entity.dto.SelectorOptions;
 import cn.lili.modules.search.service.GoodsSearchService;
+import cn.lili.modules.search.spi.GoodsSearchEngine;
+import cn.lili.modules.search.spi.GoodsSearchEngineRegistry;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -54,7 +56,7 @@ import java.util.stream.Stream;
  */
 @Service
 @RequiredArgsConstructor
-public class GoodsSearchServiceImpl implements GoodsSearchService {
+public class GoodsSearchServiceImpl implements GoodsSearchService, GoodsSearchEngine {
 
     private static final Map<String, SortColumn> SORT_WHITELIST = Map.of(
             "price", new SortColumn("gs.price", true),
@@ -75,6 +77,11 @@ public class GoodsSearchServiceImpl implements GoodsSearchService {
     private final SkuPromotionQuerySupport skuPromotionQueries;
     /** 商品库存可见性支撑 */
     private final GoodsStockVisibilitySupport stockVisibility;
+
+    @Override
+    public String engineName() {
+        return GoodsSearchEngineRegistry.DEFAULT_ENGINE;
+    }
 
     @Override
     public Page<GoodsIndex> searchGoodsByPage(GoodsSearchDTO searchDTO, PageVO pageVo) {

@@ -83,7 +83,7 @@ class CancelOrderTaskExecuteCompensationTest {
         // 验证系统关单未执行
         verify(orderService, never()).systemCancel(anyString(), anyString(), anyBoolean());
         // 验证未调用渠道关单
-        verify(cashierSupport, never()).close(any(), anyString());
+        verify(cashierSupport, never()).close(any(PaymentMethodEnum.class), anyString());
     }
 
     /**
@@ -161,7 +161,7 @@ class CancelOrderTaskExecuteCompensationTest {
         taskExecute.handleUnpaidOrderCancel(order);
 
         // 验证不发起渠道查单
-        verify(cashierSupport, never()).query(any(), anyString());
+        verify(cashierSupport, never()).query(any(PaymentMethodEnum.class), anyString());
         // 验证直接系统取消
         verify(orderService).systemCancel("O1004", "超时未支付自动取消", false);
     }

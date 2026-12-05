@@ -139,7 +139,9 @@ class AfterSaleMoneyDecimalTest {
         StoreFlowService flows = mock(StoreFlowService.class);
         GiftCardCashService cards = mock(GiftCardCashService.class);
         Payment channel = mock(Payment.class);
-        RefundSupport support = new RefundSupport(flows, orders, cards);
+        cn.lili.modules.payment.kit.PaymentPluginRegistry registry = new cn.lili.modules.payment.kit.PaymentPluginRegistry(
+                java.util.Map.of("wechatPlugin", channel));
+        RefundSupport support = new RefundSupport(flows, orders, cards, registry);
         Order order = new Order();
         order.setPaymentMethod("WECHAT");
         when(orders.getBySn("order")).thenReturn(order);
@@ -147,11 +149,8 @@ class AfterSaleMoneyDecimalTest {
         afterSale.setOrderSn("order");
         afterSale.setActualRefundPrice(new BigDecimal("0.39"));
         when(cards.resolveChannelRefundAfterGiftCardForAfterSale(afterSale)).thenReturn(new BigDecimal("0.29"), BigDecimal.ZERO);
-        try (var spring = mockStatic(SpringContextUtil.class)) {
-            spring.when(() -> SpringContextUtil.getBean(anyString())).thenReturn(channel);
-            support.refund(afterSale);
-            support.refund(afterSale);
-        }
+        support.refund(afterSale);
+        support.refund(afterSale);
         org.mockito.ArgumentCaptor<RefundLog> logs = org.mockito.ArgumentCaptor.forClass(RefundLog.class);
         verify(channel).refund(logs.capture());
         assertThat(logs.getValue().getTotalAmount()).isEqualByComparingTo("0.29");
