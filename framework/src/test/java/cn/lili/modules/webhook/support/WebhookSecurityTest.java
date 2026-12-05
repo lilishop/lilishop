@@ -47,7 +47,7 @@ class WebhookSecurityTest {
     @Test
     void validatorShouldAllowPublicHttpAndHttpsTargets() throws Exception {
         WebhookProperties props = new WebhookProperties();
-        WebhookUrlValidator validator = new WebhookUrlValidator(
+        WebhookUrlValidator validator = WebhookUrlValidator.forTest(
                 props,
                 host -> new InetAddress[]{InetAddress.getByName("93.184.216.34")}
         );
@@ -69,7 +69,7 @@ class WebhookSecurityTest {
     })
     void validatorShouldRejectUnsafeSchemesAndEmbeddedCredentials(String unsafeUrl) {
         WebhookProperties props = new WebhookProperties();
-        WebhookUrlValidator validator = new WebhookUrlValidator(
+        WebhookUrlValidator validator = WebhookUrlValidator.forTest(
                 props,
                 host -> new InetAddress[]{InetAddress.getByName("93.184.216.34")}
         );
@@ -95,7 +95,7 @@ class WebhookSecurityTest {
     })
     void validatorShouldBlockPrivateLoopbackAndMetadataAddresses(String disallowedIp) {
         WebhookProperties props = new WebhookProperties();
-        WebhookUrlValidator validator = new WebhookUrlValidator(
+        WebhookUrlValidator validator = WebhookUrlValidator.forTest(
                 props,
                 host -> new InetAddress[]{InetAddress.getByName(disallowedIp)}
         );
@@ -109,7 +109,7 @@ class WebhookSecurityTest {
     @Test
     void validatorShouldRejectMixedDnsResponsesUnlessExplicitlyAllowed() {
         WebhookProperties props = new WebhookProperties();
-        WebhookUrlValidator strictValidator = new WebhookUrlValidator(
+        WebhookUrlValidator strictValidator = WebhookUrlValidator.forTest(
                 props,
                 host -> new InetAddress[]{
                         InetAddress.getByName("93.184.216.34"),
@@ -119,7 +119,7 @@ class WebhookSecurityTest {
         assertThrows(ServiceException.class, () -> strictValidator.validate("https://rebind.example.com/cb"));
 
         props.setAllowPrivateAddresses(true);
-        WebhookUrlValidator devValidator = new WebhookUrlValidator(
+        WebhookUrlValidator devValidator = WebhookUrlValidator.forTest(
                 props,
                 host -> new InetAddress[]{InetAddress.getByName("127.0.0.1")}
         );

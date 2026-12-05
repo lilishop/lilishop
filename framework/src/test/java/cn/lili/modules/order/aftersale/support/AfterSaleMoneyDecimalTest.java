@@ -139,7 +139,7 @@ class AfterSaleMoneyDecimalTest {
         StoreFlowService flows = mock(StoreFlowService.class);
         GiftCardCashService cards = mock(GiftCardCashService.class);
         Payment channel = mock(Payment.class);
-        cn.lili.modules.payment.kit.PaymentPluginRegistry registry = new cn.lili.modules.payment.kit.PaymentPluginRegistry(
+        cn.lili.modules.payment.kit.PaymentPluginRegistry registry = cn.lili.modules.payment.kit.PaymentPluginRegistry.of(
                 java.util.Map.of("wechatPlugin", channel));
         RefundSupport support = new RefundSupport(flows, orders, cards, registry);
         Order order = new Order();

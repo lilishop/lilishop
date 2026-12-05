@@ -64,12 +64,12 @@ public class WebhookDispatcherServiceImpl implements WebhookDispatcherService {
     /** Webhook 全局配置 */
     private final WebhookProperties properties;
     /** 异步投递执行器 */
-    private final Executor executor;
+    private Executor executor = ThreadPoolUtil.getPool();
     /** 时钟源（便于测试验证时间戳签名与重试退避时间） */
-    private final Clock clock;
+    private Clock clock = Clock.systemUTC();
 
     /**
-     * Spring 容器默认构造方法（使用公共线程池与系统 UTC 时钟）。
+     * Spring 容器默认构造方法（使用公共线程池与系统 UTC 时钟，保持单构造器零 @Autowired 注入）。
      *
      * @param endpointService 订阅端点服务
      * @param deliveryMapper  投递记录 Mapper
@@ -82,12 +82,15 @@ public class WebhookDispatcherServiceImpl implements WebhookDispatcherService {
                                         WebhookUrlValidator urlValidator,
                                         WebhookHttpClient httpClient,
                                         WebhookProperties properties) {
-        this(endpointService, deliveryMapper, urlValidator, httpClient, properties,
-                ThreadPoolUtil.getPool(), Clock.systemUTC());
+        this.endpointService = endpointService;
+        this.deliveryMapper = deliveryMapper;
+        this.urlValidator = urlValidator;
+        this.httpClient = httpClient;
+        this.properties = properties != null ? properties : new WebhookProperties();
     }
 
     /**
-     * 允许单元测试注入同步执行器与固定时钟的包级构造方法。
+     * 构造注入同步执行器与固定时钟的分发器实例，供单元测试使用。
      *
      * @param endpointService 订阅端点服务
      * @param deliveryMapper  投递记录 Mapper
@@ -96,21 +99,20 @@ public class WebhookDispatcherServiceImpl implements WebhookDispatcherService {
      * @param properties      全局配置
      * @param executor        异步执行器
      * @param clock           时钟源
+     * @return 分发器实例
      */
-    WebhookDispatcherServiceImpl(WebhookEndpointService endpointService,
-                                 WebhookDeliveryMapper deliveryMapper,
-                                 WebhookUrlValidator urlValidator,
-                                 WebhookHttpClient httpClient,
-                                 WebhookProperties properties,
-                                 Executor executor,
-                                 Clock clock) {
-        this.endpointService = endpointService;
-        this.deliveryMapper = deliveryMapper;
-        this.urlValidator = urlValidator;
-        this.httpClient = httpClient;
-        this.properties = properties != null ? properties : new WebhookProperties();
-        this.executor = executor;
-        this.clock = clock;
+    static WebhookDispatcherServiceImpl forTest(WebhookEndpointService endpointService,
+                                                WebhookDeliveryMapper deliveryMapper,
+                                                WebhookUrlValidator urlValidator,
+                                                WebhookHttpClient httpClient,
+                                                WebhookProperties properties,
+                                                Executor executor,
+                                                Clock clock) {
+        WebhookDispatcherServiceImpl service = new WebhookDispatcherServiceImpl(
+                endpointService, deliveryMapper, urlValidator, httpClient, properties);
+        service.executor = executor;
+        service.clock = clock;
+        return service;
     }
 
     @Override

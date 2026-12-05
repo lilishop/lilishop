@@ -5,6 +5,8 @@ import cn.lili.common.enums.ResultCode;
 import cn.lili.common.exception.ServiceException;
 import cn.lili.modules.payment.entity.enums.PaymentMethodEnum;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -20,6 +22,10 @@ import java.util.Set;
  * 自动收集 Spring 容器内全部 {@link Payment} Bean（含内置渠道与外部 Starter 扩展渠道），
  * 按渠道编码（如 {@code WECHAT}、{@code ALIPAY}、{@code STRIPE}）大小写无关路由，
  * 解除收银台、退款、查单、关单与打款对 {@link PaymentMethodEnum} 静态枚举的硬编码绑定。
+ * <p>
+ * 由于部分支付插件（如 {@code AliPayPlugin}）依赖 {@code PaymentService -> CashierSupport -> PaymentTransferSupport -> PaymentPluginRegistry}，
+ * 注册中心在构造期仅持有 {@link ListableBeanFactory}，在首次路由查询时再延迟构建不可变插件索引快照，
+ * 避免 Spring 启动阶段出现构造器循环依赖。
  *
  * @author Bulbasaur
  * @since 2026-12-05
@@ -28,50 +34,37 @@ import java.util.Set;
 @Component
 public class PaymentPluginRegistry {
 
-    /** 按大写渠道编码索引的支付插件表 */
-    private final Map<String, Payment> pluginsByCode;
-    /** 按 Spring Bean 名索引的支付插件表（兼容旧插件名调用） */
-    private final Map<String, Payment> pluginsByBeanName;
-    /** 按大写渠道编码索引的展示名称表 */
-    private final Map<String, String> displayNamesByCode;
+    /** Spring 容器工厂，用于首次路由时延迟发现全部 Payment Bean */
+    private final ListableBeanFactory beanFactory;
+
+    /** 不可变支付插件索引快照（双重检查锁延迟初始化） */
+    private volatile PluginSnapshot snapshot;
 
     /**
      * 构造支付插件注册中心。
      *
-     * @param paymentBeans 容器中自动发现的全部 {@link Payment} Bean（key 为 Bean 名称）
+     * @param beanFactory Spring 容器 Bean 工厂
      */
-    public PaymentPluginRegistry(Map<String, Payment> paymentBeans) {
-        Map<String, Payment> codeMap = new LinkedHashMap<>();
-        Map<String, Payment> beanMap = new LinkedHashMap<>();
-        Map<String, String> nameMap = new LinkedHashMap<>();
+    public PaymentPluginRegistry(ListableBeanFactory beanFactory) {
+        this.beanFactory = beanFactory;
+    }
 
+    /**
+     * 基于给定的插件映射直接构建注册中心，供单元测试与非容器场景使用。
+     *
+     * @param paymentBeans 支付插件映射（key 为 Bean 名，value 为插件实例）
+     * @return 支付插件注册中心实例
+     */
+    public static PaymentPluginRegistry of(Map<String, Payment> paymentBeans) {
+        Map<String, Object> raw = new LinkedHashMap<>();
         if (paymentBeans != null) {
-            for (Map.Entry<String, Payment> entry : paymentBeans.entrySet()) {
-                String beanName = entry.getKey();
-                Payment plugin = entry.getValue();
-                if (plugin == null) {
-                    continue;
+            paymentBeans.forEach((beanName, plugin) -> {
+                if (beanName != null && plugin != null) {
+                    raw.put(beanName, plugin);
                 }
-                if (CharSequenceUtil.isNotBlank(beanName)) {
-                    beanMap.put(beanName, plugin);
-                }
-
-                String resolvedCode = resolveChannelCode(beanName, plugin);
-                if (CharSequenceUtil.isBlank(resolvedCode)) {
-                    continue;
-                }
-                Payment previous = codeMap.put(resolvedCode, plugin);
-                if (previous != null) {
-                    log.info("支付渠道 [{}] 已被插件 {} 覆盖（原插件: {}）",
-                            resolvedCode, plugin.getClass().getName(), previous.getClass().getName());
-                }
-                nameMap.put(resolvedCode, resolveDisplayName(resolvedCode, plugin));
-            }
+            });
         }
-
-        this.pluginsByCode = Collections.unmodifiableMap(codeMap);
-        this.pluginsByBeanName = Collections.unmodifiableMap(beanMap);
-        this.displayNamesByCode = Collections.unmodifiableMap(nameMap);
+        return new PaymentPluginRegistry(new StaticListableBeanFactory(raw));
     }
 
     /**
@@ -108,18 +101,19 @@ public class PaymentPluginRegistry {
         if (CharSequenceUtil.isBlank(paymentMethod)) {
             return Optional.empty();
         }
+        PluginSnapshot current = getSnapshot();
         String trimmed = paymentMethod.trim();
-        Payment byCode = pluginsByCode.get(normalizeCode(trimmed));
+        Payment byCode = current.pluginsByCode().get(normalizeCode(trimmed));
         if (byCode != null) {
             return Optional.of(byCode);
         }
-        Payment byBean = pluginsByBeanName.get(trimmed);
+        Payment byBean = current.pluginsByBeanName().get(trimmed);
         if (byBean != null) {
             return Optional.of(byBean);
         }
         PaymentMethodEnum builtIn = PaymentMethodEnum.paymentNameOf(normalizeCode(trimmed));
         if (builtIn != null) {
-            return Optional.ofNullable(pluginsByBeanName.get(builtIn.getPlugin()));
+            return Optional.ofNullable(current.pluginsByBeanName().get(builtIn.getPlugin()));
         }
         return Optional.empty();
     }
@@ -130,7 +124,7 @@ public class PaymentPluginRegistry {
      * @return 不可变渠道编码集合
      */
     public Set<String> registeredCodes() {
-        return pluginsByCode.keySet();
+        return getSnapshot().pluginsByCode().keySet();
     }
 
     /**
@@ -139,7 +133,70 @@ public class PaymentPluginRegistry {
      * @return 不可变编码-名称映射
      */
     public Map<String, String> registeredDisplayNames() {
-        return displayNamesByCode;
+        return getSnapshot().displayNamesByCode();
+    }
+
+    /**
+     * 延迟构建并缓存不可变插件索引快照。
+     *
+     * @return 插件索引快照
+     */
+    private PluginSnapshot getSnapshot() {
+        PluginSnapshot current = this.snapshot;
+        if (current != null) {
+            return current;
+        }
+        synchronized (this) {
+            if (this.snapshot == null) {
+                Map<String, Payment> paymentBeans = beanFactory != null
+                        ? beanFactory.getBeansOfType(Payment.class)
+                        : Collections.emptyMap();
+                this.snapshot = buildSnapshot(paymentBeans);
+            }
+            return this.snapshot;
+        }
+    }
+
+    /**
+     * 将发现的支付插件构建为只读索引快照。
+     *
+     * @param paymentBeans 容器中发现的全部支付插件
+     * @return 只读插件快照
+     */
+    private PluginSnapshot buildSnapshot(Map<String, Payment> paymentBeans) {
+        Map<String, Payment> codeMap = new LinkedHashMap<>();
+        Map<String, Payment> beanMap = new LinkedHashMap<>();
+        Map<String, String> nameMap = new LinkedHashMap<>();
+
+        if (paymentBeans != null) {
+            for (Map.Entry<String, Payment> entry : paymentBeans.entrySet()) {
+                String beanName = entry.getKey();
+                Payment plugin = entry.getValue();
+                if (plugin == null) {
+                    continue;
+                }
+                if (CharSequenceUtil.isNotBlank(beanName)) {
+                    beanMap.put(beanName, plugin);
+                }
+
+                String resolvedCode = resolveChannelCode(beanName, plugin);
+                if (CharSequenceUtil.isBlank(resolvedCode)) {
+                    continue;
+                }
+                Payment previous = codeMap.put(resolvedCode, plugin);
+                if (previous != null) {
+                    log.info("支付渠道 [{}] 已被插件 {} 覆盖（原插件: {}）",
+                            resolvedCode, plugin.getClass().getName(), previous.getClass().getName());
+                }
+                nameMap.put(resolvedCode, resolveDisplayName(resolvedCode, plugin));
+            }
+        }
+
+        return new PluginSnapshot(
+                Collections.unmodifiableMap(codeMap),
+                Collections.unmodifiableMap(beanMap),
+                Collections.unmodifiableMap(nameMap)
+        );
     }
 
     /**
@@ -190,5 +247,19 @@ public class PaymentPluginRegistry {
      */
     private String normalizeCode(String code) {
         return CharSequenceUtil.trim(CharSequenceUtil.nullToEmpty(code)).toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * 不可变支付插件索引快照。
+     *
+     * @param pluginsByCode      按大写渠道编码索引的插件表
+     * @param pluginsByBeanName  按 Spring Bean 名索引的插件表
+     * @param displayNamesByCode 按大写渠道编码索引的展示名表
+     * @author Bulbasaur
+     * @since 2026-12-05
+     */
+    private record PluginSnapshot(Map<String, Payment> pluginsByCode,
+                                  Map<String, Payment> pluginsByBeanName,
+                                  Map<String, String> displayNamesByCode) {
     }
 }

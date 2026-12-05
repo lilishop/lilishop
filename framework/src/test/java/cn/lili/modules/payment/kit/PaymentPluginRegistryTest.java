@@ -58,7 +58,7 @@ class PaymentPluginRegistryTest {
         beans.put("wechatPlugin", wechat);
         beans.put("aliPayPlugin", alipay);
 
-        PaymentPluginRegistry registry = new PaymentPluginRegistry(beans);
+        PaymentPluginRegistry registry = PaymentPluginRegistry.of(beans);
 
         assertSame(wechat, registry.require(PaymentMethodEnum.WECHAT));
         assertSame(wechat, registry.require("wechat"));
@@ -117,7 +117,7 @@ class PaymentPluginRegistryTest {
             }
         };
 
-        PaymentPluginRegistry registry = new PaymentPluginRegistry(Map.of("stripePaymentBean", stripePlugin));
+        PaymentPluginRegistry registry = PaymentPluginRegistry.of(Map.of("stripePaymentBean", stripePlugin));
         assertTrue(registry.registeredCodes().contains("STRIPE"));
         assertEquals("Stripe", registry.registeredDisplayNames().get("STRIPE"));
         assertEquals("https://api.example.com/buyer/payment/cashier/notify/STRIPE",

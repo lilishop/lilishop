@@ -48,26 +48,28 @@ public class WebhookUrlValidator {
     /** Webhook 全局配置 */
     private final WebhookProperties properties;
     /** DNS 解析器 */
-    private final HostResolver hostResolver;
+    private HostResolver hostResolver = InetAddress::getAllByName;
 
     /**
-     * 使用系统默认 DNS 解析器构造校验器。
+     * 使用系统默认 DNS 解析器构造校验器（单构造器供 Spring 自动注入）。
      *
      * @param properties Webhook 全局配置
      */
     public WebhookUrlValidator(WebhookProperties properties) {
-        this(properties, InetAddress::getAllByName);
+        this.properties = properties != null ? properties : new WebhookProperties();
     }
 
     /**
-     * 允许单元测试注入自定义 DNS 解析器的包级构造方法。
+     * 构造带自定义 DNS 解析器的校验器实例，供单元测试隔离网络环境使用。
      *
      * @param properties   Webhook 全局配置
      * @param hostResolver 自定义 DNS 解析器
+     * @return 校验器实例
      */
-    WebhookUrlValidator(WebhookProperties properties, HostResolver hostResolver) {
-        this.properties = properties != null ? properties : new WebhookProperties();
-        this.hostResolver = hostResolver;
+    static WebhookUrlValidator forTest(WebhookProperties properties, HostResolver hostResolver) {
+        WebhookUrlValidator validator = new WebhookUrlValidator(properties);
+        validator.hostResolver = hostResolver;
+        return validator;
     }
 
     /**

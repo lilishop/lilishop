@@ -52,7 +52,7 @@ class WebhookDispatcherServiceImplTest {
         urlValidator = mock(WebhookUrlValidator.class);
         httpClient = mock(WebhookHttpClient.class);
         properties = new WebhookProperties();
-        dispatcher = new WebhookDispatcherServiceImpl(
+        dispatcher = WebhookDispatcherServiceImpl.forTest(
                 endpointService,
                 deliveryMapper,
                 urlValidator,
