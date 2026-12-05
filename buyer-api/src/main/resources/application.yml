@@ -71,11 +71,11 @@ spring:
   data:
     redis:
       # Redis 服务器地址
-      host: 192.168.31.100
+      host: ${LILI_REDIS_HOST:127.0.0.1}
       # Redis 端口
-      port: 30379
+      port: ${LILI_REDIS_PORT:6379}
       # Redis 认证密码
-      password: lilishop
+      password: ${LILI_REDIS_PASSWORD:lilishop}
       lettuce:
         pool:
           # 连接池最大连接数（使用负值表示没有限制，默认 8）
@@ -90,11 +90,11 @@ spring:
   # 主数据库连接池配置（阿里巴巴 Druid 连接池）
   datasource:
     # MySQL 数据库 JDBC 连接串
-    url: jdbc:mysql://192.168.31.100:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    url: ${LILI_DB_URL:jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
     # 数据库登录用户名
-    username: root
+    username: ${LILI_DB_USERNAME:root}
     # 数据库登录密码
-    password: lilishop
+    password: ${LILI_DB_PASSWORD:lilishop}
     # MySQL 驱动类
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 连接池类型

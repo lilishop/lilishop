@@ -5,15 +5,15 @@
 # ===================================================================
 
 spring:
-  # Redis 缓存与分布式会话配置（测试环境）
+  # Redis 缓存与分布式会话配置（测试环境，可通过 LILI_REDIS_* 环境变量覆盖）
   data:
     redis:
-      host: 127.0.0.1
-      port: 6379
-      password: lilishop
+      host: ${LILI_REDIS_HOST:127.0.0.1}
+      port: ${LILI_REDIS_PORT:6379}
+      password: ${LILI_REDIS_PASSWORD:lilishop}
 
-  # 主业务数据库连接配置（测试环境）
+  # 主业务数据库连接配置（测试环境，可通过 LILI_DB_* 环境变量覆盖）
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-    username: root
-    password: lilishop
+    url: ${LILI_DB_URL:jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${LILI_DB_USERNAME:root}
+    password: ${LILI_DB_PASSWORD:lilishop}

@@ -24,20 +24,21 @@ spring:
   cache:
     type: redis
   # Redis
-  redis:
-    host: 192.168.0.108
-    port: 30379
-    password: lilishop
-    lettuce:
-      pool:
-        # 连接池最大连接数（使用负值表示没有限制） 默认 8
-        max-active: 200
-        # 连接池最大阻塞等待时间（使用负值表示没有限制） 默认 -1
-        max-wait: 20
-        # 连接池中的最大空闲连接，默认 8
-        max-idle: 10
-        # 连接池中的最小空闲连接，默认 8
-        min-idle: 8
+  data:
+    redis:
+      host: ${LILI_REDIS_HOST:127.0.0.1}
+      port: ${LILI_REDIS_PORT:6379}
+      password: ${LILI_REDIS_PASSWORD:lilishop}
+      lettuce:
+        pool:
+          # 连接池最大连接数（使用负值表示没有限制） 默认 8
+          max-active: 200
+          # 连接池最大阻塞等待时间（显式声明秒单位）
+          max-wait: 20s
+          # 连接池中的最大空闲连接，默认 8
+          max-idle: 10
+          # 连接池中的最小空闲连接，默认 8
+          min-idle: 8
   # 文件大小上传配置
   servlet:
     multipart:
@@ -50,9 +51,9 @@ spring:
       fail-on-empty-beans: false
 
   datasource:
-    url: jdbc:mysql://192.168.0.108:30306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-    username: root
-    password: lilishop
+    url: ${LILI_DB_URL:jdbc:mysql://127.0.0.1:3306/lilishop?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${LILI_DB_USERNAME:root}
+    password: ${LILI_DB_PASSWORD:lilishop}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
 

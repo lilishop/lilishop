@@ -1,0 +1,14 @@
+.git
+.github
+.gitee
+.idea
+.vscode
+*.iml
+**/target/
+logs/
+data/
+config/application.yml
+AGENTS.md
+*.log
+*.md
+DB/
