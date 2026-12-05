@@ -18,6 +18,7 @@ import cn.lili.modules.live.entity.vos.LiveRoomVO;
 import cn.lili.modules.live.mapper.LiveRoomMapper;
 import cn.lili.modules.live.service.LiveRoomService;
 import cn.lili.modules.live.service.LiveUserService;
+import cn.lili.modules.live.util.GenerateUserSig;
 import cn.lili.modules.live.util.MqttUtil;
 import cn.lili.modules.live.util.TencentLiveUtil;
 import cn.lili.modules.order.order.service.OrderService;
@@ -218,9 +219,12 @@ public class LiveRoomServiceImpl implements LiveRoomService {
 
 
         Setting setting = settingService.get(SettingEnum.LIVE_SETTING.name());
-        LiveSetting liveSetting = JSONUtil.toBean(setting.getSettingValue(), LiveSetting.class);
-        liveRoomVO.setImSdkAppid(liveSetting.getImSdkAppid());
-        liveRoomVO.setSecretId(liveSetting.getSecretId());
+        if (setting != null && ObjectUtil.isNotEmpty(setting.getSettingValue())) {
+            LiveSetting liveSetting = JSONUtil.toBean(setting.getSettingValue(), LiveSetting.class);
+            liveRoomVO.setImSdkAppid(liveSetting.getImSdkAppid());
+            liveRoomVO.setSecretId(liveSetting.getSecretId());
+            liveRoomVO.setAdminUserSig(generateAdminUserSig(liveSetting));
+        }
         return liveRoomVO;
     }
 
@@ -293,6 +297,19 @@ public class LiveRoomServiceImpl implements LiveRoomService {
         //发送mqtt消息
         String jsonStr = JSONUtil.toJsonStr(liveRoom);
         mqttUtil.sendSensorData(LIVE_ROOM + liveRoom.getId(), jsonStr);
+    }
+
+    /**
+     * 为管理端直播中控台在服务端签发腾讯云 IM UserSig，避免向浏览器下发 IM SecretKey。
+     *
+     * @param liveSetting 直播系统配置
+     * @return 管理端 IM 用户签名；未配置 IM SDKAppID 或 SecretKey 时返回空字符串
+     */
+    private String generateAdminUserSig(LiveSetting liveSetting) {
+        if (liveSetting == null) {
+            return "";
+        }
+        return GenerateUserSig.genTestUserSig("admin", liveSetting.getImSdkAppid(), liveSetting.getImSdkSecretKey());
     }
 
 }

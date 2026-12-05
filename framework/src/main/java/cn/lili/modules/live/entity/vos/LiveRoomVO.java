@@ -48,4 +48,7 @@ public class LiveRoomVO extends LiveRoom {
      * 直播IM SDK APPID
      */
     private String imSdkAppid;
+
+    @Schema(description = "平台管理端腾讯云 IM 用户签名（服务端签发，避免向前端暴露 IM SecretKey）")
+    private String adminUserSig;
 }

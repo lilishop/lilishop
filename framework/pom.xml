@@ -159,17 +159,6 @@
             <version>${jwt-version}</version>
             <scope>runtime</scope>
         </dependency>
-        <!--test-->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>slf4j-api</artifactId>
-                    <groupId>org.slf4j</groupId>
-                </exclusion>
-            </exclusions>
-        </dependency>
         <!-- 搜索 IT：cn.lili.it.search（testCompile 需要，即使 skipTests=true） -->
         <dependency>
             <groupId>org.testcontainers</groupId>
@@ -367,6 +356,10 @@
             <artifactId>sdk</artifactId>
             <version>${kuaidi100-api.version}</version>
             <exclusions>
+                <exclusion>
+                    <groupId>junit</groupId>
+                    <artifactId>junit</artifactId>
+                </exclusion>
                 <exclusion>
                     <groupId>com.squareup.okio</groupId>
                     <artifactId>okio</artifactId>
