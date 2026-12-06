@@ -2,12 +2,14 @@ package cn.lili.common.security.token;
 
 import cn.lili.cache.Cache;
 import cn.lili.cache.CachePrefix;
+import cn.lili.common.exception.ServiceException;
 import cn.lili.common.properties.JWTTokenProperties;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.enums.UserEnums;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,7 +17,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -99,7 +103,59 @@ public class TokenExpirationAndRevokeTest {
                 eq(TimeUnit.MINUTES)
         );
 
-        // 校验旧的 RefreshToken 被从 Redis 中清理作废
+        // 校验旧的 RefreshToken 被从 Redis 中清理作废，且新刷新令牌与旧令牌不同（防同秒碰撞）
+        assertThat(refreshedToken.getRefreshToken()).isNotEqualTo(oldRefreshToken);
         verify(cache).remove(CachePrefix.REFRESH_TOKEN.getPrefix(UserEnums.MEMBER, "1001") + oldRefreshToken);
+    }
+
+    @Test
+    @DisplayName("测试管理端与商家端默认采用短 AccessToken(2小时=120分) 与独立 RefreshToken(7天=10080分) 并严格单次轮换")
+    public void testManagerAndStoreShortAccessWithIndependentRefreshRotation() {
+        when(tokenProperties.getTokenExpireTime()).thenReturn(120L);
+        when(tokenProperties.getManagerRefreshTokenExpireTime()).thenReturn(10080L);
+
+        AuthUser admin = new AuthUser("admin", "1", "超级管理员", "face.png", UserEnums.MANAGER);
+        admin.setLongTerm(false);
+        Token initial = tokenUtil.createToken(admin);
+
+        verify(cache).put(
+                eq(CachePrefix.ACCESS_TOKEN.getPrefix(UserEnums.MANAGER, "1") + initial.getAccessToken()),
+                eq(1),
+                eq(120L),
+                eq(TimeUnit.MINUTES)
+        );
+        verify(cache).put(
+                eq(CachePrefix.REFRESH_TOKEN.getPrefix(UserEnums.MANAGER, "1") + initial.getRefreshToken()),
+                eq(1),
+                eq(10080L),
+                eq(TimeUnit.MINUTES)
+        );
+
+        String oldRefreshKey = CachePrefix.REFRESH_TOKEN.getPrefix(UserEnums.MANAGER, "1") + initial.getRefreshToken();
+        when(cache.hasKey(oldRefreshKey)).thenReturn(true, false);
+
+        Token rotated = tokenUtil.refreshToken(initial.getRefreshToken());
+        assertThat(rotated.getAccessToken()).isNotEqualTo(initial.getAccessToken());
+        assertThat(rotated.getRefreshToken()).isNotEqualTo(initial.getRefreshToken());
+
+        // 严格顺序：先作废旧 RefreshToken，再写入新双令牌
+        InOrder order = inOrder(cache);
+        order.verify(cache).remove(oldRefreshKey);
+        order.verify(cache).put(
+                eq(CachePrefix.ACCESS_TOKEN.getPrefix(UserEnums.MANAGER, "1") + rotated.getAccessToken()),
+                eq(1),
+                eq(120L),
+                eq(TimeUnit.MINUTES)
+        );
+        order.verify(cache).put(
+                eq(CachePrefix.REFRESH_TOKEN.getPrefix(UserEnums.MANAGER, "1") + rotated.getRefreshToken()),
+                eq(1),
+                eq(10080L),
+                eq(TimeUnit.MINUTES)
+        );
+
+        // 重放已作废的旧 RefreshToken 必须被拒绝
+        assertThatThrownBy(() -> tokenUtil.refreshToken(initial.getRefreshToken()))
+                .isInstanceOf(ServiceException.class);
     }
 }

@@ -221,6 +221,8 @@ lili:
     secret: ${LILI_JWT_SECRET:cuAihCz53DZRjZwbsGcZJ2Ai6At+T142uphtJMsk7iQ=}
     # 客服端 Token 访问令牌有效时间（单位：分钟），60 分钟
     tokenExpireTime: 60
+    # 客服端刷新令牌有效时间（单位：分钟），10080 分钟 = 7 天
+    managerRefreshTokenExpireTime: 10080
 
   # Spring Cache 默认缓存过期配置
   cache:

@@ -21,14 +21,17 @@ public class SecuritySetting implements Serializable {
     @Schema(description = "是否开启演示站点保护")
     private Boolean isDemoSite = false;
 
-    @Schema(description = "买家端Token过期时间（单位：分钟）")
+    @Schema(description = "买家端Token过期时间（单位：分钟，默认24小时=1440分钟）")
     private Long buyerTokenExpireTime = 1440L;
 
-    @Schema(description = "买家端刷新令牌过期时间（单位：分钟）")
+    @Schema(description = "买家端刷新令牌过期时间（单位：分钟，默认30天=43200分钟）")
     private Long buyerRefreshTokenExpireTime = 43200L;
 
-    @Schema(description = "管理端与商家端Token过期时间（单位：分钟）")
-    private Long managerTokenExpireTime = 86400L;
+    @Schema(description = "管理端与商家端Token过期时间（单位：分钟，默认2小时=120分钟）")
+    private Long managerTokenExpireTime = 120L;
+
+    @Schema(description = "管理端与商家端刷新令牌过期时间（单位：分钟，默认7天=10080分钟）")
+    private Long managerRefreshTokenExpireTime = 10080L;
 
     @Schema(description = "登录密码错误最大允许重试次数")
     private Integer passwordMaxRetry = 5;

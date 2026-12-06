@@ -75,11 +75,11 @@ public class ImSecurityConfig {
                 ? ignoredUrlsProperties.getUrls().toArray(new String[0])
                 : new String[0];
 
-        http.securityMatcher("/im/**", "/seat/**", "/store/seat/**", "/manager/seat/**", "/lili/webSocket/**")
+        http.securityMatcher("/im/**", "/seat/**", "/store/seat/**", "/manager/seat/**", "/lili/webSocket", "/lili/webSocket/**")
             .headers(h -> h.frameOptions(f -> f.disable()))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(ignored).permitAll()
-                .requestMatchers("/lili/webSocket/**").permitAll()
+                .requestMatchers("/lili/webSocket", "/lili/webSocket/**").permitAll()
                 .requestMatchers("/seat/login/**").permitAll()
                 .anyRequest().authenticated())
             .cors(c -> c.configurationSource(corsConfigurationSource))

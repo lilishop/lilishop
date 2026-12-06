@@ -119,4 +119,25 @@ class SettingConfigServiceTest {
         verify(distribution).normalize(any());
         verify(settings).saveUpdate(any());
     }
+
+    /** 安全设置校验刷新令牌不得短于访问令牌，且未提交字段保留旧配置值。 */
+    @Test void securitySettingValidatesTokenBoundsAndPreservesPreviousFields() {
+        Setting existing = new Setting();
+        existing.setId(SettingEnum.SECURITY_SETTING.name());
+        existing.setSettingValue("{\"sensitiveLevel\":2,\"isDemoSite\":false,\"buyerTokenExpireTime\":1440,\"buyerRefreshTokenExpireTime\":43200,\"managerTokenExpireTime\":120,\"managerRefreshTokenExpireTime\":10080}");
+        when(settings.getById(SettingEnum.SECURITY_SETTING.name())).thenReturn(existing);
+
+        assertThatThrownBy(() -> service.saveConfig(SettingEnum.SECURITY_SETTING, "{\"managerTokenExpireTime\":240,\"managerRefreshTokenExpireTime\":120}"))
+                .isInstanceOf(cn.lili.common.exception.ServiceException.class)
+                .hasMessageContaining("刷新令牌有效期不能短于访问令牌有效期");
+        verify(settings, never()).saveUpdate(any());
+
+        service.saveConfig(SettingEnum.SECURITY_SETTING, "{\"managerTokenExpireTime\":60,\"managerRefreshTokenExpireTime\":1440}");
+        var json = JSONUtil.parseObj(savedValue());
+        assertThat(json.getInt("sensitiveLevel")).isEqualTo(2);
+        assertThat(json.getLong("buyerTokenExpireTime")).isEqualTo(1440L);
+        assertThat(json.getLong("buyerRefreshTokenExpireTime")).isEqualTo(43200L);
+        assertThat(json.getLong("managerTokenExpireTime")).isEqualTo(60L);
+        assertThat(json.getLong("managerRefreshTokenExpireTime")).isEqualTo(1440L);
+    }
 }

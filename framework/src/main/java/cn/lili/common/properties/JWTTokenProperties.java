@@ -25,12 +25,17 @@ public class JWTTokenProperties {
     private String secret = DEFAULT_SECRET;
 
     /**
-     * token默认过期时间
+     * token默认过期时间（单位：分钟）
      */
     private long tokenExpireTime = 60;
 
     /**
-     * 刷新令牌默认过期时间（单位：分钟，默认 30 天 = 43200 分钟）
+     * 买家端刷新令牌默认过期时间（单位：分钟，默认 30 天 = 43200 分钟）
      */
     private long refreshTokenExpireTime = 43200;
+
+    /**
+     * 管理端/商家端/客服端刷新令牌默认过期时间（单位：分钟，默认 7 天 = 10080 分钟）
+     */
+    private long managerRefreshTokenExpireTime = 10080;
 }

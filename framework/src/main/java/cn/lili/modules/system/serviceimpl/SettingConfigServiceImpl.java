@@ -72,6 +72,10 @@ public class SettingConfigServiceImpl implements SettingConfigService {
         if (settingEnum == SettingEnum.GOODS_SETTING) {
             configValue = normalizeGoodsSetting(configValue, setting.getSettingValue());
         }
+        // 安全设置合并旧字段并校验令牌有效期与刷新令牌约束，避免绕过前端提交非法时长
+        if (settingEnum == SettingEnum.SECURITY_SETTING) {
+            configValue = normalizeSecuritySetting(configValue, setting.getSettingValue());
+        }
         //特殊配置过滤
         configValue = filter(settingEnum, configValue);
 
@@ -285,6 +289,59 @@ public class SettingConfigServiceImpl implements SettingConfigService {
             configValue = normalizeElectronicInvoiceSetting(configValue);
         }
         return configValue;
+    }
+
+    /**
+     * 合并并校验安全设置，保留未提交字段并强制校验各端访问令牌及刷新令牌有效期的正整数与大小关系约束。
+     *
+     * @param submitted 本次提交 JSON
+     * @param previous  已保存 JSON 或空
+     * @return 规范化后的安全设置 JSON
+     * @throws ServiceException 字段格式不合法或刷新令牌短于访问令牌
+     */
+    private String normalizeSecuritySetting(String submitted, String previous) {
+        try {
+            JSONObject merged = previous == null || previous.isBlank() ? new JSONObject() : JSONUtil.parseObj(previous);
+            merged.putAll(JSONUtil.parseObj(submitted));
+            SecuritySetting securitySetting = parseSetting(merged.toString(), SecuritySetting.class);
+            if (securitySetting.getSensitiveLevel() == null
+                    || securitySetting.getSensitiveLevel() < 0
+                    || securitySetting.getSensitiveLevel() > 2) {
+                throw new ServiceException("数据脱敏级别仅支持 0、1 或 2");
+            }
+            if (securitySetting.getBuyerTokenExpireTime() == null || securitySetting.getBuyerTokenExpireTime() < 1) {
+                throw new ServiceException("买家端Token有效期必须为大于0的整数（分钟）");
+            }
+            if (securitySetting.getBuyerRefreshTokenExpireTime() == null || securitySetting.getBuyerRefreshTokenExpireTime() < 1) {
+                throw new ServiceException("买家端刷新令牌有效期必须为大于0的整数（分钟）");
+            }
+            if (securitySetting.getBuyerRefreshTokenExpireTime() < securitySetting.getBuyerTokenExpireTime()) {
+                throw new ServiceException("买家端刷新令牌有效期不能短于访问令牌有效期");
+            }
+            if (securitySetting.getManagerTokenExpireTime() == null || securitySetting.getManagerTokenExpireTime() < 1) {
+                throw new ServiceException("管理/商家端Token有效期必须为大于0的整数（分钟）");
+            }
+            if (securitySetting.getManagerRefreshTokenExpireTime() == null || securitySetting.getManagerRefreshTokenExpireTime() < 1) {
+                throw new ServiceException("管理/商家端刷新令牌有效期必须为大于0的整数（分钟）");
+            }
+            if (securitySetting.getManagerRefreshTokenExpireTime() < securitySetting.getManagerTokenExpireTime()) {
+                throw new ServiceException("管理/商家端刷新令牌有效期不能短于访问令牌有效期");
+            }
+            if (securitySetting.getPasswordMaxRetry() == null || securitySetting.getPasswordMaxRetry() < 1) {
+                securitySetting.setPasswordMaxRetry(5);
+            }
+            if (securitySetting.getPasswordLockMinutes() == null || securitySetting.getPasswordLockMinutes() < 1) {
+                securitySetting.setPasswordLockMinutes(30L);
+            }
+            if (securitySetting.getIsDemoSite() == null) {
+                securitySetting.setIsDemoSite(Boolean.FALSE);
+            }
+            return JSONUtil.toJsonStr(securitySetting);
+        } catch (ServiceException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new ServiceException("安全设置格式不正确");
+        }
     }
 
     /**
