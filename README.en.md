@@ -81,27 +81,95 @@ This repository (`lilishop`) is the **Java Backend Main Repository** of Lilishop
 | Category | Technology | Description |
 | :--- | :--- | :--- |
 | Runtime | `Java 21` | Modern LTS Java runtime |
-| Core Framework | `Spring Boot 4.0.5` | WebMVC, AOP, transaction & auto-configuration core |
-| Security & Auth | `Spring Security` + `JWT (jjwt 0.13)` | Stateless authentication & role-based access control |
+| Core Framework | `Spring Boot 4.0.5` | WebMVC, AOP, transactions, graceful shutdown & K8s probes |
+| Security & Auth | `Spring Security` + `JWT (jjwt 0.13)` | Stateless role-based auth, single-use RefreshToken rotation & `prod` fail-closed secret guard |
 | ORM & Database | `MyBatis-Plus 3.5.15` + `Druid` + `MySQL 8.x` | Data persistence, pagination & connection pooling |
-| Cache & Coordination | `Redis` + `Redisson 3.52` | Distributed cache, locks, rate limiting & delayed queues |
-| Job Scheduling | `Quartz` | Scheduled tasks for product listing, promotions & reports |
-| Messaging & Push | `WebSocket` + `Eclipse Paho MQTT` | Real-time IM chat and notification push |
-| API Documentation | `SpringDoc OpenAPI 3 (3.0.3)` | Automated OpenAPI 3 documentation |
-| Object Storage | `Aliyun OSS` / `Tencent COS` / `Huawei OBS` / `MinIO` | Pluggable multi-cloud file storage |
+| Cache & Coordination | `Redis 7.x` + `Redisson 3.52` | Distributed cache, locks, rate limiting & delayed queues |
+| Async Messaging | `Redis Stream + ZSet` | Built-in `LiliMessageTemplate` / `RedisQueueConsumer` (no RocketMQ or Elasticsearch required) |
+| Dynamic Scheduling | `Spring TaskScheduler` + `DynamicTaskManager` | Database-driven scheduled jobs with Redisson distributed locking & `RTopic` sync |
+| Messaging & Push | `WebSocket` (first-frame `AUTH` / header auth) + `Eclipse Paho MQTT` | Real-time IM chat without tokens in URLs, plus push notifications |
+| API Docs & Observability | `SpringDoc OpenAPI 3.1` + `Micrometer / Prometheus` + `TraceId` | Automated OpenAPI 3.1 specs, MDC trace propagation & opt-in metrics |
+| Extensibility | `SPI Providers` + `Outbound Webhooks` + `plugins/` | Pluggable storage/SMS/logistics/payment/search SPIs, HMAC-SHA256 webhooks, zero-dependency `LOCAL` storage & standalone cloud OSS starter |
 | Payments & SDKs | `WeChatPay V3` / `Alipay SDK` / `Kuaidi100` / `Aliyun SMS` | Payment checkout, refunds, logistics tracking & SMS |
+
+### Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients["Clients (lilishop-ui / lilishop-uniapp)"]
+    BuyerWeb["PC Buyer :10000"]
+    SellerWeb["Seller :10002"]
+    AdminWeb["Admin :10003"]
+    ImWeb["IM Web :8000"]
+    Mobile["H5 / Mini Program / App"]
+  end
+
+  subgraph Backend["Backend APIs (lilishop · Java 21 / Spring Boot 4)"]
+    BuyerApi["buyer-api :8888"]
+    ManagerApi["manager-api :8887"]
+    ImApi["im-api :8885"]
+  end
+
+  subgraph Infra["Lightweight Middleware (docker)"]
+    MySQL["MySQL 8.0"]
+    Redis["Redis 7.0 (Cache / Stream / Locks)"]
+  end
+
+  BuyerWeb & Mobile --> BuyerApi
+  SellerWeb & AdminWeb --> ManagerApi
+  ImWeb & Mobile --> ImApi
+  BuyerApi & ManagerApi & ImApi --> MySQL & Redis
+```
 
 ---
 
-## 4. Directory Structure
+## 4. Quick Start
+
+### Prerequisites
+- **JDK 21** (both `JAVA_HOME` and `PATH` pointing to JDK 21)
+- **Apache Maven 3.8+** (**3.9+** recommended)
+- **MySQL 8.0+** and **Redis 7.0+** (via the companion `docker` repository)
+
+### Run Locally
+```bash
+# 1. Start MySQL 8 & Redis 7 with automatic schema bootstrap
+cd ../docker && docker compose up -d
+
+# 2. Build all backend modules
+cd ../lilishop
+mvn clean package -DskipTests
+
+# 3. Launch services (connects to 127.0.0.1:3306/lilishop & 127.0.0.1:6379 by default)
+java -jar buyer-api/target/buyer-api-5.0.2.jar --spring.profiles.active=dev
+java -jar manager-api/target/manager-api-5.0.2.jar --spring.profiles.active=dev
+java -jar im-api/target/im-api-5.0.2.jar --spring.profiles.active=dev
+```
+
+- **OpenAPI 3.1 UI**: `http://127.0.0.1:8888/swagger-ui.html` (buyer) and `http://127.0.0.1:8887/swagger-ui.html` (admin/seller).
+- **Run unit tests** (parent POM skips tests by default; pass `-DskipTests=false`):
+  ```bash
+  mvn -B -pl buyer-api,manager-api,im-api -am test -DskipTests=false
+  ```
+- **Build Docker images**:
+  ```bash
+  docker build --build-arg MODULE=buyer-api   -t lilishop/buyer-api:latest .
+  docker build --build-arg MODULE=manager-api -t lilishop/manager-api:latest .
+  docker build --build-arg MODULE=im-api      -t lilishop/im-api:latest .
+  ```
+- **Production note**: When running `--spring.profiles.active=prod`, set a 32+ byte random `LILI_JWT_SECRET` plus `LILI_DB_URL` / `LILI_DB_USERNAME` / `LILI_DB_PASSWORD` / `LILI_REDIS_HOST` / `LILI_REDIS_PASSWORD`, or `ProductionSecurityGuard` will fail closed on startup.
+
+---
+
+## 5. Directory Structure
 
 ```text
 lilishop
-├── framework/                # [Core Domain & Infrastructure Module]
+├── framework/                # [Core Domain, SPIs & Infrastructure Module]
 │   └── src/main/java/cn/lili/
 │       ├── cache/            # Redis / Redisson cache & distributed lock helpers
-│       ├── common/           # Exceptions, unified response, security, encryption & utils
+│       ├── common/           # Exceptions, unified response, security, TraceId & utils
 │       ├── config/           # Global configurations (thread pools, WebMVC, serialization)
+│       ├── message/          # Redis Stream + ZSet lightweight async messaging
 │       ├── mybatis/          # MyBatis-Plus base entities, pagination & audit handlers
 │       ├── trigger/          # Delayed task & event triggers
 │       └── modules/          # Core e-commerce domain modules
@@ -109,43 +177,47 @@ lilishop
 │           ├── order/        # Cart, checkout, order fulfillment, split shipping & after-sales
 │           ├── member/       # Members, levels, points, addresses & favorites
 │           ├── store/        # Merchant onboarding, store settings, freight & settlement
-│           ├── promotion/    # Flash sale, group buy, coupons, points mall, bargain & live
+│           ├── promotion/    # Flash sale, group buy, coupons, points mall, bargain, live & lottery
 │           ├── distribution/ # Two-tier affiliate distribution & commission settlement
 │           ├── appointment/  # Appointment & service products
-│           ├── payment/      # WeChatPay V3, Alipay & wallet cashier abstraction
+│           ├── payment/      # WeChatPay V3, Alipay, wallet cashier & Payment SPI registry
 │           ├── wallet/       # Member wallet, gift cards, withdrawals & transactions
-│           ├── finance/      # Financial reconciliation & invoices
+│           ├── finance/      # Financial reconciliation & Baiwang electronic invoices
 │           ├── statistics/   # Multi-dimensional analytics & business reports
 │           ├── page/         # Visual floor decoration for PC & mobile storefronts
 │           ├── im/           # Customer service chat sessions & messages
+│           ├── webhook/      # Outbound Webhooks with HMAC-SHA256 signing & SSRF defense
 │           ├── permission/   # Admin users, departments, roles & menu permissions
-│           └── system/       # System settings, regions, scheduled jobs & cloud plugins
-├── buyer-api/                # [Buyer API Service] REST APIs for PC / H5 / Mini Program / App
-├── manager-api/              # [Admin & Seller API Service] REST APIs for Admin & Seller portals
-├── im-api/                   # [IM API Service] WebSocket & REST APIs for customer service
-├── DB/                       # Database guide (all baseline & upgrade SQL scripts live in the companion `docker` repo)
+│           └── system/       # System settings, regions, scheduled jobs & plugin SPIs
+├── plugins/                  # [Official Extension Starters] Cloud OSS starter & SPI developer guide
+├── buyer-api/                # [Buyer API :8888] REST APIs for PC / H5 / Mini Program / App
+├── manager-api/              # [Admin & Seller API :8887] Admin/Seller portals & schedulers
+├── im-api/                   # [IM API :8885] WebSocket & REST APIs for customer service
+├── DB/                       # Database guide (all baseline & upgrade SQL scripts live in `docker`)
+└── Dockerfile                # Unified Java 21 multi-stage Dockerfile (buyer-api / manager-api / im-api)
 ```
 
 ---
 
-## 5. Related Repositories
+## 6. Related Repositories
 
 | Repository | Description | Links |
 | :--- | :--- | :--- |
 | **`lilishop`** | Backend Services (Spring Boot 4 / Java 21) | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop) · [GitHub](https://github.com/lilishop/lilishop) |
-| **`lilishop-ui`** | PC Mall / Seller / Admin / IM Web Frontend | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-ui) |
+| **`lilishop-ui`** | PC Mall / Seller / Admin / IM Web Frontend | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-ui) · [GitHub](https://github.com/lilishop/lilishop-ui) |
 | **`lilishop-uniapp`** | Mobile Buyer Client (H5 / Mini Program / App) | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-uniapp) |
 | **`docker`** | Docker Compose, Images & SQL Init Scripts | [Gitee](https://gitee.com/beijing_hongye_huicheng/docker) · [MySQL Scripts](https://gitee.com/beijing_hongye_huicheng/docker/tree/master/init/mysql) |
 
 ---
 
-## 6. License
+## 7. License & Contributing
 
-Lilishop is licensed under the [Apache-2.0](./LICENSE) License. Copyright © 2020-2026 **Beijing Hongye Huicheng Technology Co., Ltd.**
+Lilishop is licensed under the [Apache-2.0](./LICENSE) License (see [NOTICE](./NOTICE)). Copyright © 2019-2026 **Beijing Hongye Huicheng Technology Co., Ltd.**  
+See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md) for contribution workflow and private vulnerability reporting.
 
 ---
 
-## 7. Recent Updates
+## 8. Recent Updates
 
 Dates indicate feature updates, not production releases.
 

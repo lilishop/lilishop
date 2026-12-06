@@ -1,0 +1,49 @@
+name: 功能建议（Feature Request）
+description: 提出新的业务功能、SPI 扩展点、OpenAPI 或工程改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 建议归属范围
+      options:
+        - 核心交易 / 商品 / 订单 / 营销
+        - 支付 / 物流 / 短信 / 存储 SPI 扩展
+        - Outbound Webhook / OpenAPI 开放能力
+        - 性能 / 安全 / 工程质量
+        - 文档与开发体验
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 背景与痛点
+      description: 清晰描述你的业务场景或当前遇到的限制
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望方案
+      description: 描述你希望实现的能力、接口形态或配置方式
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案或参考案例（可选）
+      description: 是否有其他绕行方式或行业参考实现
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与共建意愿
+      options:
+        - label: 我愿意在方案达成一致后提交 PR 参与实现
+          required: false

@@ -1,0 +1,71 @@
+name: Bug 反馈（Bug Report）
+description: 反馈后端服务、接口、定时任务、支付或插件中的程序缺陷
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量填写完整复现信息以便快速定位。
+        > ⚠️ 如涉及安全漏洞（鉴权绕过、越权、注入、密钥泄露等），**切勿**在此公开提交，请查阅 `SECURITY.md` 通过私密渠道上报。
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: 受影响模块
+      options:
+        - buyer-api（买家端 API）
+        - manager-api（平台管理端 & 商家端 API）
+        - im-api（在线客服 IM）
+        - framework（核心领域 / SPI / Webhook / 安全框架）
+        - plugins（云存储等扩展 Starter）
+        - 其他 / 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 请填写分支/提交哈希、JDK 版本、MySQL & Redis 版本及部署方式（本地 / Docker）
+      placeholder: "例如：master @ abc1234, JDK 21.0.3, MySQL 8.0.30, Redis 7.0.4, Docker Compose"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序列出最小复现步骤（含请求路径与脱敏参数）
+      placeholder: |
+        1. 调用接口 / 操作步骤 ...
+        2. 传入参数 ...
+        3. 观察到异常 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为与实际结果
+      description: 说明你预期的结果，以及实际返回的状态码/错误码或数据异常
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或堆栈（请先脱敏密钥与真实 Token）
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已检索过历史 Issue 与产品文档，确认不是重复问题
+          required: true
+        - label: 我已脱敏日志与截图中的密码、JWT、密钥及个人隐私信息
+          required: true

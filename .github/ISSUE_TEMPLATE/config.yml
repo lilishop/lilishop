@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 产品与部署文档
+    url: https://bdwx2tfwwt.feishu.cn/wiki/space/7675179368632617952?ccm_open_type=lark_wiki_spaceLink&open_tab_from=wiki_home
+    about: 提问前请优先查阅官方产品与架构文档
+  - name: 🔒 私密安全漏洞上报（请勿公开提交 Issue）
+    url: https://github.com/lilishop/lilishop/security/advisories/new
+    about: 通过 GitHub Security Advisories 私密上报安全问题（详见 SECURITY.md）
+  - name: 💬 官方在线支持与社区
+    url: https://pickmall.cn
+    about: 使用咨询、在线演示与微信技术交流群入口
