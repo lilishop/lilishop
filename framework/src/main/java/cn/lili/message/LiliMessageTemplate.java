@@ -75,10 +75,13 @@ public class LiliMessageTemplate {
     private final StringRedisTemplate stringRedisTemplate;
 
     /** 发送失败短退避间隔数组（毫秒） */
-    private final long[] retryDelaysMs;
+    private long[] retryDelaysMs = DEFAULT_RETRY_DELAYS_MS;
 
     /** 本地待补偿队列最大容量 */
-    private final int maxCompensationSize;
+    private int maxCompensationSize = DEFAULT_MAX_COMPENSATION_SIZE;
+
+    /** 是否在首次入队待补偿消息时按需启动后台 5 秒补发线程 */
+    private boolean autoScheduleFlush = true;
 
     /** 发送失败后的有界本地待补偿队列 */
     private final Deque<PendingPublish> compensationQueue = new ConcurrentLinkedDeque<>();
@@ -89,48 +92,16 @@ public class LiliMessageTemplate {
     /** 因本地补偿队列满而丢弃的累计条数（用于监控告警） */
     private final AtomicLong droppedCompensationCount = new AtomicLong(0);
 
-    /** 后台定时补偿补发调度器（测试模式下可不启动） */
-    private final ScheduledExecutorService compensationScheduler;
+    /** 后台定时补偿补发调度器（按需懒启动，正常无故障时不占用额外线程） */
+    private volatile ScheduledExecutorService compensationScheduler;
 
     /**
-     * 生产环境主构造器（单构造器无 {@code @Autowired}，自动启动后台 5 秒周期补偿线程）。
+     * 唯一构造器（确保 Spring 构造器自动注入零歧义且无需 {@code @Autowired}）。
      *
      * @param stringRedisTemplate Redis 字符串操作模板
      */
     public LiliMessageTemplate(StringRedisTemplate stringRedisTemplate) {
-        this(stringRedisTemplate, DEFAULT_RETRY_DELAYS_MS, DEFAULT_MAX_COMPENSATION_SIZE, true);
-    }
-
-    /**
-     * 内部全参构造器，供生产主构造器与单元测试工厂复用。
-     *
-     * @param stringRedisTemplate Redis 字符串操作模板
-     * @param retryDelaysMs       重试等待间隔数组（毫秒），长度决定重试次数
-     * @param maxCompensationSize 本地补偿队列最大容量
-     * @param autoScheduleFlush   是否启动后台定时补发线程
-     */
-    private LiliMessageTemplate(StringRedisTemplate stringRedisTemplate,
-                                long[] retryDelaysMs,
-                                int maxCompensationSize,
-                                boolean autoScheduleFlush) {
         this.stringRedisTemplate = stringRedisTemplate;
-        this.retryDelaysMs = retryDelaysMs == null ? new long[0] : retryDelaysMs.clone();
-        this.maxCompensationSize = Math.max(1, maxCompensationSize);
-        if (autoScheduleFlush) {
-            this.compensationScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread thread = new Thread(r, "lili-mq-publish-compensator");
-                thread.setDaemon(true);
-                return thread;
-            });
-            this.compensationScheduler.scheduleWithFixedDelay(
-                    this::flushCompensationQueueSafely,
-                    COMPENSATION_FLUSH_INTERVAL_SECONDS,
-                    COMPENSATION_FLUSH_INTERVAL_SECONDS,
-                    TimeUnit.SECONDS
-            );
-        } else {
-            this.compensationScheduler = null;
-        }
     }
 
     /**
@@ -146,7 +117,11 @@ public class LiliMessageTemplate {
                                        long[] retryDelaysMs,
                                        int maxCompensationSize,
                                        boolean autoScheduleFlush) {
-        return new LiliMessageTemplate(stringRedisTemplate, retryDelaysMs, maxCompensationSize, autoScheduleFlush);
+        LiliMessageTemplate template = new LiliMessageTemplate(stringRedisTemplate);
+        template.retryDelaysMs = retryDelaysMs == null ? new long[0] : retryDelaysMs.clone();
+        template.maxCompensationSize = Math.max(1, maxCompensationSize);
+        template.autoScheduleFlush = autoScheduleFlush;
+        return template;
     }
 
     /**
@@ -467,8 +442,34 @@ public class LiliMessageTemplate {
             return;
         }
         compensationQueue.offerLast(pending);
+        ensureCompensationSchedulerStarted();
         log.error("发送消息到 Redis 重试后仍失败，已转入本地补偿队列等待自动补发 messageId={}, topic={}, tag={}, pendingCount={}",
                 pending.messageId(), pending.topic(), pending.tag(), current, cause);
+    }
+
+    /**
+     * 首次出现待补偿消息时按需懒启动后台定时补发线程（双重检查锁保证只创建单线程调度器）。
+     */
+    private void ensureCompensationSchedulerStarted() {
+        if (!autoScheduleFlush || compensationScheduler != null) {
+            return;
+        }
+        synchronized (this) {
+            if (compensationScheduler == null) {
+                ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+                    Thread thread = new Thread(r, "lili-mq-publish-compensator");
+                    thread.setDaemon(true);
+                    return thread;
+                });
+                scheduler.scheduleWithFixedDelay(
+                        this::flushCompensationQueueSafely,
+                        COMPENSATION_FLUSH_INTERVAL_SECONDS,
+                        COMPENSATION_FLUSH_INTERVAL_SECONDS,
+                        TimeUnit.SECONDS
+                );
+                compensationScheduler = scheduler;
+            }
+        }
     }
 
     /**

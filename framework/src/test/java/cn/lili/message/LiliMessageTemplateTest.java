@@ -3,6 +3,7 @@ package cn.lili.message;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.data.redis.connection.stream.RecordId;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -37,6 +38,21 @@ class LiliMessageTemplateTest {
             TransactionSynchronizationManager.clearSynchronization();
         }
         TransactionSynchronizationManager.setActualTransactionActive(false);
+    }
+
+    /**
+     * 回归防线：确保 LiliMessageTemplate 仅声明唯一构造器，在无 @Autowired 注解时可被 Spring 容器正常实例化。
+     */
+    @Test
+    @DisplayName("LiliMessageTemplate 仅声明单构造器且可被 Spring 容器自动装配")
+    void springContainerInstantiatesSingleConstructorBeanWithoutAutowired() {
+        assertEquals(1, LiliMessageTemplate.class.getDeclaredConstructors().length);
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
+            ctx.registerBean(StringRedisTemplate.class, () -> mock(StringRedisTemplate.class));
+            ctx.register(LiliMessageTemplate.class);
+            ctx.refresh();
+            assertNotNull(ctx.getBean(LiliMessageTemplate.class));
+        }
     }
 
     /**
