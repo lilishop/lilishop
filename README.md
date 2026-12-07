@@ -145,9 +145,9 @@ cd ../lilishop
 mvn clean package -DskipTests
 
 # 3. 分别启动三端服务（默认直连本机 127.0.0.1:3306/lilishop 与 127.0.0.1:6379）
-java -jar buyer-api/target/buyer-api-5.0.2.jar --spring.profiles.active=dev
-java -jar manager-api/target/manager-api-5.0.2.jar --spring.profiles.active=dev
-java -jar im-api/target/im-api-5.0.2.jar --spring.profiles.active=dev
+java -jar buyer-api/target/buyer-api-5.1.0.jar --spring.profiles.active=dev
+java -jar manager-api/target/manager-api-5.1.0.jar --spring.profiles.active=dev
+java -jar im-api/target/im-api-5.1.0.jar --spring.profiles.active=dev
 ```
 
 - **OpenAPI 3.1 接口文档**：启动后访问 `http://127.0.0.1:8888/swagger-ui.html`（买家端）或 `http://127.0.0.1:8887/swagger-ui.html`（管理/商家端）。

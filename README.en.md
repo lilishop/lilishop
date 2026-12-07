@@ -140,9 +140,9 @@ cd ../lilishop
 mvn clean package -DskipTests
 
 # 3. Launch services (connects to 127.0.0.1:3306/lilishop & 127.0.0.1:6379 by default)
-java -jar buyer-api/target/buyer-api-5.0.2.jar --spring.profiles.active=dev
-java -jar manager-api/target/manager-api-5.0.2.jar --spring.profiles.active=dev
-java -jar im-api/target/im-api-5.0.2.jar --spring.profiles.active=dev
+java -jar buyer-api/target/buyer-api-5.1.0.jar --spring.profiles.active=dev
+java -jar manager-api/target/manager-api-5.1.0.jar --spring.profiles.active=dev
+java -jar im-api/target/im-api-5.1.0.jar --spring.profiles.active=dev
 ```
 
 - **OpenAPI 3.1 UI**: `http://127.0.0.1:8888/swagger-ui.html` (buyer) and `http://127.0.0.1:8887/swagger-ui.html` (admin/seller).
