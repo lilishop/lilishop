@@ -1,5 +1,7 @@
 package cn.lili.controller.manager.passport;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.aop.annotation.DemoSite;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
@@ -56,6 +58,7 @@ public class AdminUserManagerController {
     /** 验证码校验服务 */
     private final VerificationService verificationService;
 
+    @LimitPoint(name = "manager_login", key = "manager_login:", period = 60, limit = 20, limitType = LimitTypeEnums.IP)
     @PostMapping("/login")
     @Operation(description = "登录管理员")
     @Parameter(name = "username", description = "用户名", required = true)
@@ -85,6 +88,7 @@ public class AdminUserManagerController {
         return ResultUtil.success();
     }
 
+    @LimitPoint(name = "manager_refresh_token", key = "manager_refresh_token:", period = 60, limit = 60, limitType = LimitTypeEnums.IP)
     @Operation(description = "刷新token")
     @GetMapping("/refresh/{refreshToken}")
     public ResultMessage<Object> refreshToken(@NotNull(message = "刷新token不能为空") @PathVariable String refreshToken) {

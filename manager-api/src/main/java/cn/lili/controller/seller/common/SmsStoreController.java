@@ -1,6 +1,7 @@
 package cn.lili.controller.seller.common;
 
 import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.ResultMessage;
@@ -31,13 +32,15 @@ public class SmsStoreController {
     /** 验证码校验服务 */
     private final VerificationService verificationService;
 
-    @LimitPoint(name = "sms_send", key = "sms")
+    // 短信为高成本外部资源，采用 fail-closed：单 IP 每分钟 10 次 + 单手机号每分钟 2 次（容忍 1 次滑块过期重试，防止跨 IP 短信轰炸）
+    @LimitPoint(name = "sms_send_ip", key = "sms", period = 60, limit = 10, limitType = LimitTypeEnums.IP, failOpen = false)
+    @LimitPoint(name = "sms_send_mobile", key = "sms_mobile", keyExpression = "#mobile", period = 60, limit = 2, limitType = LimitTypeEnums.CUSTOMER, failOpen = false)
     @Parameters({
             @Parameter(name = "mobile", description = "手机号"),
             @Parameter(name = "uuid", description = "uuid"),
     })
     @GetMapping("/{verificationEnums}/{mobile}")
-    @Operation(summary = "发送短信验证码,一分钟同一个ip请求1次")
+    @Operation(summary = "发送短信验证码（单IP每分钟10次、单手机号每分钟2次）")
     public ResultMessage getSmsCode(
             @RequestHeader String uuid,
             @PathVariable String mobile,

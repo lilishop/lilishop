@@ -1,6 +1,8 @@
 package cn.lili.controller.seller.passport;
 
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.aop.annotation.DemoSite;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
@@ -43,6 +45,7 @@ public class StorePassportController {
     /** 验证码校验服务 */
     private final VerificationService verificationService;
 
+    @LimitPoint(name = "store_login", key = "store_login:", period = 60, limit = 20, limitType = LimitTypeEnums.IP)
     @Operation(description = "登录接口")
     @Parameter(name = "username", description = "用户名", required = true)
     @Parameter(name = "password", description = "密码", required = true)
@@ -63,6 +66,7 @@ public class StorePassportController {
         }
     }
 
+    @LimitPoint(name = "store_sms_login", key = "store_sms_login:", period = 60, limit = 20, limitType = LimitTypeEnums.IP)
     @Operation(description = "短信登录接口")
     @Parameter(name = "mobile", description = "手机号", required = true)
     @Parameter(name = "code", description = "验证码", required = true)
@@ -84,6 +88,7 @@ public class StorePassportController {
         return ResultUtil.success();
     }
 
+    @LimitPoint(name = "store_reset_mobile", key = "store_reset_mobile:", period = 60, limit = 10, limitType = LimitTypeEnums.IP)
     @Operation(description = "通过短信重置密码")
     @Parameter(name = "mobile", description = "手机号", required = true)
     @Parameter(name = "code", description = "验证码", required = true)
@@ -118,6 +123,7 @@ public class StorePassportController {
         return ResultUtil.data(memberService.modifyPass(password, newPassword));
     }
 
+    @LimitPoint(name = "store_refresh_token", key = "store_refresh_token:", period = 60, limit = 60, limitType = LimitTypeEnums.IP)
     @Operation(description = "刷新token")
     @Parameter(name = "refreshToken", description = "刷新token", required = true)
     @GetMapping("/refresh/{refreshToken}")

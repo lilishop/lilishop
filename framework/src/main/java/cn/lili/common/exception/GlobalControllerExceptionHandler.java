@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * 全局异常处理器。
  * <p>HTTP 状态码语义约定：
  * <ul>
- *     <li>业务异常 {@link ServiceException} 默认返回 400；未登录/令牌过期返回 401；无权限返回 403；</li>
+ *     <li>业务异常 {@link ServiceException} 默认返回 400；未登录/令牌过期返回 401；无权限返回 403；触发限流（{@link ResultCode#LIMIT_ERROR}）返回 429；</li>
  *     <li>参数校验与类型转换异常返回 400；</li>
  *     <li>未预期的系统级 {@link RuntimeException} / {@link Exception} 返回 500，且不向客户端透出内部堆栈。</li>
  * </ul>
@@ -189,7 +189,7 @@ public class GlobalControllerExceptionHandler {
      * 将业务错误码映射为语义化的 HTTP 状态码。
      *
      * @param resultCode 业务错误码
-     * @return HTTP 状态码（认证失败 401、无权访问 403、其他业务异常 400）
+     * @return HTTP 状态码（认证失败 401、无权访问 403、触发限流 429、其他业务异常 400）
      */
     private HttpStatus resolveServiceExceptionStatus(ResultCode resultCode) {
         if (resultCode == ResultCode.USER_NOT_LOGIN || resultCode == ResultCode.USER_AUTH_EXPIRED) {
@@ -197,6 +197,9 @@ public class GlobalControllerExceptionHandler {
         }
         if (resultCode == ResultCode.USER_AUTHORITY_ERROR) {
             return HttpStatus.FORBIDDEN;
+        }
+        if (resultCode == ResultCode.LIMIT_ERROR) {
+            return HttpStatus.TOO_MANY_REQUESTS;
         }
         return HttpStatus.BAD_REQUEST;
     }

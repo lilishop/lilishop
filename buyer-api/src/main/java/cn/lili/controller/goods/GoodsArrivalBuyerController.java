@@ -1,5 +1,7 @@
 package cn.lili.controller.goods;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.vo.ResultMessage;
@@ -40,6 +42,7 @@ public class GoodsArrivalBuyerController {
      * @param skuId SKU ID
      * @return 登记状态
      */
+    @LimitPoint(name = "buyer_arrival_notice_register", key = "buyer_arrival_notice_register", period = 60, limit = 20, limitType = LimitTypeEnums.USER)
     @PostMapping("/{skuId}")
     @Operation(summary = "登记SKU到货提醒")
     public ResultMessage<GoodsArrivalStateVO> register(@PathVariable String skuId) {

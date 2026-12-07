@@ -47,7 +47,8 @@ public class SpelUtil {
                 //替换spel里的变量值为实际值， 比如 #user -->  user对象
                 context.setVariable(parameterNames[i], args[i]);
             }
-            return spelExpressionParser.parseExpression(spel).getValue(context).toString();
+            Object value = spelExpressionParser.parseExpression(spel).getValue(context);
+            return value == null ? "" : value.toString();
         }
         return "";
     }
@@ -74,7 +75,8 @@ public class SpelUtil {
                 context.setVariable(parameterNames[i], args[i]);
             }
             context.setVariable("rvt", rvt);
-            return spelExpressionParser.parseExpression(spel).getValue(context).toString();
+            Object value = spelExpressionParser.parseExpression(spel).getValue(context);
+            return value == null ? "" : value.toString();
         }
         return "";
     }

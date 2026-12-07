@@ -3,41 +3,27 @@ package cn.lili.modules.payment.kit.core.kit;
 //Source code recreated from a .class file by IntelliJ IDEA
 //(powered by Fernflower decompiler)
 //
+import cn.lili.common.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
+ * 支付模块客户端 IP 工具类，统一复用 {@link IpUtils#getIpAddress(HttpServletRequest)} 防止原始代理头伪造。
+ *
  * @author
  */
 public class IpKit {
     public IpKit() {
     }
 
+    /**
+     * 获取可用于第三方支付下单场景的客户端真实 IP 地址。
+     * 微信支付 V3 等接口要求 {@code payer_client_ip} 为合法 IP 文本，因此缺失时兜底返回 {@code 127.0.0.1}。
+     *
+     * @param request HTTP 请求对象
+     * @return 真实客户端 IP，无法识别时返回 {@code 127.0.0.1}
+     */
     public static String getRealIp(HttpServletRequest request) {
-        String ip = request.getHeader("x-forwarded-for");
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("Proxy-Client-IP");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("WL-Proxy-Client-IP");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("HTTP_CLIENT_IP");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
-        }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        //对于通过多个代理的情况，第一个 IP 为客户端真实 IP，多个IP按照','分割
-        if (ip != null && ip.length() > 15) {
-            if (ip.indexOf(",") > 0) {
-                ip = ip.substring(0, ip.indexOf(","));
-            }
-        }
-        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
-            ip = "127.0.0.1";
-        }
-        return (ip == null || ip.isBlank()) ? "127.0.0.1" : ip.trim();
+        String ip = IpUtils.getIpAddress(request);
+        return (ip == null || ip.isBlank() || "unknown".equals(ip)) ? "127.0.0.1" : ip;
     }
 }

@@ -14,10 +14,17 @@ server:
   port: 8888
   # 优雅停机：收到 SIGTERM 后等待在途请求完成再关闭容器，防止下单/支付请求被中途掐断
   shutdown: graceful
+  # 启用容器原生反向代理头解析（Tomcat RemoteIpValve），仅信任内网/指定代理传入的 X-Forwarded-*，防止客户端伪造 IP 绕过限流
+  forward-headers-strategy: native
 
   servlet:
     # 根上下文访问路径
     context-path: /
+
+  tomcat:
+    remoteip:
+      # 如前置存在公网 CDN / 云 SLB，可通过环境变量传入可信代理 IP 正则（默认留空，Tomcat 仅信任 RFC1918 私网与回环地址）
+      trusted-proxies: ${LILI_TRUSTED_PROXIES:}
 
 # -------------------------------------------------------------------
 # Spring Boot Actuator 服务监控配置

@@ -37,10 +37,10 @@ class GlobalAuthUtilsAndIpTest {
     }
 
     /**
-     * 验证 IpUtils 将 IPv6 本机回环规范化为 127.0.0.1，而非历史硬编码公网 IP
+     * 验证 IpUtils 将 IPv6 本机回环规范化为 127.0.0.1，且空请求返回 unknown
      */
     @Test
-    @DisplayName("IpUtils.getIpAddress 规范化 IPv6 回环为 127.0.0.1")
+    @DisplayName("IpUtils.getIpAddress 规范化 IPv6 回环并安全处理空请求")
     void ipUtilsNormalizesIpv6Loopback() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("0:0:0:0:0:0:0:1");
@@ -48,20 +48,44 @@ class GlobalAuthUtilsAndIpTest {
 
         request.setRemoteAddr("::1");
         assertEquals("127.0.0.1", IpUtils.getIpAddress(request));
+
+        request.setRemoteAddr("[::1]");
+        assertEquals("127.0.0.1", IpUtils.getIpAddress(request));
+
+        assertEquals("unknown", IpUtils.getIpAddress(null));
     }
 
     /**
-     * 验证 IpKit 返回真实客户端 IP 而非写死的公网 IP
+     * 验证 IpUtils 与 IpKit 忽略客户端伪造的 X-Forwarded-For 等原始代理头，仅信任容器解析后的 remoteAddr
      */
     @Test
-    @DisplayName("IpKit.getRealIp 返回真实请求 IP")
-    void ipKitReturnsRealClientIp() {
+    @DisplayName("IpUtils 与 IpKit 忽略未受信任的伪造代理头")
+    void ipUtilsAndIpKitIgnoreSpoofedForwardHeaders() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("x-forwarded-for", "203.0.113.10, 10.0.0.1");
-        assertEquals("203.0.113.10", IpKit.getRealIp(request));
+        request.setRemoteAddr("198.51.100.77");
+        request.addHeader("X-Forwarded-For", "1.2.3.4, 10.0.0.1");
+        request.addHeader("Proxy-Client-IP", "5.6.7.8");
+        request.addHeader("WL-Proxy-Client-IP", "9.10.11.12");
+        request.addHeader("HTTP_CLIENT_IP", "13.14.15.16");
+        request.addHeader("HTTP_X_FORWARDED_FOR", "17.18.19.20");
 
+        assertEquals("198.51.100.77", IpUtils.getIpAddress(request));
+        assertEquals("198.51.100.77", IpKit.getRealIp(request));
+    }
+
+    /**
+     * 验证 IpKit 返回合法 IP 文本（回环规范化、空请求兜底 127.0.0.1 以满足微信支付 V3 校验）
+     */
+    @Test
+    @DisplayName("IpKit.getRealIp 规范化回环并在缺失时兜底 127.0.0.1")
+    void ipKitReturnsRealClientIp() {
         MockHttpServletRequest loopbackReq = new MockHttpServletRequest();
         loopbackReq.setRemoteAddr("0:0:0:0:0:0:0:1");
         assertEquals("127.0.0.1", IpKit.getRealIp(loopbackReq));
+
+        MockHttpServletRequest blankReq = new MockHttpServletRequest();
+        blankReq.setRemoteAddr("   ");
+        assertEquals("127.0.0.1", IpKit.getRealIp(blankReq));
+        assertEquals("127.0.0.1", IpKit.getRealIp(null));
     }
 }

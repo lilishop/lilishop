@@ -1,5 +1,7 @@
 package cn.lili.controller.passport;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.exception.ServiceException;
@@ -137,6 +139,7 @@ public class MemberBuyerController {
     }
 
 
+    @LimitPoint(name = "buyer_login", key = "buyer_login:", period = 60, limit = 20, limitType = LimitTypeEnums.IP)
     @Operation(summary = "登录接口")
     @Parameters({
             @Parameter(name = "username", description = "用户名", required = true),
@@ -164,6 +167,7 @@ public class MemberBuyerController {
         return ResultUtil.success();
     }
 
+    @LimitPoint(name = "buyer_sms_login", key = "buyer_sms_login:", period = 60, limit = 20, limitType = LimitTypeEnums.IP)
     @Operation(summary = "短信登录接口")
     @Parameters({
             @Parameter(name = "mobile", description = "手机号", required = true),
@@ -213,6 +217,7 @@ public class MemberBuyerController {
         }
     }
 
+    @LimitPoint(name = "buyer_register", key = "buyer_register:", period = 60, limit = 10, limitType = LimitTypeEnums.IP)
     @Operation(summary = "注册用户")
     @Parameters({
             @Parameter(name = "username", description = "用户名", required = true),
@@ -245,6 +250,7 @@ public class MemberBuyerController {
         return ResultUtil.data(memberService.getUserInfo());
     }
 
+    @LimitPoint(name = "buyer_reset_mobile", key = "buyer_reset_mobile:", period = 60, limit = 10, limitType = LimitTypeEnums.IP)
     @Operation(summary = "通过短信重置密码")
     @Parameters({
             @Parameter(name = "mobile", description = "手机号", required = true),
@@ -264,6 +270,7 @@ public class MemberBuyerController {
         }
     }
 
+    @LimitPoint(name = "buyer_reset_password", key = "buyer_reset_password:", period = 60, limit = 10, limitType = LimitTypeEnums.IP)
     @Operation(summary = "修改密码")
     @Parameters({
             @Parameter(name = "password", description = "是否保存登录", required = true)
@@ -318,6 +325,7 @@ public class MemberBuyerController {
         return ResultUtil.success();
     }
 
+    @LimitPoint(name = "buyer_refresh_token", key = "buyer_refresh_token:", period = 60, limit = 60, limitType = LimitTypeEnums.IP)
     @Operation(summary = "刷新token")
     @GetMapping("/refresh/{refreshToken}")
     public ResultMessage<Object> refreshToken(@NotNull(message = "刷新token不能为空") @PathVariable String refreshToken) {

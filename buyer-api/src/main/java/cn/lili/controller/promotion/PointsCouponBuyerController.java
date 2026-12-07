@@ -1,5 +1,7 @@
 package cn.lili.controller.promotion;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.exception.ServiceException;
@@ -44,6 +46,7 @@ public class PointsCouponBuyerController {
         return ResultUtil.data(service.activities(page, true));
     }
 
+    @LimitPoint(name = "buyer_points_coupon_exchange", key = "buyer_points_coupon_exchange", period = 60, limit = 15, limitType = LimitTypeEnums.USER)
     @Operation(summary = "积分兑换优惠券", description = "每次兑换一张，扣积分、发券及记录共同提交；重试必须复用请求号")
     @PostMapping("/{id}/exchange")
     public ResultMessage<PointsCouponRecord> exchange(@Parameter(description = "积分兑券活动ID", required = true) @PathVariable String id,

@@ -31,31 +31,28 @@ public class IpUtils {
     }
 
     /**
-     * 获取客户端IP地址
+     * 获取客户端真实 IP 地址。
+     * <p>安全边界：直接读取经由 Servlet 容器信任代理策略（{@code server.forward-headers-strategy: native}，即 Tomcat
+     * {@code RemoteIpValve}）解析后的 {@link HttpServletRequest#getRemoteAddr()}，不再盲信客户端可任意伪造的
+     * {@code X-Forwarded-For}、{@code Proxy-Client-IP}、{@code WL-Proxy-Client-IP} 等原始请求头，防止限流与审计日志被绕过。
      *
-     * @param request 请求
-     * @return
+     * @param request HTTP 请求对象
+     * @return 规范化后的客户端 IP；IPv6 本机回环统一转为 {@code 127.0.0.1}，请求或地址为空时返回 {@code unknown}
      */
     public static String getIpAddress(HttpServletRequest request) {
-
-        String ip = request.getHeader("x-forwarded-for");
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("Proxy-Client-IP");
+        if (request == null) {
+            return "unknown";
         }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("WL-Proxy-Client-IP");
+        String ip = request.getRemoteAddr();
+        if (ip == null) {
+            return "unknown";
         }
-        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
+        ip = ip.trim();
+        if (ip.isEmpty()) {
+            return "unknown";
         }
-        //对于通过多个代理的情况，第一个IP为客户端真实IP,多个IP按照','分割
-        if (ip != null && ip.length() > 15) {
-            if (ip.indexOf(",") > 0) {
-                ip = ip.substring(0, ip.indexOf(","));
-            }
-        }
-        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
-            ip = "127.0.0.1";
+        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip) || "[::1]".equals(ip)) {
+            return "127.0.0.1";
         }
         return ip;
     }

@@ -1,5 +1,7 @@
 package cn.lili.controller.promotion;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ClientTypeEnum;
 import cn.lili.common.enums.ResultUtil;
@@ -68,6 +70,7 @@ public class LotteryBuyerController {
      * @return 已完成的抽奖及发奖结果，重复请求返回原结果
      * @throws ServiceException 身份、活动资格、次数或请求号校验失败，以及发奖失败时抛出
      */
+    @LimitPoint(name = "buyer_lottery_draw", key = "buyer_lottery_draw", period = 60, limit = 20, limitType = LimitTypeEnums.USER)
     @Operation(summary = "参与抽奖", description = "核对确认费用后抽奖；重试复用请求号，不重复扣分或发奖")
     @PostMapping("/{id}/draw")
     public ResultMessage<?> draw(@Parameter(description = "抽奖活动ID", required = true) @PathVariable String id,

@@ -81,6 +81,24 @@ class GlobalControllerExceptionHandlerTest {
     }
 
     /**
+     * 触发接口限流或防重提交（LIMIT_ERROR）时返回 HTTP 429 Too Many Requests。
+     */
+    @Test
+    void limitServiceException_returnsTooManyRequests429() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/buyer/common/sms/LOGIN/13800138000");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        ResponseEntity<ResultMessage<Object>> entity = handler.handleServiceException(
+                request, new ServiceException(ResultCode.LIMIT_ERROR), response);
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, entity.getStatusCode());
+        assertNotNull(entity.getBody());
+        assertFalse(entity.getBody().isSuccess());
+        assertEquals(ResultCode.LIMIT_ERROR.code(), entity.getBody().getCode());
+        assertEquals(ResultCode.LIMIT_ERROR.message(), entity.getBody().getMessage());
+    }
+
+    /**
      * 未知运行时异常（如 NPE）必须返回 HTTP 500，且不将内部异常信息透出给客户端。
      */
     @Test

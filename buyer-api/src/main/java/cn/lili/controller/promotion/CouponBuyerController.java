@@ -1,5 +1,7 @@
 package cn.lili.controller.promotion;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.security.AuthUser;
@@ -107,6 +109,7 @@ public class CouponBuyerController {
     }
 
     // 防重保证：防止买家端连击或并发请求突破优惠券限领数量
+    @LimitPoint(name = "buyer_receive_coupon", key = "buyer_receive_coupon", period = 60, limit = 30, limitType = LimitTypeEnums.USER)
     @PreventDuplicateSubmissions
     @Operation(summary = "客户领取优惠券")
     @Parameters({
@@ -120,6 +123,7 @@ public class CouponBuyerController {
     }
 
     // 防重保证：防止直播间高并发领券产生超领超发
+    @LimitPoint(name = "buyer_receive_live_coupon", key = "buyer_receive_live_coupon", period = 60, limit = 20, limitType = LimitTypeEnums.USER)
     @PreventDuplicateSubmissions
     @Operation(summary = "客户领取直播优惠券")
     @Parameters({
@@ -157,6 +161,7 @@ public class CouponBuyerController {
         return ResultUtil.data(couponActivityService.getCouponPackageDetail(id));
     }
 
+    @LimitPoint(name = "buyer_receive_coupon_package", key = "buyer_receive_coupon_package", period = 60, limit = 10, limitType = LimitTypeEnums.USER)
     @PreventDuplicateSubmissions
     @Operation(summary = "买家一键领取优惠券礼包")
     @Parameters({

@@ -2,6 +2,8 @@ package cn.lili.controller.wallet;
 
 import java.math.BigDecimal;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
@@ -82,6 +84,8 @@ public class MemberWalletBuyerController {
         return ResultUtil.data(withdrawalSettingVO);
     }
 
+    // 余额提现涉及资金安全，采用 fail-closed：单用户每分钟最多 5 次
+    @LimitPoint(name = "buyer_wallet_withdrawal", key = "buyer_wallet_withdrawal", period = 60, limit = 5, limitType = LimitTypeEnums.USER, failOpen = false)
     @PreventDuplicateSubmissions
     @PostMapping("/withdrawal")
     @Operation(description = "客户中心余额提现")

@@ -10,11 +10,15 @@ package cn.lili.cache.limit.enums;
 
 public enum LimitTypeEnums {
     /**
-     * 自定义key(即全局限流)
+     * 自定义 key（默认全局限流；配合 {@code keyExpression} 可按手机号等业务参数维度限流）
      */
     CUSTOMER,
     /**
-     * 根据请求者IP（IP限流）
+     * 根据请求者真实 IP 限流（{@code key + ip}，依赖容器可信代理头解析）
      */
-    IP
+    IP,
+    /**
+     * 根据当前登录用户 ID 限流（已登录使用 {@code :user:{userId}}，未登录自动回退为 {@code :ip:{ip}}）
+     */
+    USER
 }

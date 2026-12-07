@@ -1,5 +1,7 @@
 package cn.lili.controller.order;
 
+import cn.lili.cache.limit.annotation.LimitPoint;
+import cn.lili.cache.limit.enums.LimitTypeEnums;
 import cn.lili.common.aop.annotation.PreventDuplicateSubmissions;
 import cn.lili.common.enums.ResultCode;
 import cn.lili.common.enums.ResultUtil;
@@ -251,6 +253,7 @@ public class CartController {
     }
 
 
+    @LimitPoint(name = "buyer_create_trade", key = "buyer_create_trade", period = 60, limit = 20, limitType = LimitTypeEnums.USER)
     @PreventDuplicateSubmissions
     @Operation(summary = "创建交易")
     @Parameter(name = "tradeParams", description = "交易参数 ", required = true)
