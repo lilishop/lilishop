@@ -233,8 +233,8 @@ lili:
 
   # 演示站及脱敏规则配置
   system:
-    # 是否演示站点（开启后部分写操作将被拦截阻止）
-    isDemoSite: true
+    # 是否演示站点（默认关闭，开启后部分写操作将被拦截阻止；可通过后台安全设置或环境变量 LILI_IS_DEMO_SITE=true 开启）
+    isDemoSite: ${LILI_IS_DEMO_SITE:false}
     # 数据脱敏级别：
     # 0：不做脱敏处理
     # 1：管理端用户手机号等敏感信息脱敏

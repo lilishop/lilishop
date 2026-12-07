@@ -51,9 +51,9 @@ public class SecurityBean {
     }
 
     /**
-     * 定义跨域配置（基于 {@link CorsProperties} 白名单，默认仅放行本地开发来源）。
+     * 定义跨域配置（默认放行来源且关闭 {@code allowCredentials}，可按需通过 {@link CorsProperties} 收敛域名白名单）。
      *
-     * @param corsProperties 跨域安全配置属性
+     * @param corsProperties 跨域配置属性
      * @return 跨域配置源 Bean
      */
     @Bean
@@ -69,7 +69,13 @@ public class SecurityBean {
         }
 
         config.setAllowCredentials(corsProperties.isAllowCredentials());
-        config.setAllowedOriginPatterns(origins);
+        if (!corsProperties.isAllowCredentials()
+                && origins.size() == 1
+                && CorsConfiguration.ALL.equals(origins.get(0))) {
+            config.setAllowedOrigins(origins);
+        } else {
+            config.setAllowedOriginPatterns(origins);
+        }
         config.setAllowedMethods(methods);
         config.setAllowedHeaders(headers);
         config.setMaxAge(corsProperties.getMaxAge());

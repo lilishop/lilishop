@@ -236,8 +236,8 @@ lili:
 
   # 演示站及脱敏规则配置
   system:
-    # 是否演示站点
-    isDemoSite: true
+    # 是否演示站点（默认关闭，可通过后台安全设置或环境变量 LILI_IS_DEMO_SITE=true 开启）
+    isDemoSite: ${LILI_IS_DEMO_SITE:false}
 
   # 在线会员人数统计设置
   statistics:
