@@ -138,9 +138,13 @@ class RedisQueueConsumerTest {
 
         retried.setRetryCount(3);
         consumer.processRecord(streamKey, id2, JSON.toJSONString(retried));
-        verify(listOps).leftPush(eq(RedisQueueConsumer.FAILED_KEY), any());
+        ArgumentCaptor<String> failedCaptor = ArgumentCaptor.forClass(String.class);
+        verify(listOps).leftPush(eq(RedisQueueConsumer.FAILED_KEY), failedCaptor.capture());
         verify(listOps).trim(eq(RedisQueueConsumer.FAILED_KEY), eq(0L), eq(9999L));
         verify(streamOps).acknowledge(streamKey, RedisQueueConsumer.CONSUMER_GROUP, id2);
+        QueueMessage deadLetter = JSON.parseObject(failedCaptor.getValue(), QueueMessage.class);
+        assertThat(deadLetter.getLastError()).contains("RuntimeException: boom");
+        assertThat(deadLetter.getFailedAt()).isNotNull();
     }
 
     /** 失败转储阶段 Redis 异常时不得执行 XACK，确保消息留在 Pending 列表等待崩溃认领。 */

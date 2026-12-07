@@ -54,17 +54,19 @@ public class RedisQueueConsumer {
     /** 默认消费者组名 */
     public static final String CONSUMER_GROUP = "lili_consumer_group";
     /** 死信队列 Key */
-    public static final String FAILED_KEY = "lili:mq:failed";
+    public static final String FAILED_KEY = LiliMessageTemplate.FAILED_KEY;
+    /** 死信队列最大保留条数 */
+    public static final long MAX_FAILED_QUEUE_SIZE = 10_000L;
 
     private static final int MAX_RETRY_COUNT = 3;
     private static final int READ_BATCH_SIZE = 10;
     private static final Duration READ_BLOCK_TIMEOUT = Duration.ofSeconds(1);
     private static final int DELAYED_BATCH_SIZE = 50;
-    private static final long MAX_FAILED_QUEUE_SIZE = 10_000L;
     private static final Duration PENDING_IDLE_TIMEOUT = Duration.ofSeconds(60);
     private static final long PENDING_SCAN_INTERVAL_MS = 30_000L;
     private static final long PENDING_BATCH_SIZE = 20L;
     private static final long MAX_PENDING_DELIVERIES = 5L;
+    private static final int MAX_ERROR_SUMMARY_LENGTH = 500;
 
     /**
      * 原子搬运到期延时消息的 Lua 脚本：一次完成 ZRANGEBYSCORE + ZREM + XADD（带近似 MAXLEN），避免搬运中途宕机丢消息。
@@ -394,7 +396,7 @@ public class RedisQueueConsumer {
                 if (pending.getTotalDeliveryCount() >= MAX_PENDING_DELIVERIES) {
                     log.error("stream pending record exceeded max deliveries ({}), moving to dead letter queue: stream={}, id={}",
                             MAX_PENDING_DELIVERIES, streamKey, record.getId());
-                    if (json == null || pushToFailedQueue(json)) {
+                    if (json == null || pushToFailedQueue(enrichPoisonPayload(json))) {
                         acknowledge(streamKey, record.getId());
                     }
                 } else {
@@ -419,11 +421,21 @@ public class RedisQueueConsumer {
         return null;
     }
 
+    /**
+     * 处理消费异常：未达最大重试次数则回写延时队列（附带最近异常摘要）；达到上限则补充失败时间与异常摘要后转入死信队列。
+     *
+     * @param json    原始消息 JSON
+     * @param message 反序列化后的消息对象，可能为空
+     * @param e       消费过程抛出的异常
+     * @return 是否已安全持久化（返回 {@code true} 后才可对原 Stream 记录执行 XACK）
+     */
     private boolean handleFailure(String json, QueueMessage message, Exception e) {
+        String errorSummary = formatErrorSummary(e);
         try {
             if (message == null || message.getTopic() == null) {
                 return pushToFailedQueue(json);
             }
+            message.setLastError(errorSummary);
             int retryCount = message.getRetryCount() == null ? 0 : message.getRetryCount();
             if (retryCount < MAX_RETRY_COUNT) {
                 message.setRetryCount(retryCount + 1);
@@ -435,15 +447,59 @@ public class RedisQueueConsumer {
                         message.getMessageId(), message.getTopic(), message.getTag(), message.getRetryCount(), delaySeconds);
                 return true;
             }
+            message.setFailedAt(System.currentTimeMillis());
             String failedJson = JSON.toJSONString(message);
             boolean pushed = pushToFailedQueue(failedJson);
-            log.error("message exceeded max retry limit ({}), moved to dead letter queue: messageId={}, topic={}, tag={}",
-                    MAX_RETRY_COUNT, message.getMessageId(), message.getTopic(), message.getTag());
+            log.error("message exceeded max retry limit ({}), moved to dead letter queue: messageId={}, topic={}, tag={}, error={}",
+                    MAX_RETRY_COUNT, message.getMessageId(), message.getTopic(), message.getTag(), errorSummary);
             return pushed;
         } catch (Exception ex) {
             log.error("handleFailure execute error, fallback pushing to failed queue", ex);
             return pushToFailedQueue(json);
         }
+    }
+
+    /**
+     * 为因反复崩溃投递超限被认领的毒丸消息补充失败时间与异常说明，便于死信界面排查。
+     *
+     * @param json 原始消息 JSON
+     * @return 补充元数据后的 JSON（若原文非合法 JSON 则原样返回）
+     */
+    private String enrichPoisonPayload(String json) {
+        try {
+            QueueMessage parsed = JSON.parseObject(json, QueueMessage.class);
+            if (parsed == null) {
+                return json;
+            }
+            parsed.setFailedAt(System.currentTimeMillis());
+            parsed.setLastError("超过最大崩溃投递次数(" + MAX_PENDING_DELIVERIES + ")，疑似毒丸消息");
+            return JSON.toJSONString(parsed);
+        } catch (Exception ignore) {
+            return json;
+        }
+    }
+
+    /**
+     * 格式化消费异常摘要并截断长度，避免超长堆栈文本占用 Redis 内存。
+     *
+     * @param throwable 原始异常
+     * @return 最多 500 字符的异常摘要
+     */
+    private String formatErrorSummary(Throwable throwable) {
+        if (throwable == null) {
+            return "Unknown error";
+        }
+        Throwable root = throwable;
+        while (root.getCause() != null && (root.getMessage() == null || root.getMessage().isBlank())) {
+            root = root.getCause();
+        }
+        String className = root.getClass().getSimpleName();
+        String msg = root.getMessage();
+        String summary = (msg == null || msg.isBlank()) ? className : className + ": " + msg.trim();
+        if (summary.length() > MAX_ERROR_SUMMARY_LENGTH) {
+            return summary.substring(0, MAX_ERROR_SUMMARY_LENGTH) + "...";
+        }
+        return summary;
     }
 
     /**
