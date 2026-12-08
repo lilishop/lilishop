@@ -52,7 +52,7 @@ RUN mvn -B -pl "${MODULE}" -am package -DskipTests \
          im-api) echo 8885 ;; \
        esac > /build/default-port
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 
 ARG MODULE=buyer-api
 LABEL org.opencontainers.image.title="lilishop-${MODULE}" \
