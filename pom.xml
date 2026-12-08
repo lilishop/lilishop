@@ -39,7 +39,7 @@
 
         <poi-version>5.5.1</poi-version>
         <poi-ooxml-version>5.5.1</poi-ooxml-version>
-        <zxing>3.5.0</zxing>
+        <zxing>3.5.4</zxing>
         <xk-time>3.2.3</xk-time>
         <spotify>1.2.2</spotify>
 
