@@ -50,7 +50,7 @@
         <tencentcloud-live.version>3.2.66</tencentcloud-live.version>
         <tencentcloud-sms.version>3.2.65</tencentcloud-sms.version>
         <kuaidi100-api.version>1.0.11</kuaidi100-api.version>
-        <fastjson.version>2.0.59</fastjson.version>
+        <fastjson.version>2.0.66</fastjson.version>
         <okio.version>3.14.0</okio.version>
         <okhttp.version>4.12.0</okhttp.version>
         <jacoco.version>0.8.16</jacoco.version>
