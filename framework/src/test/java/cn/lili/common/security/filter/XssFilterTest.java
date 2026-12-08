@@ -135,26 +135,46 @@ class XssFilterTest {
     }
 
     /**
-     * 测试用委托输入流，包装字节数组供 ServletInputStream 读取。
-     */
-    /**
-     * 验证 IM WebSocket GET 握手请求保留原始 Sec-WebSocket-Key 等头部，不被 HTML 转义破坏握手。
+     * 验证 IM WebSocket 新端点 /lili/webSocket 与历史前缀 GET 握手请求均保留原始 Sec-WebSocket-Key 等头部，不被 HTML 转义破坏握手。
      */
     @Test
     @DisplayName("IM WebSocket 握手请求保留原始请求头")
     void preservesWebSocketHandshakeHeaders() throws Exception {
-        org.springframework.mock.web.MockHttpServletRequest request =
-                new org.springframework.mock.web.MockHttpServletRequest("GET", "/lili/webSocket/test-token");
         String wsKey = "dGhlIHNhbXBsZSBub25jZQ==";
-        request.addHeader("Sec-WebSocket-Key", wsKey);
-        request.addHeader("Upgrade", "websocket");
-        request.addHeader("Connection", "Upgrade");
+        XssFilter filter = new XssFilter();
 
-        new XssFilter().doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(),
-                (filtered, response) -> {
-                    assertThat(filtered).isSameAs(request);
-                    assertThat(((HttpServletRequest) filtered).getHeader("Sec-WebSocket-Key")).isEqualTo(wsKey);
-                });
+        for (String path : new String[]{"/lili/webSocket", "/lili/webSocket/test-token"}) {
+            org.springframework.mock.web.MockHttpServletRequest request =
+                    new org.springframework.mock.web.MockHttpServletRequest("GET", path);
+            request.addHeader("Sec-WebSocket-Key", wsKey);
+            request.addHeader("Upgrade", "websocket");
+            request.addHeader("Connection", "Upgrade");
+
+            filter.doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(),
+                    (filtered, response) -> {
+                        assertThat(filtered).isSameAs(request);
+                        assertThat(((HttpServletRequest) filtered).getHeader("Sec-WebSocket-Key")).isEqualTo(wsKey);
+                    });
+        }
+    }
+
+    /**
+     * 验证非边界相似路径与非 GET 请求不会误命中 WebSocket 放行白名单，仍需经过 XSS 过滤包装。
+     */
+    @Test
+    @DisplayName("非 WebSocket 握手路径或非 GET 请求不绕过 XSS 过滤")
+    void doesNotBypassXssFilterForSimilarPathOrNonGetMethod() throws Exception {
+        XssFilter filter = new XssFilter();
+
+        org.springframework.mock.web.MockHttpServletRequest similarPathReq =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/lili/webSocketFake");
+        filter.doFilter(similarPathReq, new org.springframework.mock.web.MockHttpServletResponse(),
+                (filtered, response) -> assertThat(filtered).isInstanceOf(XssHttpServletRequestWrapper.class));
+
+        org.springframework.mock.web.MockHttpServletRequest postReq =
+                new org.springframework.mock.web.MockHttpServletRequest("POST", "/lili/webSocket");
+        filter.doFilter(postReq, new org.springframework.mock.web.MockHttpServletResponse(),
+                (filtered, response) -> assertThat(filtered).isInstanceOf(XssHttpServletRequestWrapper.class));
     }
 
     private static class DelegatingServletInputStream extends ServletInputStream {

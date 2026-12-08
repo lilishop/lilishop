@@ -29,7 +29,10 @@ public class XssFilter implements Filter {
             "/buyer/payment/cashier/transfer/notify/WECHAT"
     );
 
-    /** WebSocket 握手路径前缀，需保留原始 Sec-WebSocket-Key 等握手头，避免 Base64 中的 =/+ 被转义导致 400。 */
+    /** WebSocket 握手精确路径，需保留原始 Sec-WebSocket-Key 等握手头，避免 Base64 中的 =/+ 被转义导致 400。 */
+    private static final String WEBSOCKET_PATH = "/lili/webSocket";
+
+    /** WebSocket 握手历史兼容路径前缀。 */
     private static final String WEBSOCKET_PATH_PREFIX = "/lili/webSocket/";
 
     FilterConfig filterConfig = null;
@@ -56,7 +59,7 @@ public class XssFilter implements Filter {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         String path = httpRequest.getRequestURI().substring(httpRequest.getContextPath().length());
         if (("POST".equals(httpRequest.getMethod()) && WECHAT_NOTIFICATION_PATHS.contains(path))
-                || ("GET".equals(httpRequest.getMethod()) && path.startsWith(WEBSOCKET_PATH_PREFIX))) {
+                || ("GET".equals(httpRequest.getMethod()) && isWebSocketHandshakePath(path))) {
             chain.doFilter(request, response);
             return;
         }
@@ -67,5 +70,15 @@ public class XssFilter implements Filter {
     @Override
     public void destroy() {
         this.filterConfig = null;
+    }
+
+    /**
+     * 判断请求路径是否为 IM WebSocket 握手入口（精确匹配当前端点并兼容历史前缀）。
+     *
+     * @param path 去除上下文路径后的请求 URI
+     * @return 命中 IM WebSocket 握手路径时返回 {@code true}
+     */
+    private boolean isWebSocketHandshakePath(String path) {
+        return WEBSOCKET_PATH.equals(path) || path.startsWith(WEBSOCKET_PATH_PREFIX);
     }
 }
