@@ -10,7 +10,7 @@
 # 创建日期：2026-12-06
 # ==============================================================================
 
-FROM maven:3.9.9-eclipse-temurin-21 AS builder
+FROM maven:3.10.0-eclipse-temurin-27 AS builder
 
 ARG MODULE=buyer-api
 WORKDIR /build
