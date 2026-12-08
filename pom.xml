@@ -43,7 +43,7 @@
         <xk-time>3.2.3</xk-time>
         <spotify>1.2.2</spotify>
 
-        <owasp-java-html-sanitizer>20211018.2</owasp-java-html-sanitizer>
+        <owasp-java-html-sanitizer>20261110.1</owasp-java-html-sanitizer>
         <minio.version>8.5.17</minio.version>
         <huaweicloud-obs.version>3.25.5</huaweicloud-obs.version>
         <cos.version>5.6.97</cos.version>
