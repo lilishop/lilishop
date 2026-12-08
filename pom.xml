@@ -58,7 +58,7 @@
         <spotless.version>2.44.5</spotless.version>
         <spotless.ratchetFrom>HEAD</spotless.ratchetFrom>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
-        <checkstyle.version>10.21.4</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
     </properties>
 
     <modules>
