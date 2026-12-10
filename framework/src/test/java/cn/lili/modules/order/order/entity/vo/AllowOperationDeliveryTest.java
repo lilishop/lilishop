@@ -48,6 +48,7 @@ class AllowOperationDeliveryTest {
         assertThat(detailOperation.getFulfillSplit()).isTrue();
         assertThat(detailOperation.getFulfillNoDelivery()).isFalse();
         assertThat(detailOperation.getShowLogistics()).isTrue();
+        assertThat(detailOperation.getCancel()).isFalse();
 
         OrderSimpleVO simpleVO = new OrderSimpleVO();
         simpleVO.setOrderType(OrderTypeEnum.NORMAL.name());
@@ -61,6 +62,28 @@ class AllowOperationDeliveryTest {
         assertThat(listOperation.getFulfillSplit()).isTrue();
         assertThat(listOperation.getFulfillNoDelivery()).isFalse();
         assertThat(listOperation.getShowLogistics()).isTrue();
+        assertThat(listOperation.getCancel()).isFalse();
+    }
+
+    /**
+     * 验证待自提与待核销订单在详情及列表中均允许取消，保持两处口径一致。
+     */
+    @Test
+    void stayPickedUpAndTakeOrdersAllowCancelOnDetailAndList() {
+        for (OrderStatusEnum status : new OrderStatusEnum[]{OrderStatusEnum.STAY_PICKED_UP, OrderStatusEnum.TAKE}) {
+            Order order = baseNormalOrder();
+            order.setOrderStatus(status.name());
+            order.setDeliverStatus(DeliverStatusEnum.UNDELIVERED.name());
+
+            OrderSimpleVO simpleVO = new OrderSimpleVO();
+            simpleVO.setOrderType(OrderTypeEnum.NORMAL.name());
+            simpleVO.setOrderStatus(status.name());
+            simpleVO.setDeliverStatus(DeliverStatusEnum.UNDELIVERED.name());
+            simpleVO.setPayStatus(PayStatusEnum.PAID.name());
+
+            assertThat(new AllowOperation(order).getCancel()).isTrue();
+            assertThat(new AllowOperation(simpleVO).getCancel()).isTrue();
+        }
     }
 
     /**

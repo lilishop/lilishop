@@ -174,9 +174,9 @@ public class AllowOperation implements Serializable {
         //获取订单类型
         String status = order.getOrderStatus();
         String payStatus = order.getPayStatus();
-        //取消判定
+        // 取消判定：与详情页 AllowOperation(Order) 及 OrderStatusSupport.cancel 保持一致，部分发货单已出库不可直接取消
         if (CharSequenceUtil.equalsAny(status, OrderStatusEnum.UNPAID.name(), OrderStatusEnum.PAID.name(), OrderStatusEnum.UNDELIVERED.name(),
-                OrderStatusEnum.PARTS_DELIVERED.name())) {
+                OrderStatusEnum.STAY_PICKED_UP.name(), OrderStatusEnum.TAKE.name())) {
             this.cancel = true;
         }
         //新订单，允许支付
