@@ -301,7 +301,59 @@ class AfterSaleServiceImplRefundValidationTest {
 
             AfterSale result = afterSaleService.refund("AS_WAIT", "平台退款正常处理");
             assertThat(result.getServiceStatus()).isEqualTo(AfterSaleStatusEnum.COMPLETE.name());
+            assertThat(result.getRefundTime()).isNotNull();
             verify(refundSupport).refund(waitRefundAfterSale);
+        }
+    }
+
+    /**
+     * 验证仅退款审核通过原路退回、退货商家确认收货原路退回时均自动记录 refundTime。
+     */
+    @Test
+    void originalRefundCompletionPopulatesRefundTime() {
+        stubOrderContext("OI_REF", "O_REF", 2, 2, 558.0);
+
+        AfterSale moneySale = new AfterSale();
+        moneySale.setSn("AS_MONEY");
+        moneySale.setOrderSn("O_REF");
+        moneySale.setOrderItemSn("OI_REF");
+        moneySale.setSkuId("SKU_1");
+        moneySale.setNum(1);
+        moneySale.setFlowPrice(java.math.BigDecimal.valueOf(558.0));
+        moneySale.setApplyRefundPrice(java.math.BigDecimal.valueOf(279.0));
+        moneySale.setServiceType(AfterSaleTypeEnum.RETURN_MONEY.name());
+        moneySale.setRefundWay(AfterSaleRefundWayEnum.ORIGINAL.name());
+        moneySale.setServiceStatus(AfterSaleStatusEnum.APPLY.name());
+
+        AfterSale returnGoodsSale = new AfterSale();
+        returnGoodsSale.setSn("AS_GOODS");
+        returnGoodsSale.setOrderSn("O_REF");
+        returnGoodsSale.setOrderItemSn("OI_REF");
+        returnGoodsSale.setSkuId("SKU_1");
+        returnGoodsSale.setNum(1);
+        returnGoodsSale.setFlowPrice(java.math.BigDecimal.valueOf(558.0));
+        returnGoodsSale.setApplyRefundPrice(java.math.BigDecimal.valueOf(279.0));
+        returnGoodsSale.setActualRefundPrice(java.math.BigDecimal.valueOf(279.0));
+        returnGoodsSale.setServiceType(AfterSaleTypeEnum.RETURN_GOODS.name());
+        returnGoodsSale.setRefundWay(AfterSaleRefundWayEnum.ORIGINAL.name());
+        returnGoodsSale.setServiceStatus(AfterSaleStatusEnum.BUYER_RETURN.name());
+
+        when(afterSaleMapper.selectOne(any())).thenReturn(moneySale, returnGoodsSale);
+        when(afterSaleMapper.selectList(any())).thenReturn(List.of());
+        doNothing().when(refundSupport).refund(any(AfterSale.class));
+
+        try (MockedStatic<OperationalJudgment> judgment = mockStatic(OperationalJudgment.class)) {
+            judgment.when(() -> OperationalJudgment.judgment(moneySale)).thenReturn(moneySale);
+            judgment.when(() -> OperationalJudgment.judgment(returnGoodsSale)).thenReturn(returnGoodsSale);
+
+            AfterSale reviewed = afterSaleService.review("AS_MONEY", AfterSaleStatusEnum.PASS.name(), "同意退款",
+                    java.math.BigDecimal.valueOf(279.0));
+            assertThat(reviewed.getServiceStatus()).isEqualTo(AfterSaleStatusEnum.COMPLETE.name());
+            assertThat(reviewed.getRefundTime()).isNotNull();
+
+            AfterSale confirmed = afterSaleService.storeConfirm("AS_GOODS", AfterSaleStatusEnum.PASS.name(), "确认收货");
+            assertThat(confirmed.getServiceStatus()).isEqualTo(AfterSaleStatusEnum.COMPLETE.name());
+            assertThat(confirmed.getRefundTime()).isNotNull();
         }
     }
 

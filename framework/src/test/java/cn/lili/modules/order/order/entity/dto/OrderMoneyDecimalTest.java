@@ -84,7 +84,7 @@ class OrderMoneyDecimalTest {
     }
 
     /**
-     * 退款申请按原逐步舍入口径累计，取消后恢复预算和数量。
+     * 退款申请仅占位退货数量并标记退款中，不提前修改已退金额；取消后恢复占位数量，保留历史已退金额。
      */
     @Test
     void appliesAndCancelsRefundWithoutLosingCents() {
@@ -105,7 +105,7 @@ class OrderMoneyDecimalTest {
         afterSale.setApplyRefundPrice(new java.math.BigDecimal("0.20"));
         afterSale.setServiceStatus("APPLY");
         support.updateOrderItemAfterSaleStatus(afterSale);
-        assertThat(item.getRefundPrice()).isEqualByComparingTo("0.30");
+        assertThat(item.getRefundPrice()).isEqualByComparingTo("0.10");
         assertThat(item.getReturnGoodsNumber()).isEqualTo(1);
         afterSale.setServiceStatus("BUYER_CANCEL");
         support.updateOrderItemAfterSaleStatus(afterSale);
