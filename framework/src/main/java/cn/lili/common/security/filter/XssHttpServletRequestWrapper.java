@@ -18,6 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 防止Xss
@@ -61,6 +63,32 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
             .allowAttributes(allowAttributes).onElements(linkTags)
             .allowStyling()
             .toFactory();
+
+    /**
+     * 匹配 OWASP 对全角标点编码生成的十六进制数字字符实体（如 &#xff0c;）
+     */
+    private static final Pattern FULLWIDTH_HEX_ENTITY_PATTERN = Pattern.compile("&#x([0-9a-fA-F]{4});");
+
+    /**
+     * 允许还原的无害中文全角标点白名单。
+     * 严格排除任何 HTML 语法字符及其全角同形字（如 ＜、＞、＂、＇、＆、＝、｀、／、＼），
+     * 避免中文评价、备注、地址中的常规标点被转义为 &#xff0c; 等实体，同时不引入任何 XSS 绕过风险。
+     */
+    private static final Map<Integer, Character> SAFE_FULLWIDTH_PUNCTUATION = Map.ofEntries(
+            Map.entry(0xFF01, '！'),
+            Map.entry(0xFF05, '％'),
+            Map.entry(0xFF08, '（'),
+            Map.entry(0xFF09, '）'),
+            Map.entry(0xFF0B, '＋'),
+            Map.entry(0xFF0C, '，'),
+            Map.entry(0xFF0D, '－'),
+            Map.entry(0xFF0E, '．'),
+            Map.entry(0xFF1A, '：'),
+            Map.entry(0xFF1B, '；'),
+            Map.entry(0xFF1F, '？'),
+            Map.entry(0xFF5E, '～'),
+            Map.entry(0xFFE5, '￥')
+    );
 
     public XssHttpServletRequestWrapper(HttpServletRequest request) {
         super(request);
@@ -269,17 +297,46 @@ public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
 
     /**
      * 对输入内容执行 XSS 安全清洗。
-     * 直接返回经 OWASP 策略清洗后的结果，禁止二次调用 HtmlUtil.unescape 进行反转义，
-     * 避免攻击者通过 HTML 实体编码绕过过滤器并在反转义后还原出恶意可执行脚本。
+     * 禁止二次调用全局 HtmlUtil.unescape 进行反转义，避免攻击者通过 HTML 实体编码绕过过滤器并在反转义后还原出恶意脚本；
+     * 仅对无害中文全角标点白名单做定向还原，避免正常中文标点（如逗号、感叹号）被转成 &#xff0c; 入库。
      *
      * @param value 原始输入字符串
      * @return 清洗后的安全字符串
      */
     private String cleanXSS(String value) {
         if (value != null) {
-            return POLICY.sanitize(value);
+            return restoreSafeFullwidthPunctuation(POLICY.sanitize(value));
         }
         return null;
+    }
+
+    /**
+     * 仅将白名单内的无害中文全角标点十六进制实体还原为原始字符，其余 HTML 实体一律原样保留。
+     *
+     * @param sanitized 经 OWASP 策略清洗后的字符串
+     * @return 还原常规中文标点后的安全字符串
+     */
+    private String restoreSafeFullwidthPunctuation(String sanitized) {
+        if (sanitized == null || !sanitized.contains("&#x")) {
+            return sanitized;
+        }
+        Matcher matcher = FULLWIDTH_HEX_ENTITY_PATTERN.matcher(sanitized);
+        StringBuilder result = new StringBuilder(sanitized.length());
+        int lastEnd = 0;
+        while (matcher.find()) {
+            int codePoint = Integer.parseInt(matcher.group(1), 16);
+            Character safeChar = SAFE_FULLWIDTH_PUNCTUATION.get(codePoint);
+            if (safeChar != null) {
+                result.append(sanitized, lastEnd, matcher.start());
+                result.append(safeChar);
+                lastEnd = matcher.end();
+            }
+        }
+        if (lastEnd == 0) {
+            return sanitized;
+        }
+        result.append(sanitized, lastEnd, sanitized.length());
+        return result.toString();
     }
 
     /**

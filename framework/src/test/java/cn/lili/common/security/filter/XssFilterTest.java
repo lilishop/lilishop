@@ -86,6 +86,24 @@ class XssFilterTest {
     }
 
     /**
+     * 验证正常中文全角标点在 XSS 清洗后原样保留，不被转义为 &#xff0c; 等实体，且危险全角同形符不还原。
+     */
+    @Test
+    @DisplayName("保留常规中文全角标点且不还原危险全角同形字符")
+    void preservesSafeChineseFullwidthPunctuationWithoutUnescapingDangerousHomoglyphs() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        String chineseText = "我觉得很不错，真棒！价格（含税）：199元；满意吗？好评率100％～￥199";
+        String fullwidthAngleScript = "&#xff1c;script&#xff1e;alert(1)&#xff1c;/script&#xff1e;";
+        when(request.getParameter("comment")).thenReturn(chineseText);
+        when(request.getParameter("homoglyph")).thenReturn(fullwidthAngleScript);
+
+        XssHttpServletRequestWrapper wrapper = new XssHttpServletRequestWrapper(request);
+
+        assertThat(wrapper.getParameter("comment")).isEqualTo(chineseText);
+        assertThat(wrapper.getParameter("homoglyph")).doesNotContain("＜").doesNotContain("＞");
+    }
+
+    /**
      * 验证多值参数、参数映射及请求头均经过统一的安全清洗。
      */
     @Test
