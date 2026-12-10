@@ -143,10 +143,9 @@ public class AfterSaleQuerySupport {
                     CurrencyUtil.addMoney(orderItem.getFlowPrice(), orderItem.getPriceDetailDTO().getGiftCardPrice()),
                     java.math.BigDecimal.valueOf(orderItem.getNum()), 2, java.math.RoundingMode.HALF_UP));
         }
-        if (orderItem.getReturnGoodsNumber() != null) {
-            afterSaleApplyVO.setNum(orderItem.getNum() - orderItem.getReturnGoodsNumber());
-        }
-        afterSaleApplyVO.setNum(orderItem.getNum());
+        // 计算当前子订单剩余可申请售后件数，避免已部分退货后仍返回原始购买件数
+        int returnedNum = orderItem.getReturnGoodsNumber() == null ? 0 : orderItem.getReturnGoodsNumber();
+        afterSaleApplyVO.setNum(Math.max(0, orderItem.getNum() - returnedNum));
         afterSaleApplyVO.setGoodsId(orderItem.getGoodsId());
         afterSaleApplyVO.setGoodsName(orderItem.getGoodsName());
         afterSaleApplyVO.setImage(orderItem.getImage());
