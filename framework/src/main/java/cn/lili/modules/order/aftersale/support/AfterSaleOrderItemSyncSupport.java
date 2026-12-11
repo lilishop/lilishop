@@ -2,7 +2,6 @@ package cn.lili.modules.order.aftersale.support;
 
 import java.math.BigDecimal;
 
-import cn.lili.common.utils.CurrencyUtil;
 import cn.lili.modules.appointment.service.AppointmentService;
 import cn.lili.modules.order.aftersale.entity.dos.AfterSale;
 import cn.lili.modules.order.order.entity.dos.Order;
@@ -18,8 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 售后状态变更同步支持类，负责售后单状态流转后同步更新订单商品项的售后数量、
- * 退款金额与售后/退款状态标识，以及通知预约履约模块回补预约时段。
+ * 售后状态变更同步支持类，负责售后单状态流转后同步更新订单商品项的退货占用数量
+ * 与售后/退款状态标识，以及通知预约履约模块回补预约时段。
  *
  * @author Bulbasaur
  * @since 2026-11-13
@@ -28,16 +27,20 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AfterSaleOrderItemSyncSupport {
 
+    /** 订单商品项服务 */
     private final OrderItemService orderItemService;
 
+    /** 订单服务 */
     private final OrderService orderService;
 
+    /** 预约履约服务 */
     private final AppointmentService appointmentService;
 
     /**
-     * 根据售后单当前状态同步修改对应订单商品项的退货数量、已退金额及售后状态。
-     * 申请时累计申请金额，拒绝、取消或终止时减回，沿用逐步HALF_UP到分的口径；
-     * 完成态仍交由原事件链处理实际退款，不在此新增重复累计。
+     * 根据售后单当前状态同步修改对应订单商品项的退货占用数量及售后/退款状态。
+     * 申请时仅占位退货数量并标记退款中，拒绝、取消或终止时回退占用数量；
+     * 实际已退金额 refund_price 统一在售后完成（COMPLETE）事件中按已完成售后单幂等汇总，
+     * 避免申请阶段预累加与完成阶段事件回调重复叠加。
      *
      * @param afterSale 售后单
      */
@@ -45,19 +48,22 @@ public class AfterSaleOrderItemSyncSupport {
         OrderItem orderItem = orderItemService.getOne(new LambdaQueryWrapper<OrderItem>()
                 .eq(OrderItem::getOrderSn, afterSale.getOrderSn())
                 .eq(OrderItem::getSkuId, afterSale.getSkuId()));
+        if (orderItem == null) {
+            return;
+        }
         AfterSaleStatusEnum afterSaleStatusEnum = AfterSaleStatusEnum.valueOf(afterSale.getServiceStatus());
+        int currentReturnNum = orderItem.getReturnGoodsNumber() == null ? 0 : orderItem.getReturnGoodsNumber();
+        int applyNum = afterSale.getNum() == null ? 0 : afterSale.getNum();
 
         switch (afterSaleStatusEnum) {
             case APPLY:
-                orderItem.setReturnGoodsNumber(orderItem.getReturnGoodsNumber() + afterSale.getNum());
-                orderItem.setRefundPrice(CurrencyUtil.addMoney(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
+                orderItem.setReturnGoodsNumber(currentReturnNum + applyNum);
                 this.updateOrderItem(orderItem, afterSale);
                 break;
             case REFUSE:
             case BUYER_CANCEL:
             case SELLER_TERMINATION:
-                orderItem.setReturnGoodsNumber(orderItem.getReturnGoodsNumber() - afterSale.getNum());
-                orderItem.setRefundPrice(CurrencyUtil.subMoney(orderItem.getRefundPrice(), afterSale.getApplyRefundPrice()));
+                orderItem.setReturnGoodsNumber(Math.max(0, currentReturnNum - applyNum));
                 this.updateOrderItem(orderItem, afterSale);
                 break;
             default:
@@ -111,8 +117,7 @@ public class AfterSaleOrderItemSyncSupport {
         LambdaUpdateWrapper<OrderItem> lambdaUpdateWrapper = new LambdaUpdateWrapper<OrderItem>()
                 .eq(OrderItem::getSn, orderItem.getSn())
                 .set(OrderItem::getAfterSaleStatus, orderItem.getAfterSaleStatus())
-                .set(OrderItem::getReturnGoodsNumber, orderItem.getReturnGoodsNumber())
-                .set(OrderItem::getRefundPrice, orderItem.getRefundPrice());
+                .set(OrderItem::getReturnGoodsNumber, orderItem.getReturnGoodsNumber());
 
         if (afterSale.getServiceStatus().equals(AfterSaleStatusEnum.COMPLETE.name())) {
             if (orderItem.getReturnGoodsNumber().equals(orderItem.getNum())) {
@@ -125,7 +130,11 @@ public class AfterSaleOrderItemSyncSupport {
         } else if (afterSale.getServiceStatus().equals(AfterSaleStatusEnum.REFUSE.name()) ||
                 afterSale.getServiceStatus().equals(AfterSaleStatusEnum.BUYER_CANCEL.name()) ||
                 afterSale.getServiceStatus().equals(AfterSaleStatusEnum.SELLER_TERMINATION.name())) {
-            lambdaUpdateWrapper.set(OrderItem::getIsRefund, RefundStatusEnum.NO_REFUND.name());
+            // 若该子单此前已有已完成的退款记录，撤销/拒收本次申请后应恢复为部分退款而非未退款
+            String restoredRefundStatus = orderItem.getRefundPrice().signum() > 0
+                    ? RefundStatusEnum.PART_REFUND.name()
+                    : RefundStatusEnum.NO_REFUND.name();
+            lambdaUpdateWrapper.set(OrderItem::getIsRefund, restoredRefundStatus);
         }
 
         orderItemService.update(lambdaUpdateWrapper);

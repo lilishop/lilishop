@@ -11,6 +11,7 @@ import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.entity.dto.StoreBankDTO;
 import cn.lili.modules.store.entity.dto.StoreCompanyDTO;
 import cn.lili.modules.store.entity.dto.StoreOtherInfoDTO;
+import cn.lili.modules.store.entity.enums.StoreStatusEnum;
 import cn.lili.modules.store.entity.vos.*;
 import cn.lili.modules.store.service.StoreDetailService;
 import cn.lili.modules.store.service.StoreService;
@@ -48,7 +49,10 @@ public class StoreBuyerController {
     @Operation(summary = "获取店铺列表分页")
     @GetMapping
     public ResultMessage<IPage<StoreVO>> getByPage(StoreSearchParams entity, PageVO page) {
-        return ResultUtil.data(storeService.findByConditionPage(entity, page));
+        // 买家端店铺列表仅允许展示已开启营业的店铺，防止关闭或待审核店铺透出
+        StoreSearchParams queryParams = entity != null ? entity : new StoreSearchParams();
+        queryParams.setStoreDisable(StoreStatusEnum.OPEN.name());
+        return ResultUtil.data(storeService.findByConditionPage(queryParams, page));
     }
 
     @GetMapping("/store")

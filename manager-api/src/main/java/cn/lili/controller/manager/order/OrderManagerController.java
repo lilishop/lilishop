@@ -9,7 +9,9 @@ import cn.lili.modules.order.order.entity.dos.Order;
 import cn.lili.modules.order.order.entity.dto.OrderSearchParams;
 import cn.lili.modules.order.order.entity.vo.OrderDetailVO;
 import cn.lili.modules.order.order.entity.vo.OrderNumVO;
+import cn.lili.modules.order.order.entity.vo.OrderPackageVO;
 import cn.lili.modules.order.order.entity.vo.OrderSimpleVO;
+import cn.lili.modules.order.order.service.OrderPackageService;
 import cn.lili.modules.order.order.service.OrderPriceService;
 import cn.lili.modules.order.order.service.OrderService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -42,6 +44,8 @@ public class  OrderManagerController {
     private final OrderService orderService;
     /** 订单价格服务 */
     private final OrderPriceService orderPriceService;
+    /** 订单包裹服务 */
+    private final OrderPackageService orderPackageService;
 
 
     @Operation(summary = "查询订单列表分页")
@@ -111,6 +115,19 @@ public class  OrderManagerController {
     @PostMapping("/getTraces/{orderSn}")
     public ResultMessage<Object> getTraces(@NotBlank(message = "订单编号不能为空") @PathVariable String orderSn) {
         return ResultUtil.data(orderService.getTraces(orderSn));
+    }
+
+    /**
+     * 查询订单分包裹及物流轨迹列表，供管理端订单详情展示多包裹发货明细。
+     *
+     * @param orderSn 订单编号
+     * @return 订单包裹列表（含物流单号与轨迹）
+     */
+    @Operation(summary = "获取订单分包裹列表")
+    @Parameter(name = "orderSn", description = "订单编号", required = true)
+    @GetMapping("/getPackage/{orderSn}")
+    public ResultMessage<List<OrderPackageVO>> getPackage(@NotBlank(message = "订单编号不能为空") @PathVariable String orderSn) {
+        return ResultUtil.data(orderPackageService.getOrderPackageVOList(orderSn));
     }
 
     @Operation(summary = "卖家订单备注")

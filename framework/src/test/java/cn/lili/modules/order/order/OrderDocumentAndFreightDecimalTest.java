@@ -127,19 +127,28 @@ class OrderDocumentAndFreightDecimalTest {
     }
 
     /**
-     * 验证 OrderSimpleVO 解析逗号分隔的商品价格字符串到 OrderItemVO.goodsPrice 十进制字段。
+     * 验证 OrderSimpleVO 解析逗号分隔的商品价格、退款状态、退款金额与退货数量字段。
      */
     @Test
-    @DisplayName("测试订单简略VO子项价格解析为BigDecimal")
+    @DisplayName("测试订单简略VO子项价格与退款退货信息解析")
     void testOrderSimpleVOItemGoodsPriceParsing() {
         OrderSimpleVO simpleVO = new OrderSimpleVO();
         simpleVO.setGroupGoodsId("G1,G2");
         simpleVO.setGroupGoodsPrice("19.99,0.01");
+        simpleVO.setGroupIsRefund("ALL_REFUND,NO_REFUND");
+        simpleVO.setGroupRefundPrice("19.99,0");
+        simpleVO.setGroupReturnGoodsNumber("2,0");
 
         List<OrderItemVO> items = simpleVO.getOrderItems();
         assertEquals(2, items.size());
         assertEquals(new BigDecimal("19.99"), items.get(0).getGoodsPrice());
         assertEquals(new BigDecimal("0.01"), items.get(1).getGoodsPrice());
+        assertEquals("ALL_REFUND", items.get(0).getIsRefund());
+        assertEquals("19.99", items.get(0).getRefundPrice());
+        assertEquals(2, items.get(0).getReturnGoodsNumber());
+        assertEquals("NO_REFUND", items.get(1).getIsRefund());
+        assertEquals("0", items.get(1).getRefundPrice());
+        assertEquals(0, items.get(1).getReturnGoodsNumber());
         assertEquals(new BigDecimal("20.00"),
                 CurrencyUtil.addMoney(items.get(0).getGoodsPrice(), items.get(1).getGoodsPrice()));
     }

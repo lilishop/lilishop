@@ -149,6 +149,7 @@ public class AfterSaleServiceImpl implements AfterSaleService {
             if (afterSale.getServiceType().equals(AfterSaleTypeEnum.RETURN_MONEY.name())) {
                 if (afterSale.getRefundWay().equals(AfterSaleRefundWayEnum.ORIGINAL.name())) {
                     refundSupport.refund(afterSale);
+                    afterSale.setRefundTime(new Date());
                     afterSaleStatusEnum = AfterSaleStatusEnum.COMPLETE;
                 } else {
                     afterSaleStatusEnum = AfterSaleStatusEnum.WAIT_REFUND;
@@ -215,6 +216,7 @@ public class AfterSaleServiceImpl implements AfterSaleService {
         String pass = AfterSaleStatusEnum.PASS.name();
         if (pass.equals(serviceStatus) && afterSale.getRefundWay().equals(AfterSaleRefundWayEnum.ORIGINAL.name())) {
             refundSupport.refund(afterSale);
+            afterSale.setRefundTime(new Date());
             afterSaleStatusEnum = AfterSaleStatusEnum.COMPLETE;
         } else if (pass.equals(serviceStatus)) {
             afterSaleStatusEnum = AfterSaleStatusEnum.WAIT_REFUND;
@@ -242,6 +244,7 @@ public class AfterSaleServiceImpl implements AfterSaleService {
             throw new ServiceException(ResultCode.AFTER_STATUS_ERROR);
         }
         refundSupport.refund(afterSale);
+        afterSale.setRefundTime(new Date());
         afterSale.setServiceStatus(AfterSaleStatusEnum.COMPLETE.name());
         this.updateAfterSale(afterSaleSn, afterSale);
         this.sendAfterSaleMessage(afterSale);

@@ -113,6 +113,13 @@ class AfterSaleQuerySupportTest {
         assertThat(applyVO.getReturnMoney()).isTrue();
         assertThat(applyVO.getReturnGoods()).isTrue();
         assertThat(applyVO.getApplyRefundPrice()).isEqualByComparingTo("100.0");
+        assertThat(applyVO.getNum()).isEqualTo(2);
+
+        item.setNum(3);
+        item.setReturnGoodsNumber(1);
+        AfterSaleApplyVO partialVO = querySupport.buildAfterSaleApplyVO(
+                item, order, appointmentService, validationSupport);
+        assertThat(partialVO.getNum()).isEqualTo(2);
 
         order.setPayStatus(PayStatusEnum.UNPAID.name());
         assertThatThrownBy(() -> querySupport.buildAfterSaleApplyVO(

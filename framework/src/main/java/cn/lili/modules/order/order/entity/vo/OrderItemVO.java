@@ -67,8 +67,11 @@ public class OrderItemVO {
     @Schema(description = "退款状态")
     private String isRefund;
 
-    @Schema(description = "退款金额")
+    @Schema(description = "已累计退款金额，单位元，历史空值兜底为0")
     private String refundPrice;
+
+    @Schema(description = "已退货数量，单位件，未退货时为0")
+    private Integer returnGoodsNumber;
 
     public void setSn(String sn) {
         this.sn = sn;

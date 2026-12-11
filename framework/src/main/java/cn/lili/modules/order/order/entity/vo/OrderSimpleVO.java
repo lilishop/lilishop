@@ -139,11 +139,15 @@ public class OrderSimpleVO {
     @Schema(description = "订单促销类型；取值参见 OrderPromotionTypeEnum")
     private String orderPromotionType;
 
-    @Schema(description = "是否退款")
+    @Schema(description = "是否退款，多子单逗号分隔；取值参见 RefundStatusEnum")
     private String groupIsRefund;
 
-    @Schema(description = "退款金额")
+    @Schema(description = "退款金额，单位元，多子单逗号分隔")
     private String groupRefundPrice;
+
+    @Schema(hidden = true, description = "item 退货数量，多子单逗号分隔")
+    @Setter
+    private String groupReturnGoodsNumber;
 
     @Schema(description = "卖家订单备注")
     private String sellerRemark;
@@ -209,6 +213,12 @@ public class OrderSimpleVO {
         }
         if (CharSequenceUtil.isNotEmpty(groupRefundPrice) && groupRefundPrice.split(",").length == groupGoodsId.split(",").length) {
             orderItemVO.setRefundPrice(groupRefundPrice.split(",")[i]);
+        }
+        if (CharSequenceUtil.isNotEmpty(groupReturnGoodsNumber) && groupReturnGoodsNumber.split(",").length == groupGoodsId.split(",").length) {
+            String returnNum = groupReturnGoodsNumber.split(",")[i].trim();
+            if (CharSequenceUtil.isNotEmpty(returnNum)) {
+                orderItemVO.setReturnGoodsNumber(Integer.parseInt(returnNum));
+            }
         }
         return orderItemVO;
     }
