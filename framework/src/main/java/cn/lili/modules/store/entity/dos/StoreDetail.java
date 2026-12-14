@@ -189,6 +189,12 @@ public class StoreDetail extends BaseIdEntity {
     @Schema(description = "发件人详细地址")
     private String salesConsignorDetail;
 
+    @Schema(description = "平台佣金收取方式：CATEGORY按商品分类（默认），STORE按店铺统一比例；仅平台管理端可维护")
+    private String commissionMode;
+
+    @Schema(description = "店铺统一平台佣金比例，单位百分数（0-100，最多两位小数，如5.50表示5.5%）；仅commissionMode为STORE时生效")
+    private BigDecimal commissionRate;
+
     public StoreDetail(Store store, AdminStoreApplyDTO adminStoreApplyDTO) {
         this.storeId = store.getId();
         //设置店铺公司信息、设置店铺银行信息、设置店铺其他信息

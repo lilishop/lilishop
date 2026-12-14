@@ -51,6 +51,12 @@ public class StoreFlowPayDownloadVO {
     @Schema(description = "商家结算计费基数，单位元")
     private BigDecimal settlementBasePrice;
 
+    @Schema(description = "下单时平台佣金来源快照：CATEGORY按商品分类，STORE按店铺统一比例")
+    private String commissionMode;
+
+    @Schema(description = "下单时平台佣金比例快照，单位百分数（如10.00表示10%）")
+    private BigDecimal commissionRate;
+
     @Schema(description = "平台收取交易佣金，单位元")
     private BigDecimal commissionPrice;
 

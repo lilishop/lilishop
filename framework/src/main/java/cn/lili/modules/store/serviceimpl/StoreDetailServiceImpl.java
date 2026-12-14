@@ -14,6 +14,7 @@ import cn.lili.modules.goods.service.CategoryService;
 import cn.lili.modules.goods.support.GoodsStoreMetadataSupport;
 import cn.lili.modules.store.entity.dos.Store;
 import cn.lili.modules.store.entity.dos.StoreDetail;
+import cn.lili.modules.store.entity.enums.StoreCommissionModeEnum;
 import cn.lili.modules.store.entity.dto.StoreAfterSaleAddressDTO;
 import cn.lili.modules.store.entity.dto.StoreDeliverGoodsAddressDTO;
 import cn.lili.modules.store.entity.dto.StoreSettingDTO;
@@ -73,8 +74,15 @@ public class StoreDetailServiceImpl implements StoreDetailService {
 
     @Override
     public boolean updateByStoreId(StoreDetail storeDetail, String storeId) {
-        return storeDetailMapper.update(storeDetail, Wrappers.<StoreDetail>lambdaQuery()
+        boolean updated = storeDetailMapper.update(storeDetail, Wrappers.<StoreDetail>lambdaQuery()
                 .eq(StoreDetail::getStoreId, storeId)) > 0;
+        // 切换回按商品分类抽佣时，显式清空店铺固定比例，避免 MyBatis-Plus 忽略 null 导致旧比例残留
+        if (updated && StoreCommissionModeEnum.CATEGORY.name().equals(storeDetail.getCommissionMode())) {
+            storeDetailMapper.update(null, Wrappers.<StoreDetail>lambdaUpdate()
+                    .eq(StoreDetail::getStoreId, storeId)
+                    .set(StoreDetail::getCommissionRate, null));
+        }
+        return updated;
     }
 
     @Override

@@ -17,7 +17,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.lili.modules.order.order.entity.enums.ActivitySettlementTypeEnum;
+import cn.lili.modules.store.entity.enums.StoreCommissionModeEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -121,6 +123,12 @@ public class StoreFlow extends BaseIdEntity {
     @Schema(description = "单品分销返现支出，单位元")
     private BigDecimal distributionRebate;
 
+    @Schema(description = "下单时平台佣金来源快照：CATEGORY按商品分类，STORE按店铺统一比例；空表示历史流水或免计佣活动")
+    private String commissionMode;
+
+    @Schema(description = "下单时平台佣金比例快照，单位百分数（如10.00表示10%）")
+    private BigDecimal commissionRate;
+
     @Schema(description = "平台收取交易佣金，单位元")
     private BigDecimal commissionPrice;
 
@@ -209,6 +217,13 @@ public class StoreFlow extends BaseIdEntity {
         this.setPaidMemberSubsidyPrice(priceDetailDTO.getPaidMemberSubsidy() != null ? priceDetailDTO.getPaidMemberSubsidy() : BigDecimal.ZERO);
         this.setFinalPrice(item.getPriceDetailDTO().getFlowPrice());
         this.setSettlementBasePrice(CurrencyUtil.addMoney(this.getFinalPrice(), giftCardSubsidy, this.getPaidMemberSubsidyPrice()));
+        this.setCommissionMode(CharSequenceUtil.isNotBlank(priceDetailDTO.getPlatFormCommissionMode())
+                ? priceDetailDTO.getPlatFormCommissionMode()
+                : StoreCommissionModeEnum.CATEGORY.name());
+        Double commissionPoint = priceDetailDTO.getPlatFormCommissionPoint();
+        this.setCommissionRate(commissionPoint != null
+                ? BigDecimal.valueOf(commissionPoint).setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         this.setCommissionPrice(item.getPriceDetailDTO().getPlatFormCommission());
         this.setDistributionRebate(item.getPriceDetailDTO().getDistributionCommission());
         this.setBillPrice(item.getPriceDetailDTO().getBillPrice());

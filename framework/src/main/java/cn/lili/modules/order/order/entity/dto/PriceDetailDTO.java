@@ -70,6 +70,9 @@ public class PriceDetailDTO implements Serializable {
     private BigDecimal distributionCommission;
 
 
+    @Schema(description = "平台交易佣金来源快照：CATEGORY按商品分类，STORE按店铺统一比例；下单渲染时冻结，历史订单缺失时按CATEGORY兼容")
+    private String platFormCommissionMode;
+
     @Schema(description = "平台交易佣金比例，单位百分数，例如10表示10%；按现金实付加礼品卡及会员补贴的基数计佣。")
     private Double platFormCommissionPoint;
 

@@ -23,6 +23,7 @@ import cn.lili.modules.payment.service.RefundLogService;
 import cn.lili.modules.store.entity.dos.Bill;
 import cn.lili.modules.store.entity.dto.BillSearchParams;
 import cn.lili.modules.store.entity.enums.BillStatusEnum;
+import cn.lili.modules.store.entity.enums.StoreCommissionModeEnum;
 import cn.lili.modules.store.entity.vos.BillListVO;
 import cn.lili.modules.store.entity.vos.StoreFlowPayDownloadVO;
 import cn.lili.modules.store.entity.vos.StoreFlowRefundDownloadVO;
@@ -42,6 +43,7 @@ import java.io.ByteArrayOutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -248,7 +250,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         FinanceExportHelper.writeExcel(response, "店铺流水", writer -> {
             writer.setSheet("店铺流水");
             writer.writeHeadRow(List.of("时间", "类型", "订单号", "售后单号", "店铺", "商品", "数量",
-                    "实付", "礼品卡补贴", "活动结算类型", "活动商品结算", "结算基数", "佣金", "券补贴", "分销", "应结", "支付方式", "第三方流水"));
+                    "实付", "礼品卡补贴", "活动结算类型", "活动商品结算", "结算基数", "佣金来源", "佣金比例(%)", "佣金", "券补贴", "分销", "应结", "支付方式", "第三方流水"));
             int pageNumber = 1;
             while (true) {
                 PageVO pageVO = new PageVO();
@@ -261,10 +263,10 @@ public class FinanceExportServiceImpl implements FinanceExportService {
                 }
                 List<List<Object>> rows = new ArrayList<>();
                 for (StoreFlow flow : result.getRecords()) {
-                    rows.add(List.of(flow.getCreateTime(), flow.getFlowType(), flow.getOrderSn(),
+                    rows.add(Arrays.asList(flow.getCreateTime(), flow.getFlowType(), flow.getOrderSn(),
                             flow.getRefundSn(), flow.getStoreName(), flow.getGoodsName(), flow.getNum(),
                             flow.getFinalPrice(), flow.getGiftCardSubsidyPrice(), flow.getActivitySettlementType(), flow.getActivitySettlementPrice(), flow.getSettlementBasePrice(),
-                            flow.getCommissionPrice(), flow.getSiteCouponCommission(), flow.getDistributionRebate(),
+                            formatCommissionModeLabel(flow.getCommissionMode()), flow.getCommissionRate(), flow.getCommissionPrice(), flow.getSiteCouponCommission(), flow.getDistributionRebate(),
                             flow.getBillPrice(), flow.getPaymentName(), flow.getTransactionId()));
                 }
                 writer.write(rows, false);
@@ -339,6 +341,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         List<StoreFlowPayDownloadVO> list = storeFlowService.getStoreFlowPayDownloadVO(
                 StoreFlowQueryDTO.builder().type(FlowTypeEnum.PAY.name()).bill(bill).build());
         FinanceExportHelper.checkRowLimit(list.size());
+        formatDownloadCommissionModes(list);
         writer.write(list, true);
         writer.setOnlyAlias(true);
     }
@@ -350,6 +353,7 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         List<StoreFlowRefundDownloadVO> list = storeFlowService.getStoreFlowRefundDownloadVO(
                 StoreFlowQueryDTO.builder().type(FlowTypeEnum.REFUND.name()).bill(bill).build());
         FinanceExportHelper.checkRowLimit(list.size());
+        formatDownloadCommissionModes(list);
         writer.write(list, true);
         writer.setOnlyAlias(true);
     }
@@ -371,6 +375,8 @@ public class FinanceExportServiceImpl implements FinanceExportService {
         writer.addHeaderAlias("finalPrice", refund ? "退款金额" : "订单金额");
         writer.addHeaderAlias("giftCardSubsidyPrice", "礼品卡补贴");
         writer.addHeaderAlias("settlementBasePrice", "结算基数");
+        writer.addHeaderAlias("commissionMode", "佣金来源");
+        writer.addHeaderAlias("commissionRate", "佣金比例(%)");
         writer.addHeaderAlias("commissionPrice", "平台分佣");
         writer.addHeaderAlias("siteCouponPrice", "平台优惠券");
         writer.addHeaderAlias("distributionRebate", "分销金额");
@@ -420,6 +426,34 @@ public class FinanceExportServiceImpl implements FinanceExportService {
 
     private String formatDate(Date date) {
         return date == null ? "" : DateUtil.format(date, "yyyy-MM-dd");
+    }
+
+    /**
+     * 将结算单流水下载列表中的佣金来源编码转换为导出用中文说明，便于财务对账。
+     *
+     * @param list 流水下载视图列表
+     */
+    private void formatDownloadCommissionModes(List<? extends StoreFlowPayDownloadVO> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        for (StoreFlowPayDownloadVO item : list) {
+            item.setCommissionMode(formatCommissionModeLabel(item.getCommissionMode()));
+        }
+    }
+
+    /**
+     * 格式化佣金来源快照编码为中文文案；历史空值或免计佣活动返回空字符串。
+     *
+     * @param commissionMode 佣金来源编码（CATEGORY/STORE）
+     * @return 中文说明或空字符串
+     */
+    private String formatCommissionModeLabel(String commissionMode) {
+        String label = StoreCommissionModeEnum.descriptionOf(commissionMode);
+        if (CharSequenceUtil.isNotEmpty(label)) {
+            return label;
+        }
+        return CharSequenceUtil.isNotEmpty(commissionMode) ? commissionMode : "";
     }
 
     private String billStatusText(String status) {
