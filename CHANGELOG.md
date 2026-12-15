@@ -6,7 +6,36 @@
 
 | 发布版本 | `lilishop` | `lilishop-ui` | `lilishop-uniapp` | `docker` |
 | :--- | :---: | :---: | :---: | :---: |
+| **`v5.1.1`**（2026-12-15） | `5.1.1` | `5.1.1` | `5.1.1`（`versionCode: 511`） | `5.1.1` |
 | **`v5.1.0`**（2026-12-07） | `5.1.0` | `5.1.0` | `5.1.0`（`versionCode: 510`） | `5.1.0` |
+
+---
+
+## [5.1.1] - 2026-12-15
+
+> 本次版本重点新增店铺统一佣金模式与结算流水快照、管理端订单分包裹查询与 Webhook 审计保护，并修复订单/售后结算、提现合规、XSS 过滤与开箱部署跨域等多项核心问题。
+
+### Added
+- **店铺统一佣金模式与结算快照**：兼容按店铺统一佣金比例收取，并在结算流水中固化佣金口径与金额快照。
+- **管理端订单分包裹查询**：`OrderManagerController` 新增 `/getPackage/{orderSn}` 分包裹查询接口并补齐单元测试。
+- **Webhook 运维安全增强**：为管理端 Webhook 写接口补充演示站点保护与系统审计日志。
+
+### Fixed
+- **订单与售后修复**：
+  - 修复 `AfterSaleOrderItemSyncSupport` 与 `OrderStatusHandlerExecute` 重复叠加子单 `refund_price` 的问题，改为完成态按已完成售后单幂等汇总实际退款金额与退款状态；
+  - 修复 `AfterSaleServiceImpl` 三处退款完成路径未记录 `refund_time` 的问题；
+  - 修复 `OrderMapper.queryManageByParams` 多子单 `GROUP_CONCAT` 遇 `NULL` 丢位问题并补充返回 `returnGoodsNumber`；
+  - 修复 `AfterSaleQuerySupport.buildAfterSaleApplyVO` 中剩余可退商品件数被覆盖回原购买件数的问题，补充部分退货场景单元测试；
+  - 修复订单列表部分发货（`PARTS_DELIVERED`）误允许取消及待自提（`STAY_PICKED_UP`）/ 待核销（`TAKE`）漏判问题，统一列表与详情取消权限判定并补齐单测。
+- **提现与店铺查询修复**：
+  - 微信提现接口放宽 `realName` 与 `connectNumber` 为可选参数，符合新版微信提现合规流程；
+  - 修复买家端店铺列表透出已关闭与逻辑删除店铺的问题（补齐 `s.delete_flag = false` 与 `OPEN` 营业状态强制过滤，并补充单测）。
+- **安全过滤与 IM 握手修复**：
+  - 优化 XSS 清洗规则，定向保留无害中文全角标点并补充单元测试；
+  - 修复 IM WebSocket 握手路径被 XSS 过滤器转义导致连接 `400` 的问题。
+- **开箱部署体验修复**：
+  - 调整默认 CORS 配置避免开箱部署跨域拦截，同时保留 `lili.security.cors.allowed-origin-patterns` 域名白名单收敛能力；
+  - 修复 `DemoInterceptor` 误调静态字段 getter 导致后台演示开关不生效的问题，并将默认 `lili.system.isDemoSite` 调整为 `${LILI_IS_DEMO_SITE:false}`，避免新部署实例写接口被误拦。
 
 ---
 
