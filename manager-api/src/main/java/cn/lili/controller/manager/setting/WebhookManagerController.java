@@ -1,8 +1,10 @@
 package cn.lili.controller.manager.setting;
 
+import cn.lili.common.aop.annotation.DemoSite;
 import cn.lili.common.enums.ResultUtil;
 import cn.lili.common.vo.PageVO;
 import cn.lili.common.vo.ResultMessage;
+import cn.lili.modules.system.aspect.annotation.SystemLogPoint;
 import cn.lili.modules.webhook.entity.dos.WebhookDelivery;
 import cn.lili.modules.webhook.entity.dto.WebhookEndpointSaveDTO;
 import cn.lili.modules.webhook.entity.enums.WebhookEventType;
@@ -76,6 +78,8 @@ public class WebhookManagerController {
      * @param dto 端点配置参数
      * @return 创建后的脱敏端点信息
      */
+    @DemoSite
+    @SystemLogPoint(description = "新增 Webhook 订阅端点", customerLog = "'新增 Webhook 端点 name=' + #dto.name")
     @PostMapping("/endpoints")
     @Operation(summary = "新增 Webhook 订阅端点")
     public ResultMessage<WebhookEndpointVO> createEndpoint(@Valid @RequestBody WebhookEndpointSaveDTO dto) {
@@ -89,6 +93,8 @@ public class WebhookManagerController {
      * @param dto 端点配置参数
      * @return 更新后的脱敏端点信息
      */
+    @DemoSite
+    @SystemLogPoint(description = "更新 Webhook 订阅端点", customerLog = "'更新 Webhook 端点 id=' + #id")
     @PutMapping("/endpoints/{id}")
     @Operation(summary = "更新 Webhook 订阅端点")
     public ResultMessage<WebhookEndpointVO> updateEndpoint(@PathVariable String id,
@@ -102,6 +108,8 @@ public class WebhookManagerController {
      * @param id 端点 ID
      * @return 操作结果
      */
+    @DemoSite
+    @SystemLogPoint(description = "删除 Webhook 订阅端点", customerLog = "'删除 Webhook 端点 id=' + #id")
     @DeleteMapping("/endpoints/{id}")
     @Operation(summary = "删除 Webhook 订阅端点")
     public ResultMessage<Object> deleteEndpoint(@PathVariable String id) {
@@ -115,6 +123,8 @@ public class WebhookManagerController {
      * @param id 端点 ID
      * @return 本次测试投递结果
      */
+    @DemoSite
+    @SystemLogPoint(description = "测试 Webhook 端点连通性", customerLog = "'测试 Webhook 端点 id=' + #id")
     @PostMapping("/endpoints/{id}/ping")
     @Operation(summary = "测试 Webhook 端点连通性")
     public ResultMessage<WebhookDelivery> pingEndpoint(@PathVariable String id) {
@@ -149,6 +159,8 @@ public class WebhookManagerController {
      * @param id 投递记录 ID
      * @return 重放后的投递记录
      */
+    @DemoSite
+    @SystemLogPoint(description = "重放 Webhook 投递记录", customerLog = "'重放 Webhook 投递 id=' + #id")
     @PostMapping("/deliveries/{id}/replay")
     @Operation(summary = "重放失败或死信 Webhook 投递")
     public ResultMessage<WebhookDelivery> replayDelivery(@PathVariable String id) {

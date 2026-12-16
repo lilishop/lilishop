@@ -34,6 +34,7 @@ import cn.lili.modules.store.entity.dto.StoreBankDTO;
 import cn.lili.modules.store.entity.dto.StoreCompanyDTO;
 import cn.lili.modules.store.entity.dto.StoreEditDTO;
 import cn.lili.modules.store.entity.dto.StoreOtherInfoDTO;
+import cn.lili.modules.store.entity.enums.StoreCommissionModeEnum;
 import cn.lili.modules.store.entity.enums.StoreStatusEnum;
 import cn.lili.modules.store.entity.vos.StoreSearchParams;
 import cn.lili.modules.store.entity.vos.StoreVO;
@@ -50,6 +51,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -149,6 +152,7 @@ public class StoreServiceImpl implements StoreService {
 
         //判断是否存在店铺详情，如果没有则进行新建，如果存在则进行修改
         StoreDetail storeDetail = new StoreDetail(store, adminStoreApplyDTO);
+        normalizeAndValidateCommission(storeDetail);
         storeDetailService.save(storeDetail);
 
         //设置客户-店铺信息
@@ -266,6 +270,8 @@ public class StoreServiceImpl implements StoreService {
             StoreDetail storeDetail = new StoreDetail();
             storeDetail.setStoreId(store.getId());
             BeanUtil.copyProperties(storeCompanyDTO, storeDetail);
+            storeDetail.setCommissionMode(StoreCommissionModeEnum.CATEGORY.name());
+            storeDetail.setCommissionRate(null);
             return storeDetailService.save(storeDetail);
         } else {
             //校验店铺状态
@@ -280,6 +286,8 @@ public class StoreServiceImpl implements StoreService {
                 storeDetail = new StoreDetail();
                 storeDetail.setStoreId(store.getId());
                 BeanUtil.copyProperties(storeCompanyDTO, storeDetail);
+                storeDetail.setCommissionMode(StoreCommissionModeEnum.CATEGORY.name());
+                storeDetail.setCommissionRate(null);
                 return storeDetailService.save(storeDetail);
             } else {
                 BeanUtil.copyProperties(storeCompanyDTO, storeDetail);
@@ -420,14 +428,47 @@ public class StoreServiceImpl implements StoreService {
     }
 
     /**
-     * 修改店铺详细信息
+     * 修改店铺详细信息，并在入库前校验与归一化平台佣金配置
      *
      * @param storeEditDTO 修改店铺信息
      */
     private void updateStoreDetail(StoreEditDTO storeEditDTO) {
         StoreDetail storeDetail = new StoreDetail();
         BeanUtil.copyProperties(storeEditDTO, storeDetail);
+        normalizeAndValidateCommission(storeDetail);
         storeDetailService.updateByStoreId(storeDetail, storeEditDTO.getStoreId());
+    }
+
+    /**
+     * 校验并归一化店铺平台佣金配置。
+     * 业务规则：
+     * 1. commissionMode 为空时默认回退为 CATEGORY（按商品分类），非法枚举值拒绝提交；
+     * 2. 选择 STORE（按店铺统一比例）时，commissionRate 必填且必须在 [0, 100] 区间内，最多保留两位小数，允许 0 表示免佣金；
+     * 3. 选择 CATEGORY 时统一清空 commissionRate，避免残留无效店铺比例。
+     *
+     * @param storeDetail 待持久化店铺详情
+     */
+    private void normalizeAndValidateCommission(StoreDetail storeDetail) {
+        StoreCommissionModeEnum mode = StoreCommissionModeEnum.resolveOrNull(storeDetail.getCommissionMode());
+        if (mode == null) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "店铺佣金收取方式不合法");
+        }
+        storeDetail.setCommissionMode(mode.name());
+        if (mode == StoreCommissionModeEnum.CATEGORY) {
+            storeDetail.setCommissionRate(null);
+            return;
+        }
+        BigDecimal rate = storeDetail.getCommissionRate();
+        if (rate == null) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "按店铺收取佣金时必须填写店铺佣金比例");
+        }
+        if (rate.compareTo(BigDecimal.ZERO) < 0 || rate.compareTo(new BigDecimal("100")) > 0) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "店铺佣金比例需在 0 至 100 之间");
+        }
+        if (rate.stripTrailingZeros().scale() > 2) {
+            throw new ServiceException(ResultCode.PARAMS_ERROR, "店铺佣金比例最多支持两位小数");
+        }
+        storeDetail.setCommissionRate(rate.setScale(2, RoundingMode.HALF_UP));
     }
 
     /**

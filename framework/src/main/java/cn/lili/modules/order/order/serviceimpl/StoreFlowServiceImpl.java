@@ -202,6 +202,9 @@ public class StoreFlowServiceImpl implements StoreFlowService {
         storeFlow.setNum(afterSale.getNum());
         // 分类ID
         storeFlow.setCategoryId(payStoreFlow.getCategoryId());
+        // 沿用原支付流水的佣金来源与比例快照，确保售后退款流水对账口径一致
+        storeFlow.setCommissionMode(payStoreFlow.getCommissionMode());
+        storeFlow.setCommissionRate(payStoreFlow.getCommissionRate());
         // 佣金 = （佣金/订单商品数量）* 售后商品数量
         storeFlow.setCommissionPrice(calculateProportionMoney(payStoreFlow.getCommissionPrice(), payStoreFlow.getNum(), afterSale.getNum()));
         // 分销佣金 =（分销佣金/订单商品数量）* 售后商品数量

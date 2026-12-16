@@ -24,7 +24,10 @@ public interface StoreMapper extends BaseMapper<Store> {
      * @param id 店铺ID
      * @return 店铺VO
      */
-    @Select("select s.* from li_store s where s.id=#{id} ")
+    @Select("select s.*, " +
+            "(select d.commission_mode from li_store_detail d where d.store_id = s.id limit 1) as commission_mode, " +
+            "(select d.commission_rate from li_store_detail d where d.store_id = s.id limit 1) as commission_rate " +
+            "from li_store s where s.id=#{id} ")
     StoreVO getStoreDetail(String id);
 
     /**
@@ -35,6 +38,8 @@ public interface StoreMapper extends BaseMapper<Store> {
      * @return 店铺VO分页列表
      */
     @Select("select s.*, " +
+            "(select d.commission_mode from li_store_detail d where d.store_id = s.id limit 1) as commission_mode, " +
+            "(select d.commission_rate from li_store_detail d where d.store_id = s.id limit 1) as commission_rate, " +
             "(select count(*) from li_order o where o.store_id = s.id and o.delete_flag = 0) as order_num " +
             "from li_store as s ${ew.customSqlSegment}")
     IPage<StoreVO> getStoreList(IPage<StoreVO> page, @Param(Constants.WRAPPER) Wrapper<StoreVO> queryWrapper);

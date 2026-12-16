@@ -90,9 +90,12 @@ public class MemberWalletBuyerController {
     @PostMapping("/withdrawal")
     @Operation(description = "客户中心余额提现")
     @Parameter(name = "price", description = "提现金额", required = true)
-    @Parameter(name = "realName", description = "真实姓名", required = true)
-    @Parameter(name = "connectNumber", description = "第三方登录账号", required = true)
-    public ResultMessage<Boolean> withdrawal(@Max(value = 9999, message = "充值金额单次最多允许提现9999元") BigDecimal price, @RequestParam String realName, @RequestParam String connectNumber) {
+    @Parameter(name = "realName", description = "真实姓名（支付宝提现必填，微信提现可为空）")
+    @Parameter(name = "connectNumber", description = "第三方登录账号（支付宝提现必填，微信提现可为空）")
+    public ResultMessage<Boolean> withdrawal(
+            @Max(value = 9999, message = "充值金额单次最多允许提现9999元") BigDecimal price,
+            @RequestParam(required = false, defaultValue = "") String realName,
+            @RequestParam(required = false, defaultValue = "") String connectNumber) {
         return ResultUtil.data(memberWithdrawApplyService.applyWithdrawal(price, realName, connectNumber));
     }
 

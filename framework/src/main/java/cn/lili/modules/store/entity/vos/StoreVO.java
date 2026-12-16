@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
+
 /**
  * 店铺VO
  *
@@ -15,16 +17,16 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = false)
 public class StoreVO extends Store {
 
-    /**
-     * 登录用户的昵称
-     */
     @Schema(description = "登录用户的昵称")
     private String nickName;
 
-    /**
-     * 店铺订单总数
-     */
     @Schema(description = "订单总数")
     private Long orderNum;
+
+    @Schema(description = "平台佣金收取方式：CATEGORY按商品分类，STORE按店铺统一比例；关联 li_store_detail.commission_mode")
+    private String commissionMode;
+
+    @Schema(description = "店铺统一平台佣金比例，单位百分数（0-100）；关联 li_store_detail.commission_rate")
+    private BigDecimal commissionRate;
 
 }
