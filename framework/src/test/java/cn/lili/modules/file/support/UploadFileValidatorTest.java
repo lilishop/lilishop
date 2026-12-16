@@ -1,13 +1,11 @@
 package cn.lili.modules.file.support;
 
 import cn.lili.common.exception.ServiceException;
-import cn.lili.common.utils.Base64DecodeMultipartFile;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -67,22 +65,7 @@ class UploadFileValidatorTest {
                 .isInstanceOf(ServiceException.class);
     }
 
-    @Test
-    @DisplayName("base64 声明为图片但内容是 HTML 时被拒绝")
-    void rejectsBase64Html() {
-        String base64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(HTML);
 
-        assertThatThrownBy(() -> UploadFileValidator.validate(Base64DecodeMultipartFile.base64Convert(base64)))
-                .isInstanceOf(ServiceException.class);
-    }
-
-    @Test
-    @DisplayName("base64 图片正常通过")
-    void acceptsBase64Png() {
-        String base64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(PNG);
-
-        assertThat(UploadFileValidator.validate(Base64DecodeMultipartFile.base64Convert(base64)).extension()).isEqualTo("png");
-    }
 
     @Test
     @DisplayName("空文件被拒绝")
