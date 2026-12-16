@@ -1,6 +1,5 @@
 package cn.lili.controller.common;
 
-import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.lili.cache.Cache;
 import cn.lili.common.enums.ResultCode;
@@ -9,7 +8,6 @@ import cn.lili.common.exception.ServiceException;
 import cn.lili.common.security.AuthUser;
 import cn.lili.common.security.context.UserContext;
 import cn.lili.common.security.enums.UserEnums;
-import cn.lili.common.utils.Base64DecodeMultipartFile;
 import cn.lili.common.utils.CommonUtil;
 import cn.lili.common.vo.ResultMessage;
 import cn.lili.modules.file.entity.File;
@@ -49,7 +47,6 @@ public class UploadBuyerController {
     @Operation(summary = "文件上传")
     @PostMapping("/file")
     public ResultMessage<Object> upload(MultipartFile file,
-                                        String base64,
                                         @RequestHeader String accessToken, @RequestParam String directoryPath) {
 
         directoryPath = normalizeDirectoryPath(directoryPath);
@@ -57,9 +54,6 @@ public class UploadBuyerController {
         AuthUser authUser = UserContext.getAuthUser(cache, accessToken);
         if (authUser == null) {
             throw new ServiceException(ResultCode.USER_AUTHORITY_ERROR);
-        }
-        if (CharSequenceUtil.isNotBlank(base64)) {
-            file = Base64DecodeMultipartFile.base64Convert(base64);
         }
         UploadFileValidator.ValidatedFile validatedFile = UploadFileValidator.validate(file);
         String result;
