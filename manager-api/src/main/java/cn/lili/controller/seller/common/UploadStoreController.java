@@ -17,6 +17,7 @@ import cn.lili.modules.file.entity.enums.FileCategoryEnum;
 import cn.lili.modules.file.plugin.FilePluginFactory;
 import cn.lili.modules.file.service.FileDirectoryService;
 import cn.lili.modules.file.service.FileService;
+import cn.lili.modules.file.support.UploadFileValidator;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
-import java.util.Objects;
 
 /**
  * 文件上传接口
@@ -63,32 +63,22 @@ public class UploadStoreController {
         }
         // 上传前校验目标分组属于当前店铺，防止跨店绑定 fileDirectoryId
         validateDirectoryPath(authUser, directoryPath);
-        if (file == null) {
-            throw new ServiceException(ResultCode.FILE_NOT_EXIST_ERROR);
-        }
-        if (CharSequenceUtil.isEmpty(file.getContentType())) {
-            throw new ServiceException(ResultCode.IMAGE_FILE_EXT_ERROR);
-        }
-
-        if (!CharSequenceUtil.containsAny(Objects.requireNonNull(file.getContentType()).toLowerCase(), "image", "video", "pdf")) {
-            throw new ServiceException(ResultCode.FILE_TYPE_NOT_SUPPORT);
-        }
-
         if (CharSequenceUtil.isNotBlank(base64)) {
             file = Base64DecodeMultipartFile.base64Convert(base64);
         }
+        UploadFileValidator.ValidatedFile validatedFile = UploadFileValidator.validate(file);
         String result;
-        String fileKey = CommonUtil.rename(Objects.requireNonNull(file.getOriginalFilename()));
+        String fileKey = CommonUtil.rename("." + validatedFile.extension());
         File newFile = new File();
         try {
             InputStream inputStream = file.getInputStream();
             String scene = this.buildUploadScene(authUser);
             fileKey = scene + "/" + directoryPath + "/" + fileKey;
-            result = filePluginFactory.filePlugin().inputStreamUpload(inputStream, fileKey, file.getContentType());
+            result = filePluginFactory.filePlugin().inputStreamUpload(inputStream, fileKey, validatedFile.contentType());
             newFile.setName(file.getOriginalFilename());
             newFile.setFileSize(file.getSize());
-            newFile.setFileType(file.getContentType());
-            newFile.setFileCategory(FileCategoryEnum.fromContentType(file.getContentType()).name());
+            newFile.setFileType(validatedFile.contentType());
+            newFile.setFileCategory(FileCategoryEnum.fromContentType(validatedFile.contentType()).name());
             newFile.setFileKey(fileKey);
             newFile.setUrl(result);
             newFile.setCreateBy(authUser.getUsername());
