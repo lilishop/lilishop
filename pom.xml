@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.5</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -39,26 +39,26 @@
 
         <poi-version>6.0.1</poi-version>
         <poi-ooxml-version>5.5.1</poi-ooxml-version>
-        <zxing>3.5.0</zxing>
+        <zxing>3.5.4</zxing>
         <xk-time>3.2.3</xk-time>
         <spotify>1.2.2</spotify>
 
-        <owasp-java-html-sanitizer>20211018.2</owasp-java-html-sanitizer>
+        <owasp-java-html-sanitizer>20261110.1</owasp-java-html-sanitizer>
         <minio.version>8.5.17</minio.version>
         <huaweicloud-obs.version>3.25.5</huaweicloud-obs.version>
         <cos.version>5.6.97</cos.version>
         <tencentcloud-live.version>3.2.66</tencentcloud-live.version>
         <tencentcloud-sms.version>3.2.65</tencentcloud-sms.version>
-        <kuaidi100-api.version>1.0.11</kuaidi100-api.version>
-        <fastjson.version>2.0.59</fastjson.version>
-        <okio.version>3.14.0</okio.version>
+        <kuaidi100-api.version>1.1.6</kuaidi100-api.version>
+        <fastjson.version>2.0.66</fastjson.version>
+        <okio.version>3.18.2</okio.version>
         <okhttp.version>4.12.0</okhttp.version>
         <jacoco.version>0.8.16</jacoco.version>
         <jacocoArgLine/>
-        <spotless.version>2.44.5</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
         <spotless.ratchetFrom>HEAD</spotless.ratchetFrom>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
-        <checkstyle.version>10.21.4</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
     </properties>
 
     <modules>
