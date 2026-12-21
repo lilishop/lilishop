@@ -25,7 +25,7 @@
         <images-version>1</images-version>
         <alipay-sdk-version>4.40.1107.ALL</alipay-sdk-version>
         <mybatis-plus-version>3.5.15</mybatis-plus-version>
-        <Hutool-version>5.8.41</Hutool-version>
+        <Hutool-version>5.8.48</Hutool-version>
         <jasypt-version>3.0.4</jasypt-version>
         <neetl-version>2.9.10</neetl-version>
         <lombok-version>1.18.34</lombok-version>
