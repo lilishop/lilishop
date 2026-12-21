@@ -46,7 +46,7 @@
         <owasp-java-html-sanitizer>20261110.1</owasp-java-html-sanitizer>
         <minio.version>8.5.17</minio.version>
         <huaweicloud-obs.version>3.25.5</huaweicloud-obs.version>
-        <cos.version>5.6.97</cos.version>
+        <cos.version>5.6.283.2</cos.version>
         <tencentcloud-live.version>3.2.66</tencentcloud-live.version>
         <tencentcloud-sms.version>3.2.65</tencentcloud-sms.version>
         <kuaidi100-api.version>1.1.6</kuaidi100-api.version>
