@@ -28,7 +28,7 @@
         <Hutool-version>5.8.41</Hutool-version>
         <jasypt-version>3.0.4</jasypt-version>
         <neetl-version>2.9.10</neetl-version>
-        <lombok-version>1.18.34</lombok-version>
+        <lombok-version>1.18.48</lombok-version>
         <redisson>3.52.0</redisson>
 
         <aliyun-sdk-oss-version>3.18.5</aliyun-sdk-oss-version>
