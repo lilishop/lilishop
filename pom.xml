@@ -48,7 +48,7 @@
         <huaweicloud-obs.version>3.25.5</huaweicloud-obs.version>
         <cos.version>5.6.97</cos.version>
         <tencentcloud-live.version>3.2.66</tencentcloud-live.version>
-        <tencentcloud-sms.version>3.2.65</tencentcloud-sms.version>
+        <tencentcloud-sms.version>3.2.72</tencentcloud-sms.version>
         <kuaidi100-api.version>1.1.6</kuaidi100-api.version>
         <fastjson.version>2.0.66</fastjson.version>
         <okio.version>3.18.2</okio.version>
